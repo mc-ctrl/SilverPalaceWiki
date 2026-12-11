@@ -1,0 +1,360 @@
+@layer pages {
+  /* ========================================================================
+     Equipment Module Ledger Tabs
+     ======================================================================== */
+  .equip-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-subtle);
+  }
+
+  .equip-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 15px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+      background var(--dur-fast) var(--ease-out);
+  }
+
+  .equip-tab:hover {
+    color: var(--ink-primary);
+    border-color: var(--line-strong);
+    background: var(--bg-hover);
+  }
+
+  .equip-tab.active {
+    color: var(--accent-brass-hi);
+    border-color: var(--line-brass);
+    background: var(--accent-brass-soft);
+    box-shadow: inset 0 -2px 0 var(--accent-brass);
+  }
+
+  :root[data-theme='light'] .equip-tab.active {
+    color: var(--accent-brass);
+  }
+
+  .equip-tab .tab-count {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .equip-tab.active .tab-count {
+    color: var(--accent-brass);
+  }
+
+  /* ========================================================================
+     High-Density Specimen Grid & Cards (Equipment / Items / Hotel Lists)
+     Supports Gallery (default) and Compact Ledger Dual-View via parent [data-view]
+     ======================================================================== */
+  .item-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .item-card {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 10px 13px;
+    border-radius: var(--radius-m);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .item-card:hover {
+    border-color: var(--line-brass);
+    background: var(--bg-hover);
+    transform: translateY(-1px);
+  }
+
+  .item-card .capsule {
+    width: 74px;
+    height: 74px;
+  }
+
+  .item-card .meta {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .item-card .name {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .item-card:hover .name {
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .item-card:hover .name {
+    color: var(--accent-brass);
+  }
+
+  .item-card .sub {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .item-card .sub .type {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+    color: var(--ink-secondary);
+    line-height: 1.4;
+  }
+
+  .item-card .sub .subline-pre {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .item-card .sub .subline-icon {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+    object-fit: contain;
+  }
+
+  .item-card .id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  /* Compact Dual-View Mode (works across both SSR first screen & client-paginated grids) */
+  [data-view='compact'] .item-grid {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 6px;
+  }
+
+  [data-view='compact'] .item-card {
+    padding: 7px 11px;
+    gap: 10px;
+    border-radius: var(--radius-s);
+  }
+
+  [data-view='compact'] .item-card .capsule {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-s);
+  }
+
+  [data-view='compact'] .item-card .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px 10px;
+  }
+
+  [data-view='compact'] .item-card .name {
+    font-size: 13.5px;
+    flex: 1 1 130px;
+  }
+
+  [data-view='compact'] .item-card .sub {
+    margin-top: 0;
+    gap: 6px;
+  }
+
+  [data-view='compact'] .item-card .eq-card-attrs {
+    width: 100%;
+    margin-top: 2px;
+  }
+
+  /* Equipment Card Attribute Tags */
+  .eq-card-attrs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .eq-attr-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: var(--radius-xs);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    font-size: 11.5px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-brass-hi);
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  :root[data-theme='light'] .eq-attr-tag {
+    color: var(--accent-brass);
+  }
+
+  .suit-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .suit-link:hover {
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .suit-link:hover {
+    color: var(--accent-brass);
+  }
+
+  /* ========================================================================
+     Item Reverse Dungeon Drop Cards
+     ======================================================================== */
+  .item-dungeon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+
+  .item-dungeon-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-card);
+    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .item-dungeon-card:hover {
+    background: var(--bg-hover);
+    border-color: var(--line-brass);
+    transform: translateY(-1px);
+  }
+
+  .item-dungeon-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .item-dungeon-tint {
+    --tint-size: 28px;
+    color: var(--accent-brass);
+    flex: 0 0 auto;
+  }
+
+  .item-dungeon-titles {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .item-dungeon-cat {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .item-dungeon-name {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .item-dungeon-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+  }
+
+  .item-dungeon-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    font-size: 11.5px;
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+  }
+
+  .item-dungeon-level {
+    font-family: var(--font-mono);
+    color: var(--ink-secondary);
+    font-weight: 500;
+  }
+
+  .item-dungeon-odds {
+    font-family: var(--font-mono);
+    color: var(--accent-brass-hi);
+    font-weight: 600;
+    border-color: var(--line-brass);
+  }
+
+  :root[data-theme='light'] .item-dungeon-odds {
+    color: var(--accent-brass);
+  }
+
+  .item-dungeon-reward-tag {
+    color: var(--r3);
+    border-color: color-mix(in srgb, var(--r3) 38%, transparent);
+    font-weight: 500;
+  }
+
+  .item-dungeon-count {
+    font-family: var(--font-mono);
+    color: var(--ink-secondary);
+  }
+
+  @media (max-width: 640px) {
+    .item-grid,
+    [data-view='compact'] .item-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+}

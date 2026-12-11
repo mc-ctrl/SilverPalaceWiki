@@ -1,0 +1,113 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemIcon from '../ItemIcon.astro';
+import EquipmentCard from '../EquipmentCard.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  suits,
+  suitName,
+  textOf,
+  slotName,
+  equipmentRarity,
+  equipName,
+  subEquipmentBySuit,
+} from '../../data/equipment';
+import { equipmentHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const index = suits.findIndex((entry) => entry.SuitID === id);
+const suit = suits[index];
+const prev = index > 0 ? suits[index - 1] : null;
+const next = index < suits.length - 1 ? suits[index + 1] : null;
+
+const name = p.tf((l) => suitName(suit, l));
+const nameKey = p.keyFn((l) => suitName(suit, l));
+const effectsZh = textOf(suit.Description, 'zh');
+const effectsBind = effectsZh ? p.t(suit.Description) : null;
+const members = subEquipmentBySuit(suit.SuitID);
+
+p.setTitle((l) => `${suitName(suit, l)} · ${UI[l].equipmentTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${name.text} · ${ui.equipmentTitle}`}
+  description={effectsZh || ui.equipmentTitle}
+  path={path}
+  activeNav="equipment"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.equipmentTitle, i18n: 'equipmentTitle', href: moduleHref('equipment') },
+    { label: name.text, tKey: nameKey },
+  ]}
+>
+  <div class="item-hero arch-frame">
+    <ItemIcon icon={suit.Icon} name={name.text} nameKey={nameKey} rarity={5} size={112} noRarityBg />
+    <div class="item-hero__body">
+      <span class="char-stage-folio">SUIT NO. {suit.SuitID}</span>
+      <h1 {...name.attrs}>{name.text}</h1>
+      <div class="tags">
+        {suit.PieceCounts.map((n) => (
+          <span class="tag" data-i18n="piecesSet" data-i18n-vars={JSON.stringify({ n })}>{fmt(ui.piecesSet, { n })}</span>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  {effectsBind && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="suitEffectsLabel">{ui.suitEffectsLabel}</h2>
+      </div>
+      <p class="prose" {...effectsBind.attrs}>{effectsBind.text}</p>
+    </section>
+  )}
+
+  <section>
+    <div class="section-title">
+      <h2><span data-i18n="suitMembersLabel">{ui.suitMembersLabel}</span> ({members.length})</h2>
+    </div>
+    <div class="item-grid">
+      {members.map((member) => (
+        <EquipmentCard
+          href={equipmentHref('sub', member.ID)}
+          icon={member.Icon}
+          name={equipName(member, 'zh')}
+          nameKey={p.keyFn((l) => equipName(member, l))}
+          subline={`${slotName(member.Slot, 'zh')} · ${ui.levelLabel} ${member.EquipmentLevel}`}
+          sublineKey={p.keyFn((l) => `${slotName(member.Slot, l)} · ${UI[l].levelLabel} ${member.EquipmentLevel}`)}
+          id={member.ID}
+          rarity={equipmentRarity(member.ID)}
+        />
+      ))}
+    </div>
+  </section>
+
+  <nav class="pager">
+    {prev && (() => {
+      const prevName = p.tf((l) => suitName(prev, l));
+      return (
+        <a href={equipmentHref('suit', prev.SuitID)}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
+        </a>
+      );
+    })()}
+    {next && (() => {
+      const nextName = p.tf((l) => suitName(next, l));
+      return (
+        <a href={equipmentHref('suit', next.SuitID)} style="text-align: right">
+          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+          <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
+        </a>
+      );
+    })()}
+  </nav>
+</Base>

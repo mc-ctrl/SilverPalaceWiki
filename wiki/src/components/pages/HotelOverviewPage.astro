@@ -1,0 +1,76 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI, type Strings } from '../../data/i18n';
+import {
+  talentNodes,
+  gems,
+  blessings,
+  relics,
+} from '../../data/hotel';
+import { hotelListHref, moduleIcon } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const titleIcon = moduleIcon('hotel');
+
+type SectionLabelKey = Extract<keyof Strings, 'talentSection' | 'gemSection' | 'blessingSection' | 'relicSection'>;
+
+const sections: Array<{
+  key: 'talents' | 'gems' | 'blessings' | 'relics';
+  folio: string;
+  labelKey: SectionLabelKey;
+  count: number;
+}> = [
+  { key: 'talents', folio: 'WING 01', labelKey: 'talentSection', count: talentNodes.length },
+  { key: 'gems', folio: 'WING 02', labelKey: 'gemSection', count: gems.length },
+  { key: 'blessings', folio: 'WING 03', labelKey: 'blessingSection', count: blessings.length },
+  { key: 'relics', folio: 'WING 04', labelKey: 'relicSection', count: relics.length },
+];
+const countsLine = sections
+  .map((section) => `${section.count} ${ui[section.labelKey]}`)
+  .join(' · ');
+---
+<Base
+  title={ui.hotelTitle}
+  titleI18n="hotelTitle"
+  description={countsLine}
+  path={path}
+  activeNav="hotel"
+  breadcrumbs={[{ label: ui.hotelTitle, i18n: 'hotelTitle' }]}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
+      )}
+      <h1 data-i18n="hotelTitle">{ui.hotelTitle}</h1>
+    </div>
+    <p class="lead">
+      {sections.map((section, idx) => (
+        <>
+          {idx > 0 && ' · '}
+          {section.count} <span data-i18n={section.labelKey}>{ui[section.labelKey]}</span>
+        </>
+      ))}
+    </p>
+  </div>
+
+  <div class="hotel-grid">
+    {sections.map((section) => (
+      <a class="hotel-card arch-frame" href={hotelListHref(section.key)}>
+        <span class="hotel-card__top">
+          <span class="hotel-card__folio">{section.folio}</span>
+          <span class="hotel-card__count">{section.count}</span>
+        </span>
+        <span class="hotel-card__foot">
+          <span class="hotel-card__name" data-i18n={section.labelKey}>{ui[section.labelKey]}</span>
+          <span class="hotel-card__arrow" aria-hidden="true">→</span>
+        </span>
+      </a>
+    ))}
+  </div>
+</Base>

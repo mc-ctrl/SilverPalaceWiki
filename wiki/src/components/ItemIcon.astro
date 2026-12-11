@@ -1,0 +1,30 @@
+---
+import { assetUrl } from '../data/paths';
+
+interface Props {
+  icon: string | null;
+  name: string;
+  nameKey?: number;
+  rarity?: number;
+  size?: number;
+  square?: boolean;
+  noRarityBg?: boolean;
+  class?: string;
+}
+
+const { icon, name, nameKey, rarity = 1, size, square, noRarityBg, class: className } = Astro.props;
+const capClass = `cap-${Math.min(5, Math.max(1, rarity))}`;
+---
+<span
+  class:list={['capsule', capClass, square ? 'capsule-square' : '', noRarityBg ? 'no-rarity-bg' : '', className]}
+  style={size ? `width: ${size}px; height: ${size}px` : undefined}
+  role="img"
+  aria-label={name}
+  data-ta={nameKey !== undefined ? `aria-label:${nameKey}` : undefined}
+>
+  {icon ? (
+    <img src={assetUrl(icon)} alt="" loading="lazy" />
+  ) : (
+    <span class="drop" aria-hidden="true"></span>
+  )}
+</span>

@@ -1,0 +1,74 @@
+---
+import ItemIcon from './ItemIcon.astro';
+import AttrLabel from './AttrLabel.astro';
+import { assetUrl } from '../data/paths';
+
+interface Props {
+  href: string;
+  icon: string | null;
+  name: string;
+  nameKey?: number;
+  subline: string;
+  sublineKey?: number;
+  sublinePrefix?: string;
+  sublinePrefixKey?: number;
+  sublinePrefixIcon?: string | null;
+  sublineIcon?: string | null;
+  id: string | number;
+  rarity?: number;
+  iconSquare?: boolean;
+  iconNoRarityBg?: boolean;
+  class?: string;
+  iconClass?: string;
+  mainAttrs?: Array<{ name: string; value: string }>;
+}
+
+const {
+  href,
+  icon,
+  name,
+  nameKey,
+  subline,
+  sublineKey,
+  sublinePrefix,
+  sublinePrefixKey,
+  sublinePrefixIcon,
+  sublineIcon,
+  id,
+  rarity,
+  iconSquare,
+  iconNoRarityBg,
+  class: className,
+  iconClass,
+  mainAttrs,
+} = Astro.props;
+---
+<a class:list={['item-card', className]} href={href}>
+  <ItemIcon icon={icon} name={name} nameKey={nameKey} rarity={rarity ?? 1} square={iconSquare} noRarityBg={iconNoRarityBg} class={iconClass} />
+  <span class="meta">
+    <span class="name" data-t={nameKey !== undefined ? String(nameKey) : undefined}>{name}</span>
+    <span class="sub">
+      <span class="type">
+        {(sublinePrefix || sublinePrefixIcon) && (
+          <span class="subline-pre">
+            {sublinePrefixIcon && <img class="subline-icon" src={assetUrl(sublinePrefixIcon)} alt="" loading="lazy" />}
+            <span data-t={sublinePrefixKey !== undefined ? String(sublinePrefixKey) : undefined}>{sublinePrefix}</span>
+          </span>
+        )}
+        {sublineIcon ? (
+          <AttrLabel icon={sublineIcon} label={subline} tKey={sublineKey} size={24} />
+        ) : (
+          <span data-t={sublineKey !== undefined ? String(sublineKey) : undefined}>{subline}</span>
+        )}
+      </span>
+      <span class="id">#{id}</span>
+    </span>
+    {mainAttrs && mainAttrs.length > 0 && (
+      <span class="eq-card-attrs">
+        {mainAttrs.map((attr) => (
+          <span class="eq-attr-tag">{attr.name} {attr.value}</span>
+        ))}
+      </span>
+    )}
+  </span>
+</a>

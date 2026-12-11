@@ -1,0 +1,288 @@
+---
+import Base from '../../layouts/Base.astro';
+import FilterPills from '../FilterPills.astro';
+import ViewToggle from '../ViewToggle.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  characters,
+  elements,
+  identities,
+  characterTags,
+  characterName,
+  elementName,
+  identityName,
+  identityIcon,
+  tagName,
+  textOf,
+} from '../../data/characters';
+import { elementByIdNum } from '../../data/elements';
+import { assetUrl, characterHref, moduleIcon, optArtUrl } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const total = characters.length;
+const titleIcon = moduleIcon('characters');
+
+const elementOptions = elements.map((el) => {
+  const def = elementByIdNum(el.id);
+  return {
+    value: String(el.id),
+    label: elementName(el.id, 'zh'),
+    tKey: p.keyFn((l) => elementName(el.id, l)),
+    icon: def?.element_icon_color ?? null,
+    color: def?.color ?? null,
+  };
+});
+
+const identityOptions = identities.map((id) => ({
+  value: String(id.id),
+  label: identityName(id.id, 'zh'),
+  tKey: p.keyFn((l) => identityName(id.id, l)),
+  icon: identityIcon(id.id),
+}));
+
+const rarityOptions = [5, 4].map((r) => ({
+  value: String(r),
+  label: '★'.repeat(r),
+  color: r === 5 ? 'var(--r5)' : 'var(--r4)',
+}));
+---
+<Base
+  title={ui.charactersTitle}
+  titleI18n="charactersTitle"
+  description={fmt(ui.charactersSubtitle, { n: total })}
+  path={path}
+  activeNav="characters"
+  i18n={p}
+  breadcrumbs={[{ label: ui.charactersTitle, i18n: 'charactersTitle' }]}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
+      )}
+      <h1 data-i18n="charactersTitle">{ui.charactersTitle}</h1>
+    </div>
+    <p
+      class="lead"
+      data-i18n="charactersSubtitle"
+      data-i18n-vars={JSON.stringify({ n: total })}
+    >
+      {fmt(ui.charactersSubtitle, { n: total })}
+    </p>
+  </div>
+
+  <form id="ch-filter-form" class="arch-filter" role="search" data-character-filter>
+    <div class="arch-filter__top">
+      <div class="field arch-filter__search">
+        <label for="ch-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+        <input
+          id="ch-q"
+          name="q"
+          type="search"
+          placeholder={ui.searchPlaceholder}
+          data-i18n-attr="placeholder:searchPlaceholder"
+          autocomplete="off"
+        />
+      </div>
+      <div class="field arch-filter__select">
+        <label for="ch-tag" data-i18n="gemTagLabel">{ui.gemTagLabel}</label>
+        <select id="ch-tag" name="tag">
+          <option value="" data-i18n="allTagsLabel">{ui.allTagsLabel}</option>
+          {characterTags.map((tag) => {
+            const tb = p.tf((l) => tagName(tag.id, l));
+            return <option value={tag.id} {...tb.attrs}>{tb.text}</option>;
+          })}
+        </select>
+      </div>
+      <div class="field arch-filter__select">
+        <label for="ch-sort" data-i18n="sortLabel">{ui.sortLabel}</label>
+        <select id="ch-sort" name="sort">
+          <option value="rarity" data-i18n="sortRarity">{ui.sortRarity}</option>
+          <option value="id" data-i18n="sortId">{ui.sortId}</option>
+          <option value="name" data-i18n="sortName">{ui.sortName}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="arch-filter__pills">
+      <FilterPills
+        name="element"
+        label={ui.elementLabel}
+        labelI18n="elementLabel"
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={elementOptions}
+      />
+      <FilterPills
+        name="identity"
+        label={ui.identityLabel}
+        labelI18n="identityLabel"
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={identityOptions}
+      />
+      <FilterPills
+        name="rarity"
+        label={ui.rarityLabel}
+        labelI18n="rarityLabel"
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={rarityOptions}
+      />
+    </div>
+  </form>
+
+  <div class="filter-toolbar">
+    <div class="filter-toolbar__meta">
+      <span id="ch-count" data-count-tpl={ui.resultCount}>
+        {fmt(ui.resultCount, { from: 1, to: total, total })}
+      </span>
+      <button type="button" id="ch-reset" class="filter-reset-btn" data-i18n="resetFiltersLabel" hidden>
+        {ui.resetFiltersLabel}
+      </button>
+    </div>
+    <div class="filter-toolbar__actions">
+      <ViewToggle storageKey="characters" targetId="ch-grid" defaultView="gallery" />
+    </div>
+  </div>
+
+  <div id="ch-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
+
+  <div id="ch-grid" class="char-gallery-grid" data-view="gallery">
+    {[...characters]
+      .sort((a, b) => b.rarity - a.rarity || a.id - b.id)
+      .map((character) => {
+        const nameBind = p.tf((l) => characterName(character, l));
+        const identBind = p.tf((l) => identityName(character.identity_id, l));
+        const elem = elementByIdNum(character.element_id);
+        const identIcon = identityIcon(character.identity_id);
+        const art =
+          optArtUrl(character.icons?.portrait) ??
+          optArtUrl(character.icons?.character_img) ??
+          assetUrl(character.icons?.head);
+        return (
+          <a
+            class="char-gallery-card"
+            href={characterHref(character.id)}
+            data-element={character.element_id}
+            data-identity={character.identity_id}
+            data-tags={character.tag_ids.join(',')}
+            data-rarity={character.rarity}
+            data-id={character.id}
+            {...p.bindAttrs({
+              'data-name': (l) => `${characterName(character, l)} ${textOf(character.title, l)}`.toLowerCase(),
+            })}
+          >
+            {art && (
+              <img
+                class="char-gallery-card__art"
+                src={art}
+                loading="lazy"
+                {...p.bindAttrs({ alt: (l) => characterName(character, l) })}
+              />
+            )}
+            <div class="char-gallery-card__badges">
+              {elem?.element_icon_color && (
+                <span
+                  class="char-gallery-card__elem"
+                  {...p.bindAttrs({ title: (l) => elementName(character.element_id, l) })}
+                >
+                  <img src={assetUrl(elem.element_icon_color)!} alt="" loading="lazy" />
+                </span>
+              )}
+              <span class="char-gallery-card__stars" aria-hidden="true">{'★'.repeat(character.rarity)}</span>
+            </div>
+            <div class="char-gallery-card__info">
+              <span class="char-gallery-card__name" {...nameBind.attrs}>{nameBind.text}</span>
+              <span class="char-gallery-card__sub">
+                <span class="char-gallery-card__ident">
+                  {identIcon && <img src={assetUrl(identIcon)!} alt="" loading="lazy" />}
+                  <span {...identBind.attrs}>{identBind.text}</span>
+                </span>
+                <span class="char-gallery-card__id">#{character.id}</span>
+              </span>
+            </div>
+            <span class="char-gallery-card__bar" aria-hidden="true"></span>
+          </a>
+        );
+      })}
+  </div>
+
+  <script>
+    const form = document.getElementById('ch-filter-form') as HTMLFormElement | null;
+    const grid = document.getElementById('ch-grid');
+    const emptyEl = document.getElementById('ch-empty');
+    const countLabel = document.getElementById('ch-count');
+    const resetBtn = document.getElementById('ch-reset') as HTMLButtonElement | null;
+    const q = document.getElementById('ch-q') as HTMLInputElement | null;
+    const tagSel = document.getElementById('ch-tag') as HTMLSelectElement | null;
+    const sortSel = document.getElementById('ch-sort') as HTMLSelectElement | null;
+
+    if (form && grid && emptyEl && countLabel && resetBtn && q && tagSel && sortSel) {
+      const fallbackCountTpl = countLabel.dataset.countTpl || '{from}–{to} / {total}';
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.char-gallery-card'));
+      const pillVal = (name: string) =>
+        form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
+
+      const apply = () => {
+        const query = (q.value || '').trim().toLowerCase();
+        const element = pillVal('element');
+        const identity = pillVal('identity');
+        const rarity = pillVal('rarity');
+        const tag = tagSel.value;
+        const hasFilter = Boolean(query || element || identity || rarity || tag);
+        resetBtn.hidden = !hasFilter;
+
+        const visible = cards.filter((card) => {
+          if (element && String(card.dataset.element) !== element) return false;
+          if (identity && String(card.dataset.identity) !== identity) return false;
+          if (tag && !(card.dataset.tags || '').split(',').includes(tag)) return false;
+          if (rarity && String(card.dataset.rarity) !== rarity) return false;
+          if (query && !(card.dataset.name || '').includes(query)) return false;
+          return true;
+        });
+
+        for (const card of cards) card.hidden = !visible.includes(card);
+        const htmlLang = window.__wikiI18n?.htmlLang || document.documentElement.lang || 'zh-CN';
+        if (sortSel.value === 'name') {
+          visible.sort((a, b) => (a.dataset.name || '').localeCompare(b.dataset.name || '', htmlLang));
+        } else if (sortSel.value === 'id') {
+          visible.sort((a, b) => Number(a.dataset.id) - Number(b.dataset.id));
+        } else {
+          visible.sort(
+            (a, b) => Number(b.dataset.rarity) - Number(a.dataset.rarity) || Number(a.dataset.id) - Number(b.dataset.id),
+          );
+        }
+        for (const card of visible) grid.appendChild(card);
+
+        emptyEl.hidden = visible.length !== 0;
+        const from = visible.length ? 1 : 0;
+        const countTpl = window.__wikiI18n?.ui?.resultCount || fallbackCountTpl;
+        countLabel.textContent = countTpl
+          .replace('{from}', String(from))
+          .replace('{to}', String(visible.length))
+          .replace('{total}', String(cards.length));
+      };
+
+      form.addEventListener('submit', (e) => e.preventDefault());
+      q.addEventListener('input', apply);
+      tagSel.addEventListener('change', apply);
+      sortSel.addEventListener('change', apply);
+      form.addEventListener('pillchange', apply);
+      resetBtn.addEventListener('click', () => {
+        q.value = '';
+        tagSel.value = '';
+        window.__wikiResetPillGroups?.(form);
+        apply();
+      });
+      window.addEventListener('wiki:langchange', apply);
+    }
+  </script>
+</Base>

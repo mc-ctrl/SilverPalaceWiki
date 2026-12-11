@@ -1,0 +1,21 @@
+---
+import ItemIcon from './ItemIcon.astro';
+import type { ItemSummary } from '../data/items';
+
+interface Props {
+  summary: ItemSummary;
+  href: string;
+}
+
+const { summary, href } = Astro.props;
+---
+<a class="item-card" href={href}>
+  <ItemIcon icon={summary.icon} name={summary.name} rarity={summary.rarity} />
+  <span class="meta">
+    <span class="name">{summary.name}</span>
+    <span class="sub">
+      <span class="type">{summary.typeName}</span>
+      <span class="id">#{summary.id}</span>
+    </span>
+  </span>
+</a>

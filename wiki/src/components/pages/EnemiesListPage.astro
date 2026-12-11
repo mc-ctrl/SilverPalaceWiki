@@ -1,0 +1,223 @@
+---
+import Base from '../../layouts/Base.astro';
+import FilterPills from '../FilterPills.astro';
+import ItemIcon from '../ItemIcon.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  enemies,
+  monsterTypes,
+  enemiesOfType,
+  enemyName,
+  enemyRarity,
+} from '../../data/enemies';
+import { enemyHref, moduleIcon } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const total = enemies.length;
+const titleIcon = moduleIcon('enemies');
+
+const tierRank = (t: string): number => {
+  if (/boss/i.test(t)) return 0;
+  if (/elite/i.test(t)) return 1;
+  if (/normal/i.test(t)) return 2;
+  return 3;
+};
+
+const types = monsterTypes().sort(
+  (a, b) =>
+    tierRank(a) - tierRank(b) ||
+    enemiesOfType(b).length - enemiesOfType(a).length ||
+    a.localeCompare(b),
+);
+
+const typeOptions = types.map((type) => ({
+  value: type,
+  label: `${type} · ${enemiesOfType(type).length}`,
+  color: /boss/i.test(type) ? 'var(--accent-crimson)' : /elite/i.test(type) ? 'var(--accent-brass)' : null,
+}));
+---
+<Base
+  title={ui.enemiesTitle}
+  titleI18n="enemiesTitle"
+  description={fmt(ui.enemiesSubtitle, { n: total })}
+  path={path}
+  activeNav="enemies"
+  i18n={p}
+  breadcrumbs={[{ label: ui.enemiesTitle, i18n: 'enemiesTitle' }]}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
+      )}
+      <h1 data-i18n="enemiesTitle">{ui.enemiesTitle}</h1>
+    </div>
+    <p
+      class="lead"
+      data-i18n="enemiesSubtitle"
+      data-i18n-vars={JSON.stringify({ n: total })}
+    >
+      {fmt(ui.enemiesSubtitle, { n: total })}
+    </p>
+  </div>
+
+  <form id="en-filter-form" class="arch-filter" role="search" data-enemy-filter>
+    <div class="arch-filter__top">
+      <div class="field arch-filter__search">
+        <label for="en-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+        <input
+          id="en-q"
+          name="q"
+          type="search"
+          placeholder={ui.searchPlaceholder}
+          data-i18n-attr="placeholder:searchPlaceholder"
+          autocomplete="off"
+        />
+      </div>
+    </div>
+    <div class="arch-filter__pills">
+      <FilterPills
+        name="type"
+        label={ui.monsterTypeLabel}
+        labelI18n="monsterTypeLabel"
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={typeOptions}
+      />
+    </div>
+  </form>
+
+  <div class="filter-toolbar">
+    <div class="filter-toolbar__meta">
+      <span id="en-count" data-count-tpl={ui.resultCount}>
+        {fmt(ui.resultCount, { from: 1, to: total, total })}
+      </span>
+      <button type="button" id="en-reset" class="filter-reset-btn" data-i18n="resetFiltersLabel" hidden>
+        {ui.resetFiltersLabel}
+      </button>
+    </div>
+  </div>
+
+  <div id="en-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
+
+  <div id="en-groups">
+    {types.map((type) => {
+      const isBoss = /boss/i.test(type);
+      const isElite = /elite/i.test(type);
+      return (
+        <section class="enemy-group" data-type={type}>
+          <div class="section-title">
+            <h2>
+              {type}
+              <span class="ach-cat-count">{enemiesOfType(type).length}</span>
+            </h2>
+          </div>
+          <div class:list={['enemy-tier-grid', isBoss && 'enemy-tier-grid--boss']}>
+            {enemiesOfType(type).map((enemy) => {
+              const nameKey = p.keyFn((l) => enemyName(enemy, l));
+              const name = enemyName(enemy, 'zh');
+              const nameAttrs = nameKey !== undefined ? { 'data-t': String(nameKey) } : {};
+              return (
+                <a
+                  class:list={[
+                    'enemy-card',
+                    isBoss && 'enemy-card--boss',
+                    isElite && 'enemy-card--elite',
+                  ]}
+                  href={enemyHref(enemy.id)}
+                  data-type={enemy.monster_type}
+                  {...p.bindAttrs({
+                    'data-name': (l) => enemyName(enemy, l).toLowerCase(),
+                  })}
+                >
+                  <ItemIcon
+                    icon={enemy.icon}
+                    name={name}
+                    nameKey={nameKey}
+                    rarity={enemyRarity(enemy)}
+                    size={isBoss ? 72 : 60}
+                    square
+                  />
+                  <span class="enemy-card__meta">
+                    <span class="enemy-card__name" {...nameAttrs}>{name}</span>
+                    <span class="enemy-card__sub">
+                      <span
+                        class:list={[
+                          'threat-badge',
+                          isBoss && 'threat-badge--boss',
+                          isElite && 'threat-badge--elite',
+                        ]}
+                      >
+                        {enemy.monster_type}
+                      </span>
+                      <span class="folio-num">#{enemy.id}</span>
+                    </span>
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      );
+    })}
+  </div>
+
+  <script>
+    const form = document.getElementById('en-filter-form') as HTMLFormElement | null;
+    const root = document.getElementById('en-groups');
+    const emptyEl = document.getElementById('en-empty');
+    const countLabel = document.getElementById('en-count');
+    const resetBtn = document.getElementById('en-reset') as HTMLButtonElement | null;
+    const q = document.getElementById('en-q') as HTMLInputElement | null;
+
+    if (form && root && emptyEl && countLabel && resetBtn && q) {
+      const fallbackCountTpl = countLabel.dataset.countTpl || '{from}–{to} / {total}';
+      const allCards = Array.from(root.querySelectorAll<HTMLElement>('.enemy-card'));
+      const pillVal = (name: string) =>
+        form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
+
+      const apply = () => {
+        const query = (q.value || '').trim().toLowerCase();
+        const type = pillVal('type');
+        resetBtn.hidden = !Boolean(query || type);
+
+        let visible = 0;
+        for (const card of allCards) {
+          const ok =
+            (!type || card.dataset.type === type) &&
+            (!query || (card.dataset.name || '').includes(query));
+          card.hidden = !ok;
+          if (ok) visible += 1;
+        }
+        for (const group of root.querySelectorAll<HTMLElement>('.enemy-group')) {
+          const anyVisible = [...group.querySelectorAll<HTMLElement>('.enemy-card')].some((c) => !c.hidden);
+          group.hidden = !anyVisible;
+        }
+        emptyEl.hidden = visible !== 0;
+        const from = visible ? 1 : 0;
+        const countTpl = window.__wikiI18n?.ui?.resultCount || fallbackCountTpl;
+        countLabel.textContent = countTpl
+          .replace('{from}', String(from))
+          .replace('{to}', String(visible))
+          .replace('{total}', String(allCards.length));
+      };
+
+      form.addEventListener('submit', (e) => e.preventDefault());
+      q.addEventListener('input', apply);
+      form.addEventListener('pillchange', apply);
+      resetBtn.addEventListener('click', () => {
+        q.value = '';
+        window.__wikiResetPillGroups?.(form);
+        apply();
+      });
+      window.addEventListener('wiki:langchange', apply);
+    }
+  </script>
+</Base>

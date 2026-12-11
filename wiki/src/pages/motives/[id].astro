@@ -1,0 +1,14 @@
+---
+import MotiveDetailPage from '../../components/pages/MotiveDetailPage.astro';
+import { motives } from '../../data/motives';
+
+export function getStaticPaths() {
+  return motives.map((motive) => ({
+    params: { id: String(motive.ID) },
+    props: { id: motive.ID },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<MotiveDetailPage path={Astro.url.pathname} id={id} />

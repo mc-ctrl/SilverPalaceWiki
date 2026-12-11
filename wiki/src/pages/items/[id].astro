@@ -1,0 +1,15 @@
+---
+import ItemDetailPage from '../../components/pages/ItemDetailPage.astro';
+import { itemsData, compareItems } from '../../data/items';
+
+export function getStaticPaths() {
+  const items = [...itemsData.items].sort(compareItems);
+  return items.map((item, index) => ({
+    params: { id: String(item.id) },
+    props: { index },
+  }));
+}
+
+const { index } = Astro.props;
+---
+<ItemDetailPage index={index} path={Astro.url.pathname} />

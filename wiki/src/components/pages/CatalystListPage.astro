@@ -1,0 +1,430 @@
+---
+import Base from '../../layouts/Base.astro';
+import EquipmentCard from '../EquipmentCard.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  gems,
+  gemName,
+  gemTypeName,
+  gemTypeOptions,
+  gemModeOptions,
+  gemTagOptions,
+} from '../../data/hotel';
+import { hotelHref, siteHref, withBase } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const titleText = p.setTitle((l) => `${UI[l].gemSection} · ${UI[l].hotelTitle}`);
+const total = gems.length;
+const typeOptions = gemTypeOptions();
+const modeOptions = gemModeOptions();
+const tagOptions = gemTagOptions();
+const defaultPerPage = 100;
+const firstTo = Math.min(defaultPerPage, total);
+const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
+---
+<Base
+  title={titleText}
+  description={`${ui.gemSection} · ${total}`}
+  path={path}
+  activeNav="hotel"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.hotelTitle, i18n: 'hotelTitle', href: siteHref('/hotel') },
+    { label: ui.gemSection, i18n: 'gemSection' },
+  ]}
+>
+  <div class="page-heading">
+    <h1 data-i18n="gemSection">{ui.gemSection}</h1>
+    <p
+      class="lead"
+      data-i18n="itemsSubtitle"
+      data-i18n-vars={JSON.stringify({ n: total })}
+    >
+      {fmt(ui.itemsSubtitle, { n: total })}
+    </p>
+  </div>
+
+  <form
+    id="cat-filter-form"
+    class="arch-filter"
+    role="search"
+    data-catalyst-filter
+    data-total={total}
+    data-href-base={siteHref('/hotel/gems')}
+    data-base={withBase('/')}
+    data-count-tpl={ui.resultCount}
+    data-page-tpl={ui.pageIndicator}
+  >
+    <div class="arch-filter__top">
+      <div class="field arch-filter__search">
+        <label for="cat-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+        <input
+          id="cat-q"
+          name="q"
+          type="search"
+          placeholder={ui.searchPlaceholder}
+          data-i18n-attr="placeholder:searchPlaceholder"
+          autocomplete="off"
+        />
+      </div>
+      <div class="field arch-filter__select">
+        <label for="cat-type" data-i18n="typeLabel">{ui.typeLabel}</label>
+        <select id="cat-type" name="type">
+          <option value="" data-i18n="allTypes">{ui.allTypes}</option>
+          {typeOptions.map((option) => {
+            const ob = p.tf((l) => `${l === 'en' ? option.nameEn || option.name : option.name} · ${option.count}`);
+            return <option value={option.key} {...ob.attrs}>{ob.text}</option>;
+          })}
+        </select>
+      </div>
+      <div class="field arch-filter__select">
+        <label for="cat-mode" data-i18n="modeLabel">{ui.modeLabel}</label>
+        <select id="cat-mode" name="mode">
+          <option value="" data-i18n="allTagsLabel">{ui.allTagsLabel}</option>
+          {modeOptions.map((option) => {
+            const ob = p.tf((l) => `${l === 'en' ? option.nameEn || option.name : option.name} · ${option.count}`);
+            return <option value={option.key} {...ob.attrs}>{ob.text}</option>;
+          })}
+        </select>
+      </div>
+      <div class="field arch-filter__select">
+        <label for="cat-tag" data-i18n="gemTagLabel">{ui.gemTagLabel}</label>
+        <select id="cat-tag" name="tag">
+          <option value="" data-i18n="allTypes">{ui.allTypes}</option>
+          {tagOptions.map((option) => {
+            const ob = p.tf((l) => `${option.names[l] || option.names.zh} · ${option.count}`);
+            return <option value={option.key} {...ob.attrs}>{ob.text}</option>;
+          })}
+        </select>
+      </div>
+      <div class="field arch-filter__select">
+        <label for="cat-sort" data-i18n="sortLabel">{ui.sortLabel}</label>
+        <select id="cat-sort" name="sort">
+          <option value="id" data-i18n="sortId">{ui.sortId}</option>
+          <option value="name" data-i18n="sortName">{ui.sortName}</option>
+        </select>
+      </div>
+      <div class="field arch-filter__select" style="flex: 0 1 110px; min-width: 96px">
+        <label for="cat-per-page" data-i18n="perPageLabel">{ui.perPageLabel}</label>
+        <select id="cat-per-page" name="perPage">
+          <option value="50">50</option>
+          <option value="100" selected>100</option>
+          <option value="200">200</option>
+        </select>
+      </div>
+    </div>
+  </form>
+
+  <div class="filter-summary">
+    <span id="cat-count">
+      {fmt(ui.resultCount, { from: 1, to: firstTo, total })}
+    </span>
+    <span id="cat-page-label" class="page-label">
+      {fmt(ui.pageIndicator, { page: 1, pages: firstPages })}
+    </span>
+  </div>
+
+  <div id="cat-grid" class="item-grid">
+    {gems.slice(0, defaultPerPage).map((gem) => (
+      <EquipmentCard
+        href={hotelHref('gems', String(gem.id))}
+        icon={gem.icon}
+        name={gemName(gem, 'zh')}
+        subline={gemTypeName(gem, 'zh')}
+        id={gem.id}
+        iconNoRarityBg
+      />
+    ))}
+  </div>
+  <div id="cat-client-grid" class="item-grid" hidden></div>
+  <div id="cat-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
+
+  <nav class="pager-pages" aria-label={ui.paginationLabel} data-i18n-attr="aria-label:paginationLabel">
+    <button id="cat-prev" class="btn" type="button" data-i18n="prevPage" disabled>{ui.prevPage}</button>
+    <div
+      id="cat-pages"
+      class="page-nums"
+      role="group"
+      aria-label={ui.paginationLabel}
+      data-i18n-attr="aria-label:paginationLabel"
+    ></div>
+    <button id="cat-next" class="btn" type="button" data-i18n="nextPage">{ui.nextPage}</button>
+  </nav>
+
+  <script>
+    import type { Locale } from '../../data/i18n';
+
+    interface CatalystRow {
+      id: number;
+      name: string;
+      typeKey: number;
+      typeName: string;
+      modeKey: number;
+      modeName: string;
+      tagKeys: number[];
+      level: number;
+      icon: string | null;
+    }
+
+    interface CatalystsDataset {
+      items: CatalystRow[];
+    }
+
+    const form = document.getElementById('cat-filter-form') as HTMLFormElement | null;
+    const grid = document.getElementById('cat-grid');
+    const clientGrid = document.getElementById('cat-client-grid');
+    const emptyEl = document.getElementById('cat-empty');
+    const countLabel = document.getElementById('cat-count');
+    const pageLabel = document.getElementById('cat-page-label');
+    const prevBtn = document.getElementById('cat-prev') as HTMLButtonElement | null;
+    const nextBtn = document.getElementById('cat-next') as HTMLButtonElement | null;
+    const pageNums = document.getElementById('cat-pages');
+    const q = document.getElementById('cat-q') as HTMLInputElement | null;
+    const typeSel = document.getElementById('cat-type') as HTMLSelectElement | null;
+    const modeSel = document.getElementById('cat-mode') as HTMLSelectElement | null;
+    const tagSel = document.getElementById('cat-tag') as HTMLSelectElement | null;
+    const sortSel = document.getElementById('cat-sort') as HTMLSelectElement | null;
+    const perPageSel = document.getElementById('cat-per-page') as HTMLSelectElement | null;
+
+    if (
+      form &&
+      grid &&
+      clientGrid &&
+      emptyEl &&
+      countLabel &&
+      pageLabel &&
+      prevBtn &&
+      nextBtn &&
+      pageNums &&
+      q &&
+      typeSel &&
+      modeSel &&
+      tagSel &&
+      sortSel &&
+      perPageSel
+    ) {
+      const ssrTotal = Number(form.dataset.total || '0');
+      const hrefBase = form.dataset.hrefBase || '/hotel/gems/';
+      const assetBase = form.dataset.base || '/';
+      const fallbackCountTpl = form.dataset.countTpl || '显示 {from}–{to} / 共 {total} 条';
+      const fallbackPageTpl = form.dataset.pageTpl || '第 {page} / {pages} 页';
+
+      let all: CatalystRow[] | null = null;
+      let loadedLang: Locale | null = null;
+      let loadSeq = 0;
+
+      const state = {
+        page: 1,
+        perPage: parseInt(perPageSel.value, 10) || 100,
+        results: [] as CatalystRow[],
+        totalCount: ssrTotal,
+      };
+
+      const currentLang = (): Locale =>
+        (window.__wikiI18n?.lang || (document.documentElement.dataset.lang as Locale) || 'zh');
+
+      const fillMeta = () => {
+        const ui = window.__wikiI18n?.ui;
+        const countTpl = ui?.resultCount || fallbackCountTpl;
+        const pageTpl = ui?.pageIndicator || fallbackPageTpl;
+        const total = all ? state.results.length : state.totalCount;
+        const pages = Math.max(1, Math.ceil(total / state.perPage));
+        const from = total ? (state.page - 1) * state.perPage + 1 : 0;
+        const to = Math.min(from - 1 + state.perPage, total);
+        countLabel.textContent = countTpl
+          .replace('{from}', String(from))
+          .replace('{to}', String(to))
+          .replace('{total}', String(total));
+        pageLabel.textContent = pageTpl
+          .replace('{page}', String(state.page))
+          .replace('{pages}', String(pages));
+      };
+
+      const capsule = (item: CatalystRow) => {
+        const cap = document.createElement('span');
+        cap.className = 'capsule cap-4 no-rarity-bg';
+        if (item.icon) {
+          const img = document.createElement('img');
+          img.src = assetBase + item.icon.replace(/^\//, '');
+          img.alt = '';
+          img.loading = 'lazy';
+          cap.appendChild(img);
+        } else {
+          const drop = document.createElement('span');
+          drop.className = 'drop';
+          drop.setAttribute('aria-hidden', 'true');
+          cap.appendChild(drop);
+        }
+        return cap;
+      };
+
+      const card = (item: CatalystRow) => {
+        const a = document.createElement('a');
+        a.className = 'item-card';
+        a.href = hrefBase + item.id + '/';
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = item.name;
+        const sub = document.createElement('span');
+        sub.className = 'sub';
+        const type = document.createElement('span');
+        type.className = 'type';
+        type.textContent = item.typeName;
+        const id = document.createElement('span');
+        id.className = 'id';
+        id.textContent = '#' + item.id;
+        sub.append(type, id);
+        meta.append(name, sub);
+        a.append(capsule(item), meta);
+        return a;
+      };
+
+      const filtered = (): CatalystRow[] => {
+        if (!all) return [];
+        const query = (q.value || '').trim().toLowerCase();
+        const typeKey = typeSel.value;
+        const modeKey = modeSel.value;
+        const tagKey = tagSel.value;
+        const list = all.filter((item) => {
+          if (typeKey && String(item.typeKey) !== typeKey) return false;
+          if (modeKey && String(item.modeKey) !== modeKey) return false;
+          if (tagKey && !item.tagKeys.includes(Number(tagKey))) return false;
+          if (query) {
+            const hay = (item.name + ' ' + item.typeName + ' ' + item.modeName + ' ' + item.id).toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+        const htmlLang = window.__wikiI18n?.htmlLang || document.documentElement.lang || 'zh-CN';
+        if (sortSel.value === 'name') {
+          list.sort((a, b) => a.name.localeCompare(b.name, htmlLang));
+        } else {
+          list.sort((a, b) => a.id - b.id);
+        }
+        return list;
+      };
+
+      const renderPager = () => {
+        const total = all ? state.results.length : state.totalCount;
+        const pages = Math.max(1, Math.ceil(total / state.perPage));
+        prevBtn.disabled = state.page <= 1;
+        nextBtn.disabled = state.page >= pages;
+        pageNums.textContent = '';
+        const wanted = [1, state.page - 1, state.page, state.page + 1, pages]
+          .filter((p) => p >= 1 && p <= pages)
+          .filter((p, i, arr) => arr.indexOf(p) === i);
+        let last = 0;
+        for (const page of wanted) {
+          if (page - last > 1) {
+            const ellipsis = document.createElement('span');
+            ellipsis.className = 'page-ellipsis';
+            ellipsis.textContent = '…';
+            pageNums.appendChild(ellipsis);
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'page-btn' + (page === state.page ? ' active' : '');
+          btn.textContent = String(page);
+          btn.addEventListener('click', () => {
+            void goPage(page);
+          });
+          pageNums.appendChild(btn);
+          last = page;
+        }
+      };
+
+      const apply = () => {
+        if (!all) return;
+        const pages = Math.max(1, Math.ceil(state.results.length / state.perPage));
+        if (state.page > pages) state.page = pages;
+        const start = (state.page - 1) * state.perPage;
+        const slice = state.results.slice(start, start + state.perPage);
+        clientGrid.textContent = '';
+        for (const item of slice) clientGrid.appendChild(card(item));
+        grid.hidden = true;
+        clientGrid.hidden = false;
+        emptyEl.hidden = state.results.length !== 0;
+        fillMeta();
+        renderPager();
+      };
+
+      const ensureLoaded = async (lang: Locale): Promise<boolean> => {
+        if (all && loadedLang === lang) return true;
+        const api = window.__wikiI18n;
+        if (!api) return false;
+        const seq = ++loadSeq;
+        try {
+          const data = await api.fetchListData<CatalystsDataset>('catalysts', lang);
+          if (seq !== loadSeq) return false;
+          all = data.items;
+          loadedLang = lang;
+          state.totalCount = all.length;
+          return true;
+        } catch (err) {
+          console.error('[catalysts] failed to load list dataset:', err);
+          return false;
+        }
+      };
+
+      const refresh = async (resetPage = true) => {
+        const ok = await ensureLoaded(currentLang());
+        if (!ok) return;
+        state.results = filtered();
+        if (resetPage) state.page = 1;
+        apply();
+      };
+
+      const goPage = async (page: number) => {
+        const ok = await ensureLoaded(currentLang());
+        if (!ok) return;
+        if (state.results.length === 0 && all) state.results = filtered();
+        state.page = page;
+        apply();
+      };
+
+      form.addEventListener('submit', (e) => e.preventDefault());
+      q.addEventListener('input', () => void refresh(true));
+      typeSel.addEventListener('change', () => void refresh(true));
+      modeSel.addEventListener('change', () => void refresh(true));
+      tagSel.addEventListener('change', () => void refresh(true));
+      sortSel.addEventListener('change', () => void refresh(true));
+      perPageSel.addEventListener('change', () => {
+        state.perPage = parseInt(perPageSel.value, 10) || 100;
+        void refresh(true);
+      });
+      prevBtn.addEventListener('click', () => {
+        if (state.page > 1) void goPage(state.page - 1);
+      });
+      nextBtn.addEventListener('click', () => {
+        const total = all ? state.results.length : state.totalCount;
+        if (state.page < Math.ceil(total / state.perPage)) {
+          void goPage(state.page + 1);
+        }
+      });
+
+      window.addEventListener('wiki:langchange', () => {
+        const lang = currentLang();
+        if (lang !== 'zh' || all !== null) {
+          void refresh(false);
+        } else {
+          fillMeta();
+        }
+      });
+
+      fillMeta();
+      renderPager();
+      if (currentLang() !== 'zh') {
+        void refresh(false);
+      }
+    }
+  </script>
+</Base>

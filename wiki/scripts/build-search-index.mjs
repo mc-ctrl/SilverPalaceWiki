@@ -1,0 +1,311 @@
+// Builds 5 compact per-language search indexes under public/search/index-{lang}.<hash>.json.
+// Filtering rules strictly mirror wiki/src/data/*.ts so every search hit maps to a real built page
+// and every icon path maps to an existing WebP asset under public/icons/.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { LOCALES, UI } from '../src/data/i18n.ts';
+
+const wikiRoot = fileURLToPath(new URL('..', import.meta.url));
+const projectRoot = path.join(wikiRoot, '..');
+const outputDir = path.join(projectRoot, 'WikiOutput');
+const publicDir = path.join(wikiRoot, 'public');
+const publicSearchDir = path.join(publicDir, 'search');
+
+function readJson(filename) {
+  return JSON.parse(readFileSync(path.join(outputDir, filename), 'utf-8'));
+}
+
+function textOf(text, lang) {
+  if (!text) return '';
+  return text[lang]?.trim() || text.zh?.trim() || '';
+}
+
+const hasLocalIcons = existsSync(path.join(publicDir, 'icons'));
+
+function toShortIcon(rawPath) {
+  if (!rawPath || typeof rawPath !== 'string') return '';
+  if (!rawPath.startsWith('/icons/')) return '';
+  const webp = rawPath.replace(/\.(png|jpe?g)$/i, '.webp');
+  if (hasLocalIcons && !existsSync(path.join(publicDir, webp.slice(1)))) {
+    return '';
+  }
+  return webp.slice('/icons/'.length);
+}
+
+function hashContent(content) {
+  return createHash('sha256').update(content).digest('hex').slice(0, 8);
+}
+
+const FALLBACK_SLOTS = {
+  1: { zh: '头部', en: 'Head', ko: '머리', zhtw: '頭部', ja: '頭', de: 'Kopf', es: 'Cabeza', fr: 'Tête', id: 'Kepala', pt: 'Cabeça', ru: 'Голова', th: 'ศีรษะ' },
+  2: { zh: '项链', en: 'Necklace', ko: '목걸이', zhtw: '項鏈', ja: 'ネックレス', de: 'Halskette', es: 'Collar', fr: 'Collier', id: 'Kalung', pt: 'Colar', ru: 'Ожерелье', th: 'สร้อยคอ' },
+  3: { zh: '副武器', en: 'Off-Hand', ko: '보조 무기', zhtw: '副武器', ja: '副武器', de: 'Nebenhand', es: 'Mano sec.', fr: 'Main sec.', id: 'Senjata Sekunder', pt: 'Mão Sec.', ru: 'Доп. оружие', th: 'อาวุธรอง' },
+  4: { zh: '饰品', en: 'Ornament', ko: '장신구', zhtw: '飾品', ja: '装飾品', de: 'Schmuck', es: 'Adorno', fr: 'Ornement', id: 'Ornamen', pt: 'Ornamento', ru: 'Украшение', th: 'เครื่องประดับ' },
+};
+
+const MONSTER_TYPE_RARITY = {
+  Normal: 1,
+  Elite: 2,
+  SBoss: 3,
+  Boss: 4,
+  TBoss: 5,
+};
+
+const ACHIEVEMENT_RARITY_NAMES = {
+  1: { zh: '铜', en: 'Bronze', ko: '동', zhtw: '銅', ja: '銅', de: 'Bronze', es: 'Bronce', fr: 'Bronze', id: 'Perunggu', pt: 'Bronze', ru: 'Бронза', th: 'ทองแดง' },
+  2: { zh: '银', en: 'Silver', ko: '은', zhtw: '銀', ja: '銀', de: 'Silber', es: 'Plata', fr: 'Argent', id: 'Perak', pt: 'Prata', ru: 'Серебро', th: 'เงิน' },
+  3: { zh: '金', en: 'Gold', ko: '금', zhtw: '金', ja: '金', de: 'Gold', es: 'Oro', fr: 'Or', id: 'Emas', pt: 'Ouro', ru: 'Золото', th: 'ทอง' },
+};
+
+export function buildSearchIndexes() {
+  const versionInfo = JSON.parse(readFileSync(path.join(publicDir, 'version.json'), 'utf-8'));
+  const includeCommissions = existsSync(path.join(wikiRoot, 'src', 'pages', 'commissions'));
+
+  const modules = [
+    'characters',
+    'motives',
+    'equipment',
+    'items',
+    'enemies',
+    'dungeons',
+    'abyss',
+    'hotel',
+    'achievements',
+    ...(includeCommissions ? ['commissions'] : []),
+  ];
+
+  // Load raw datasets once (matching src/data/*.ts filters)
+  const rawChars = readJson('characters.json');
+  const characters = rawChars.characters
+    .filter((c) => (c.skills ?? []).length > 0)
+    .sort((a, b) => b.rarity - a.rarity || a.id - b.id);
+  const elemById = new Map((rawChars.elements ?? []).map((e) => [e.id, e]));
+  const identById = new Map((rawChars.identities ?? []).map((i) => [i.id, i]));
+
+  const rawMotives = readJson('motives.json');
+  const motives = rawMotives.motives
+    .filter((m) => (m.Name?.zh || '').trim())
+    .sort((a, b) => b.Rare - a.Rare || a.ID - b.ID);
+
+  const rawItems = readJson('items.json');
+  const items = rawItems.items
+    .filter((item) => item.names?.zh?.trim() !== '作废')
+    .sort((a, b) => a.id - b.id);
+  const itemRarityById = new Map(items.map((item) => [item.id, item.rarity]));
+
+  const rawEquip = readJson('equipment.json');
+  const subEquip = [...rawEquip.SubEquipment].sort((a, b) => a.ID - b.ID);
+  const mainEquip = [...rawEquip.MainEquipment].sort((a, b) => a.ID - b.ID);
+  const suits = [...rawEquip.Suits].sort((a, b) => a.SuitID - b.SuitID);
+  const slotById = new Map((rawEquip.Slots ?? []).map((s) => [s.ID, s]));
+
+  const rawEnemies = readJson('enemies.json');
+  const enemies = rawEnemies.enemies
+    .filter((enemy) => {
+      const name = enemy.names?.zh?.trim() || '';
+      if (!name || !enemy.icon) return false;
+      if (name === '临时怪物名称') return false;
+      if (name.startsWith('Ext_')) return false;
+      return true;
+    })
+    .sort((a, b) => a.id - b.id);
+
+  const rawDungeons = readJson('dungeons_wiki_data.json');
+  const rawAbyss = readJson('abyss_wiki_data.json');
+  const abyssList = [...(rawAbyss.Tabs?.[0]?.Abysses ?? [])].sort((a, b) => a.ID - b.ID);
+
+  const rawHotel = readJson('hotel.json');
+  const roomTypes = [...(rawHotel.room_types ?? [])].sort((a, b) => a.key.localeCompare(b.key));
+  const talentNodes = [...(rawHotel.talent_nodes ?? [])].sort((a, b) => a.id - b.id);
+  const rawGems = readJson('wpgem.json');
+  const gems = [...rawGems.mode_groups.flatMap((g) => g.items)].sort((a, b) => a.id - b.id);
+  const rawBlessings = readJson('wantedposterbless.json');
+  const blessings = [...rawBlessings.categories.flatMap((c) => c.items)].sort((a, b) => a.id - b.id);
+  const rawRelics = readJson('wantedposterrelic.json');
+  const relics = [...(rawRelics.all_relics ?? [])].sort((a, b) => a.id - b.id);
+
+  const rawAchievements = readJson('achievements.json');
+  const achievements = [...rawAchievements.achievements].sort((a, b) => a.id - b.id);
+  const achCatById = new Map((rawAchievements.categories ?? []).map((c) => [c.id, c]));
+
+  let commissions = [];
+  let taskTypeById = new Map();
+  if (includeCommissions) {
+    const rawCommissions = readJson('commissions.json');
+    const types = rawCommissions.task_types ?? [];
+    const allowedTypeIds = new Set(types.filter((t) => t.id !== 5 && t.id !== 6).map((t) => t.id));
+    taskTypeById = new Map(types.map((t) => [t.id, t]));
+    commissions = (rawCommissions.tasks ?? [])
+      .filter((t) => allowedTypeIds.has(t.type) && (t.names?.zh || '').trim())
+      .sort((a, b) => a.id - b.id);
+  }
+
+  mkdirSync(publicSearchDir, { recursive: true });
+  const keepFiles = new Set();
+  const manifest = {};
+
+  for (const lang of LOCALES) {
+    const ui = UI[lang];
+    // Compact tuple: [modIdx, id, name, subLabel, rarity, subPath, shortIcon]
+    // URL reconstruction on client:
+    //   subPath === '' -> `/${m[modIdx]}/${id}/`
+    //   else           -> `/${m[modIdx]}/${subPath}/${id}/`
+    const rows = [];
+
+    // 0: characters
+    for (const c of characters) {
+      const name = textOf(c.names, lang) || `Character ${c.id}`;
+      const elem = textOf(elemById.get(c.element_id)?.names, lang);
+      const ident = textOf(identById.get(c.identity_id)?.names, lang);
+      const title = textOf(c.title, lang);
+      const subParts = [elem, ident, `${c.rarity}★`, title].filter(Boolean);
+      const icon = toShortIcon(c.icons?.head || c.icons?.card);
+      rows.push([0, c.id, name, subParts.join(' · '), c.rarity, '', icon]);
+    }
+
+    // 1: motives
+    for (const m of motives) {
+      const name = textOf(m.Name, lang) || `Motive ${m.ID}`;
+      const ident = textOf(identById.get(m.Identity)?.names, lang);
+      const subAttr = textOf(m.SubAttribute?.Names?.[0], lang);
+      const subParts = [ident, subAttr, `${m.Rare}★`].filter(Boolean);
+      const icon = toShortIcon(m.IconPath);
+      rows.push([1, m.ID, name, subParts.join(' · '), m.Rare, '', icon]);
+    }
+
+    // 2: equipment (suits -> main -> sub)
+    for (const s of suits) {
+      const name = textOf(s.Name, lang) || `Suit ${s.SuitID}`;
+      rows.push([2, s.SuitID, name, ui.suitTab, 0, 'suit', toShortIcon(s.Icon)]);
+    }
+    const mainDisp = textOf(rawEquip.display_names?.main, lang);
+    for (const e of mainEquip) {
+      const name = textOf(e.Name, lang) || `Equip ${e.ID}`;
+      const attrName = textOf(e.MainAttribute?.Name, lang);
+      const subParts = [mainDisp, attrName].filter(Boolean);
+      const rarity = itemRarityById.get(e.ID) ?? 1;
+      rows.push([2, e.ID, name, subParts.join(' · '), rarity, 'main', toShortIcon(e.Icon)]);
+    }
+    for (const e of subEquip) {
+      const name = textOf(e.Name, lang) || `Equip ${e.ID}`;
+      const slotRow = slotById.get(e.Slot);
+      const sName = slotRow
+        ? textOf(slotRow.Name, lang)
+        : FALLBACK_SLOTS[e.Slot]?.[lang] || FALLBACK_SLOTS[e.Slot]?.zh || '';
+      const attrNames = (e.MainAttributes ?? [])
+        .map((a) => textOf(a.Name, lang))
+        .filter(Boolean);
+      const subParts = [sName, `Lv.${e.EquipmentLevel}`, ...attrNames].filter(Boolean);
+      const rarity = itemRarityById.get(e.ID) ?? 1;
+      rows.push([2, e.ID, name, subParts.join(' · '), rarity, 'sub', toShortIcon(e.Icon)]);
+    }
+
+    // 3: items
+    for (const item of items) {
+      const name = textOf(item.names, lang) || `Item ${item.id}`;
+      const tName = textOf(item.type?.names, lang);
+      rows.push([3, item.id, name, tName, item.rarity, '', toShortIcon(item.icon)]);
+    }
+
+    // 4: enemies
+    for (const e of enemies) {
+      const name = textOf(e.names, lang) || `Enemy ${e.id}`;
+      const rarity = MONSTER_TYPE_RARITY[e.monster_type] ?? 1;
+      rows.push([4, e.id, name, e.monster_type, rarity, '', toShortIcon(e.icon)]);
+    }
+
+    // 5: dungeons
+    for (const cat of rawDungeons.Categories ?? []) {
+      const catName = textOf(cat.TabName, lang);
+      for (const group of cat.Groups ?? []) {
+        const grpName = textOf(group.GroupName, lang);
+        const icon = toShortIcon(group.ListIcon || cat.TabIcon);
+        for (const d of group.Dungeons ?? []) {
+          const name = textOf(d.Name, lang) || `Dungeon ${d.ID}`;
+          const subParts = [catName, grpName, d.DifficultLabel].filter(Boolean);
+          rows.push([5, d.ID, name, subParts.join(' · '), 0, '', icon]);
+        }
+      }
+    }
+
+    // 6: abyss
+    for (const a of abyssList) {
+      const name = textOf(a.Name, lang) || `Abyss ${a.ID}`;
+      rows.push([6, a.ID, name, `${ui.navAbyss} · ${(a.Layers ?? []).length}`, 5, '', toShortIcon(a.Icon)]);
+    }
+
+    // 7: hotel (talents, gems, blessings, relics, rooms)
+    for (const t of talentNodes) {
+      const name = textOf(t.names, lang) || `Talent ${t.id}`;
+      rows.push([7, t.id, name, ui.talentSection, 0, 'talents', toShortIcon(t.icon)]);
+    }
+    for (const g of gems) {
+      const name = textOf(g.names, lang) || `Gem ${g.id}`;
+      const isZhLike = lang === 'zh' || lang === 'zhtw';
+      const typeName = isZhLike ? g.gem_type_info?.name || '' : g.gem_type_info?.name_en || g.gem_type_info?.name || '';
+      const subParts = [ui.gemSection, typeName].filter(Boolean);
+      rows.push([7, g.id, name, subParts.join(' · '), 0, 'gems', toShortIcon(g.icon)]);
+    }
+    for (const b of blessings) {
+      const name = textOf(b.names, lang) || `Blessing ${b.id}`;
+      const subParts = [ui.blessingSection, b.category].filter(Boolean);
+      rows.push([7, b.id, name, subParts.join(' · '), 0, 'blessings', toShortIcon(b.icon)]);
+    }
+    for (const r of relics) {
+      const name = textOf(r.names, lang) || `Relic ${r.id}`;
+      const subParts = [ui.relicSection, r.quality_name].filter(Boolean);
+      rows.push([7, r.id, name, subParts.join(' · '), 0, 'relics', toShortIcon(r.icon)]);
+    }
+    for (const rm of roomTypes) {
+      const name = textOf(rm.names, lang) || rm.key;
+      rows.push([7, rm.key, name, ui.roomSection, 0, 'rooms', '']);
+    }
+
+    // 8: achievements
+    for (const a of achievements) {
+      const name = textOf(a.names, lang) || `Achievement ${a.id}`;
+      const catName = textOf(achCatById.get(a.category_id)?.names, lang);
+      const rName = textOf(ACHIEVEMENT_RARITY_NAMES[a.rarity], lang);
+      const subParts = [catName, rName].filter(Boolean);
+      rows.push([8, a.id, name, subParts.join(' · '), 0, '', toShortIcon(a.medal_icon)]);
+    }
+
+    // 9 (optional): commissions when un-hidden
+    if (includeCommissions) {
+      for (const task of commissions) {
+        const name = textOf(task.names, lang) || `Task ${task.id}`;
+        const tName = textOf(taskTypeById.get(task.type)?.names, lang);
+        const area = textOf(task.areas, lang);
+        const subParts = [tName, area].filter(Boolean);
+        rows.push([9, task.id, name, subParts.join(' · '), 0, '', '']);
+      }
+    }
+
+    const payload = { v: versionInfo.version, m: modules, r: rows };
+    const json = JSON.stringify(payload);
+    const hash = hashContent(json);
+    const filename = `index-${lang}.${hash}.json`;
+    const full = path.join(publicSearchDir, filename);
+    keepFiles.add(filename);
+    if (!existsSync(full)) {
+      writeFileSync(full, json, 'utf-8');
+    }
+    manifest[lang] = `/search/${filename}`;
+  }
+
+  for (const entry of readdirSync(publicSearchDir)) {
+    if (!keepFiles.has(entry)) {
+      rmSync(path.join(publicSearchDir, entry), { force: true });
+    }
+  }
+
+  return { manifest, count: keepFiles.size };
+}
+
+// Allow standalone invocation: `node scripts/build-search-index.mjs`
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { manifest, count } = buildSearchIndexes();
+  console.log(`[build-search-index] emitted ${count} search indexes:`, Object.values(manifest).join(', '));
+}

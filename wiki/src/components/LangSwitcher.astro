@@ -1,0 +1,35 @@
+---
+import { LOCALES, LOCALE_META } from '../data/i18n';
+
+const current = LOCALE_META.zh;
+---
+<details class="lang-menu" data-lang-menu>
+  <summary class="lang-menu__trigger" aria-label={`Language: ${current.label}`}>
+    <span class="lang-menu__label">{current.label}</span>
+    <span class="lang-menu__short" aria-hidden="true">{current.short}</span>
+    <svg class="lang-menu__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  </summary>
+  <ul class="lang-menu__list" role="menu">
+    {LOCALES.map((locale) => {
+      const m = LOCALE_META[locale];
+      const active = locale === 'zh';
+      return (
+        <li role="none">
+          <button
+            type="button"
+            class:list={['lang-menu__item', active && 'is-active']}
+            data-switch-lang={locale}
+            role="menuitem"
+            lang={m.htmlLang}
+            aria-current={active ? 'true' : undefined}
+          >
+            <span>{m.label}</span>
+            <span class="lang-menu__code">{m.short}</span>
+          </button>
+        </li>
+      );
+    })}
+  </ul>
+</details>

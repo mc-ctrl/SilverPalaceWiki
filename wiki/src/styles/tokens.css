@@ -1,0 +1,250 @@
+@layer tokens {
+  /* ========================================================================
+     Default Theme: Obsidian Ledger (温润曜石档案 — 零冷蓝紫偏色)
+     ======================================================================== */
+  :root {
+    --color-scheme: dark;
+    color-scheme: var(--color-scheme);
+
+    /* Surfaces */
+    --bg-canvas: #11100e;
+    --bg-surface: #191714;
+    --bg-elevated: #221f1b;
+    --bg-sunken: #0c0b0a;
+    --bg-hover: #26221d;
+    --bg-header: rgba(17, 16, 14, 0.9);
+    --bg-scrim: rgba(12, 11, 10, 0.8);
+
+    /* Hairlines & Drafting Rules */
+    --line-strong: #3a342c;
+    --line-subtle: #26221d;
+    --line-brass: rgba(199, 162, 98, 0.42);
+    --line-crimson: rgba(181, 61, 61, 0.45);
+    --inset-hi: rgba(237, 232, 223, 0.05);
+
+    /* Inks */
+    --ink-primary: #ede8df;
+    --ink-secondary: #aba294;
+    --ink-muted: #766e63;
+    --ink-inverse: #141210;
+    --link-color: #d8d3ca;
+    --link-hover: #f5efe4;
+
+    /* Signature Accents */
+    --accent-brass: #c7a262;
+    --accent-brass-hi: #dfbf84;
+    --accent-brass-soft: rgba(199, 162, 98, 0.12);
+    --accent-silver: #c8cdd1;
+    --accent-silver-hi: #e6eaed;
+    --accent-silver-dim: #8d949b;
+    --accent-crimson: #b53d3d;
+    --accent-crimson-hi: #d45757;
+    --accent-crimson-soft: rgba(181, 61, 61, 0.14);
+
+    /* Calibrated Mineral Rarity Palette */
+    --r1: #8c877f;
+    --r2: #6f9469;
+    --r3: #5b7fa3;
+    --r4: #8e6c9e;
+    --r5: #ce9e46;
+
+    /* Achievement Metals */
+    --ach-bronze: #c4965a;
+    --ach-silver: #bcc2c7;
+    --ach-gold: #deb04a;
+
+    /* Game Rich-Text Semantic Palette (Dark Obsidian — WCAG AA) */
+    --rt-yellow: #ecc260;
+    --rt-orange: #ea9862;
+    --rt-red: #e56d6d;
+    --rt-green: #85c470;
+    --rt-blue: #79aede;
+    --rt-purple: #b894e6;
+    --rt-grey: #a49c90;
+    --rt-constant: #d8d3ca;
+
+    /* Game Elements (Calibrated for dark archival surfaces) */
+    --elem-1: #c43d2b;
+    --elem-1-tint: rgba(196, 61, 43, 0.12);
+    --elem-2: #2c969e;
+    --elem-2-tint: rgba(44, 150, 158, 0.12);
+    --elem-3: #c99022;
+    --elem-3-tint: rgba(201, 144, 34, 0.12);
+    --elem-4: #825cb8;
+    --elem-4-tint: rgba(130, 92, 184, 0.12);
+    --elem-5: #329e52;
+    --elem-5-tint: rgba(50, 158, 82, 0.12);
+    --elem-6: #636eb8;
+    --elem-6-tint: rgba(99, 110, 184, 0.12);
+    --elem-7: #a83350;
+    --elem-7-tint: rgba(168, 51, 80, 0.12);
+
+    /* Elevation (Restrained — zero colored glow halos) */
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+    --shadow-hover: 0 8px 24px -10px rgba(0, 0, 0, 0.58);
+    --shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--line-strong);
+
+    /* Typography — zero SimSun / STSong fallback */
+    --font-display-cjk: 'Noto Serif SC', 'Source Han Serif SC', 'Noto Serif CJK SC', 'Songti SC';
+    --font-display: 'Cormorant Garamond', var(--font-display-cjk), 'PingFang SC',
+      'Microsoft YaHei UI', sans-serif;
+    --font-body: 'Inter Variable', 'Inter', 'PingFang SC', 'Hiragino Sans GB',
+      'Microsoft YaHei UI', 'Noto Sans CJK SC', 'Apple SD Gothic Neo',
+      'Malgun Gothic', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', system-ui,
+      sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas,
+      'Liberation Mono', monospace;
+
+    /* Type Scale */
+    --text-xs: 0.75rem;      /* 12px */
+    --text-sm: 0.84375rem;   /* 13.5px */
+    --text-base: 0.9375rem;  /* 15px */
+    --text-lg: 1.125rem;     /* 18px */
+    --text-xl: 1.375rem;     /* 22px */
+    --text-2xl: clamp(1.625rem, 2.8vw, 2.125rem);
+    --text-hero: clamp(2.25rem, 4.6vw, 3.5rem);
+
+    /* Spacing */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+
+    /* Sharp Archival Radii */
+    --radius-xs: 2px;
+    --radius-s: 4px;
+    --radius-m: 6px;
+    --radius-l: 8px;
+    --radius-pill: 999px;
+
+    /* Layout Dimensions */
+    --max-width-editorial: 1380px;
+    --max-width-wiki: 1520px;
+    --sidebar-w: 232px;
+    --header-h: 60px;
+
+    /* Z-Index Scale */
+    --z-sticky: 20;
+    --z-header: 40;
+    --z-drawer: 60;
+    --z-modal: 80;
+    --z-lightbox: 90;
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 130ms;
+    --dur-base: 200ms;
+    --dur-slow: 320ms;
+  }
+
+  /* ========================================================================
+     First-Class Light Theme: Vellum Folio (暖石绘图纸)
+     ======================================================================== */
+  :root[data-theme='light'] {
+    --color-scheme: light;
+
+    /* Surfaces */
+    --bg-canvas: #f2efe9;
+    --bg-surface: #faf8f4;
+    --bg-elevated: #ffffff;
+    --bg-sunken: #e7e2d8;
+    --bg-hover: #ece7de;
+    --bg-header: rgba(242, 239, 233, 0.92);
+    --bg-scrim: rgba(28, 26, 23, 0.6);
+
+    /* Hairlines & Drafting Rules */
+    --line-strong: #c7beb0;
+    --line-subtle: #ddd6c9;
+    --line-brass: rgba(142, 106, 44, 0.42);
+    --line-crimson: rgba(153, 43, 43, 0.42);
+    --inset-hi: rgba(255, 255, 255, 0.85);
+
+    /* Inks */
+    --ink-primary: #1c1a17;
+    --ink-secondary: #554f46;
+    --ink-muted: #7d7569;
+    --ink-inverse: #faf8f4;
+    --link-color: #2f3b44;
+    --link-hover: #141210;
+
+    /* Signature Accents */
+    --accent-brass: #8e6a2c;
+    --accent-brass-hi: #6e4f1b;
+    --accent-brass-soft: rgba(142, 106, 44, 0.1);
+    --accent-silver: #4e5861;
+    --accent-silver-hi: #2b353d;
+    --accent-silver-dim: #737e88;
+    --accent-crimson: #992b2b;
+    --accent-crimson-hi: #7c1f1f;
+    --accent-crimson-soft: rgba(153, 43, 43, 0.09);
+
+    /* Calibrated Mineral Rarity Palette (Light ink contrast) */
+    --r1: #6b665f;
+    --r2: #4c7347;
+    --r3: #3b6084;
+    --r4: #724e85;
+    --r5: #a67822;
+
+    /* Achievement Metals */
+    --ach-bronze: #996d32;
+    --ach-silver: #69727a;
+    --ach-gold: #b07f1e;
+
+    /* Game Rich-Text Semantic Palette (Light Vellum — WCAG AA >= 4.5:1) */
+    --rt-yellow: #8c600b;
+    --rt-orange: #a84d15;
+    --rt-red: #a62b2b;
+    --rt-green: #2c6e2f;
+    --rt-blue: #23588c;
+    --rt-purple: #683b99;
+    --rt-grey: #635c52;
+    --rt-constant: #2e2a25;
+
+    /* Game Elements (Light ink contrast) */
+    --elem-1: #9e2214;
+    --elem-1-tint: rgba(158, 34, 20, 0.09);
+    --elem-2: #177278;
+    --elem-2-tint: rgba(23, 114, 120, 0.09);
+    --elem-3: #9c6a0c;
+    --elem-3-tint: rgba(156, 106, 12, 0.09);
+    --elem-4: #562b94;
+    --elem-4-tint: rgba(86, 43, 148, 0.09);
+    --elem-5: #177d34;
+    --elem-5-tint: rgba(23, 125, 52, 0.09);
+    --elem-6: #3d4596;
+    --elem-6-tint: rgba(61, 69, 150, 0.09);
+    --elem-7: #7a1430;
+    --elem-7-tint: rgba(122, 20, 48, 0.09);
+
+    /* Paper-stack Elevation */
+    --shadow-card: 0 1px 2px rgba(28, 26, 23, 0.06);
+    --shadow-hover: 0 8px 22px -10px rgba(28, 26, 23, 0.16);
+    --shadow-modal: 0 24px 60px -12px rgba(28, 26, 23, 0.28), 0 0 0 1px var(--line-strong);
+  }
+
+  /* ========================================================================
+     Per-Locale CJK Serif Display Stacks
+     ======================================================================== */
+  :root:lang(zh-Hant),
+  :root:lang(zh-TW) {
+    --font-display-cjk: 'Noto Serif TC', 'Source Han Serif TC', 'Noto Serif CJK TC', 'Songti TC';
+  }
+
+  :root:lang(ja) {
+    --font-display-cjk: 'Noto Serif JP', 'Source Han Serif JP', 'Noto Serif CJK JP', 'Hiragino Mincho ProN';
+  }
+
+  :root:lang(ko) {
+    --font-display-cjk: 'Noto Serif KR', 'Source Han Serif K', 'Noto Serif CJK KR', 'AppleMyungjo';
+  }
+
+  :root:lang(th) {
+    --font-display: 'Cormorant Garamond', 'Noto Serif Thai', 'Leelawadee UI', 'Thonburi', 'Sukhumvit Set', sans-serif;
+    --font-body: 'Inter Variable', 'Inter', 'Noto Sans Thai', 'Leelawadee UI', 'Thonburi', 'Sukhumvit Set', system-ui, sans-serif;
+  }
+}

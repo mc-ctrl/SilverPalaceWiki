@@ -1,0 +1,518 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import LevelStatSlider from '../LevelStatSlider.astro';
+import MaterialGallery from '../MaterialGallery.astro';
+import { UI, fmt, type Strings } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  motives,
+  identityName,
+  textOf,
+  motiveName,
+  motiveLevelStats,
+  motiveLevelUpCosts,
+  motiveExpMaterials,
+  motiveSubAttribute,
+} from '../../data/motives';
+import { stripRichText } from '../../data/richText';
+import { numLocale } from '../../data/attributeRules';
+import { itemById } from '../../data/items';
+import { decomposeExpFilled, identityIcon } from '../../data/characters';
+import { assetUrl, fullArtUrl, motiveHref, moduleHref, optArtUrl } from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const index = motives.findIndex((entry) => entry.ID === id);
+const motive = motives[index];
+const prev = index > 0 ? motives[index - 1] : null;
+const next = index < motives.length - 1 ? motives[index + 1] : null;
+const nameKey = p.keyFn((l) => motiveName(motive, l));
+const name = motiveName(motive, 'zh');
+const nameAttrs = nameKey !== undefined ? { 'data-t': String(nameKey) } : {};
+const titleText = p.setTitle((l) => `${motiveName(motive, l)} · ${UI[l].motivesTitle}`);
+const description = textOf(motive.Description, 'zh');
+const descBind = description ? p.th(motive.Description) : null;
+const identBind = p.tf((l) => identityName(motive.Identity, l));
+const identIcon = identityIcon(motive.Identity);
+const subAttr = motiveSubAttribute(motive, 'zh');
+const subAttrNameBind = subAttr
+  ? p.tf((l) => motiveSubAttribute(motive, l)?.name ?? subAttr.name)
+  : null;
+const numFmt = new Intl.NumberFormat(numLocale('zh'));
+const milestoneLevels = new Set<number>([1, 80, 20, 30, 40, 50, 60, 70]);
+const statRows = [
+  { icon: motive.BaseStatIcons?.MAXHP ?? null, label: ui.statMAXHP, i18n: 'statMAXHP' as const },
+  { icon: motive.BaseStatIcons?.ATK ?? null, label: ui.statATK, i18n: 'statATK' as const },
+];
+/**
+ * 升格档位范围：按 BreakLevel 分组取各档 min/max，区间**在边界重叠**
+ * （如 20 级在等阶 0 与 1 均可选）；边界双行数值不同（20 级等阶 0/1 为
+ * 554.4/727.2），精确值经 tierValues 覆盖下发。
+ */
+const byTier = new Map<number, { min: number; max: number }>();
+for (const growth of motive.LevelGrowth) {
+  const cur = byTier.get(growth.BreakLevel) ?? { min: Infinity, max: -Infinity };
+  cur.min = Math.min(cur.min, growth.Level);
+  cur.max = Math.max(cur.max, growth.Level);
+  byTier.set(growth.BreakLevel, cur);
+}
+const motiveTierRanges = [...byTier.entries()]
+  .sort((a, b) => a[0] - b[0])
+  .map(([tier, range]) => ({ tier, minLevel: range.min, maxLevel: range.max }));
+const maxLevel = Math.max(...motive.LevelGrowth.map((growth) => growth.Level), 1);
+const motiveLevelData: Array<{ level: number; values: string[] }> = [];
+for (let level = 1; level <= maxLevel; level++) {
+  const stats = motiveLevelStats(motive, level);
+  motiveLevelData.push({
+    level,
+    values: stats ? [numFmt.format(stats.MAXHP), numFmt.format(stats.ATK)] : ['—', '—'],
+  });
+}
+const motiveTierValues: Record<string, Record<string, string[]>> = {};
+for (const range of motiveTierRanges) {
+  for (let level = range.minLevel; level <= range.maxLevel; level++) {
+    const stats = motiveLevelStats(motive, level, range.tier);
+    if (!stats) continue;
+    (motiveTierValues[String(range.tier)] ??= {})[String(level)] = [
+      numFmt.format(stats.MAXHP),
+      numFmt.format(stats.ATK),
+    ];
+  }
+}
+const visibleEffects = motive.Effects.filter(
+  (effect) => textOf(effect.EffectDescription, 'zh') || effect.EffectDescriptionFilled,
+);
+const levelUpCosts = motiveLevelUpCosts(motive);
+const expMats = motiveExpMaterials;
+const totalExp = levelUpCosts.slice(0, -1).reduce((sum, row) => sum + row.MaxExp, 0);
+const totalMoney = levelUpCosts.slice(0, -1).reduce((sum, row) => sum + row.Money, 0);
+let expAcc = 0;
+const cumulativeExp = levelUpCosts.map((row) => {
+  const value = expAcc;
+  expAcc += row.MaxExp;
+  return value;
+});
+const { parts: expParts, overflow: expOverflow } = decomposeExpFilled(totalExp, expMats);
+const currencyBind = p.tf((l) => textOf(itemById.get(1)?.names, l) || 'Ounce');
+
+type MotiveViewLabelKey = Extract<keyof Strings, 'assetArtwork' | 'assetSurface' | 'assetPortrait' | 'iconLabel'>;
+
+const stageViews = [
+  motive.ArtworkPath
+    ? {
+        type: 'artwork',
+        labelKey: 'assetArtwork' as MotiveViewLabelKey,
+        label: ui.assetArtwork,
+        src: optArtUrl(motive.ArtworkPath)!,
+        original: fullArtUrl(motive.ArtworkPath)!,
+      }
+    : null,
+  motive.SurfacePath
+    ? {
+        type: 'surface',
+        labelKey: 'assetSurface' as MotiveViewLabelKey,
+        label: ui.assetSurface,
+        src: optArtUrl(motive.SurfacePath)!,
+        original: fullArtUrl(motive.SurfacePath)!,
+      }
+    : null,
+  motive.PortraitImgPath
+    ? {
+        type: 'portrait',
+        labelKey: 'assetPortrait' as MotiveViewLabelKey,
+        label: ui.assetPortrait,
+        src: optArtUrl(motive.PortraitImgPath)!,
+        original: fullArtUrl(motive.PortraitImgPath)!,
+      }
+    : null,
+  motive.IconPath
+    ? {
+        type: 'icon',
+        labelKey: 'iconLabel' as MotiveViewLabelKey,
+        label: ui.iconLabel,
+        src: assetUrl(motive.IconPath)!,
+        original: assetUrl(motive.IconPath)!,
+      }
+    : null,
+].filter((v): v is NonNullable<typeof v> => Boolean(v));
+const rarityClass = motive.Rare >= 5 ? 'motive-stage--r5' : motive.Rare === 4 ? 'motive-stage--r4' : 'motive-stage--r3';
+const prevBind = prev ? p.tf((l) => motiveName(prev, l)) : null;
+const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
+---
+<Base
+  title={titleText}
+  description={stripRichText(description) || ui.motivesTitle}
+  path={path}
+  activeNav="motives"
+  ogImage={optArtUrl(motive.ArtworkPath) ?? optArtUrl(motive.SurfacePath)}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.motivesTitle, i18n: 'motivesTitle', href: moduleHref('motives') },
+    { label: name, tKey: nameKey },
+  ]}
+>
+  <div class:list={['motive-stage arch-frame', rarityClass]}>
+    {stageViews.length > 0 && (
+      <div class="motive-stage__media">
+        <div class="motive-stage__canvas" id="motive-art-stage">
+          {stageViews.map((v, i) => (
+            <img
+              class={`motive-stage__img ${i === 0 ? 'active' : ''}`}
+              data-type={v.type}
+              src={v.src}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              data-lightbox-src={v.src}
+              data-lightbox-original={v.original}
+              data-lightbox-group={`motive-stage-${motive.ID}`}
+              {...p.bindAttrs({
+                alt: (l) => `${motiveName(motive, l)} · ${UI[l][v.labelKey]}`,
+                'data-lightbox-caption': (l) => `${motiveName(motive, l)} · ${UI[l][v.labelKey]}`,
+              })}
+            />
+          ))}
+        </div>
+        <div class="motive-stage__controls">
+          {stageViews.length > 1 ? (
+            <div class="motive-stage__switcher" id="motive-view-switcher" role="tablist">
+              {stageViews.map((v, i) => (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={i === 0 ? 'true' : 'false'}
+                  class={`motive-view-btn ${i === 0 ? 'active' : ''}`}
+                  data-type={v.type}
+                  data-i18n={v.labelKey}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span></span>
+          )}
+          <button
+            type="button"
+            id="motive-stage-zoom-btn"
+            class="char-stage-zoom"
+            style="position: static"
+            aria-label={ui.inspectArtworkLabel}
+            data-i18n-attr="aria-label:inspectArtworkLabel"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3M11 8v6M8 11h6" />
+            </svg>
+            <span data-i18n="inspectArtworkLabel">{ui.inspectArtworkLabel}</span>
+          </button>
+        </div>
+      </div>
+    )}
+    <span class="motive-stage__rarity-bar" aria-hidden="true"></span>
+    <div class="motive-stage__plate">
+      <div class="motive-stage__title-group">
+        <span class="char-stage-folio">MOTIVE NO. {motive.ID}</span>
+        <div class="motive-stage__title-row">
+          <h1 class="motive-stage__name" {...nameAttrs}>{name}</h1>
+          <span class="motive-stage__stars" aria-label={`Rarity: ${motive.Rare} Stars`}>
+            {'★'.repeat(motive.Rare)}
+          </span>
+        </div>
+        <div class="motive-stage__meta">
+          <span class="char-pill">
+            {identIcon && <img class="char-pill-icon" src={assetUrl(identIcon)!} alt="" loading="lazy" />}
+            <span {...identBind.attrs}>{identBind.text}</span>
+          </span>
+          {subAttr && subAttrNameBind && (
+            <span class="char-pill">
+              {subAttr.icon && <img class="char-pill-icon icon-mono-adaptive" src={assetUrl(subAttr.icon)!} alt="" loading="lazy" />}
+              <span {...subAttrNameBind.attrs}>{subAttrNameBind.text}</span> · {subAttr.value}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="section-title">
+      <h2 data-i18n="assetsLabel">{ui.assetsLabel}</h2>
+    </div>
+    <MaterialGallery
+      group={`motive-materials-${motive.ID}`}
+      items={[
+        { src: motive.IconPath, label: ui.iconLabel, labelI18n: 'iconLabel' },
+        { src: motive.SurfacePath, label: ui.assetSurface, labelI18n: 'assetSurface' },
+        { src: motive.ArtworkPath, label: ui.assetArtwork, labelI18n: 'assetArtwork' },
+        { src: motive.PortraitImgPath, label: ui.assetPortrait, labelI18n: 'assetPortrait' },
+      ]}
+    />
+  </section>
+
+  {descBind && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
+      </div>
+      <blockquote class="quote" {...descBind.attrs} set:html={descBind.html} />
+    </section>
+  )}
+
+  <section>
+    <div class="section-title">
+      <h2 data-i18n="baseStatsLabel">{ui.baseStatsLabel}</h2>
+    </div>
+    <div class="card">
+      <LevelStatSlider
+        id={`motive-${motive.ID}`}
+        rows={statRows}
+        data={motiveLevelData}
+        levelLabel={ui.motiveLevelLabel}
+        levelLabelI18n="motiveLevelLabel"
+        tierLabel={ui.ascensionTierLabel}
+        tierLabelI18n="ascensionTierLabel"
+        tierRanges={motiveTierRanges}
+        tierValues={motiveTierValues}
+      />
+    </div>
+  </section>
+
+  {levelUpCosts.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="levelUpCostLabel">{ui.levelUpCostLabel}</h2>
+      </div>
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom: 8px">
+          <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> 1 → 80
+        </p>
+        <table class="attr-table">
+          <tbody>
+            <tr>
+              <th>
+                <span data-i18n="totalLabel">{ui.totalLabel}</span>{' '}
+                <span data-i18n="expLabel">{ui.expLabel}</span>
+              </th>
+              <td class="mono-num">{numFmt.format(totalExp)}</td>
+            </tr>
+            <tr>
+              <th>
+                <span data-i18n="totalLabel">{ui.totalLabel}</span>{' '}
+                <span {...currencyBind.attrs}>{currencyBind.text}</span>
+              </th>
+              <td class="mono-num">{numFmt.format(totalMoney)}</td>
+            </tr>
+          </tbody>
+        </table>
+        {expParts.length > 0 && (
+          <>
+            <p class="eyebrow" style="margin: 14px 0 8px" data-i18n="materialConversionLabel">
+              {ui.materialConversionLabel}
+            </p>
+            <table class="attr-table refine-table">
+              <thead>
+                <tr>
+                  <th data-i18n="materialLabel">{ui.materialLabel}</th>
+                  <th data-i18n="expLabel">{ui.expLabel}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {expParts.map((part) => (
+                  <tr>
+                    <td>
+                      <ItemLink itemId={part.item.ID} p={p} count={part.count} />
+                    </td>
+                    <td class="mono-num">{numFmt.format(part.count * part.item.Exp)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {expOverflow > 0 && (
+              <p class="prose" style="margin-top: 8px">
+                <span data-i18n="overflowExpLabel">{ui.overflowExpLabel}</span>：{numFmt.format(expOverflow)}
+              </p>
+            )}
+          </>
+        )}
+        <div class="growth-toolbar">
+          <button
+            id="lv-cost-toggle"
+            class="growth-toggle-btn"
+            type="button"
+            aria-expanded="false"
+            data-expand={ui.expandLabel}
+            data-collapse={ui.collapseLabel}
+          >
+            <span class="growth-toggle-icon" aria-hidden="true"></span>
+            <span class="growth-toggle-text" data-i18n="expandLabel">{ui.expandLabel}</span>
+          </button>
+        </div>
+        <div id="lv-cost-wrap" class="growth-table-wrap growth-collapsed">
+          <table class="attr-table refine-table">
+            <thead>
+              <tr>
+                <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
+                <th data-i18n="expLabel">{ui.expLabel}</th>
+                <th data-i18n="cumulativeExpLabel">{ui.cumulativeExpLabel}</th>
+                <th {...currencyBind.attrs}>{currencyBind.text}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {levelUpCosts.map((row, rowIndex) => (
+                <tr
+                  class:list={[
+                    'growth-row',
+                    milestoneLevels.has(row.Level) ? '' : 'growth-row-expand',
+                  ]}
+                >
+                  <th>{row.Level}</th>
+                  <td class="mono-num">{numFmt.format(row.MaxExp)}</td>
+                  <td class="mono-num">{numFmt.format(cumulativeExp[rowIndex])}</td>
+                  <td class="mono-num">{numFmt.format(row.Money)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {motive.BreakCosts.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="ascensionCostLabel">{ui.ascensionCostLabel}</h2>
+      </div>
+      <div class="card">
+        <div class="table-scroll">
+          <table class="attr-table refine-table">
+            <thead>
+              <tr>
+                <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
+                <th data-i18n="materialLabel">{ui.materialLabel}</th>
+                <th {...currencyBind.attrs}>{currencyBind.text}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {motive.BreakCosts.map((cost) => (
+                <tr>
+                  <th>{cost.Level ?? cost.BreakLevel}</th>
+                  <td>
+                    <div class="star-reward-items">
+                      {cost.Items.map((item) => (
+                        <ItemLink itemId={item.ID} p={p} count={item.Count} />
+                      ))}
+                    </div>
+                  </td>
+                  <td>
+                    <ItemLink itemId={1} p={p} count={cost.Money} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {visibleEffects.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="refineEffectsLabel">{ui.refineEffectsLabel}</h2>
+      </div>
+      <ul class="source-list">
+        {visibleEffects.map((effect) => {
+          const effNameBind = p.t(effect.EffectName);
+          return (
+            <li>
+              <span
+                class="tag"
+                data-i18n="motiveResonationLabel"
+                data-i18n-vars={JSON.stringify({ n: effect.RefineLevel })}
+              >
+                {fmt(ui.motiveResonationLabel, { n: effect.RefineLevel })}
+              </span>
+              <span class="effect-name" {...effNameBind.attrs}>{effNameBind.text}</span>
+              <span class="effect-desc">{effect.EffectDescriptionFilled}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
+
+  <nav class="pager">
+    {prev && prevBind && (
+      <a href={motiveHref(prev.ID)}>
+        <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+        <span class="pg-name" {...prevBind.attrs}>{prevBind.text}</span>
+      </a>
+    )}
+    {next && nextBind && (
+      <a href={motiveHref(next.ID)} style="text-align: right">
+        <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+        <span class="pg-name" {...nextBind.attrs}>{nextBind.text}</span>
+      </a>
+    )}
+  </nav>
+
+  <script>
+    const wrap = document.getElementById('lv-cost-wrap');
+    const btn = document.getElementById('lv-cost-toggle') as HTMLButtonElement | null;
+    if (wrap && btn) {
+      const text = btn.querySelector<HTMLElement>('.growth-toggle-text');
+      const syncToggleLabel = () => {
+        const collapsed = wrap.classList.contains('growth-collapsed');
+        const key = collapsed ? 'expandLabel' : 'collapseLabel';
+        if (text) {
+          text.dataset.i18n = key;
+          const localized = window.__wikiI18n?.ui?.[key];
+          text.textContent =
+            typeof localized === 'string'
+              ? localized
+              : (collapsed ? btn.dataset.expand : btn.dataset.collapse) ?? '';
+        }
+      };
+      btn.addEventListener('click', () => {
+        const collapsed = wrap.classList.toggle('growth-collapsed');
+        btn.setAttribute('aria-expanded', String(!collapsed));
+        syncToggleLabel();
+      });
+      window.addEventListener('wiki:langchange', syncToggleLabel);
+    }
+
+    const switcher = document.getElementById('motive-view-switcher');
+    const artStage = document.getElementById('motive-art-stage');
+    const zoomBtn = document.getElementById('motive-stage-zoom-btn');
+    if (switcher && artStage) {
+      switcher.addEventListener('click', (e) => {
+        const target = (e.target as Element | null)?.closest<HTMLButtonElement>('.motive-view-btn');
+        if (!target) return;
+        const type = target.dataset.type;
+        if (!type) return;
+
+        switcher.querySelectorAll<HTMLButtonElement>('.motive-view-btn').forEach((b) => {
+          const on = b === target;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        artStage.querySelectorAll<HTMLImageElement>('.motive-stage__img').forEach((img) => {
+          img.classList.toggle('active', img.dataset.type === type);
+        });
+      });
+    }
+    if (zoomBtn && artStage) {
+      zoomBtn.addEventListener('click', () => {
+        const activeImg = artStage.querySelector<HTMLImageElement>('.motive-stage__img.active');
+        if (activeImg) activeImg.click();
+      });
+    }
+  </script>
+</Base>

@@ -1,0 +1,257 @@
+import { LOCALE_META, type Locale } from './i18n';
+import { itemById } from './items';
+import { assetUrl } from './paths';
+import { loadWikiJson, textOf, type LocalizedText } from './shared';
+import { formatAttributeValue } from './attributeRules';
+
+export { textOf };
+
+export interface EquipAttribute {
+  Type: string;
+  Name: LocalizedText;
+  Icon?: string | null;
+  BaseValue: number;
+  /** 游戏内展示值：按 (稀有度, 装备等级, ScaleID) 缩放并向下取整；缺省时回退 BaseValue。 */
+  Value?: number;
+  /** 未取整的精确计算值（游戏实际计算所用），站点按 +2 位小数展示；缺省时回退 Value。 */
+  PreciseValue?: number;
+  RefineID?: number;
+}
+
+export interface SubEquipment {
+  ID: number;
+  Slot: number;
+  SlotName: LocalizedText;
+  Name: LocalizedText;
+  Description: LocalizedText;
+  Backstory: LocalizedText;
+  Icon: string | null;
+  EquipmentLevel: number;
+  SuitID: number;
+  SuitName: LocalizedText;
+  MainAttributes: EquipAttribute[];
+  SubAttributes: EquipAttribute[];
+  DecomposeItems: string[];
+}
+
+export interface EnchantAttribute {
+  Type: string;
+  Name: LocalizedText;
+  Icon?: string | null;
+  Value: number;
+}
+
+export interface EnchantUpgradeLevel {
+  Level: number;
+  Factor: number;
+}
+
+export interface EnchantSkillBonus {
+  SkillTypes: number[];
+  Name: LocalizedText;
+  BaseLevel: number;
+}
+
+export interface EnchantEntry {
+  EnchantID: number;
+  Rare: number;
+  Weight: number;
+  Effective: boolean;
+  Attributes: EnchantAttribute[];
+  SkillBonuses?: EnchantSkillBonus[];
+  UpgradeLevels: EnchantUpgradeLevel[];
+  Probability: number;
+}
+
+export interface EnchantPool {
+  PoolID: number;
+  TotalWeight: number;
+  Entries: EnchantEntry[];
+}
+
+export interface EnchantConfig {
+  MaxSlots?: number;
+  PityCount?: number;
+  CostItemID?: number;
+  CostItemCount?: number;
+  CostMoney?: number;
+  SubRefineMaxLevel?: number;
+  MainRefineMaxLevel?: number;
+}
+
+export interface MainEquipment {
+  ID: number;
+  EquipmentLevel: number;
+  Name: LocalizedText;
+  Description: LocalizedText;
+  Backstory: LocalizedText;
+  Icon: string | null;
+  MainAttribute: { Type: string; Name: LocalizedText; Icon?: string | null; Value: number };
+  SubAttributes: EquipAttribute[];
+  Affix: {
+    ID: number;
+    AttributeType: string;
+    AttributeName: LocalizedText;
+    Icon?: string | null;
+    AttributeValue: number;
+  };
+  EnchantPoolIDs?: number[];
+  DecomposeItems: string[];
+}
+
+export interface Suit {
+  SuitID: number;
+  Name: LocalizedText;
+  Description: LocalizedText;
+  Icon: string | null;
+  PieceCounts: number[];
+  AffixIDs: number[];
+}
+
+export interface EquipSlot {
+  ID: number;
+  Name: LocalizedText;
+}
+
+export interface RefineLevel {
+  Level: number;
+  Scale: number;
+}
+
+export interface EquipmentData {
+  _meta: { schema_version: string; generated_at: string };
+  display_names: { main: LocalizedText; sub: LocalizedText };
+  stats: Record<string, number>;
+  Slots: EquipSlot[];
+  RefineTable: Record<string, RefineLevel[]>;
+  EnchantPools?: Record<string, EnchantPool>;
+  EnchantConfig?: EnchantConfig;
+  SubEquipment: SubEquipment[];
+  MainEquipment: MainEquipment[];
+  Suits: Suit[];
+  RareConfig: Array<Record<string, unknown>>;
+}
+
+export const equipmentData = loadWikiJson<EquipmentData>('equipment.json');
+
+export const subEquipment = [...equipmentData.SubEquipment].sort((a, b) => a.ID - b.ID);
+export const mainEquipment = [...equipmentData.MainEquipment].sort((a, b) => a.ID - b.ID);
+export const suits = [...equipmentData.Suits].sort((a, b) => a.SuitID - b.SuitID);
+export const slots = [...(equipmentData.Slots ?? [])].sort((a, b) => a.ID - b.ID);
+export const refineTable = equipmentData.RefineTable ?? {};
+export const enchantPoolsMap = equipmentData.EnchantPools ?? {};
+export const enchantConfig: EnchantConfig = equipmentData.EnchantConfig ?? {};
+
+export function refineScales(refineId: number | null | undefined): RefineLevel[] {
+  if (refineId == null) return [];
+  return refineTable[String(refineId)] ?? [];
+}
+
+export function enchantPoolsOf(equip: MainEquipment): EnchantPool[] {
+  return (equip.EnchantPoolIDs ?? [])
+    .map((pid) => enchantPoolsMap[String(pid)])
+    .filter((pool): pool is EnchantPool => Boolean(pool && pool.Entries?.length));
+}
+
+/** Rarity is not part of equipment.json; join via the Items module by shared ID. */
+export function equipmentRarity(id: number): number {
+  return itemById.get(id)?.rarity ?? 1;
+}
+
+export const EQUIP_SLOTS: Record<number, LocalizedText> = {
+  1: { zh: '头部', en: 'Head', ko: '머리', zhtw: '頭部', ja: '頭', de: 'Kopf', es: 'Cabeza', fr: 'Tête', id: 'Kepala', pt: 'Cabeça', ru: 'Голова', th: 'ศีรษะ' },
+  2: { zh: '项链', en: 'Necklace', ko: '목걸이', zhtw: '項鏈', ja: 'ネックレス', de: 'Halskette', es: 'Collar', fr: 'Collier', id: 'Kalung', pt: 'Colar', ru: 'Ожерелье', th: 'สร้อยคอ' },
+  3: { zh: '副武器', en: 'Off-Hand', ko: '보조 무기', zhtw: '副武器', ja: '副武器', de: 'Nebenhand', es: 'Mano sec.', fr: 'Main sec.', id: 'Senjata Sekunder', pt: 'Mão Sec.', ru: 'Доп. оружие', th: 'อาวุธรอง' },
+  4: { zh: '饰品', en: 'Ornament', ko: '장신구', zhtw: '飾品', ja: '装飾品', de: 'Schmuck', es: 'Adorno', fr: 'Ornement', id: 'Ornamen', pt: 'Ornamento', ru: 'Украшение', th: 'เครื่องประดับ' },
+};
+
+const slotById = new Map(slots.map((entry) => [entry.ID, entry]));
+
+export function slotName(slot: number, lang: Locale): string {
+  const row = slotById.get(slot);
+  if (row) return textOf(row.Name, lang);
+  return EQUIP_SLOTS[slot]?.[lang] || EQUIP_SLOTS[slot]?.zh || `Slot ${slot}`;
+}
+
+export function equipName(
+  equip: { Name: LocalizedText; ID: number },
+  lang: Locale,
+): string {
+  return textOf(equip.Name, lang) || `Equip ${equip.ID}`;
+}
+
+export function suitName(suit: Suit, lang: Locale): string {
+  return textOf(suit.Name, lang) || `Suit ${suit.SuitID}`;
+}
+
+/** Parse a decompose entry like "13000005=20" into item id + count. */
+export function parseDecompose(entry: string): { itemId: number; count: number } | null {
+  const match = entry.match(/^(\d+)=(\d+)$/);
+  if (!match) return null;
+  return { itemId: Number(match[1]), count: Number(match[2]) };
+}
+
+export function decomposeItemName(itemId: number, lang: Locale): string {
+  const item = itemById.get(itemId);
+  return textOf(item?.names, lang) || `Item ${itemId}`;
+}
+
+export function subEquipmentBySuit(suitId: number): SubEquipment[] {
+  return subEquipment.filter((entry) => entry.SuitID === suitId);
+}
+
+export const NAMED_SUIT_IDS = new Set(suits.map((suit) => suit.SuitID));
+
+export interface SubAttrPreview {
+  name: string;
+  value: string;
+}
+
+export interface SubSummary {
+  id: number;
+  name: string;
+  slotName: string;
+  slot: number;
+  rarity: number;
+  icon: string | null;
+  level: number;
+  attrKeys: string[];
+  mainAttrs: SubAttrPreview[];
+}
+
+export function toSubSummary(equip: SubEquipment, lang: Locale): SubSummary {
+  const mainAttrs: SubAttrPreview[] = (equip.MainAttributes ?? []).map((attr) => ({
+    name: textOf(attr.Name, lang),
+    value: formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, lang, 1),
+  }));
+  const subAttrNames = (equip.SubAttributes ?? []).map((attr) => textOf(attr.Name, lang));
+  const attrKeys = Array.from(new Set([...mainAttrs.map((m) => m.name), ...subAttrNames])).filter(Boolean);
+
+  return {
+    id: equip.ID,
+    name: equipName(equip, lang),
+    slotName: slotName(equip.Slot, lang),
+    slot: equip.Slot,
+    rarity: equipmentRarity(equip.ID),
+    icon: assetUrl(equip.Icon) ?? null,
+    level: equip.EquipmentLevel,
+    attrKeys,
+    mainAttrs,
+  };
+}
+
+export function availableEquipAttributes(lang: Locale): string[] {
+  const set = new Set<string>();
+  for (const equip of subEquipment) {
+    for (const attr of equip.MainAttributes ?? []) {
+      const n = textOf(attr.Name, lang);
+      if (n) set.add(n);
+    }
+    for (const attr of equip.SubAttributes ?? []) {
+      const n = textOf(attr.Name, lang);
+      if (n) set.add(n);
+    }
+  }
+  const tag = LOCALE_META[lang]?.htmlLang || 'zh-CN';
+  return Array.from(set).sort((a, b) => a.localeCompare(b, tag));
+}

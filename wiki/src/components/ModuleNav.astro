@@ -1,0 +1,103 @@
+---
+import { UI, type Strings } from '../data/i18n';
+import { itemsData } from '../data/items';
+import { characters } from '../data/characters';
+import { motives } from '../data/motives';
+import { subEquipment, mainEquipment, suits } from '../data/equipment';
+import { enemies } from '../data/enemies';
+import { dungeonList } from '../data/dungeons';
+import { abyssList } from '../data/abyss';
+import { achievements } from '../data/achievements';
+import { roomTypes, talentNodes, gems, blessings, relics } from '../data/hotel';
+import { moduleHref, moduleIcon } from '../data/paths';
+
+interface Props {
+  active?: string;
+}
+
+const { active } = Astro.props;
+const ui = UI.zh;
+
+const equipmentTotal = subEquipment.length + mainEquipment.length + suits.length;
+const hotelTotal =
+  roomTypes.length +
+  talentNodes.length +
+  gems.length +
+  blessings.length +
+  relics.length;
+
+const navGroups: Array<{
+  labelKey: keyof Strings;
+  items: Array<{ key: string; labelKey: keyof Strings; count: number }>;
+}> = [
+  {
+    labelKey: 'navGroupCompendium',
+    items: [
+      { key: 'characters', labelKey: 'navCharacters', count: characters.length },
+      { key: 'motives', labelKey: 'navMotives', count: motives.length },
+    ],
+  },
+  {
+    labelKey: 'navGroupArsenal',
+    items: [
+      { key: 'equipment', labelKey: 'navEquipment', count: equipmentTotal },
+      { key: 'items', labelKey: 'navItems', count: itemsData.items.length },
+    ],
+  },
+  {
+    labelKey: 'navGroupField',
+    items: [
+      { key: 'enemies', labelKey: 'navEnemies', count: enemies.length },
+      { key: 'dungeons', labelKey: 'navDungeons', count: dungeonList.length },
+      { key: 'abyss', labelKey: 'navAbyss', count: abyssList.length },
+      { key: 'hotel', labelKey: 'navHotel', count: hotelTotal },
+      { key: 'achievements', labelKey: 'navAchievements', count: achievements.length },
+      // 开服前暂隐藏委托（任务）模块以防止剧透
+    ],
+  },
+];
+---
+<nav class="module-nav" aria-label={ui.modulesTitle} data-i18n-attr="aria-label:modulesTitle">
+  <a
+    class:list={['module-link', active === 'home' && 'active']}
+    href={moduleHref('')}
+    aria-current={active === 'home' ? 'page' : undefined}
+  >
+    <span class="module-link-main">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V21h14V9.5" />
+        <path d="M9.5 21v-6h5v6" />
+      </svg>
+      <span data-i18n="navHome">{ui.navHome}</span>
+    </span>
+  </a>
+
+  {navGroups.map((group) => (
+    <div class="nav-group">
+      <span class="nav-group-label" data-i18n={group.labelKey}>{ui[group.labelKey]}</span>
+      {group.items.map((m) => {
+        const icon = moduleIcon(m.key);
+        return (
+          <a
+            class:list={['module-link', active === m.key && 'active']}
+            href={moduleHref(m.key)}
+            aria-current={active === m.key ? 'page' : undefined}
+          >
+            <span class="module-link-main">
+              {icon && (
+                <span
+                  class="tint-icon"
+                  style={`--icon-src: url('${icon}')`}
+                  aria-hidden="true"
+                />
+              )}
+              <span data-i18n={m.labelKey}>{ui[m.labelKey]}</span>
+            </span>
+            <span class="count">{m.count}</span>
+          </a>
+        );
+      })}
+    </div>
+  ))}
+</nav>

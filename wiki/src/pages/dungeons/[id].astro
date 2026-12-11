@@ -1,0 +1,14 @@
+---
+import DungeonDetailPage from '../../components/pages/DungeonDetailPage.astro';
+import { dungeonList } from '../../data/dungeons';
+
+export function getStaticPaths() {
+  return dungeonList.map((dun) => ({
+    params: { id: String(dun.ID) },
+    props: { id: dun.ID },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<DungeonDetailPage path={Astro.url.pathname} id={id} />

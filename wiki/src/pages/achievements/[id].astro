@@ -1,0 +1,14 @@
+---
+import AchievementDetailPage from '../../components/pages/AchievementDetailPage.astro';
+import { achievements } from '../../data/achievements';
+
+export function getStaticPaths() {
+  return achievements.map((achievement) => ({
+    params: { id: String(achievement.id) },
+    props: { id: achievement.id },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<AchievementDetailPage path={Astro.url.pathname} id={id} />

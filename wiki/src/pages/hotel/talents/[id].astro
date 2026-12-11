@@ -1,0 +1,14 @@
+---
+import HotelDetailPage from '../../../components/pages/HotelDetailPage.astro';
+import { talentNodes } from '../../../data/hotel';
+
+export function getStaticPaths() {
+  return talentNodes.map((talent) => ({
+    params: { id: String(talent.id) },
+    props: { id: String(talent.id) },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<HotelDetailPage path={Astro.url.pathname} kind="talents" id={id} />

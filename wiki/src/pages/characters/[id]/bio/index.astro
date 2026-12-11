@@ -1,0 +1,14 @@
+---
+import CharacterBioPage from '../../../../components/pages/CharacterBioPage.astro';
+import { characters } from '../../../../data/characters';
+
+export function getStaticPaths() {
+  return characters.map((character) => ({
+    params: { id: String(character.id) },
+    props: { id: character.id },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<CharacterBioPage path={Astro.url.pathname} id={id} />

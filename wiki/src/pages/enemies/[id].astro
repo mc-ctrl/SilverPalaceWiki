@@ -1,0 +1,14 @@
+---
+import EnemyDetailPage from '../../components/pages/EnemyDetailPage.astro';
+import { enemies } from '../../data/enemies';
+
+export function getStaticPaths() {
+  return enemies.map((enemy) => ({
+    params: { id: String(enemy.id) },
+    props: { id: enemy.id },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<EnemyDetailPage path={Astro.url.pathname} id={id} />

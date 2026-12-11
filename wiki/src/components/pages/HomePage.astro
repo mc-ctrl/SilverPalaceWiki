@@ -1,0 +1,539 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI, fmt, type Strings } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import { itemsData } from '../../data/items';
+import { characters, characterName, identityName } from '../../data/characters';
+import { motives } from '../../data/motives';
+import { subEquipment, mainEquipment, suits } from '../../data/equipment';
+import { enemies } from '../../data/enemies';
+import { dungeonData, dungeonList } from '../../data/dungeons';
+import { abyssList } from '../../data/abyss';
+import { achievements, achievementCategories, achievementGroups } from '../../data/achievements';
+import { roomTypes, talentNodes, gems, blessings, relics } from '../../data/hotel';
+import { elementByIdNum } from '../../data/elements';
+import { LAUNCH_SPOTLIGHT, MECHANICS_ARCHIVE } from '../../data/spotlight';
+import { SITE_VERSION } from '../../data/version';
+import { numLocale } from '../../data/attributeRules';
+import {
+  artUrl,
+  assetUrl,
+  brandUrl,
+  characterHref,
+  moduleHref,
+  moduleIcon,
+  optArtUrl,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const numFmt = new Intl.NumberFormat(numLocale('zh'));
+
+const subEquipTotal = subEquipment.length;
+const mainEquipTotal = mainEquipment.length;
+const suitTotal = suits.length;
+const equipmentTotal = subEquipTotal + mainEquipTotal + suitTotal;
+const dungeonCatTotal = dungeonData.Categories.length;
+const dungeonGroupTotal = dungeonData.Categories.reduce((sum, c) => sum + c.Groups.length, 0);
+const dungeonTotal = dungeonList.length;
+const abyssTotal = abyssList.length;
+const abyssLayerTotal = abyssList.reduce((sum, a) => sum + a.Layers.length, 0);
+const achievementTotal = achievements.length;
+const achievementCatTotal = achievementCategories.length;
+const achievementGroupTotal = achievementGroups.length;
+const hotelTotal =
+  roomTypes.length +
+  talentNodes.length +
+  gems.length +
+  blessings.length +
+  relics.length;
+
+const totalEntries =
+  characters.length +
+  motives.length +
+  equipmentTotal +
+  itemsData.items.length +
+  enemies.length +
+  dungeonTotal +
+  abyssTotal +
+  hotelTotal +
+  achievementTotal;
+
+const syncDate = itemsData._meta.generated_at.slice(0, 10);
+
+// Sort characters: 5★ first, then 4★, preserving canonical ID order
+const showcaseCharacters = [...characters].sort(
+  (a, b) => b.rarity - a.rarity || a.id - b.id,
+);
+
+const featuredCharacter =
+  showcaseCharacters.find((c) => c.id === 1501) ?? showcaseCharacters[0];
+const featuredMotive =
+  motives.find((m) => m.ID === 12051001) ?? motives[0];
+
+const quickItems: Array<{ key: string; labelKey: keyof Strings }> = [
+  { key: 'characters', labelKey: 'navCharacters' },
+  { key: 'motives', labelKey: 'navMotives' },
+  { key: 'equipment', labelKey: 'navEquipment' },
+  { key: 'dungeons', labelKey: 'navDungeons' },
+];
+
+interface FlagshipModule {
+  key: string;
+  labelKey: keyof Strings;
+  descKey: keyof Strings;
+  descVars: Record<string, string | number>;
+  count: number;
+  art: string | null | undefined;
+  cutout: boolean;
+}
+
+const flagshipModules: FlagshipModule[] = [
+  {
+    key: 'characters',
+    labelKey: 'navCharacters',
+    descKey: 'charactersModuleDesc',
+    descVars: { n: characters.length },
+    count: characters.length,
+    art:
+      featuredCharacter?.icons?.card_large
+        ? optArtUrl(featuredCharacter.icons.card_large)
+        : featuredCharacter?.icons?.team_head
+          ? optArtUrl(featuredCharacter.icons.team_head)
+          : null,
+    cutout: true,
+  },
+  {
+    key: 'motives',
+    labelKey: 'navMotives',
+    descKey: 'motivesModuleDesc',
+    descVars: { n: motives.length },
+    count: motives.length,
+    art: featuredMotive?.SurfacePath
+      ? optArtUrl(featuredMotive.SurfacePath)
+      : null,
+    cutout: false,
+  },
+  {
+    key: 'equipment',
+    labelKey: 'navEquipment',
+    descKey: 'equipmentModuleDesc',
+    descVars: {
+      sub: numFmt.format(subEquipTotal),
+      main: mainEquipTotal,
+      suit: suitTotal,
+    },
+    count: equipmentTotal,
+    art: artUrl('scene-harbor.webp'),
+    cutout: false,
+  },
+  {
+    key: 'dungeons',
+    labelKey: 'navDungeons',
+    descKey: 'dungeonsModuleDesc',
+    descVars: {
+      cat: dungeonCatTotal,
+      group: dungeonGroupTotal,
+      n: dungeonTotal,
+    },
+    count: dungeonTotal,
+    art: artUrl('scene-plaza.webp'),
+    cutout: false,
+  },
+];
+
+interface ArchiveModule {
+  key: string;
+  labelKey: keyof Strings;
+  descKey: keyof Strings;
+  descVars?: Record<string, string | number>;
+  count: number;
+}
+
+const archiveModules: ArchiveModule[] = [
+  { key: 'items', labelKey: 'navItems', descKey: 'itemsModuleDesc', count: itemsData.items.length },
+  {
+    key: 'enemies',
+    labelKey: 'navEnemies',
+    descKey: 'enemiesModuleDesc',
+    descVars: { n: enemies.length },
+    count: enemies.length,
+  },
+  {
+    key: 'abyss',
+    labelKey: 'navAbyss',
+    descKey: 'abyssModuleDesc',
+    descVars: { n: abyssTotal, layer: abyssLayerTotal },
+    count: abyssTotal,
+  },
+  {
+    key: 'hotel',
+    labelKey: 'navHotel',
+    descKey: 'hotelModuleDesc',
+    descVars: {
+      talents: talentNodes.length,
+      gems: gems.length,
+      blessings: blessings.length,
+      relics: relics.length,
+    },
+    count: hotelTotal,
+  },
+  {
+    key: 'achievements',
+    labelKey: 'navAchievements',
+    descKey: 'achievementsModuleDesc',
+    descVars: {
+      n: achievementTotal,
+      cat: achievementCatTotal,
+      group: achievementGroupTotal,
+    },
+    count: achievementTotal,
+  },
+  // 开服前暂隐藏委托（任务）模块以防止剧透
+];
+---
+<Base
+  title={ui.siteTitle}
+  titleI18n="siteTitle"
+  path={path}
+  activeNav="home"
+  description={ui.heroDesc}
+  layoutMode="editorial"
+  i18n={p}
+>
+  <!-- 1. Cinematic Archival Hero + 2. Launch Ledger Ribbon -->
+  <section class="home-hero-wrap">
+    <div class="home-hero arch-frame">
+      <img
+        class="home-hero__bg"
+        src={artUrl('hero-clocktower-1920.webp')}
+        srcset={`${artUrl('hero-clocktower-960.webp')} 960w, ${artUrl('hero-clocktower-1920.webp')} 1920w`}
+        sizes="(max-width: 960px) 100vw, 1380px"
+        alt=""
+        loading="eager"
+        fetchpriority="high"
+      />
+      <div class="home-hero__scrim" aria-hidden="true"></div>
+
+      <svg class="home-hero__drafting" viewBox="0 0 380 380" fill="none" aria-hidden="true">
+        <circle cx="240" cy="140" r="168" stroke="currentColor" stroke-width="0.8" stroke-dasharray="3 5" />
+        <circle cx="240" cy="140" r="118" stroke="currentColor" stroke-width="0.8" />
+        <line x1="20" y1="140" x2="360" y2="140" stroke="currentColor" stroke-width="0.6" />
+        <line x1="240" y1="10" x2="240" y2="350" stroke="currentColor" stroke-width="0.6" />
+        <line x1="120" y1="260" x2="340" y2="40" stroke="currentColor" stroke-width="0.6" stroke-dasharray="2 4" />
+      </svg>
+
+      <img
+        class="home-hero__crest"
+        src={brandUrl('silver-emblem.webp')}
+        alt=""
+        aria-hidden="true"
+      />
+
+      <div class="home-hero__content">
+        <p class="home-hero__eyebrow">
+          <span data-i18n="homeEyebrow">{ui.homeEyebrow}</span> · v{SITE_VERSION}
+        </p>
+        <h1 class="home-hero__title" data-i18n="siteTitle">{ui.siteTitle}</h1>
+        <p class="home-hero__lead" data-i18n="heroDesc">{ui.heroDesc}</p>
+
+        <button
+          type="button"
+          class="home-hero__search"
+          data-open-search
+          aria-label={ui.searchModalTitle}
+          data-i18n-attr="aria-label:searchModalTitle"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <span class="home-hero__search-text" data-i18n="searchTriggerPlaceholder">
+            {ui.searchTriggerPlaceholder}
+          </span>
+          <kbd class="search-trigger__kbd" data-shortcut-kbd>Ctrl K</kbd>
+        </button>
+
+        <div class="home-hero__quick">
+          {quickItems.map((item) => {
+            const icon = moduleIcon(item.key);
+            return (
+              <a class="home-quick-link" href={moduleHref(item.key)}>
+                {icon && <span class="tint-icon" style={`--icon-src: url('${icon}')`} aria-hidden="true" />}
+                <span data-i18n={item.labelKey}>{ui[item.labelKey]}</span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+
+    <div class="home-ledger">
+      <div class="home-ledger__stats">
+        <span class="ledger-stat">
+          <span data-i18n="footerDataVersion">{ui.footerDataVersion}</span>
+          <strong class="ledger-stat__val">v{SITE_VERSION}</strong>
+        </span>
+        <span class="ledger-sep" aria-hidden="true"></span>
+        <span class="ledger-stat">
+          <span data-i18n="footerGeneratedAt">{ui.footerGeneratedAt}</span>
+          <strong class="ledger-stat__val">{syncDate}</strong>
+        </span>
+        <span class="ledger-sep" aria-hidden="true"></span>
+        <span class="ledger-stat">
+          <strong class="ledger-stat__val">{numFmt.format(totalEntries)}</strong>
+          <span data-i18n="homeLedgerEntries">{ui.homeLedgerEntries}</span>
+        </span>
+        <span class="ledger-sep" aria-hidden="true"></span>
+        <span class="ledger-stat">
+          <strong class="ledger-stat__val" data-i18n="homeLedgerLanguages">{ui.homeLedgerLanguages}</strong>
+        </span>
+      </div>
+
+      <span class="wax-badge" data-i18n="homeSpoilerNotice">{ui.homeSpoilerNotice}</span>
+    </div>
+  </section>
+
+  <!-- 3. Character Portrait Showcase Strip -->
+  <section class="home-section">
+    <div class="home-section__head">
+      <div class="home-section__titles">
+        <span class="eyebrow">SILVERIA ROSTER</span>
+        <h2 data-i18n="homeRosterTitle">{ui.homeRosterTitle}</h2>
+      </div>
+      <div class="home-section__actions">
+        <div class="roster-controls">
+          <button
+            type="button"
+            id="roster-prev"
+            class="roster-nav-btn"
+            aria-label={ui.homeRosterPrev}
+            data-i18n-attr="aria-label:homeRosterPrev"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="roster-next"
+            class="roster-nav-btn"
+            aria-label={ui.homeRosterNext}
+            data-i18n-attr="aria-label:homeRosterNext"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+        <a class="home-more-link" href={moduleHref('characters')}>
+          <span data-i18n="homeRosterViewAll" data-i18n-vars={JSON.stringify({ n: characters.length })}>
+            {fmt(ui.homeRosterViewAll, { n: characters.length })}
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+
+    <div id="home-roster-track" class="roster-track">
+      {showcaseCharacters.map((c) => {
+        const nameBind = p.tf((l) => characterName(c, l));
+        const identBind = p.tf((l) => identityName(c.identity_id, l));
+        const elem = elementByIdNum(c.element_id);
+        const art = optArtUrl(c.icons?.portrait) ?? optArtUrl(c.icons?.character_img) ?? assetUrl(c.icons?.head);
+        return (
+          <a
+            class:list={['roster-card', c.rarity >= 5 ? 'roster-card--r5' : 'roster-card--r4']}
+            href={characterHref(c.id)}
+          >
+            {art && (
+              <img
+                class="roster-card__img"
+                src={art}
+                loading="lazy"
+                {...p.bindAttrs({ alt: (l) => characterName(c, l) })}
+              />
+            )}
+            <div class="roster-card__top">
+              {elem?.element_icon_color && (
+                <span class="roster-card__elem">
+                  <img src={assetUrl(elem.element_icon_color)!} alt="" loading="lazy" />
+                </span>
+              )}
+              <span class="roster-card__stars" aria-hidden="true">{'★'.repeat(c.rarity)}</span>
+            </div>
+            <div class="roster-card__caption">
+              <span class="roster-card__name" {...nameBind.attrs}>{nameBind.text}</span>
+              <span class="roster-card__meta">
+                <span {...identBind.attrs}>{identBind.text}</span>
+                <span class="folio-num">#{c.id}</span>
+              </span>
+            </div>
+            <span class="roster-card__bar" aria-hidden="true"></span>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- 4. Editorial Bento Module Directory -->
+  <section class="home-section">
+    <div class="home-section__head">
+      <div class="home-section__titles">
+        <span class="eyebrow">ARCHIVE DIRECTORY</span>
+        <h2 data-i18n="modulesTitle">{ui.modulesTitle}</h2>
+      </div>
+    </div>
+
+    <div class="bento-featured">
+      {flagshipModules.map((m) => {
+        const icon = moduleIcon(m.key);
+        return (
+          <a class:list={['bento-card', m.cutout && 'bento-card--cutout']} href={moduleHref(m.key)}>
+            {m.art && <img class="bento-card__art" src={m.art} alt="" loading="lazy" aria-hidden="true" />}
+            <div class="bento-card__body">
+              <div class="bento-card__head">
+                {icon && (
+                  <span class="bento-card__icon-box" aria-hidden="true">
+                    <span class="tint-icon" style={`--icon-src: url('${icon}')`} />
+                  </span>
+                )}
+                <span class="bento-card__name" data-i18n={m.labelKey}>{ui[m.labelKey]}</span>
+              </div>
+              <p class="bento-card__desc" data-i18n={m.descKey} data-i18n-vars={JSON.stringify(m.descVars)}>
+                {fmt(ui[m.descKey], m.descVars)}
+              </p>
+            </div>
+            <div class="bento-card__foot">
+              <span class="bento-card__count">{numFmt.format(m.count)}</span>
+              <span class="bento-card__arrow" aria-hidden="true">→</span>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+
+    <div class="bento-index">
+      {archiveModules.map((m) => {
+        const icon = moduleIcon(m.key);
+        return (
+          <a class="ledger-card" href={moduleHref(m.key)}>
+            <div class="ledger-card__top">
+              <span class="ledger-card__label">
+                {icon && <span class="tint-icon" style={`--icon-src: url('${icon}')`} aria-hidden="true" />}
+                <span class="ledger-card__name" data-i18n={m.labelKey}>{ui[m.labelKey]}</span>
+              </span>
+              <span class="ledger-card__count">{numFmt.format(m.count)}</span>
+            </div>
+            <p
+              class="ledger-card__desc"
+              data-i18n={m.descKey}
+              data-i18n-vars={m.descVars ? JSON.stringify(m.descVars) : undefined}
+            >
+              {m.descVars ? fmt(ui[m.descKey], m.descVars) : ui[m.descKey]}
+            </p>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- 5. Public-Launch Spotlight & Mechanics Research Archive -->
+  <section class="home-section home-editorial-split">
+    <div>
+      <div class="home-section__head">
+        <div class="home-section__titles">
+          <span class="eyebrow" data-i18n="homeSpotlightEyebrow">{ui.homeSpotlightEyebrow}</span>
+          <h2 data-i18n="homeSpotlightTitle">{ui.homeSpotlightTitle}</h2>
+        </div>
+      </div>
+
+      <div class="spotlight-list">
+        {LAUNCH_SPOTLIGHT.map((entry) => {
+          const thumb = entry.artIcon ? optArtUrl(entry.artIcon) : null;
+          const tagBind = p.t(entry.tag);
+          const titleBind = p.t(entry.title);
+          const summaryBind = p.t(entry.summary);
+          return (
+            <a
+              class:list={['spotlight-card', !thumb && 'spotlight-card--plain']}
+              href={entry.href}
+            >
+              <div>
+                <div class="spotlight-card__meta">
+                  <span class:list={['spotlight-tag', `spotlight-tag--${entry.tone}`]} {...tagBind.attrs}>
+                    {tagBind.text}
+                  </span>
+                </div>
+                <h3 class="spotlight-card__title" {...titleBind.attrs}>{titleBind.text}</h3>
+                <p class="spotlight-card__desc" {...summaryBind.attrs}>{summaryBind.text}</p>
+              </div>
+              {thumb && (
+                <div class="spotlight-card__thumb">
+                  <img src={thumb} alt="" loading="lazy" />
+                </div>
+              )}
+            </a>
+          );
+        })}
+      </div>
+    </div>
+
+    <div>
+      <div class="home-section__head">
+        <div class="home-section__titles">
+          <span class="eyebrow" data-i18n="homeMechanicsEyebrow">{ui.homeMechanicsEyebrow}</span>
+          <h2 data-i18n="homeMechanicsTitle">{ui.homeMechanicsTitle}</h2>
+        </div>
+      </div>
+
+      <div class="monograph-panel arch-frame">
+        <ol class="monograph-list">
+          {MECHANICS_ARCHIVE.map((doc) => {
+            const titleBind = p.t(doc.title);
+            const abstractBind = p.t(doc.abstract);
+            return (
+              <li class="monograph-item">
+                <span class="monograph-code">{doc.code}</span>
+                <div>
+                  <div class="monograph-head">
+                    {doc.status === 'live' && doc.href ? (
+                      <a class="monograph-title" href={doc.href} {...titleBind.attrs}>
+                        {titleBind.text}
+                      </a>
+                    ) : (
+                      <span class="monograph-title" {...titleBind.attrs}>{titleBind.text}</span>
+                    )}
+                    {doc.status !== 'live' && (
+                      <span class="monograph-status" data-i18n="homeMechanicsArchiving">
+                        {ui.homeMechanicsArchiving}
+                      </span>
+                    )}
+                  </div>
+                  <p class="monograph-abstract" {...abstractBind.attrs}>{abstractBind.text}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <p class="monograph-foot" data-i18n="homeMechanicsFooterNote">{ui.homeMechanicsFooterNote}</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const track = document.getElementById('home-roster-track');
+    const prev = document.getElementById('roster-prev');
+    const next = document.getElementById('roster-next');
+    if (track && prev && next) {
+      const step = () => Math.max(220, Math.floor(track.clientWidth * 0.72));
+      prev.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+      next.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+    }
+  </script>
+</Base>

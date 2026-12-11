@@ -1,0 +1,102 @@
+@layer components {
+  /* ---------- Precision Antique-Brass Vernier Stat Slider ---------- */
+  .stat-slider {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 0 2px;
+  }
+
+  .stat-slider-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-subtle);
+    user-select: none;
+  }
+
+  .stat-slider-head + .stat-slider-head {
+    border-bottom: 1px solid var(--line-subtle);
+    padding-bottom: 12px;
+  }
+
+  .stat-slider-out {
+    min-width: 196px;
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-brass-hi);
+    white-space: nowrap;
+  }
+
+  :root[data-theme='light'] .stat-slider-out {
+    color: var(--accent-brass);
+  }
+
+  .stat-slider-label {
+    min-width: 196px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .stat-slider-range {
+    flex: 1 1 200px;
+    min-width: 180px;
+    height: 4px;
+    border-radius: 2px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: linear-gradient(
+      to right,
+      var(--accent-brass) var(--fill, 0%),
+      var(--line-strong) var(--fill, 0%)
+    );
+    cursor: pointer;
+  }
+
+  .stat-slider-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    background: var(--accent-brass-hi);
+    border: 2px solid var(--bg-canvas);
+    box-shadow: 0 0 0 1px var(--accent-brass);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .stat-slider-range::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+  }
+
+  .stat-slider-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--accent-brass-hi);
+    border: 2px solid var(--bg-canvas);
+    box-shadow: 0 0 0 1px var(--accent-brass);
+  }
+
+  .stat-slider-range:focus-visible {
+    outline: none;
+  }
+
+  .stat-slider-range:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 2px var(--accent-brass-hi);
+  }
+
+  .stat-slider .attr-table td {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -1,0 +1,14 @@
+---
+import HotelDetailPage from '../../../components/pages/HotelDetailPage.astro';
+import { gems } from '../../../data/hotel';
+
+export function getStaticPaths() {
+  return gems.map((gem) => ({
+    params: { id: String(gem.id) },
+    props: { id: String(gem.id) },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<HotelDetailPage path={Astro.url.pathname} kind="gems" id={id} />

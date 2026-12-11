@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import { UI } from '../data/i18n';
+import { artUrl, brandUrl, siteHref } from '../data/paths';
+
+const ui = UI.zh;
+---
+<Base
+  title={ui.notFoundTitle}
+  titleI18n="notFoundTitle"
+  path="/404"
+  layoutMode="editorial"
+>
+  <section class="notfound-folio arch-frame">
+    <div class="notfound-folio__banner">
+      <img src={artUrl('scene-spire.webp')} alt="" loading="eager" />
+    </div>
+    <div class="notfound-folio__body">
+      <span class="notfound-folio__crest" aria-hidden="true">
+        <img src={brandUrl('silver-emblem.webp')} alt="" />
+      </span>
+      <p class="notfound-folio__code" data-i18n="notFoundFolio">{ui.notFoundFolio}</p>
+      <h1 class="notfound-folio__title" data-i18n="notFoundTitle">{ui.notFoundTitle}</h1>
+      <p class="notfound-folio__desc" data-i18n="notFoundMessage">{ui.notFoundMessage}</p>
+      <div class="notfound-folio__actions">
+        <a class="arch-btn arch-btn--primary" href={siteHref('/')} data-i18n="backHome">{ui.backHome}</a>
+        <button type="button" class="arch-btn" data-open-search data-i18n="notFoundSearchCta">
+          {ui.notFoundSearchCta}
+        </button>
+      </div>
+    </div>
+  </section>
+</Base>

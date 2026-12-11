@@ -1,0 +1,14 @@
+---
+import SubEquipmentDetailPage from '../../../components/pages/SubEquipmentDetailPage.astro';
+import { subEquipment } from '../../../data/equipment';
+
+export function getStaticPaths() {
+  return subEquipment.map((equip) => ({
+    params: { id: String(equip.ID) },
+    props: { id: equip.ID },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<SubEquipmentDetailPage path={Astro.url.pathname} id={id} />

@@ -1,0 +1,564 @@
+import type { Locale, Strings } from '../data/i18n';
+import { ASSET_MANIFEST } from '../generated/asset-manifest';
+
+type RawRow = [
+  modIdx: number,
+  id: number | string,
+  name: string,
+  sub: string,
+  rarity: number,
+  subPath: string,
+  shortIcon: string,
+];
+
+interface RawSearchPayload {
+  v: string;
+  m: string[];
+  r: RawRow[];
+}
+
+interface IndexedEntry {
+  modIdx: number;
+  modKey: string;
+  id: number | string;
+  idStr: string;
+  name: string;
+  nameLow: string;
+  sub: string;
+  subLow: string;
+  rarity: number;
+  url: string;
+  icon: string;
+}
+
+interface LoadedIndex {
+  modules: string[];
+  entries: IndexedEntry[];
+}
+
+const MODULE_NAV_KEY: Record<string, keyof Strings> = {
+  characters: 'navCharacters',
+  motives: 'navMotives',
+  equipment: 'navEquipment',
+  items: 'navItems',
+  enemies: 'navEnemies',
+  dungeons: 'navDungeons',
+  abyss: 'navAbyss',
+  hotel: 'navHotel',
+  achievements: 'navAchievements',
+  commissions: 'navCommissions',
+};
+
+const MODULE_ZH_FALLBACK: Record<string, string> = {
+  characters: '角色',
+  motives: '动机',
+  equipment: '装备',
+  items: '物品',
+  enemies: '敌人',
+  dungeons: '历练',
+  abyss: '假想实验',
+  hotel: '希尔伯特旅馆',
+  achievements: '成就',
+  commissions: '委托',
+};
+
+const MODULE_WEIGHT: Record<string, number> = {
+  characters: 12,
+  motives: 10,
+  equipment: 6,
+  enemies: 5,
+  dungeons: 4,
+  abyss: 4,
+  hotel: 3,
+  achievements: 2,
+  commissions: 1,
+  items: 0,
+};
+
+const PAGE_LIMIT = 30;
+const indexCache = new Map<Locale, Promise<LoadedIndex>>();
+
+let mounted = false;
+let dialogEl: HTMLDialogElement | null = null;
+let mountEl: HTMLElement | null = null;
+let statusEl: HTMLElement | null = null;
+let inputEl: HTMLInputElement | null = null;
+let clearBtnEl: HTMLButtonElement | null = null;
+let pillsEl: HTMLElement | null = null;
+let metaEl: HTMLElement | null = null;
+let listEl: HTMLElement | null = null;
+let moreBtnEl: HTMLButtonElement | null = null;
+
+let activeIndex: LoadedIndex | null = null;
+let activeLang: Locale | null = null;
+let activeModule = '';
+let focusIndex = -1;
+let displayLimit = PAGE_LIMIT;
+let lastMatched: IndexedEntry[] = [];
+let loadSeq = 0;
+let basePrefix = '/';
+
+function currentLang(): Locale {
+  return (window.__wikiI18n?.lang || (document.documentElement.dataset.lang as Locale) || 'zh');
+}
+
+function getUi(): Partial<Strings> {
+  return window.__wikiI18n?.ui || {};
+}
+
+function moduleLabel(modKey: string): string {
+  const uiKey = MODULE_NAV_KEY[modKey];
+  const val = uiKey ? getUi()[uiKey] : undefined;
+  return typeof val === 'string' && val ? val : MODULE_ZH_FALLBACK[modKey] || modKey;
+}
+
+function loadIndex(lang: Locale): Promise<LoadedIndex> {
+  let promise = indexCache.get(lang);
+  if (!promise) {
+    const url = ASSET_MANIFEST.search[lang];
+    promise = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Failed to fetch search index: ${url}`);
+        return res.json() as Promise<RawSearchPayload>;
+      })
+      .then((payload) => {
+        const modules = payload.m;
+        const entries: IndexedEntry[] = payload.r.map((row) => {
+          const [modIdx, id, name, sub, rarity, subPath, shortIcon] = row;
+          const modKey = modules[modIdx] || 'items';
+          const relUrl = subPath ? `${modKey}/${subPath}/${id}/` : `${modKey}/${id}/`;
+          const icon = shortIcon
+            ? shortIcon.startsWith('/')
+              ? basePrefix + shortIcon.slice(1)
+              : `${basePrefix}icons/${shortIcon}`
+            : '';
+          return {
+            modIdx,
+            modKey,
+            id,
+            idStr: String(id).toLowerCase(),
+            name,
+            nameLow: name.toLowerCase(),
+            sub,
+            subLow: sub.toLowerCase(),
+            rarity,
+            url: basePrefix + relUrl,
+            icon,
+          };
+        });
+        return { modules, entries };
+      });
+    indexCache.set(lang, promise);
+  }
+  return promise;
+}
+
+function highlightText(text: string, tokens: string[]): DocumentFragment {
+  const frag = document.createDocumentFragment();
+  if (!text || tokens.length === 0) {
+    frag.appendChild(document.createTextNode(text));
+    return frag;
+  }
+  const escaped = tokens
+    .filter((t) => t.length > 0)
+    .sort((a, b) => b.length - a.length)
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (escaped.length === 0) {
+    frag.appendChild(document.createTextNode(text));
+    return frag;
+  }
+  const re = new RegExp(`(${escaped.join('|')})`, 'gi');
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) {
+      frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+    }
+    const mark = document.createElement('mark');
+    mark.textContent = m[0];
+    frag.appendChild(mark);
+    last = m.index + m[0].length;
+    if (m[0].length === 0) break;
+  }
+  if (last < text.length) {
+    frag.appendChild(document.createTextNode(text.slice(last)));
+  }
+  return frag;
+}
+
+function scoreEntry(entry: IndexedEntry, fullQuery: string, tokens: string[], modLabelLow: string): number {
+  for (const tok of tokens) {
+    if (
+      !entry.nameLow.includes(tok) &&
+      !entry.subLow.includes(tok) &&
+      !entry.idStr.includes(tok) &&
+      !modLabelLow.includes(tok)
+    ) {
+      return -1;
+    }
+  }
+
+  let score = MODULE_WEIGHT[entry.modKey] ?? 0;
+  if (entry.idStr === fullQuery) score += 200;
+  else if (entry.nameLow === fullQuery) score += 160;
+  else if (entry.nameLow.startsWith(fullQuery)) score += 100;
+  else if (entry.nameLow.includes(fullQuery)) score += 60;
+
+  for (const tok of tokens) {
+    if (entry.nameLow.startsWith(tok)) score += 30;
+    else if (entry.nameLow.includes(tok)) score += 20;
+    else if (entry.idStr.includes(tok)) score += 18;
+    else score += 8;
+  }
+  return score;
+}
+
+function renderPills(modules: string[], counts: Map<string, number> | null): void {
+  if (!pillsEl) return;
+  pillsEl.textContent = '';
+  const allLabel = getUi().allLabel || '全部';
+
+  const makePill = (key: string, label: string, count: number | null) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'search-pill' + (activeModule === key ? ' is-active' : '');
+    btn.dataset.mod = key;
+    btn.setAttribute('aria-pressed', String(activeModule === key));
+    const textSpan = document.createElement('span');
+    textSpan.textContent = label;
+    btn.appendChild(textSpan);
+    if (count !== null) {
+      const numSpan = document.createElement('span');
+      numSpan.className = 'search-pill__count';
+      numSpan.textContent = String(count);
+      btn.appendChild(numSpan);
+    }
+    pillsEl!.appendChild(btn);
+  };
+
+  let totalMatches = 0;
+  if (counts) {
+    for (const c of counts.values()) totalMatches += c;
+  }
+  makePill('', allLabel, counts ? totalMatches : null);
+
+  for (const modKey of modules) {
+    const c = counts ? (counts.get(modKey) ?? 0) : null;
+    if (counts && c === 0 && activeModule !== modKey) continue;
+    makePill(modKey, moduleLabel(modKey), c);
+  }
+}
+
+function renderQuickLinks(modules: string[]): void {
+  if (!listEl || !metaEl || !moreBtnEl) return;
+  metaEl.textContent = '';
+  metaEl.hidden = true;
+  moreBtnEl.hidden = true;
+  listEl.textContent = '';
+
+  const grid = document.createElement('div');
+  grid.className = 'search-quick-grid';
+  for (const modKey of modules) {
+    const a = document.createElement('a');
+    a.className = 'search-quick-card';
+    a.href = `${basePrefix}${modKey}/`;
+    const name = document.createElement('span');
+    name.className = 'search-quick-card__name';
+    name.textContent = moduleLabel(modKey);
+    const arrow = document.createElement('span');
+    arrow.className = 'search-quick-card__arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '→';
+    a.append(name, arrow);
+    grid.appendChild(a);
+  }
+  listEl.appendChild(grid);
+  focusIndex = -1;
+}
+
+function renderResultItem(entry: IndexedEntry, tokens: string[]): HTMLAnchorElement {
+  const a = document.createElement('a');
+  a.className = 'search-result';
+  a.href = entry.url;
+
+  const iconBox = document.createElement('span');
+  iconBox.className =
+    entry.rarity >= 1 && entry.rarity <= 5
+      ? `search-result__icon capsule cap-${entry.rarity}`
+      : 'search-result__icon search-result__icon--neutral';
+  if (entry.icon) {
+    const img = document.createElement('img');
+    img.src = entry.icon;
+    img.alt = '';
+    img.loading = 'lazy';
+    iconBox.appendChild(img);
+  } else {
+    const dot = document.createElement('span');
+    dot.className = 'drop';
+    dot.setAttribute('aria-hidden', 'true');
+    iconBox.appendChild(dot);
+  }
+
+  const body = document.createElement('span');
+  body.className = 'search-result__body';
+  const nameEl = document.createElement('span');
+  nameEl.className = 'search-result__name';
+  nameEl.appendChild(highlightText(entry.name, tokens));
+  body.appendChild(nameEl);
+
+  if (entry.sub) {
+    const subEl = document.createElement('span');
+    subEl.className = 'search-result__sub';
+    subEl.appendChild(highlightText(entry.sub, tokens));
+    body.appendChild(subEl);
+  }
+
+  const trailing = document.createElement('span');
+  trailing.className = 'search-result__meta';
+  const badge = document.createElement('span');
+  badge.className = 'search-result__badge';
+  badge.textContent = moduleLabel(entry.modKey);
+  const idEl = document.createElement('span');
+  idEl.className = 'search-result__id';
+  idEl.textContent = `#${entry.id}`;
+  trailing.append(badge, idEl);
+
+  a.append(iconBox, body, trailing);
+  return a;
+}
+
+function syncFocusClass(): void {
+  if (!listEl) return;
+  const items = Array.from(listEl.querySelectorAll<HTMLElement>('.search-result'));
+  items.forEach((item, idx) => {
+    item.classList.toggle('is-focused', idx === focusIndex);
+  });
+  if (focusIndex >= 0 && items[focusIndex]) {
+    items[focusIndex].scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function renderResults(resetLimit = true): void {
+  if (!activeIndex || !inputEl || !listEl || !metaEl || !moreBtnEl || !clearBtnEl) return;
+
+  const rawQuery = inputEl.value.trim();
+  clearBtnEl.hidden = rawQuery.length === 0;
+
+  if (!rawQuery) {
+    if (pillsEl) pillsEl.hidden = true;
+    renderQuickLinks(activeIndex.modules);
+    lastMatched = [];
+    return;
+  }
+  if (pillsEl) pillsEl.hidden = false;
+
+  const fullQuery = rawQuery.toLowerCase();
+  const tokens = fullQuery.split(/\s+/).filter(Boolean);
+  const modLabelLowCache = new Map<string, string>();
+  for (const m of activeIndex.modules) {
+    modLabelLowCache.set(m, moduleLabel(m).toLowerCase());
+  }
+
+  const counts = new Map<string, number>();
+  const scored: Array<{ entry: IndexedEntry; score: number }> = [];
+
+  for (const entry of activeIndex.entries) {
+    const score = scoreEntry(entry, fullQuery, tokens, modLabelLowCache.get(entry.modKey) || '');
+    if (score < 0) continue;
+    counts.set(entry.modKey, (counts.get(entry.modKey) ?? 0) + 1);
+    if (!activeModule || entry.modKey === activeModule) {
+      scored.push({ entry, score });
+    }
+  }
+
+  if (activeModule && !counts.has(activeModule)) {
+    activeModule = '';
+    for (const entry of activeIndex.entries) {
+      const score = scoreEntry(entry, fullQuery, tokens, modLabelLowCache.get(entry.modKey) || '');
+      if (score >= 0) scored.push({ entry, score });
+    }
+  }
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    if (b.entry.rarity !== a.entry.rarity) return b.entry.rarity - a.entry.rarity;
+    return Number(a.entry.id) - Number(b.entry.id) || a.entry.idStr.localeCompare(b.entry.idStr);
+  });
+
+  lastMatched = scored.map((s) => s.entry);
+  if (resetLimit) displayLimit = PAGE_LIMIT;
+
+  renderPills(activeIndex.modules, counts);
+
+  listEl.textContent = '';
+  const ui = getUi();
+
+  if (lastMatched.length === 0) {
+    metaEl.hidden = true;
+    moreBtnEl.hidden = true;
+    const empty = document.createElement('p');
+    empty.className = 'search-modal__status';
+    empty.textContent = ui.noResults || '没有符合筛选条件的结果。';
+    listEl.appendChild(empty);
+    focusIndex = -1;
+    return;
+  }
+
+  const slice = lastMatched.slice(0, displayLimit);
+  const countTpl = ui.resultCount || '显示 {from}–{to} / 共 {total} 条';
+  metaEl.textContent = countTpl
+    .replace('{from}', '1')
+    .replace('{to}', String(slice.length))
+    .replace('{total}', String(lastMatched.length));
+  metaEl.hidden = false;
+
+  const frag = document.createDocumentFragment();
+  for (const entry of slice) {
+    frag.appendChild(renderResultItem(entry, tokens));
+  }
+  listEl.appendChild(frag);
+
+  if (lastMatched.length > slice.length) {
+    moreBtnEl.hidden = false;
+    moreBtnEl.textContent = `+${Math.min(PAGE_LIMIT, lastMatched.length - slice.length)} (${slice.length} / ${lastMatched.length})`;
+  } else {
+    moreBtnEl.hidden = true;
+  }
+
+  focusIndex = 0;
+  syncFocusClass();
+}
+
+function syncInputPlaceholder(): void {
+  if (!inputEl || !dialogEl) return;
+  const placeholder = getUi().searchTriggerPlaceholder || dialogEl.dataset.placeholder || '';
+  if (placeholder) inputEl.placeholder = placeholder;
+}
+
+async function ensureLanguageLoaded(lang: Locale): Promise<void> {
+  if (!statusEl || !dialogEl) return;
+  if (activeIndex && activeLang === lang) {
+    statusEl.hidden = true;
+    return;
+  }
+  const seq = ++loadSeq;
+  try {
+    const idx = await loadIndex(lang);
+    if (seq !== loadSeq) return;
+    activeIndex = idx;
+    activeLang = lang;
+    statusEl.hidden = true;
+    renderResults(false);
+  } catch (err) {
+    console.warn('[wiki-search] failed to load search index:', err);
+    if (seq !== loadSeq) return;
+    statusEl.textContent = getUi().searchUnavailable || dialogEl.dataset.unavailable || 'Search unavailable';
+    statusEl.hidden = false;
+  }
+}
+
+function mountSearchDom(): void {
+  if (mounted) return;
+  dialogEl = document.getElementById('wiki-search-modal') as HTMLDialogElement | null;
+  mountEl = document.getElementById('wiki-search-mount');
+  statusEl = document.getElementById('wiki-search-status');
+  if (!dialogEl || !mountEl || !statusEl) return;
+  mounted = true;
+
+  basePrefix = dialogEl.dataset.searchPrefix || '/';
+
+  mountEl.innerHTML = `
+    <div class="search-box">
+      <svg class="search-box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <input id="wiki-search-input" class="search-box__input" type="search" autocomplete="off" spellcheck="false" />
+      <button id="wiki-search-clear" class="search-box__clear" type="button" hidden aria-label="Clear">×</button>
+    </div>
+    <div id="wiki-search-pills" class="search-pills" role="group"></div>
+    <div id="wiki-search-meta" class="search-meta" hidden></div>
+    <div id="wiki-search-list" class="search-results" role="listbox"></div>
+    <button id="wiki-search-more" class="search-more-btn" type="button" hidden></button>
+  `;
+
+  inputEl = document.getElementById('wiki-search-input') as HTMLInputElement | null;
+  clearBtnEl = document.getElementById('wiki-search-clear') as HTMLButtonElement | null;
+  pillsEl = document.getElementById('wiki-search-pills');
+  metaEl = document.getElementById('wiki-search-meta');
+  listEl = document.getElementById('wiki-search-list');
+  moreBtnEl = document.getElementById('wiki-search-more') as HTMLButtonElement | null;
+
+  syncInputPlaceholder();
+
+  inputEl?.addEventListener('input', () => {
+    renderResults(true);
+  });
+
+  clearBtnEl?.addEventListener('click', () => {
+    if (!inputEl) return;
+    inputEl.value = '';
+    activeModule = '';
+    renderResults(true);
+    inputEl.focus();
+  });
+
+  pillsEl?.addEventListener('click', (e) => {
+    const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('.search-pill');
+    if (!btn) return;
+    const mod = btn.dataset.mod ?? '';
+    activeModule = activeModule === mod && mod !== '' ? '' : mod;
+    renderResults(true);
+    inputEl?.focus();
+  });
+
+  moreBtnEl?.addEventListener('click', () => {
+    displayLimit += PAGE_LIMIT;
+    renderResults(false);
+  });
+
+  dialogEl.addEventListener('keydown', (e) => {
+    if (!listEl) return;
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return;
+    const items = Array.from(listEl.querySelectorAll<HTMLAnchorElement>('.search-result'));
+    if (items.length === 0) return;
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (e.key === 'ArrowDown') {
+        focusIndex = (focusIndex + 1) % items.length;
+      } else {
+        focusIndex = focusIndex <= 0 ? items.length - 1 : focusIndex - 1;
+      }
+      syncFocusClass();
+    } else if (e.key === 'Enter' && focusIndex >= 0 && items[focusIndex]) {
+      e.preventDefault();
+      items[focusIndex].click();
+    }
+  });
+
+  window.addEventListener('wiki:langchange', () => {
+    syncInputPlaceholder();
+    const lang = currentLang();
+    if (dialogEl?.open) {
+      void ensureLanguageLoaded(lang);
+    } else if (activeLang !== lang) {
+      activeIndex = null;
+      activeLang = null;
+    }
+  });
+}
+
+export function openSearchModal(): void {
+  mountSearchDom();
+  if (!dialogEl) return;
+  if (!dialogEl.open) dialogEl.showModal();
+  syncInputPlaceholder();
+  void ensureLanguageLoaded(currentLang());
+  requestAnimationFrame(() => {
+    if (inputEl) {
+      inputEl.focus();
+      inputEl.select();
+    }
+  });
+}

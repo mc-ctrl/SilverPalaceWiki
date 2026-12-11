@@ -1,0 +1,427 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemIcon from '../ItemIcon.astro';
+import { UI, type Locale, type Strings } from '../../data/i18n';
+import { PageI18nCollector, type HtmlBinding, type TextBinding } from '../../data/pageI18n';
+import {
+  roomTypes,
+  talentNodes,
+  gems,
+  blessings,
+  relics,
+  textOf,
+  fillParams,
+  gemName,
+  gemTypeName,
+  gemDescriptionAtLevel,
+  gemLevels,
+  sourceGemsOf,
+  blessingName,
+  relicName,
+  type RoomType,
+  type TalentNode,
+  type Gem,
+  type Blessing,
+  type Relic,
+} from '../../data/hotel';
+import { stripRichText } from '../../data/richText';
+import { characters, characterName, type Character } from '../../data/characters';
+import { assetUrl, characterHref, hotelHref, moduleHref } from '../../data/paths';
+
+type HotelKind = 'rooms' | 'talents' | 'gems' | 'blessings' | 'relics';
+
+interface Props {
+  path: string;
+  kind: HotelKind;
+  id: string;
+}
+
+const { path, kind, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+let titleBind: TextBinding = { text: ui.hotelTitle, attrs: {} };
+let titleKey: number | undefined = undefined;
+let titleFn: (l: Locale) => string = (l) => UI[l].hotelTitle;
+let tags: Array<{ text: string; attrs?: Record<string, string>; i18nPrefix?: keyof Strings; suffix?: string }> = [];
+let icon: string | null = null;
+let descZh = '';
+let descBind: HtmlBinding | null = null;
+let sections: Array<{ label: string; labelI18n?: keyof Strings; labelSuffix?: string; bodyBind: HtmlBinding }> = [];
+let prevHref: string | null = null;
+let nextHref: string | null = null;
+let prevBind: TextBinding | null = null;
+let nextBind: TextBinding | null = null;
+let sourceGems: Gem[] = [];
+let relicQuality = 0;
+let blessTier = 0;
+let preTalents: TalentNode[] = [];
+let unlockGems: Gem[] = [];
+let unlockBlessings: Blessing[] = [];
+let exclusiveChars: Character[] = [];
+let briefDescBind: HtmlBinding | null = null;
+
+if (kind === 'rooms') {
+  const index = roomTypes.findIndex((room) => room.key === id);
+  const room: RoomType = roomTypes[index];
+  titleFn = (l) => textOf(room.names, l);
+  titleBind = p.tf(titleFn);
+  titleKey = p.keyFn(titleFn);
+  tags = [{ text: `#${room.key}` }, { text: `text_id ${room.text_id}` }];
+  const prevRoom = index > 0 ? roomTypes[index - 1] : null;
+  const nextRoom = index < roomTypes.length - 1 ? roomTypes[index + 1] : null;
+  if (prevRoom) {
+    prevHref = hotelHref('rooms', prevRoom.key);
+    prevBind = p.t(prevRoom.names);
+  }
+  if (nextRoom) {
+    nextHref = hotelHref('rooms', nextRoom.key);
+    nextBind = p.t(nextRoom.names);
+  }
+} else if (kind === 'talents') {
+  const index = talentNodes.findIndex((talent) => String(talent.id) === id);
+  const talent: TalentNode = talentNodes[index];
+  titleFn = (l) => textOf(talent.names, l);
+  titleBind = p.tf(titleFn);
+  titleKey = p.keyFn(titleFn);
+  icon = talent.icon ?? null;
+  tags = [
+    { text: `#${talent.id}` },
+    { text: `${ui.tierLabel ?? ''}${talent.tier_id}`.trim(), i18nPrefix: 'tierLabel', suffix: String(talent.tier_id) },
+  ];
+  descZh = fillParams(textOf(talent.descriptions, 'zh'), talent.desc_values);
+  if (descZh) descBind = p.thf((l) => fillParams(textOf(talent.descriptions, l), talent.desc_values));
+  sections = [
+    { label: ui.nodeConsumeLabel, labelI18n: 'nodeConsumeLabel', bodyBind: { html: String(talent.node_consume), attrs: {} } },
+    { label: 'position', bodyBind: { html: talent.position.join(', '), attrs: {} } },
+  ];
+  preTalents = (talent.pre_ids ?? [])
+    .map((preId) => talentNodes.find((entry) => entry.id === preId))
+    .filter((entry): entry is TalentNode => Boolean(entry));
+  unlockGems = (talent.gem_ids ?? [])
+    .map((gemId) => gems.find((entry) => entry.id === gemId))
+    .filter((entry): entry is Gem => Boolean(entry));
+  unlockBlessings = (talent.bless_ids ?? [])
+    .map((blessId) => blessings.find((entry) => entry.id === blessId))
+    .filter((entry): entry is Blessing => Boolean(entry));
+  const prevTalent = index > 0 ? talentNodes[index - 1] : null;
+  const nextTalent = index < talentNodes.length - 1 ? talentNodes[index + 1] : null;
+  if (prevTalent) {
+    prevHref = hotelHref('talents', String(prevTalent.id));
+    prevBind = p.t(prevTalent.names);
+  }
+  if (nextTalent) {
+    nextHref = hotelHref('talents', String(nextTalent.id));
+    nextBind = p.t(nextTalent.names);
+  }
+} else if (kind === 'gems') {
+  const index = gems.findIndex((gem) => String(gem.id) === id);
+  const gem: Gem = gems[index];
+  titleFn = (l) => gemName(gem, l);
+  titleBind = p.tf(titleFn);
+  titleKey = p.keyFn(titleFn);
+  icon = gem.icon;
+  const gType = p.tf((l) => gemTypeName(gem, l));
+  tags = [
+    { text: `#${gem.id}` },
+    { text: gType.text, attrs: gType.attrs },
+    { text: `${ui.motiveLevelLabel} ${gem.level_default}–${gem.level_max}`, i18nPrefix: 'motiveLevelLabel', suffix: ` ${gem.level_default}–${gem.level_max}` },
+    ...(gem.tags ?? []).map((t) => p.t(t.names)).filter((b) => b.text),
+  ];
+  sourceGems = sourceGemsOf(gem);
+  const levels = gemLevels(gem);
+  sections = levels.map((level) => ({
+    label: `${ui.motiveLevelLabel} ${level}`,
+    labelI18n: 'motiveLevelLabel',
+    labelSuffix: ` ${level}`,
+    bodyBind: p.thf((l) => gemDescriptionAtLevel(gem, level, l)),
+  }));
+  const prevGem = index > 0 ? gems[index - 1] : null;
+  const nextGem = index < gems.length - 1 ? gems[index + 1] : null;
+  if (prevGem) {
+    prevHref = hotelHref('gems', String(prevGem.id));
+    prevBind = p.tf((l) => gemName(prevGem, l));
+  }
+  if (nextGem) {
+    nextHref = hotelHref('gems', String(nextGem.id));
+    nextBind = p.tf((l) => gemName(nextGem, l));
+  }
+} else if (kind === 'blessings') {
+  const index = blessings.findIndex((blessing) => String(blessing.id) === id);
+  const blessing: Blessing = blessings[index];
+  titleFn = (l) => blessingName(blessing, l);
+  titleBind = p.tf(titleFn);
+  titleKey = p.keyFn(titleFn);
+  icon = blessing.icon ?? null;
+  blessTier = blessing.tier_index ?? 0;
+  tags = [
+    { text: `#${blessing.id}` },
+    ...(blessing.category ? [{ text: blessing.category }] : []),
+    ...(blessing.tier ? [{ text: blessing.tier }] : []),
+    ...(blessing.quality_short ? [{ text: blessing.quality_short }] : []),
+  ];
+  descZh = textOf(blessing.descriptions, 'zh');
+  if (descZh) descBind = p.th(blessing.descriptions);
+  const briefZh = blessing.brief_descriptions ? textOf(blessing.brief_descriptions, 'zh') : '';
+  if (briefZh && briefZh !== descZh) {
+    briefDescBind = p.th(blessing.brief_descriptions);
+  }
+  if (blessing.team_limit_param && blessing.team_limit_param.length > 0) {
+    exclusiveChars = blessing.team_limit_param
+      .map((cid) => characters.find((c) => c.id === cid))
+      .filter((c): c is Character => Boolean(c));
+  }
+  const prevBlessing = index > 0 ? blessings[index - 1] : null;
+  const nextBlessing = index < blessings.length - 1 ? blessings[index + 1] : null;
+  if (prevBlessing) {
+    prevHref = hotelHref('blessings', String(prevBlessing.id));
+    prevBind = p.tf((l) => blessingName(prevBlessing, l));
+  }
+  if (nextBlessing) {
+    nextHref = hotelHref('blessings', String(nextBlessing.id));
+    nextBind = p.tf((l) => blessingName(nextBlessing, l));
+  }
+} else {
+  const index = relics.findIndex((relic) => String(relic.id) === id);
+  const relic: Relic = relics[index];
+  titleFn = (l) => relicName(relic, l);
+  titleBind = p.tf(titleFn);
+  titleKey = p.keyFn(titleFn);
+  icon = relic.icon;
+  relicQuality = relic.quality;
+  tags = [{ text: `#${relic.id}` }, { text: relic.quality_name }];
+  descZh = textOf(relic.descriptions, 'zh');
+  if (descZh) descBind = p.th(relic.descriptions);
+  const prevRelic = index > 0 ? relics[index - 1] : null;
+  const nextRelic = index < relics.length - 1 ? relics[index + 1] : null;
+  if (prevRelic) {
+    prevHref = hotelHref('relics', String(prevRelic.id));
+    prevBind = p.tf((l) => relicName(prevRelic, l));
+  }
+  if (nextRelic) {
+    nextHref = hotelHref('relics', String(nextRelic.id));
+    nextBind = p.tf((l) => relicName(nextRelic, l));
+  }
+}
+
+p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${titleBind.text} · ${ui.hotelTitle}`}
+  description={stripRichText(descZh) || ui.hotelTitle}
+  path={path}
+  activeNav="hotel"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.hotelTitle, i18n: 'hotelTitle', href: moduleHref('hotel') },
+    { label: titleBind.text, tKey: titleKey },
+  ]}
+>
+  <div class="item-hero arch-frame">
+    <ItemIcon
+      icon={icon}
+      name={titleBind.text}
+      nameKey={titleKey}
+      rarity={1}
+      size={112}
+      noRarityBg={kind === 'gems' || kind === 'talents'}
+      class={
+        kind === 'relics' && relicQuality
+          ? `relic-q-${relicQuality}`
+          : kind === 'blessings'
+            ? `bless-tier-${blessTier}`
+            : undefined
+      }
+    />
+    <div class="item-hero__body">
+      <span class="char-stage-folio">HILBERT HOTEL · {kind.toUpperCase()} NO. {id}</span>
+      <h1 {...titleBind.attrs}>{titleBind.text}</h1>
+      <div class="tags">
+        {tags.map((tag) => (
+          tag.i18nPrefix ? (
+            <span class="tag"><span data-i18n={tag.i18nPrefix}>{ui[tag.i18nPrefix]}</span>{tag.suffix}</span>
+          ) : (
+            <span class="tag" {...(tag.attrs ?? {})}>{tag.text}</span>
+          )
+        ))}
+      </div>
+    </div>
+  </div>
+
+  {briefDescBind && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="briefDescLabel">{ui.briefDescLabel}</h2>
+      </div>
+      <p class="prose" {...briefDescBind.attrs} set:html={briefDescBind.html} />
+    </section>
+  )}
+
+  {exclusiveChars.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="charExclusiveLabel">{ui.charExclusiveLabel}</h2>
+      </div>
+      <ul class="source-list">
+        {exclusiveChars.map((ch) => {
+          const cBind = p.tf((l) => characterName(ch, l));
+          return (
+            <li>
+              <a href={characterHref(ch.id)}>
+                <span class="item-link-icon">
+                  {ch.icons?.head && <img src={assetUrl(ch.icons.head)!} alt="" loading="lazy" />}
+                </span>
+                <span {...cBind.attrs}>{cBind.text}</span>
+              </a>
+              <span class="src-id">#{ch.id}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
+
+  {descBind && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
+      </div>
+      <p class="prose" {...descBind.attrs} set:html={descBind.html} />
+    </section>
+  )}
+
+  {sections.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n={kind === 'gems' ? 'descriptionLabel' : 'attributesLabel'}>
+          {kind === 'gems' ? ui.descriptionLabel : ui.attributesLabel}
+        </h2>
+      </div>
+      <div class="card">
+        {sections.map((section) => (
+          <>
+            <p class="eyebrow" style="margin-bottom: 8px">
+              {section.labelI18n ? (
+                <><span data-i18n={section.labelI18n}>{ui[section.labelI18n]}</span>{section.labelSuffix ?? ''}</>
+              ) : (
+                section.label
+              )}
+            </p>
+            <p class="prose" {...section.bodyBind.attrs} set:html={section.bodyBind.html} />
+          </>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {sourceGems.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="gemSourcesLabel">{ui.gemSourcesLabel}</h2>
+      </div>
+      <ul class="source-list">
+        {sourceGems.map((source) => {
+          const sBind = p.tf((l) => gemName(source, l));
+          return (
+            <li>
+              <a href={hotelHref('gems', String(source.id))}>
+                <span class="item-link-icon">
+                  {source.icon && <img src={assetUrl(source.icon)} alt="" loading="lazy" />}
+                </span>
+                <span {...sBind.attrs}>{sBind.text}</span>
+              </a>
+              <span class="src-id">#{source.id}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
+
+  {preTalents.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="preNodesLabel">{ui.preNodesLabel}</h2>
+      </div>
+      <ul class="source-list">
+        {preTalents.map((pre) => {
+          const tBind = p.t(pre.names);
+          return (
+            <li>
+              <a href={hotelHref('talents', String(pre.id))}>
+                <span class="item-link-icon">
+                  {pre.icon && <img src={assetUrl(pre.icon)} alt="" loading="lazy" />}
+                </span>
+                <span {...tBind.attrs}>{tBind.text}</span>
+              </a>
+              <span class="src-id">#{pre.id}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
+
+  {unlockGems.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="gemSection">{ui.gemSection}</h2>
+      </div>
+      <ul class="source-list">
+        {unlockGems.map((gem) => {
+          const gBind = p.tf((l) => gemName(gem, l));
+          return (
+            <li>
+              <a href={hotelHref('gems', String(gem.id))}>
+                <span class="item-link-icon">
+                  {gem.icon && <img src={assetUrl(gem.icon)} alt="" loading="lazy" />}
+                </span>
+                <span {...gBind.attrs}>{gBind.text}</span>
+              </a>
+              <span class="src-id">#{gem.id}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
+
+  {unlockBlessings.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="blessingSection">{ui.blessingSection}</h2>
+      </div>
+      <ul class="source-list">
+        {unlockBlessings.map((blessing) => {
+          const bBind = p.tf((l) => blessingName(blessing, l));
+          return (
+            <li>
+              <a href={hotelHref('blessings', String(blessing.id))}>
+                <span class="item-link-icon">
+                  {blessing.icon && <img src={assetUrl(blessing.icon)} alt="" loading="lazy" />}
+                </span>
+                <span {...bBind.attrs}>{bBind.text}</span>
+              </a>
+              <span class="src-id">#{blessing.id}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
+
+  <nav class="pager">
+    {prevHref && prevBind && (
+      <a href={prevHref}>
+        <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+        <span class="pg-name" {...prevBind.attrs}>{prevBind.text}</span>
+      </a>
+    )}
+    {nextHref && nextBind && (
+      <a href={nextHref} style="text-align: right">
+        <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+        <span class="pg-name" {...nextBind.attrs}>{nextBind.text}</span>
+      </a>
+    )}
+  </nav>
+</Base>

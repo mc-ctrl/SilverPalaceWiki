@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+*.log
+public/i18n/
+public/data/
+public/search/
+src/generated/

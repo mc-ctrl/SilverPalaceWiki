@@ -1,0 +1,872 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemIcon from '../ItemIcon.astro';
+import ItemLink from '../ItemLink.astro';
+import LevelStatSlider from '../LevelStatSlider.astro';
+import MaterialGallery from '../MaterialGallery.astro';
+import { UI, type Locale, type Strings } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  characters,
+  characterName,
+  elementName,
+  identityName,
+  tagName,
+  attributeOf,
+  formatStat,
+  signatureMotives,
+  motiveLabel,
+  identityIcon,
+  characterLevelUpCosts,
+  expMaterials,
+  decomposeExpFilled,
+  textOf,
+  type Character,
+} from '../../data/characters';
+import { stripRichText } from '../../data/richText';
+import { itemById } from '../../data/items';
+import { numLocale } from '../../data/attributeRules';
+import { elementByIdNum } from '../../data/elements';
+import {
+  assetUrl,
+  characterHref,
+  characterSubHref,
+  fullArtUrl,
+  moduleHref,
+  motiveHref,
+  optArtUrl,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const index = characters.findIndex((entry) => entry.id === id);
+const character: Character = characters[index];
+const prev = index > 0 ? characters[index - 1] : null;
+const next = index < characters.length - 1 ? characters[index + 1] : null;
+const nameKey = p.keyFn((l) => characterName(character, l));
+const name = characterName(character, 'zh');
+const nameAttrs = nameKey !== undefined ? { 'data-t': String(nameKey) } : {};
+const titleText = p.setTitle((l) => `${characterName(character, l)} · ${UI[l].charactersTitle}`);
+const numFmt = new Intl.NumberFormat(numLocale('zh'));
+const toRoman = (n: number): string => {
+  const table: Array<[number, string]> = [
+    [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
+    [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
+    [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+  ];
+  let result = '';
+  let value = n;
+  for (const [num, sym] of table) {
+    while (value >= num) {
+      result += sym;
+      value -= num;
+    }
+  }
+  return result;
+};
+const statRows = character.stats.map((stat) => {
+  const attr = attributeOf(stat.attribute);
+  return {
+    icon: attr?.icon ?? null,
+    label: attr?.names?.zh || stat.attribute,
+    tKey: p.key(attr?.names, stat.attribute),
+  };
+});
+/** 突破档位：breakthrough 按 break_level 升序，档位 t 等级区间 [上一档上限, 本档上限]
+ *  ——边界等级（20/30/…/70）在两个相邻等阶均可选（角色属性仅随等级变化，两档同值） */
+const sortedBreaks = [...character.breakthrough].sort((a, b) => a.break_level - b.break_level);
+const breakthroughTiers = sortedBreaks.map((breakthrough, i) => ({
+  tier: breakthrough.break_level,
+  minLevel: i === 0 ? 1 : sortedBreaks[i - 1].level,
+  maxLevel: breakthrough.level,
+}));
+const maxLevel = Math.max(...character.stats.map((stat) => stat.values.length), 1);
+const statLevelData = Array.from({ length: maxLevel }, (_, i) => ({
+  level: i + 1,
+  values: character.stats.map((stat) => formatStat(stat, i + 1, 'zh')),
+}));
+const motives = signatureMotives(character);
+const bioData = character.bio;
+const bioSummaryBind = bioData?.identity
+  ? p.tf((l) => stripRichText(textOf(bioData.identity, l)))
+  : null;
+const charTitleBind = character.title ? p.t(character.title) : null;
+const elemBind = p.tf((l) => elementName(character.element_id, l));
+const identBind = p.tf((l) => identityName(character.identity_id, l));
+const currencyBind = p.tf((l) => textOf(itemById.get(1)?.names, l) || 'Ounce');
+const elementDef = elementByIdNum(character.element_id);
+const elementColor = elementDef?.color ?? '#c7a262';
+const elementIcon = elementDef?.element_icon_color ?? null;
+const identIcon = identityIcon(character.identity_id);
+const levelUpCosts = characterLevelUpCosts(character);
+const expMats = expMaterials;
+const totalExp = levelUpCosts.slice(0, -1).reduce((sum, row) => sum + row.MaxExp, 0);
+const totalMoney = levelUpCosts.slice(0, -1).reduce((sum, row) => sum + row.Money, 0);
+let expAcc = 0;
+const cumulativeExp = levelUpCosts.map((row) => {
+  const value = expAcc;
+  expAcc += row.MaxExp;
+  return value;
+});
+const { parts: expParts, overflow: expOverflow } = decomposeExpFilled(totalExp, expMats);
+const expMilestoneLevels = new Set<number>([1, 10, 20, 30, 40, 50, 60, 70, 80]);
+const formatSkillValue = (
+  raw: string | number | undefined,
+  detail: { is_percent: boolean; format?: Record<string, string> },
+  lang: Locale,
+): string => {
+  if (raw == null) return '—';
+  const s = String(raw);
+  if (s.includes('$')) {
+    const parts = s.split('$');
+    const tpl = (detail.format && (detail.format[lang] || detail.format.zh)) || '{0}+{1}';
+    return tpl.replace(/\{(\d+)\}/g, (_, i) => parts[Number(i)] ?? '');
+  }
+  return detail.is_percent && !s.endsWith('%') ? `${s}%` : s;
+};
+const skillsPayload = character.skills.map((skill) => ({
+  id: skill.skill_group_id,
+  details: skill.details.map((d) => ({
+    is_percent: d.is_percent,
+    format: d.values.some((v) => String(v).includes('$')) ? d.format : undefined,
+    values: d.values,
+  })),
+}));
+
+type AssetLabelKey = Extract<
+  keyof Strings,
+  'assetReveal' | 'assetTrialImg' | 'assetCard' | 'assetPortrait' | 'assetHead'
+>;
+
+const stageViews = [
+  character.icons?.character_img
+    ? {
+        type: 'character_img',
+        labelKey: 'assetReveal' as AssetLabelKey,
+        label: ui.assetReveal,
+        src: optArtUrl(character.icons.character_img)!,
+        original: fullArtUrl(character.icons.character_img)!,
+      }
+    : null,
+  character.icons?.trial_img
+    ? {
+        type: 'trial_img',
+        labelKey: 'assetTrialImg' as AssetLabelKey,
+        label: ui.assetTrialImg,
+        src: optArtUrl(character.icons.trial_img)!,
+        original: fullArtUrl(character.icons.trial_img)!,
+      }
+    : null,
+  character.icons?.card
+    ? {
+        type: 'card',
+        labelKey: 'assetCard' as AssetLabelKey,
+        label: ui.assetCard,
+        src: assetUrl(character.icons.card)!,
+        original: fullArtUrl(character.icons.card)!,
+      }
+    : null,
+  character.icons?.portrait
+    ? {
+        type: 'portrait',
+        labelKey: 'assetPortrait' as AssetLabelKey,
+        label: ui.assetPortrait,
+        src: optArtUrl(character.icons.portrait)!,
+        original: fullArtUrl(character.icons.portrait)!,
+      }
+    : null,
+  character.icons?.head
+    ? {
+        type: 'head',
+        labelKey: 'assetHead' as AssetLabelKey,
+        label: ui.assetHead,
+        src: assetUrl(character.icons.head)!,
+        original: assetUrl(character.icons.head)!,
+      }
+    : null,
+].filter((v): v is NonNullable<typeof v> => Boolean(v));
+
+const prevBind = prev ? p.tf((l) => characterName(prev, l)) : null;
+const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
+---
+<Base
+  title={titleText}
+  description={bioSummaryBind?.text || ui.charactersTitle}
+  path={path}
+  activeNav="characters"
+  ogImage={optArtUrl(character.icons?.portrait) ?? optArtUrl(character.icons?.character_img)}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.charactersTitle, i18n: 'charactersTitle', href: moduleHref('characters') },
+    { label: name, tKey: nameKey },
+  ]}
+>
+  <div
+    class="char-stage arch-frame"
+    style={`--char-elem-color: ${elementColor};`}
+  >
+    <div class="char-stage-art-wrap">
+      <div class="char-stage-art" id="char-art-stage">
+        {stageViews.map((v, i) => (
+          <img
+            class={`char-view-img ${i === 0 ? 'active' : ''}`}
+            data-type={v.type}
+            src={v.src}
+            loading={i === 0 ? 'eager' : 'lazy'}
+            data-lightbox-src={v.src}
+            data-lightbox-original={v.original}
+            data-lightbox-group={`char-stage-${character.id}`}
+            {...p.bindAttrs({
+              alt: (l) => `${characterName(character, l)} · ${UI[l][v.labelKey]}`,
+              'data-lightbox-caption': (l) => `${characterName(character, l)} · ${UI[l][v.labelKey]}`,
+            })}
+          />
+        ))}
+        {stageViews.length > 0 && (
+          <button
+            type="button"
+            id="char-stage-zoom-btn"
+            class="char-stage-zoom"
+            aria-label={ui.inspectArtworkLabel}
+            data-i18n-attr="aria-label:inspectArtworkLabel"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3M11 8v6M8 11h6" />
+            </svg>
+            <span data-i18n="inspectArtworkLabel">{ui.inspectArtworkLabel}</span>
+          </button>
+        )}
+      </div>
+
+      {stageViews.length > 1 && (
+        <div class="char-view-switcher" id="char-view-switcher" role="tablist">
+          {stageViews.map((v, i) => (
+            <button
+              class={`char-view-btn ${i === 0 ? 'active' : ''}`}
+              data-type={v.type}
+              type="button"
+              role="tab"
+              aria-selected={i === 0 ? 'true' : 'false'}
+              data-i18n={v.labelKey}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+
+    <div class="char-stage-info">
+      <span class="char-stage-folio">ARCHIVE NO. {character.id}</span>
+      <div class="char-stage-header">
+        <div class="char-stage-title-row">
+          <h1 class="char-stage-name" {...nameAttrs}>{name}</h1>
+          <div
+            class:list={['char-stage-rarity', character.rarity < 5 && 'char-stage-rarity--4']}
+            aria-label={`Rarity: ${character.rarity} Stars`}
+          >
+            {'★'.repeat(character.rarity)}
+          </div>
+        </div>
+        {charTitleBind && (
+          <div class="char-stage-sub">
+            <span {...charTitleBind.attrs}>{charTitleBind.text}</span>
+          </div>
+        )}
+        <div class="char-stage-pills">
+          <span class="char-pill char-pill-elem">
+            {elementIcon && <img class="char-pill-icon" src={assetUrl(elementIcon)!} alt="" loading="lazy" />}
+            <span {...elemBind.attrs}>{elemBind.text}</span>
+          </span>
+          <span class="char-pill">
+            {identIcon && <img class="char-pill-icon" src={assetUrl(identIcon)!} alt="" loading="lazy" />}
+            <span {...identBind.attrs}>{identBind.text}</span>
+          </span>
+          {character.tag_ids.map((tagId) => {
+            const tb = p.tf((l) => tagName(tagId, l));
+            return <span class="char-pill" {...tb.attrs}>{tb.text}</span>;
+          })}
+        </div>
+      </div>
+
+      {bioSummaryBind && bioSummaryBind.text && (
+        <p class="char-stage-bio" {...bioSummaryBind.attrs}>{bioSummaryBind.text}</p>
+      )}
+
+      <div class="char-stage-actions">
+        {(character.talent_nodes?.length ?? 0) > 0 && (
+          <a class="char-quick-link" href={characterSubHref(character.id, 'talents')}>
+            <span data-i18n="talentsLabel">{ui.talentsLabel}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+        {character.bio && (
+          <a class="char-quick-link" href={characterSubHref(character.id, 'bio')}>
+            <span data-i18n="bioLabel">{ui.bioLabel}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="section-title">
+      <h2 data-i18n="assetsLabel">{ui.assetsLabel}</h2>
+    </div>
+    <MaterialGallery
+      group={`char-materials-${character.id}`}
+      items={[
+        { src: character.icons?.head ?? null, label: ui.assetHead, labelI18n: 'assetHead' },
+        { src: character.icons?.card ?? null, label: ui.assetCard, labelI18n: 'assetCard' },
+        { src: character.icons?.card_large ?? null, label: ui.assetCardLarge, labelI18n: 'assetCardLarge' },
+        { src: character.icons?.character_img ?? null, label: ui.assetReveal, labelI18n: 'assetReveal' },
+        { src: character.icons?.trial_img ?? null, label: ui.assetTrialImg, labelI18n: 'assetTrialImg' },
+        { src: character.icons?.portrait ?? null, label: ui.assetPortrait, labelI18n: 'assetPortrait' },
+        { src: character.icons?.team_head ?? null, label: ui.assetTeamHead, labelI18n: 'assetTeamHead' },
+      ]}
+    />
+  </section>
+
+  <section>
+    <div class="section-title">
+      <h2 data-i18n="attributesLabel">{ui.attributesLabel}</h2>
+    </div>
+    <div class="card">
+      <LevelStatSlider
+        id={`char-${character.id}`}
+        rows={statRows}
+        data={statLevelData}
+        levelLabel={ui.motiveLevelLabel}
+        levelLabelI18n="motiveLevelLabel"
+        tierLabel={breakthroughTiers.length > 0 ? ui.breakTierLabel : undefined}
+        tierLabelI18n={breakthroughTiers.length > 0 ? 'breakTierLabel' : undefined}
+        tierRanges={breakthroughTiers.length > 0 ? breakthroughTiers : undefined}
+      />
+    </div>
+  </section>
+
+  {levelUpCosts.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="levelUpCostLabel">{ui.levelUpCostLabel}</h2>
+      </div>
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom: 8px">
+          <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> 1 → 80
+        </p>
+        <table class="attr-table">
+          <tbody>
+            <tr>
+              <th>
+                <span data-i18n="totalLabel">{ui.totalLabel}</span>{' '}
+                <span data-i18n="expLabel">{ui.expLabel}</span>
+              </th>
+              <td class="mono-num">{numFmt.format(totalExp)}</td>
+            </tr>
+            <tr>
+              <th>
+                <span data-i18n="totalLabel">{ui.totalLabel}</span>{' '}
+                <span {...currencyBind.attrs}>{currencyBind.text}</span>
+              </th>
+              <td class="mono-num">{numFmt.format(totalMoney)}</td>
+            </tr>
+          </tbody>
+        </table>
+        {expParts.length > 0 && (
+          <>
+            <p class="eyebrow" style="margin: 14px 0 8px" data-i18n="materialConversionLabel">
+              {ui.materialConversionLabel}
+            </p>
+            <div class="table-scroll">
+              <table class="attr-table refine-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="materialLabel">{ui.materialLabel}</th>
+                    <th data-i18n="expLabel">{ui.expLabel}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {expParts.map((part) => (
+                    <tr>
+                      <td>
+                        <ItemLink itemId={part.item.ID} p={p} count={part.count} />
+                      </td>
+                      <td class="mono-num">{numFmt.format(part.count * part.item.Exp)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {expOverflow > 0 && (
+              <p class="prose" style="margin-top: 8px">
+                <span data-i18n="overflowExpLabel">{ui.overflowExpLabel}</span>：{numFmt.format(expOverflow)}
+              </p>
+            )}
+          </>
+        )}
+        <div class="growth-toolbar">
+          <button
+            id="lv-cost-toggle"
+            class="growth-toggle-btn"
+            type="button"
+            aria-expanded="false"
+            data-expand={ui.expandLabel}
+            data-collapse={ui.collapseLabel}
+          >
+            <span class="growth-toggle-icon" aria-hidden="true"></span>
+            <span class="growth-toggle-text" data-i18n="expandLabel">{ui.expandLabel}</span>
+          </button>
+        </div>
+        <div id="lv-cost-wrap" class="growth-table-wrap growth-collapsed">
+          <table class="attr-table refine-table">
+            <thead>
+              <tr>
+                <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
+                <th data-i18n="expLabel">{ui.expLabel}</th>
+                <th data-i18n="cumulativeExpLabel">{ui.cumulativeExpLabel}</th>
+                <th {...currencyBind.attrs}>{currencyBind.text}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {levelUpCosts.map((row, rowIndex) => (
+                <tr
+                  class:list={[
+                    'growth-row',
+                    expMilestoneLevels.has(row.Level) ? '' : 'growth-row-expand',
+                  ]}
+                >
+                  <th>{row.Level}</th>
+                  <td class="mono-num">{numFmt.format(row.MaxExp)}</td>
+                  <td class="mono-num">{numFmt.format(cumulativeExp[rowIndex])}</td>
+                  <td class="mono-num">{numFmt.format(row.Money)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {character.breakthrough.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="breakthroughLabel">{ui.breakthroughLabel}</h2>
+      </div>
+      <div class="card">
+        <div class="table-scroll">
+          <table class="attr-table refine-table">
+            <thead>
+              <tr>
+                <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
+                <th data-i18n="nodeConsumeLabel">{ui.nodeConsumeLabel}</th>
+                <th {...currencyBind.attrs}>{currencyBind.text}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {character.breakthrough.map((breakthrough) => (
+                <tr>
+                  <th>{breakthrough.level}</th>
+                  <td>
+                    <div class="star-reward-items">
+                      {breakthrough.items.map((item) => (
+                        <ItemLink itemId={item.id} p={p} count={item.count} />
+                      ))}
+                    </div>
+                  </td>
+                  <td>
+                    {breakthrough.money != null ? (
+                      <ItemLink itemId={1} p={p} count={breakthrough.money} />
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {character.skills.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="skillsLabel">{ui.skillsLabel}</h2>
+      </div>
+
+      <div class="skill-showcase" id="skill-showcase" style={`--char-elem-color: ${elementColor};`}>
+        <div class="skill-tabs-nav" id="skill-tabs-nav" role="tablist">
+          {character.skills.map((skill, idx) => {
+            const typeBind = p.t(skill.type_names);
+            const sNameBind = p.t(skill.name);
+            return (
+              <button
+                class={`skill-tab-btn ${idx === 0 ? 'active' : ''}`}
+                type="button"
+                role="tab"
+                aria-selected={idx === 0 ? 'true' : 'false'}
+                data-skill-idx={idx}
+              >
+                {skill.icon && <img class="skill-tab-icon" src={assetUrl(skill.icon)!} alt="" loading="lazy" />}
+                <div>
+                  <span class="skill-tab-type" {...typeBind.attrs}>{typeBind.text}</span>
+                  <span class="skill-tab-name" {...sNameBind.attrs}>{sNameBind.text}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {character.skills.map((skill, sIdx) => {
+          const skillMaxLevel = skill.details[0]?.values.length ?? 1;
+          const typeBind = p.t(skill.type_names);
+          const sNameBind = p.t(skill.name);
+          const introBind = p.thf((l) => textOf(skill.intro, l) || textOf(skill.brief_intro, l));
+          return (
+            <div
+              class={`skill-panel-card ${sIdx === 0 ? 'active' : ''}`}
+              id={`skill-panel-${sIdx}`}
+              role="tabpanel"
+              data-skill-idx={sIdx}
+            >
+              <div class="skill-panel-header">
+                <div class="skill-panel-title-wrap">
+                  {skill.icon && <img class="skill-panel-icon" src={assetUrl(skill.icon)!} alt="" loading="lazy" />}
+                  <div>
+                    <span class="skill-panel-type-badge" {...typeBind.attrs}>{typeBind.text}</span>
+                    <h3 class="skill-panel-name" {...sNameBind.attrs}>{sNameBind.text}</h3>
+                  </div>
+                </div>
+
+                {skillMaxLevel > 1 && (
+                  <div class="skill-level-selector">
+                    <span class="skill-level-label" data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span>
+                    <input
+                      type="range"
+                      class="skill-level-slider"
+                      min="1"
+                      max={skillMaxLevel}
+                      value="1"
+                      data-skill-idx={sIdx}
+                      {...p.bindAttrs({
+                        'aria-label': (l) => `${textOf(skill.name, l)} ${UI[l].motiveLevelLabel}`,
+                      })}
+                    />
+                    <span class="skill-level-val" id={`skill-lv-val-${sIdx}`}>1</span>
+                  </div>
+                )}
+              </div>
+
+              <div class="skill-desc-box">
+                <p class="prose" {...introBind.attrs} set:html={introBind.html} />
+              </div>
+
+              {skill.details.length > 0 && (
+                <div class="skill-attr-grid">
+                  {skill.details.map((detail, dIdx) => {
+                    const dNameBind = p.t(detail.name);
+                    return (
+                      <div class="skill-attr-item">
+                        <span class="skill-attr-name" {...dNameBind.attrs}>{dNameBind.text}</span>
+                        <span
+                          class="skill-attr-val"
+                          data-skill-idx={sIdx}
+                          data-detail-idx={dIdx}
+                        >
+                          {formatSkillValue(detail.values[0], detail, 'zh')}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {skill.details.length > 0 && (
+                <details class="skill-matrix-drawer">
+                  <summary>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <line x1="3" y1="9" x2="21" y2="9" />
+                      <line x1="9" y1="21" x2="9" y2="9" />
+                    </svg>
+                    <span>
+                      <span data-i18n="attributesLabel">{ui.attributesLabel}</span> (1 → {skillMaxLevel})
+                    </span>
+                  </summary>
+                  <div class="talent-tree-scroll" style="margin-top: 12px">
+                    <table class="attr-table refine-table">
+                      <thead>
+                        <tr>
+                          <th></th>
+                          {skill.details[0].values.map((_, lvIdx) => (
+                            <th>{lvIdx + 1}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {skill.details.map((detail) => {
+                          const dNameBind = p.t(detail.name);
+                          return (
+                            <tr>
+                              <th {...dNameBind.attrs}>{dNameBind.text}</th>
+                              {detail.values.map((value) => {
+                                const hasDollar = String(value).includes('$');
+                                if (hasDollar) {
+                                  const vb = p.tf((l) => formatSkillValue(value, detail, l));
+                                  return <td class="mono-num" {...vb.attrs}>{vb.text}</td>;
+                                }
+                                return <td class="mono-num">{formatSkillValue(value, detail, 'zh')}</td>;
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
+  {character.persona.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="personaLabel">{ui.personaLabel}</h2>
+      </div>
+      <div class="item-grid">
+        {character.persona.map((node) => {
+          const pNameBind = p.t(node.names);
+          const pDescBind = p.th(node.descriptions);
+          return (
+            <div class="card">
+              <p class="eyebrow">
+                <span data-i18n="personaLabel">{ui.personaLabel}</span> {toRoman(node.point)}
+              </p>
+              <h3 class="effect-name" style="margin: 0 0 8px" {...pNameBind.attrs}>{pNameBind.text}</h3>
+              <p class="prose" {...pDescBind.attrs} set:html={pDescBind.html} />
+              {node.attributes && node.attributes.length > 0 && (
+                <div class="tags" style="margin-top: 10px">
+                  {node.attributes.map((bonus) => {
+                    const bName = p.t(bonus.names, bonus.key);
+                    const bVal = bonus.is_percent
+                      ? `+${(bonus.value / 100).toFixed(bonus.value % 100 === 0 ? 0 : 2)}%`
+                      : `+${numFmt.format(bonus.value)}`;
+                    return (
+                      <span class="tag">
+                        <span {...bName.attrs}>{bName.text}</span>{' '}
+                        <span class="mono-num">{bVal}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
+  {motives.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="motiveSection">{ui.motiveSection}</h2>
+      </div>
+      <ul class="source-list">
+        {motives.map((motive) => {
+          const mKey = p.keyFn((l) => motiveLabel(motive, l));
+          const mText = motiveLabel(motive, 'zh');
+          const mAttrs = mKey !== undefined ? { 'data-t': String(mKey) } : {};
+          return (
+            <li>
+              <a href={motiveHref(motive.ID)}>
+                {motive.IconPath && (
+                  <ItemIcon icon={motive.IconPath} name={mText} nameKey={mKey} rarity={motive.Rare} size={48} square />
+                )}
+                <span {...mAttrs}>{mText}</span>
+              </a>
+              <span class="src-id">#{motive.ID}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
+
+  <nav class="pager">
+    {prev && prevBind && (
+      <a href={characterHref(prev.id)}>
+        <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+        <span class="pg-name" {...prevBind.attrs}>{prevBind.text}</span>
+      </a>
+    )}
+    {next && nextBind && (
+      <a href={characterHref(next.id)} style="text-align: right">
+        <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+        <span class="pg-name" {...nextBind.attrs}>{nextBind.text}</span>
+      </a>
+    )}
+  </nav>
+
+  <script
+    is:inline
+    id="char-skills-payload"
+    type="application/json"
+    set:html={JSON.stringify(skillsPayload).replace(/</g, '\\u003c')}
+  ></script>
+
+  <script>
+    // 1. 成长消耗折叠
+    const wrap = document.getElementById('lv-cost-wrap');
+    const btn = document.getElementById('lv-cost-toggle') as HTMLButtonElement | null;
+    if (wrap && btn) {
+      const text = btn.querySelector<HTMLElement>('.growth-toggle-text');
+      const syncToggleLabel = () => {
+        const collapsed = wrap.classList.contains('growth-collapsed');
+        const key = collapsed ? 'expandLabel' : 'collapseLabel';
+        if (text) {
+          text.dataset.i18n = key;
+          const localized = window.__wikiI18n?.ui?.[key];
+          text.textContent =
+            typeof localized === 'string'
+              ? localized
+              : (collapsed ? btn.dataset.expand : btn.dataset.collapse) ?? '';
+        }
+      };
+      btn.addEventListener('click', () => {
+        const collapsed = wrap.classList.toggle('growth-collapsed');
+        btn.setAttribute('aria-expanded', String(!collapsed));
+        syncToggleLabel();
+      });
+      window.addEventListener('wiki:langchange', syncToggleLabel);
+    }
+
+    // 2. 角色展台形态切换器 + 灯箱缩放触发
+    const switcher = document.getElementById('char-view-switcher');
+    const artStage = document.getElementById('char-art-stage');
+    const zoomBtn = document.getElementById('char-stage-zoom-btn');
+    if (switcher && artStage) {
+      switcher.addEventListener('click', (e) => {
+        const target = (e.target as Element | null)?.closest<HTMLButtonElement>('.char-view-btn');
+        if (!target) return;
+        const type = target.dataset.type;
+        if (!type) return;
+
+        switcher.querySelectorAll<HTMLButtonElement>('.char-view-btn').forEach((b) => {
+          const on = b === target;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+
+        artStage.querySelectorAll<HTMLImageElement>('.char-view-img').forEach((img) => {
+          img.classList.toggle('active', img.dataset.type === type);
+        });
+      });
+    }
+    if (zoomBtn && artStage) {
+      zoomBtn.addEventListener('click', () => {
+        const activeImg = artStage.querySelector<HTMLImageElement>('.char-view-img.active');
+        if (activeImg) activeImg.click();
+      });
+    }
+
+    // 3. 技能 Tab 切换与等级联动
+    const tabsNav = document.getElementById('skill-tabs-nav');
+    const showcase = document.getElementById('skill-showcase');
+    const payloadEl = document.getElementById('char-skills-payload');
+
+    if (tabsNav && showcase) {
+      tabsNav.addEventListener('click', (e) => {
+        const tabBtn = (e.target as Element | null)?.closest<HTMLButtonElement>('.skill-tab-btn');
+        if (!tabBtn) return;
+        const idx = tabBtn.dataset.skillIdx;
+        if (idx == null) return;
+
+        tabsNav.querySelectorAll<HTMLButtonElement>('.skill-tab-btn').forEach((b) => {
+          const isTarget = b === tabBtn;
+          b.classList.toggle('active', isTarget);
+          b.setAttribute('aria-selected', String(isTarget));
+        });
+
+        showcase.querySelectorAll<HTMLElement>('.skill-panel-card').forEach((panel) => {
+          panel.classList.toggle('active', panel.dataset.skillIdx === idx);
+        });
+      });
+
+      let skillsData: Array<{
+        id: number;
+        details: Array<{ is_percent: boolean; format?: Record<string, string>; values: Array<number | string> }>;
+      }> | null = null;
+      if (payloadEl) {
+        try {
+          skillsData = JSON.parse(payloadEl.textContent || '[]');
+        } catch (err) {
+          console.error('Failed to parse skills payload', err);
+        }
+      }
+
+      const formatClientVal = (
+        raw: number | string,
+        detail: { is_percent: boolean; format?: Record<string, string> },
+      ): string => {
+        const s = String(raw);
+        if (s.includes('$')) {
+          const parts = s.split('$');
+          const lang = window.__wikiI18n?.lang || 'zh';
+          const tpl = detail.format?.[lang] || detail.format?.zh || '{0}+{1}';
+          return tpl.replace(/\{(\d+)\}/g, (_, i) => parts[Number(i)] ?? '');
+        }
+        return detail.is_percent && !s.endsWith('%') ? `${s}%` : s;
+      };
+
+      const renderSkillPanel = (sIdx: number, lv: number) => {
+        if (!skillsData) return;
+        const skill = skillsData[sIdx];
+        if (!skill || !skill.details) return;
+        const panel = document.getElementById(`skill-panel-${sIdx}`);
+        if (!panel) return;
+        panel.querySelectorAll<HTMLElement>('.skill-attr-val').forEach((valEl) => {
+          const dIdx = Number(valEl.dataset.detailIdx);
+          const detail = skill.details[dIdx];
+          if (!detail || !detail.values) return;
+          const val = detail.values[lv - 1];
+          if (val != null) {
+            valEl.textContent = formatClientVal(val, detail);
+          }
+        });
+      };
+
+      showcase.addEventListener('input', (e) => {
+        const slider = (e.target as Element | null)?.closest<HTMLInputElement>('.skill-level-slider');
+        if (!slider || !skillsData) return;
+        const sIdx = Number(slider.dataset.skillIdx);
+        const lv = Number(slider.value);
+        const lvValEl = document.getElementById(`skill-lv-val-${sIdx}`);
+        if (lvValEl) lvValEl.textContent = String(lv);
+        renderSkillPanel(sIdx, lv);
+      });
+
+      window.addEventListener('wiki:langchange', () => {
+        if (!skillsData) return;
+        skillsData.forEach((_, sIdx) => {
+          const slider = showcase.querySelector<HTMLInputElement>(`.skill-level-slider[data-skill-idx="${sIdx}"]`);
+          renderSkillPanel(sIdx, slider ? Number(slider.value) : 1);
+        });
+      });
+    }
+  </script>
+</Base>

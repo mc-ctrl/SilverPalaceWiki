@@ -1,0 +1,321 @@
+---
+import Base from '../../layouts/Base.astro';
+import AttrLabel from '../AttrLabel.astro';
+import ItemIcon from '../ItemIcon.astro';
+import ItemLink from '../ItemLink.astro';
+import { UI, fmt, type Strings } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  abyssList,
+  abyssName,
+  textOf,
+  roomEnemyName,
+  roomUniqueEnemies,
+  abyssEnemyIcon,
+} from '../../data/abyss';
+import { enemies, enemyIds, enemyRarity, enemyStatIcon, resistanceName } from '../../data/enemies';
+import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
+import { abyssHref, artUrl, assetUrl, enemyHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const index = abyssList.findIndex((entry) => entry.ID === id);
+const abyss = abyssList[index];
+const prev = index > 0 ? abyssList[index - 1] : null;
+const next = index < abyssList.length - 1 ? abyssList[index + 1] : null;
+
+const name = p.tf((l) => abyssName(abyss, l));
+const nameKey = p.keyFn((l) => abyssName(abyss, l));
+const descZh = textOf(abyss.Description, 'zh');
+const descBind = descZh ? p.t(abyss.Description) : null;
+const numFmt = new Intl.NumberFormat('zh-CN');
+const enemyById = new Map(enemies.map((enemy) => [enemy.id, enemy]));
+const fmtTime = (value: string | null): string | null =>
+  value ? value.replace(/:\d{2}$/, '') : null;
+const openTime = fmtTime(abyss.StartTime);
+const closeTime = fmtTime(abyss.EndTime);
+
+p.setTitle((l) => `${abyssName(abyss, l)} · ${UI[l].abyssTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${name.text} · ${ui.abyssTitle}`}
+  description={descZh || ui.abyssTitle}
+  path={path}
+  activeNav="abyss"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.abyssTitle, i18n: 'abyssTitle', href: moduleHref('abyss') },
+    { label: name.text, tKey: nameKey },
+  ]}
+>
+  <div class="scene-hero arch-frame">
+    <img class="scene-hero__bg" src={artUrl('scene-wanted.webp')} alt="" loading="eager" aria-hidden="true" />
+    <div class="scene-hero__scrim" aria-hidden="true"></div>
+    <div class="scene-hero__inner">
+      <ItemIcon icon={abyss.Icon} name={name.text} nameKey={nameKey} rarity={5} size={112} square noRarityBg />
+      <div class="scene-hero__body">
+        <span class="char-stage-folio">EXPERIMENT NO. {abyss.ID}</span>
+        <h1 {...name.attrs}>{name.text}</h1>
+        <div class="scene-hero__tags">
+          <span class="tag" data-i18n="totalLayersLabel" data-i18n-vars={JSON.stringify({ n: abyss.Layers.length })}>
+            {fmt(ui.totalLayersLabel, { n: abyss.Layers.length })}
+          </span>
+          {openTime && <span class="tag"><span data-i18n="openTimeLabel">{ui.openTimeLabel}</span> {openTime}</span>}
+          {closeTime && <span class="tag"><span data-i18n="closeTimeLabel">{ui.closeTimeLabel}</span> {closeTime}</span>}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {descBind && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
+      </div>
+      <blockquote class="quote" {...descBind.attrs}>{descBind.text}</blockquote>
+    </section>
+  )}
+
+  {abyss.StarRewards.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="starRewardsLabel">{ui.starRewardsLabel}</h2>
+      </div>
+      <div class="card">
+        <div class="table-scroll">
+          <table class="attr-table refine-table">
+            <tbody>
+              {abyss.StarRewards.map((tier) => (
+                <tr>
+                  <th>
+                    <span class="abyss-stars">★ {tier.StarsRequired}</span>
+                  </th>
+                  <td>
+                    <div class="star-reward-items">
+                      {tier.Rewards.map((reward) => (
+                        <ItemLink itemId={reward.ItemID} p={p} count={reward.Count} />
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section>
+    <div class="section-title">
+      <h2 data-i18n="abyssTitle">{ui.abyssTitle}</h2>
+    </div>
+    <div class="abyss-layers-list">
+      {abyss.Layers.map((layer) => (
+        <details class="abyss-layer" open={layer.LayerIndex === abyss.Layers.length}>
+          <summary class="abyss-layer-summary">
+            <span class="abyss-layer-title">
+              {layer.LayerIcon && <img class="abyss-layer-icon" src={assetUrl(layer.LayerIcon)!} alt="" loading="lazy" />}
+              <span data-i18n="layerIndexLabel" data-i18n-vars={JSON.stringify({ n: layer.LayerIndex })}>
+                {fmt(ui.layerIndexLabel, { n: layer.LayerIndex })}
+              </span>
+            </span>
+            <span class="abyss-layer-meta">
+              <span data-i18n="timeLimitLabel">{ui.timeLimitLabel}</span> {layer.TimeLimitSec ?? layer.DungeonTimeSec}<span data-i18n="secondsLabel">{ui.secondsLabel}</span>
+              <span class="abyss-stars">{'★'.repeat(layer.TargetTasks.length)}</span>
+            </span>
+          </summary>
+          <div class="abyss-layer-content">
+            {layer.BuffDesc.length > 0 && (
+              <div class="abyss-buffs">
+                <p class="eyebrow" data-i18n="buffLabel">{ui.buffLabel}</p>
+                <ul class="source-list">
+                  {layer.BuffDesc.map((buff) => {
+                    const bBind = p.t(buff.Text);
+                    return <li {...bBind.attrs}>{bBind.text}</li>;
+                  })}
+                </ul>
+              </div>
+            )}
+
+            <div class="abyss-targets">
+              <p class="eyebrow" data-i18n="targetLabel">{ui.targetLabel}</p>
+              <ul class="source-list">
+                {layer.TargetTasks.map((task, taskIndex) => {
+                  const tBind = p.t(task.Description);
+                  return (
+                    <li>
+                      <span class="abyss-star">★{taskIndex + 1}</span>
+                      <span {...tBind.attrs}>{tBind.text}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div class="abyss-rooms">
+              <p class="eyebrow"><span data-i18n="roomsLabel">{ui.roomsLabel}</span> ({layer.Rooms.length})</p>
+              {layer.Rooms.map((room) => (
+                <div class="abyss-room">
+                  <p class="abyss-room-title">
+                    #{room.RoomID} · <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {room.MonsterLevelID}
+                    {room.HP > 0 && (
+                      <> · <span data-i18n="roomHpLabel">{ui.roomHpLabel}</span> {numFmt.format(room.HP / 100)}%</>
+                    )}
+                    {room.Energy > 0 && (
+                      <> · <span data-i18n="roomEnergyLabel">{ui.roomEnergyLabel}</span> {numFmt.format(room.Energy / 100)}%</>
+                    )}
+                  </p>
+                  <ul class="source-list">
+                    {room.EnemyData.Waves.map((wave) => (
+                      <li>
+                        <span class="tag"><span data-i18n="waveLabel">{ui.waveLabel}</span> {wave.WaveIndex}</span>
+                        {wave.NPCs.map((npc) => {
+                          const eBind = p.tf((l) => roomEnemyName(room, npc.NPCID, l));
+                          return enemyIds.has(npc.NPCID) ? (
+                            <a href={enemyHref(npc.NPCID)}>
+                              <span {...eBind.attrs}>{eBind.text}</span> ×{npc.Count}
+                            </a>
+                          ) : (
+                            <span><span {...eBind.attrs}>{eBind.text}</span> ×{npc.Count}</span>
+                          );
+                        })}
+                      </li>
+                    ))}
+                  </ul>
+                  {roomUniqueEnemies(room).length > 0 && (
+                    <div class="abyss-enemies">
+                      {roomUniqueEnemies(room).map((enemy) => {
+                        const stats =
+                          enemy.Attributes?.stats_available === false
+                            ? undefined
+                            : enemy.Attributes?.FinalStats;
+                        const statRows: [string | null, string, keyof Strings, number][] = stats
+                          ? ([
+                              [enemyStatIcon('HP'), ui.statMAXHP, 'statMAXHP', stats.HP],
+                              [enemyStatIcon('ATK'), ui.statATK, 'statATK', stats.ATK],
+                              [enemyStatIcon('DEF'), ui.statDEF, 'statDEF', stats.DEF],
+                              [null, ui.statTenacity, 'statTenacity', stats.Tenacity],
+                              [null, ui.statMaxStun, 'statMaxStun', stats.MaxStun],
+                              [null, ui.statStagger, 'statStagger', stats.Stagger],
+                            ] as [string | null, string, keyof Strings, number][]).filter(
+                              ([, , , value]) => value != null,
+                            )
+                          : [];
+                        const resists = enemy.Resistances ? Object.entries(enemy.Resistances) : [];
+                        const eName = p.tf((l) => roomEnemyName(room, enemy.ArcheTypeID, l));
+                        const eKey = p.keyFn((l) => roomEnemyName(room, enemy.ArcheTypeID, l));
+                        return (
+                          <div class="abyss-enemy">
+                            <ItemIcon
+                              icon={abyssEnemyIcon(enemy)}
+                              name={eName.text}
+                              nameKey={eKey}
+                              rarity={enemyById.get(enemy.ArcheTypeID) ? enemyRarity(enemyById.get(enemy.ArcheTypeID)!) : 1}
+                              size={64}
+                              square
+                            />
+                            <div class="abyss-enemy-info">
+                              {enemyIds.has(enemy.ArcheTypeID) ? (
+                                <a href={enemyHref(enemy.ArcheTypeID)} {...eName.attrs}>
+                                  {eName.text}
+                                </a>
+                              ) : (
+                                <span {...eName.attrs}>{eName.text}</span>
+                              )}
+                              {enemy.Attributes?.Level != null && (
+                                <span class="abyss-enemy-level">
+                                  <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {enemy.Attributes.Level}
+                                </span>
+                              )}
+                            </div>
+                            <div class="abyss-enemy-tables">
+                              {statRows.length > 0 && (
+                                <table class="attr-table abyss-enemy-stats">
+                                  <thead>
+                                    <tr>
+                                      {statRows.map(([icon, label, i18nKey]) => (
+                                        <th><AttrLabel icon={icon} label={label} i18n={i18nKey} size={20} /></th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    <tr>
+                                      {statRows.map(([, , , value]) => (
+                                        <td>{numFmt.format(value)}</td>
+                                      ))}
+                                    </tr>
+                                  </tbody>
+                                </table>
+                              )}
+                              {resists.length > 0 && (
+                                <table class="attr-table abyss-enemy-resists">
+                                  <thead>
+                                    <tr>
+                                      {resists.map(([key]) => (
+                                        <th>
+                                          <AttrLabel
+                                            icon={elementResistanceIcon(key)}
+                                            label={resistanceName(key, 'zh')}
+                                            tKey={p.keyFn((l) => resistanceName(key, l))}
+                                            size={20}
+                                            color={elementResistanceColor(key)}
+                                          />
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    <tr>
+                                      {resists.map(([key, value]) => (
+                                        <td style={elementResistanceColor(key) ? `color: ${elementResistanceColor(key)}` : undefined}>
+                                          {numFmt.format(value)}%
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  </tbody>
+                                </table>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <nav class="pager">
+    {prev && (() => {
+      const prevName = p.tf((l) => abyssName(prev, l));
+      return (
+        <a href={abyssHref(prev.ID)}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
+        </a>
+      );
+    })()}
+    {next && (() => {
+      const nextName = p.tf((l) => abyssName(next, l));
+      return (
+        <a href={abyssHref(next.ID)} style="text-align: right">
+          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+          <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
+        </a>
+      );
+    })()}
+  </nav>
+</Base>

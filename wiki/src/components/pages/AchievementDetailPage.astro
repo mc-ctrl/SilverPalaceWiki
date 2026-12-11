@@ -1,0 +1,113 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemIcon from '../ItemIcon.astro';
+import ItemLink from '../ItemLink.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  achievements,
+  achievementName,
+  achievementRarityName,
+  categoryName,
+  groupName,
+  textOf,
+} from '../../data/achievements';
+import { stripRichText } from '../../data/richText';
+import { achievementHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const index = achievements.findIndex((entry) => entry.id === id);
+const achievement = achievements[index];
+const prev = index > 0 ? achievements[index - 1] : null;
+const next = index < achievements.length - 1 ? achievements[index + 1] : null;
+
+const name = p.tf((l) => achievementName(achievement, l));
+const nameKey = p.keyFn((l) => achievementName(achievement, l));
+const contentsZh = textOf(achievement.contents, 'zh');
+const contentsBind = contentsZh ? p.th(achievement.contents) : null;
+const rarity = achievement.rarity;
+const rarityBind = p.tf((l) => achievementRarityName(rarity, l));
+const catBind = p.tf((l) => categoryName(achievement.category_id, l));
+const groupBind = p.tf((l) => groupName(achievement.group_id, l));
+const rewards = achievement.rewards?.items ?? [];
+
+p.setTitle((l) => `${achievementName(achievement, l)} · ${UI[l].achievementsTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${name.text} · ${ui.achievementsTitle}`}
+  description={stripRichText(contentsZh) || ui.achievementsTitle}
+  path={path}
+  activeNav="achievements"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.achievementsTitle, i18n: 'achievementsTitle', href: moduleHref('achievements') },
+    { label: name.text, tKey: nameKey },
+  ]}
+>
+  <div class="item-hero arch-frame">
+    <ItemIcon icon={achievement.medal_icon} name={name.text} nameKey={nameKey} rarity={rarity} size={112} noRarityBg />
+    <div class="item-hero__body">
+      <span class="char-stage-folio">ACHIEVEMENT NO. {achievement.id}</span>
+      <h1 {...name.attrs}>{name.text}</h1>
+      <div class="tags">
+        <span class:list={['tag', `ach-${rarity}`]} {...rarityBind.attrs}>{rarityBind.text}</span>
+        <span class="tag" {...catBind.attrs}>{catBind.text}</span>
+        <span class="tag" {...groupBind.attrs}>{groupBind.text}</span>
+      </div>
+    </div>
+  </div>
+
+  {contentsBind && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
+      </div>
+      <p class="prose" {...contentsBind.attrs} set:html={contentsBind.html} />
+    </section>
+  )}
+
+  {rewards.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="rewardsLabel">{ui.rewardsLabel}</h2>
+      </div>
+      <ul class="source-list">
+        {rewards.map((reward) => (
+          <li>
+            <ItemLink itemId={reward.id} p={p} count={reward.count} />
+            <span class="src-id">#{reward.id}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <nav class="pager">
+    {prev && (() => {
+      const prevName = p.tf((l) => achievementName(prev, l));
+      return (
+        <a href={achievementHref(prev.id)}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
+        </a>
+      );
+    })()}
+    {next && (() => {
+      const nextName = p.tf((l) => achievementName(next, l));
+      return (
+        <a href={achievementHref(next.id)} style="text-align: right">
+          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+          <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
+        </a>
+      );
+    })()}
+  </nav>
+</Base>

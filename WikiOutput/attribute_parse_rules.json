@@ -1,0 +1,97 @@
+{
+  "_meta": {
+    "schema_version": "1.0",
+    "generated_at": "2026-12-11T13:26:35+0800",
+    "description": "Attribute value parsing rules for Release wiki display; flat = plain number, percent = per-ten-thousand shown as .2f%",
+    "source_files": [
+      "WikiOutput/equipment.json (attribute usage incl. EnchantPools)",
+      "Data/TableData/Binary/Client/c/outsideattributedisplaytable.json (C_OutsideAttributeDisplayTable)"
+    ]
+  },
+  "stats": {
+    "rule_count": 26,
+    "flat_count": 3,
+    "percent_count": 23
+  },
+  "default_format": "percent",
+  "rules": {
+    "ATK_Abn_CriticalChance": {
+      "format": "percent"
+    },
+    "ATK_Abn_CriticalDamage": {
+      "format": "percent"
+    },
+    "ATK_Add": {
+      "format": "flat"
+    },
+    "ATK_BasicAttackDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_ChainSkillDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_ChargedAttackDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_CriticalChance": {
+      "format": "percent"
+    },
+    "ATK_CriticalDamage": {
+      "format": "percent"
+    },
+    "ATK_Damage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_FireDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_GravityDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_Heal_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_IceDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_Multi": {
+      "format": "percent"
+    },
+    "ATK_NonBreakDamage": {
+      "format": "percent"
+    },
+    "ATK_Pursue_BreakDEF": {
+      "format": "percent"
+    },
+    "ATK_RadiationDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_SelfSkillDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_SilverDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_ThunderDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "ATK_UltimateDamage_Add_Rate": {
+      "format": "percent"
+    },
+    "DEF_Add": {
+      "format": "flat"
+    },
+    "DEF_Multi": {
+      "format": "percent"
+    },
+    "Liquid_AbsorbRate": {
+      "format": "percent"
+    },
+    "MAXHP_Add": {
+      "format": "flat"
+    },
+    "MAXHP_Multi": {
+      "format": "percent"
+    }
+  }
+}

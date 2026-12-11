@@ -1,0 +1,212 @@
+---
+import Base from '../../layouts/Base.astro';
+import AttrLabel from '../AttrLabel.astro';
+import ItemIcon from '../ItemIcon.astro';
+import LevelStatSlider, { type StatRowDef } from '../LevelStatSlider.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  enemies,
+  enemyName,
+  enemyRarity,
+  resistanceName,
+  enemyLevels,
+  enemyStatsAt,
+  textOf,
+} from '../../data/enemies';
+import { stripRichText } from '../../data/richText';
+import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
+import { artUrl, enemyHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const index = enemies.findIndex((entry) => entry.id === id);
+const enemy = enemies[index];
+const prev = index > 0 ? enemies[index - 1] : null;
+const next = index < enemies.length - 1 ? enemies[index + 1] : null;
+
+const name = p.tf((l) => enemyName(enemy, l));
+const nameKey = p.keyFn((l) => enemyName(enemy, l));
+const descZh = textOf(enemy.descriptions, 'zh');
+const descBind = descZh ? p.th(enemy.descriptions) : null;
+const numFmt = new Intl.NumberFormat('zh-CN');
+const levels = enemyLevels(enemy);
+const hasBaseStats = enemy.has_base_stats !== false && levels.length > 0;
+const resistanceEntries = Object.entries(enemy.resistances ?? {});
+const isBoss = /boss/i.test(enemy.monster_type);
+const isElite = /elite/i.test(enemy.monster_type);
+const fmtStun = (v: number | null | undefined): string =>
+  v != null && !Number.isNaN(v) ? numFmt.format(v) : '—';
+
+const statRows: StatRowDef[] = [
+  { icon: enemy.stat_icons?.HP ?? null, label: ui.statMAXHP, i18n: 'statMAXHP' },
+  { icon: enemy.stat_icons?.ATK ?? null, label: ui.statATK, i18n: 'statATK' },
+  { icon: enemy.stat_icons?.DEF ?? null, label: ui.statDEF, i18n: 'statDEF' },
+  { icon: null, label: ui.statTenacity, i18n: 'statTenacity' },
+  { icon: null, label: ui.statMaxStun, i18n: 'statMaxStun' },
+  { icon: null, label: ui.statStagger, i18n: 'statStagger' },
+];
+const enemyLevelData = levels.map((level) => {
+  const stats = enemyStatsAt(enemy, level);
+  return {
+    level,
+    values: stats
+      ? [stats.HP, stats.ATK, stats.DEF, stats.Tenacity, stats.MaxStun, stats.Stagger].map((value) =>
+          numFmt.format(value),
+        )
+      : statRows.map(() => '—'),
+  };
+});
+
+p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${name.text} · ${ui.enemiesTitle}`}
+  description={stripRichText(descZh) || `${enemy.monster_type} · ${ui.enemiesTitle}`}
+  path={path}
+  activeNav="enemies"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.enemiesTitle, i18n: 'enemiesTitle', href: moduleHref('enemies') },
+    { label: name.text, tKey: nameKey },
+  ]}
+>
+  <div class="scene-hero arch-frame">
+    {isBoss && (
+      <img class="scene-hero__bg" src={artUrl('scene-wanted.webp')} alt="" loading="eager" aria-hidden="true" />
+    )}
+    {isBoss && <div class="scene-hero__scrim" aria-hidden="true"></div>}
+    <div class="scene-hero__inner">
+      <ItemIcon icon={enemy.icon} name={name.text} nameKey={nameKey} rarity={enemyRarity(enemy)} size={112} square />
+      <div class="scene-hero__body">
+        <span class="char-stage-folio">HOSTILE FILE NO. {enemy.id}</span>
+        <h1 {...name.attrs}>{name.text}</h1>
+        <div class="scene-hero__tags">
+          <span
+            class:list={[
+              'threat-badge',
+              isBoss && 'threat-badge--boss',
+              isElite && 'threat-badge--elite',
+            ]}
+          >
+            {enemy.monster_type}
+          </span>
+          <span class="tag"><span data-i18n="monsterTypeLabel">{ui.monsterTypeLabel}</span> · {enemy.exterior_id}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {descBind && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
+      </div>
+      <div class="card">
+        <p class="prose" {...descBind.attrs} set:html={descBind.html} />
+      </div>
+    </section>
+  )}
+
+  <section>
+    <div class="section-title">
+      <h2 data-i18n="baseStatsLabel">{ui.baseStatsLabel}</h2>
+    </div>
+    <div class="card">
+      {hasBaseStats ? (
+        <LevelStatSlider
+          id={`enemy-${enemy.id}`}
+          rows={statRows}
+          data={enemyLevelData}
+          levelLabel={ui.motiveLevelLabel}
+          levelLabelI18n="motiveLevelLabel"
+        />
+      ) : (
+        <p class="prose" style="color: var(--ink-secondary); margin: 0" data-i18n="enemyStatsPending">
+          {ui.enemyStatsPending}
+        </p>
+      )}
+    </div>
+  </section>
+
+  {resistanceEntries.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="resistancesLabel">{ui.resistancesLabel}</h2>
+      </div>
+      <div class="card">
+        <div class="resist-matrix">
+          {resistanceEntries.map(([key, value]) => {
+            const color = elementResistanceColor(key);
+            return (
+              <div class="resist-tile">
+                <AttrLabel
+                  icon={elementResistanceIcon(key) ?? enemy.resistance_icons?.[key]}
+                  label={resistanceName(key, 'zh')}
+                  tKey={p.keyFn((l) => resistanceName(key, l))}
+                  color={color}
+                  size={20}
+                />
+                <span class="resist-tile__val" style={color ? `color: ${color}` : undefined}>
+                  {numFmt.format(value)}%
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section>
+    <div class="section-title">
+      <h2 data-i18n="stunParamsLabel">{ui.stunParamsLabel}</h2>
+    </div>
+    <div class="card">
+      <table class="attr-table">
+        <tbody>
+          <tr>
+            <th data-i18n="stunTimeLabel">{ui.stunTimeLabel}</th>
+            <td class="mono-num">{fmtStun(enemy.stun_params?.StunTime)}</td>
+          </tr>
+          <tr>
+            <th data-i18n="stunRecoverTimeLabel">{ui.stunRecoverTimeLabel}</th>
+            <td class="mono-num">{fmtStun(enemy.stun_params?.StunRecoverTime)}</td>
+          </tr>
+          <tr>
+            <th data-i18n="stunRecoverSpeedLabel">{ui.stunRecoverSpeedLabel}</th>
+            <td class="mono-num">{fmtStun(enemy.stun_params?.StunRecoverSpeed)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <nav class="pager">
+    {prev && (() => {
+      const prevName = p.tf((l) => enemyName(prev, l));
+      return (
+        <a href={enemyHref(prev.id)}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
+        </a>
+      );
+    })()}
+    {next && (() => {
+      const nextName = p.tf((l) => enemyName(next, l));
+      return (
+        <a href={enemyHref(next.id)} style="text-align: right">
+          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+          <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
+        </a>
+      );
+    })()}
+  </nav>
+</Base>

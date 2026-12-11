@@ -1,0 +1,151 @@
+---
+import AttrLabel from './AttrLabel.astro';
+import type { Strings } from '../data/i18n';
+
+export interface LevelStatRow {
+  level: number;
+  values: string[];
+}
+
+export interface TierRange {
+  tier: number;
+  minLevel: number;
+  maxLevel: number;
+}
+
+export type TierValues = Record<string, Record<string, string[]>>;
+
+export interface StatRowDef {
+  icon: string | null;
+  label: string;
+  tKey?: number;
+  i18n?: keyof Strings;
+}
+
+interface Props {
+  id: string;
+  rows: StatRowDef[];
+  data: LevelStatRow[];
+  levelLabel: string;
+  levelLabelI18n?: keyof Strings;
+  tierLabel?: string;
+  tierLabelI18n?: keyof Strings;
+  tierRanges?: TierRange[];
+  tierValues?: TierValues;
+  initialLevel?: number;
+}
+
+const {
+  id,
+  rows,
+  data,
+  levelLabel,
+  levelLabelI18n = 'motiveLevelLabel',
+  tierLabel,
+  tierLabelI18n,
+  tierRanges,
+  tierValues,
+  initialLevel,
+} = Astro.props;
+
+const hasTiers = Array.isArray(tierRanges) && tierRanges.length > 0;
+const levelByLevel = new Map(data.map((row) => [row.level, row]));
+const firstLevel = data[0]?.level ?? 1;
+const lastLevel = data[data.length - 1]?.level ?? firstLevel;
+const defaultTierIndex = hasTiers ? tierRanges!.length - 1 : 0;
+const defaultTier = hasTiers ? tierRanges![defaultTierIndex] : null;
+const levelMin = defaultTier ? Math.min(defaultTier.minLevel, lastLevel) : firstLevel;
+const levelMax = defaultTier ? Math.min(defaultTier.maxLevel, lastLevel) : lastLevel;
+const defaultLevel =
+  initialLevel != null && levelByLevel.has(initialLevel) ? initialLevel : levelMax;
+const defaultTierNum = defaultTier ? defaultTier.tier : null;
+
+const resolveValues = (level: number, tier: number | null): string[] => {
+  const row = levelByLevel.get(level);
+  if (!row) return [];
+  if (tier != null && tierValues) {
+    const byTier = tierValues[String(tier)];
+    const exact = byTier && byTier[String(level)];
+    if (exact) return exact;
+  }
+  return row.values;
+};
+const defaultValues = resolveValues(defaultLevel, defaultTierNum);
+
+const levelFill =
+  levelMax > levelMin ? ((defaultLevel - levelMin) / (levelMax - levelMin)) * 100 : 100;
+const payload = {
+  levels: data,
+  tiers: hasTiers ? tierRanges : null,
+  tierValues: hasTiers && tierValues ? tierValues : null,
+};
+const defaultTierOut =
+  hasTiers && tierLabel && defaultTier ? ` · ${tierLabel} ${defaultTier.tier}` : '';
+---
+
+<div
+  class="stat-slider"
+  data-stat-slider
+  data-id={id}
+  data-level={levelLabel}
+  data-level-i18n={levelLabelI18n}
+  data-tier={tierLabel}
+  data-tier-i18n={tierLabelI18n}
+>
+  <div class="stat-slider-head">
+    <output id={`${id}-out`} class="stat-slider-out" for={`${id}-level`}>
+      {levelLabel} {defaultLevel}{defaultTierOut}
+    </output>
+    <input
+      id={`${id}-level`}
+      class="stat-slider-range"
+      type="range"
+      min={levelMin}
+      max={levelMax}
+      step="1"
+      value={defaultLevel}
+      style={`--fill: ${levelFill}%`}
+      aria-label={levelLabel}
+      data-i18n-attr={levelLabelI18n ? `aria-label:${levelLabelI18n}` : undefined}
+    />
+  </div>
+  {hasTiers && tierLabel && (
+    <div class="stat-slider-head stat-slider-head-tier">
+      <label class="stat-slider-label" for={`${id}-tier`} data-i18n={tierLabelI18n}>{tierLabel}</label>
+      <input
+        id={`${id}-tier`}
+        class="stat-slider-range"
+        type="range"
+        min="0"
+        max={tierRanges!.length - 1}
+        step="1"
+        value={tierRanges!.length - 1}
+        style="--fill: 100%"
+        aria-label={tierLabel}
+        data-i18n-attr={tierLabelI18n ? `aria-label:${tierLabelI18n}` : undefined}
+      />
+    </div>
+  )}
+  <table class="attr-table" id={`${id}-table`}>
+    <tbody>
+      {rows.map((row, ri) => (
+        <tr>
+          <th>
+            <AttrLabel icon={row.icon} label={row.label} tKey={row.tKey} i18n={row.i18n} />
+          </th>
+          <td id={`${id}-val-${ri}`}>{defaultValues[ri] ?? '—'}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <script
+    is:inline
+    id={`${id}-data`}
+    type="application/json"
+    set:html={JSON.stringify(payload).replace(/</g, '\\u003c')}
+  ></script>
+</div>
+
+<script>
+  import '../scripts/stat-slider';
+</script>

@@ -1,0 +1,14 @@
+---
+import SuitDetailPage from '../../../components/pages/SuitDetailPage.astro';
+import { suits } from '../../../data/equipment';
+
+export function getStaticPaths() {
+  return suits.map((suit) => ({
+    params: { id: String(suit.SuitID) },
+    props: { id: suit.SuitID },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<SuitDetailPage path={Astro.url.pathname} id={id} />

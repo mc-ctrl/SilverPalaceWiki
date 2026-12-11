@@ -1,0 +1,117 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemIcon from '../ItemIcon.astro';
+import EquipmentCard from '../EquipmentCard.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import { talentNodes, textOf } from '../../data/hotel';
+import { hotelHref, siteHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const titleText = p.setTitle((l) => `${UI[l].talentSection} · ${UI[l].hotelTitle}`);
+
+const nodes = [...talentNodes].sort((a, b) => a.id - b.id);
+const minX = Math.min(...nodes.map((node) => node.position[0]));
+const maxX = Math.max(...nodes.map((node) => node.position[0]));
+const minY = Math.min(...nodes.map((node) => node.position[1]));
+const maxY = Math.max(...nodes.map((node) => node.position[1]));
+const CELL_W = 180;
+const CELL_H = 140;
+const NODE_W = 88;
+const NODE_H = 96;
+const treeWidth = (maxX - minX + 1) * CELL_W;
+const treeHeight = (maxY - minY + 1) * CELL_H;
+const nodeById = new Map(nodes.map((node) => [node.id, node]));
+
+const nodePos = (node: { position: number[] }) => ({
+  x: (node.position[0] - minX) * CELL_W + CELL_W / 2,
+  y: (node.position[1] - minY) * CELL_H + CELL_H / 2,
+});
+
+const edges: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+for (const node of nodes) {
+  for (const preId of node.pre_ids ?? []) {
+    const pre = nodeById.get(preId);
+    if (pre) {
+      const from = nodePos(pre);
+      const to = nodePos(node);
+      edges.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y });
+    }
+  }
+}
+---
+<Base
+  title={titleText}
+  description={`${ui.talentSection} · ${nodes.length}`}
+  path={path}
+  activeNav="hotel"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.hotelTitle, i18n: 'hotelTitle', href: siteHref('/hotel') },
+    { label: ui.talentSection, i18n: 'talentSection' },
+  ]}
+>
+  <div class="page-heading">
+    <p class="eyebrow">HILBERT HOTEL · SCHEMATIC</p>
+    <h1 data-i18n="talentSection">{ui.talentSection}</h1>
+  </div>
+
+  <div class="card talent-tree-card arch-frame">
+    <div class="talent-tree-scroll">
+      <div class="talent-tree" style={`width: ${treeWidth}px; height: ${treeHeight}px`}>
+        <svg class="talent-tree-lines" width={treeWidth} height={treeHeight} aria-hidden="true">
+          {edges.map((edge) => (
+            <line
+              x1={edge.x1}
+              y1={edge.y1}
+              x2={edge.x2}
+              y2={edge.y2}
+            />
+          ))}
+        </svg>
+        {nodes.map((node) => {
+          const pos = nodePos(node);
+          const nKey = p.key(node.names);
+          const nText = textOf(node.names, 'zh');
+          const nAttrs = nKey !== undefined ? { 'data-t': String(nKey) } : {};
+          return (
+            <a
+              class="talent-tree-node"
+              href={hotelHref('talents', String(node.id))}
+              style={`left: ${pos.x - NODE_W / 2}px; top: ${pos.y - NODE_H / 2}px`}
+            >
+              <ItemIcon icon={node.icon ?? null} name={nText} nameKey={nKey} rarity={1} size={84} noRarityBg />
+              <span class="talent-tree-name" {...nAttrs}>{nText}</span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <h2>
+      <span data-i18n="talentSection">{ui.talentSection}</span> ({nodes.length})
+    </h2>
+  </div>
+  <div class="item-grid">
+    {nodes.map((talent) => (
+      <EquipmentCard
+        href={hotelHref('talents', String(talent.id))}
+        icon={talent.icon ?? null}
+        name={textOf(talent.names, 'zh')}
+        nameKey={p.key(talent.names)}
+        subline={`${ui.nodeConsumeLabel} ${talent.node_consume}`}
+        sublineKey={p.keyFn((l) => `${UI[l].nodeConsumeLabel} ${talent.node_consume}`)}
+        id={talent.id}
+        iconNoRarityBg
+      />
+    ))}
+  </div>
+</Base>

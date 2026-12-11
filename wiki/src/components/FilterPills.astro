@@ -1,0 +1,70 @@
+---
+import { UI, type Strings } from '../data/i18n';
+import { assetUrl } from '../data/paths';
+
+export interface FilterPillOption {
+  value: string;
+  label: string;
+  tKey?: number;
+  i18n?: keyof Strings;
+  icon?: string | null;
+  color?: string | null;
+}
+
+interface Props {
+  name: string;
+  label: string;
+  labelI18n?: keyof Strings;
+  allLabel?: string;
+  allLabelI18n?: keyof Strings;
+  options: FilterPillOption[];
+}
+
+const {
+  name,
+  label,
+  labelI18n,
+  allLabel = UI.zh.allLabel,
+  allLabelI18n = 'allLabel',
+  options,
+} = Astro.props;
+---
+<div class="pill-field">
+  <span class="pill-field__label" data-i18n={labelI18n}>{label}</span>
+  <div
+    class="pill-group"
+    role="group"
+    aria-label={label}
+    data-i18n-attr={labelI18n ? `aria-label:${labelI18n}` : undefined}
+    data-pill-group={name}
+    data-value=""
+  >
+    <button
+      type="button"
+      class="filter-pill is-active"
+      data-pill-value=""
+      aria-pressed="true"
+    >
+      <span data-i18n={allLabelI18n}>{allLabel}</span>
+    </button>
+    {options.map((opt) => (
+      <button
+        type="button"
+        class="filter-pill"
+        data-pill-value={opt.value}
+        aria-pressed="false"
+        style={opt.color ? `--pill-accent: ${opt.color}` : undefined}
+      >
+        {opt.icon && (
+          <img class="filter-pill__icon" src={assetUrl(opt.icon)!} alt="" loading="lazy" />
+        )}
+        <span
+          data-i18n={opt.i18n}
+          data-t={opt.tKey !== undefined ? String(opt.tKey) : undefined}
+        >
+          {opt.label}
+        </span>
+      </button>
+    ))}
+  </div>
+</div>

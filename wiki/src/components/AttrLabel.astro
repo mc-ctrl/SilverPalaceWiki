@@ -1,0 +1,27 @@
+---
+import type { Strings } from '../data/i18n';
+import { assetUrl } from '../data/paths';
+
+interface Props {
+  icon?: string | null;
+  label: string;
+  tKey?: number;
+  i18n?: keyof Strings;
+  size?: number;
+  color?: string | null;
+}
+
+const { icon, label, tKey, i18n, size = 28, color } = Astro.props;
+---
+<span class="attr-label" style={color ? `color: ${color}` : undefined}>
+  {icon && (
+    <img
+      class="attr-icon"
+      src={assetUrl(icon)}
+      alt=""
+      loading="lazy"
+      style={`width: ${size}px; height: ${size}px;`}
+    />
+  )}
+  <span data-i18n={i18n} data-t={tKey !== undefined ? String(tKey) : undefined}>{label}</span>
+</span>

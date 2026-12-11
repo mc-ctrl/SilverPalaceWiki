@@ -1,0 +1,56 @@
+---
+import { UI } from '../data/i18n';
+
+interface Props {
+  storageKey: string;
+  targetId: string;
+  defaultView?: 'gallery' | 'compact';
+}
+
+const {
+  storageKey,
+  targetId,
+  defaultView = 'gallery',
+} = Astro.props;
+const ui = UI.zh;
+---
+<div
+  class="view-toggle"
+  role="group"
+  aria-label={`${ui.viewGalleryLabel} / ${ui.viewCompactLabel}`}
+  data-view-toggle
+  data-storage-key={storageKey}
+  data-target-id={targetId}
+  data-default-view={defaultView}
+>
+  <button
+    type="button"
+    class:list={['view-toggle__btn', defaultView === 'gallery' && 'is-active']}
+    data-view-val="gallery"
+    aria-pressed={defaultView === 'gallery' ? 'true' : 'false'}
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+    </svg>
+    <span data-i18n="viewGalleryLabel">{ui.viewGalleryLabel}</span>
+  </button>
+  <button
+    type="button"
+    class:list={['view-toggle__btn', defaultView === 'compact' && 'is-active']}
+    data-view-val="compact"
+    aria-pressed={defaultView === 'compact' ? 'true' : 'false'}
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="8" y1="6" x2="21" y2="6" />
+      <line x1="8" y1="12" x2="21" y2="12" />
+      <line x1="8" y1="18" x2="21" y2="18" />
+      <circle cx="4" cy="6" r="1" fill="currentColor" />
+      <circle cx="4" cy="12" r="1" fill="currentColor" />
+      <circle cx="4" cy="18" r="1" fill="currentColor" />
+    </svg>
+    <span data-i18n="viewCompactLabel">{ui.viewCompactLabel}</span>
+  </button>
+</div>

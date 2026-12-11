@@ -1,0 +1,136 @@
+/**
+ * 站点 base 前缀（与 astro.config.mjs 的 base 一致；独立子域部署 base 为空，
+ * 此时 withBase 幂等返回原路径，base 相关逻辑全部退化为直通）。
+ */
+const BASE_NO_SLASH = import.meta.env.BASE_URL.replace(/\/+$/, '') || '';
+
+/** 给根路径绝对地址加 base，幂等：已带 base / 绝对外链 / 锚点 / mailto / 空 原样返回 */
+export function withBase(p: string): string {
+  if (!p || BASE_NO_SLASH === '' || /^(https?:|#|mailto:)/.test(p) || p.startsWith(BASE_NO_SLASH)) return p;
+  return BASE_NO_SLASH + p;
+}
+
+/** 生成灯箱高画质版 `*-full.webp` 的 6 类大立绘/原画前缀（须与 scripts/copy-icons.mjs 严格一致） */
+const FULL_ART_PREFIXES: readonly string[] = [
+  '/icons/Character/Bg/',
+  '/icons/Character/GachaResultCharacter/',
+  '/icons/Character/GachaResultCharacter_New/',
+  '/icons/Character/TransparentIllustration/',
+  '/icons/Character/CharacterWeapon_Middle/',
+  '/icons/Character/GachaResultWeapon_BG/',
+];
+
+/** 将 /icons/.../*.png|.jpg 路径幂等归一化为统一 WebP 路径。 */
+function toWebpIconPath(p: string): string {
+  if (!p.startsWith('/icons/')) return p;
+  return p.replace(/\.(png|jpe?g)$/i, '.webp');
+}
+
+/** 图标路径包装（容忍 null/undefined，供模板直接 `src={assetUrl(icon)}`） */
+export function assetUrl(p: string | null | undefined): string | null | undefined {
+  return p ? withBase(toWebpIconPath(p)) : p;
+}
+
+/** 展示用轻量化 WebP 原画路径（统一归口至 /icons/...webp，与 assetUrl 等价）。 */
+export function optArtUrl(p: string | null | undefined): string | null | undefined {
+  return assetUrl(p);
+}
+
+/** 灯箱「查看原图」高画质 WebP 路径（5 类大立绘映射至 *-full.webp，其余回退至 assetUrl）。 */
+export function fullArtUrl(p: string | null | undefined): string | null | undefined {
+  if (!p) return p;
+  const webp = toWebpIconPath(p);
+  if (FULL_ART_PREFIXES.some((prefix) => webp.startsWith(prefix))) {
+    return withBase(webp.replace(/\.webp$/i, '-full.webp'));
+  }
+  return withBase(webp);
+}
+
+/** 品牌资源路径（`/brand/...`） */
+export function brandUrl(file: string): string {
+  return withBase(`/brand/${file.replace(/^\/+/, '')}`);
+}
+
+/** 精选场景氛围图路径（`/art/...`） */
+export function artUrl(file: string): string {
+  return withBase(`/art/${file.replace(/^\/+/, '')}`);
+}
+
+/** 单 URL 路由构造器（如 `/items` -> `/items/`，`/` -> `/`）。 */
+export function siteHref(rest: string): string {
+  const clean = rest.length > 1 ? rest.replace(/\/+$/, '') : '/';
+  const normalized = clean === '/' ? '/' : `${clean}/`;
+  return withBase(normalized);
+}
+
+export function moduleHref(key: string): string {
+  return siteHref(key ? `/${key}` : '/');
+}
+
+/** 模块对应的图标路径（与主页面标题图标一致），未知模块返回 null */
+export function moduleIcon(key: string): string | null {
+  const icons: Record<string, string> = {
+    characters: '/icons/Title/icon_title_role.png',
+    motives: '/icons/sprites/CommonSubModule/CharacterShow/Tab/icon_role_zhuanwu_01.png',
+    equipment: '/icons/sprites/CommonSubModule/CharacterShow/Tab/icon_role_nengli_01.png',
+    items: '/icons/Title/icon_title_bag.png',
+    enemies: '/icons/Title/icon_title_Rewatch.png',
+    abyss: '/icons/Title/T_Title_Thought_Experiment.png',
+    dungeons: '/icons/Title/icon_title_Experience.png',
+    hotel: '/icons/Title/icon_title_HilbertHotel.png',
+    achievements: '/icons/Title/icon_title_achievement.png',
+    commissions: '/icons/Title/icon_title_commision.png',
+  };
+  return icons[key] ? assetUrl(icons[key])! : null;
+}
+
+export function itemHref(id: number): string {
+  return siteHref(`/items/${id}`);
+}
+
+export function equipmentHref(kind: 'sub' | 'main' | 'suit', id: number): string {
+  return siteHref(`/equipment/${kind}/${id}`);
+}
+
+export function motiveHref(id: number): string {
+  return siteHref(`/motives/${id}`);
+}
+
+export function achievementHref(id: number): string {
+  return siteHref(`/achievements/${id}`);
+}
+
+export function enemyHref(id: number): string {
+  return siteHref(`/enemies/${id}`);
+}
+
+export function abyssHref(id: number): string {
+  return siteHref(`/abyss/${id}`);
+}
+
+export function dungeonHref(id: number): string {
+  return siteHref(`/dungeons/${id}`);
+}
+
+export function hotelHref(
+  kind: 'rooms' | 'talents' | 'gems' | 'blessings' | 'relics',
+  id: string,
+): string {
+  return siteHref(`/hotel/${kind}/${id}`);
+}
+
+export function hotelListHref(kind: 'talents' | 'gems' | 'blessings' | 'relics'): string {
+  return siteHref(`/hotel/${kind}`);
+}
+
+export function characterHref(id: number): string {
+  return siteHref(`/characters/${id}`);
+}
+
+export function commissionHref(id: number): string {
+  return siteHref(`/commissions/${id}`);
+}
+
+export function characterSubHref(id: number, kind: 'talents' | 'bio'): string {
+  return siteHref(`/characters/${id}/${kind}`);
+}

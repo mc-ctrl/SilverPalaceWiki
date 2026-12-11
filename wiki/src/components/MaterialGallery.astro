@@ -1,0 +1,46 @@
+---
+// 素材画廊：以卡片网格展示角色 / 武器的图像素材（头像、胸像、卡面、大图、立绘等）。
+import type { Strings } from '../data/i18n';
+import { assetUrl, fullArtUrl, optArtUrl } from '../data/paths';
+
+interface GalleryItem {
+  src: string | null;
+  label: string;
+  labelI18n?: keyof Strings;
+}
+
+interface Props {
+  items: GalleryItem[];
+  group?: string;
+}
+
+const items = Astro.props.items.filter(
+  (item): item is { src: string; label: string; labelI18n?: keyof Strings } => Boolean(item.src),
+);
+const group = Astro.props.group ?? 'materials';
+---
+{items.length > 0 && (
+  <div class="material-grid">
+    {items.map((item) => {
+      const thumb = optArtUrl(item.src) ?? assetUrl(item.src)!;
+      const full = fullArtUrl(item.src) ?? assetUrl(item.src)!;
+      return (
+        <figure class="material-item">
+          <button
+            type="button"
+            class="material-frame"
+            data-lightbox-src={thumb}
+            data-lightbox-original={full}
+            data-lightbox-caption={item.label}
+            data-i18n-attr={item.labelI18n ? `data-lightbox-caption:${item.labelI18n},aria-label:${item.labelI18n}` : undefined}
+            data-lightbox-group={group}
+            aria-label={item.label}
+          >
+            <img src={thumb} alt={item.label} loading="lazy" />
+          </button>
+          <figcaption class="material-caption" data-i18n={item.labelI18n}>{item.label}</figcaption>
+        </figure>
+      );
+    })}
+  </div>
+)}

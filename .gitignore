@@ -1,0 +1,47 @@
+# ===== 游戏原始资源（只读符号链接，绝不进仓库） =====
+# 注意：目录规则必须带前导 / 锚定到仓库根，避免误伤 wiki/public/icons/UI/... 等子目录
+/Data
+/Data/
+
+# ===== 本地数据管线与内部文档（不进仓库） =====
+# CI 直接消费已提交的 WikiOutput/ 与 wiki/public/icons/
+/Pyscripts/
+/Docs/
+
+# ===== WikiOutput 中间/调试产物（站点不消费） =====
+WikiOutput/abyss_i18n.json
+WikiOutput/abyss_wiki_data.md
+WikiOutput/abyss_wiki_data_min.json
+WikiOutput/affixes.json
+WikiOutput/attributes.json
+WikiOutput/character_pawns.json
+WikiOutput/damage_info.json
+WikiOutput/fixed_attributes.json
+WikiOutput/inside_attributes.json
+WikiOutput/monster_templates.json
+WikiOutput/monster_templates.md
+WikiOutput/skills.json
+WikiOutput/wantedposterbless.md
+WikiOutput/wantedposterrelic.md
+WikiOutput/wpgem.md
+
+# ===== 站点构建产物 / 依赖 / 构建期生成 JSON =====
+wiki/dist/
+wiki/node_modules/
+wiki/.astro/
+wiki/.vite/
+wiki/public/i18n/
+wiki/public/data/
+wiki/public/search/
+wiki/src/generated/
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+
+# ===== 编辑器 / 系统 =====
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db

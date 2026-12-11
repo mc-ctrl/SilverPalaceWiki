@@ -1,0 +1,614 @@
+---
+import Base from '../../layouts/Base.astro';
+import EquipmentCard from '../EquipmentCard.astro';
+import FilterPills from '../FilterPills.astro';
+import ViewToggle from '../ViewToggle.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  equipmentData,
+  subEquipment,
+  mainEquipment,
+  suits,
+  equipmentRarity,
+  textOf,
+  equipName,
+  suitName,
+  slotName,
+  toSubSummary,
+  availableEquipAttributes,
+  type SubSummary,
+} from '../../data/equipment';
+import { equipmentHref, moduleHref, moduleIcon, withBase } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const titleIcon = moduleIcon('equipment');
+
+const subs = subEquipment;
+const mains = mainEquipment;
+const suitList = suits;
+const subTotal = subs.length;
+const mainTotal = mains.length;
+const suitTotal = suitList.length;
+const subSlots = [...new Set(subs.map((equip) => equip.Slot))].sort((a, b) => a - b);
+const subLevels = [...new Set(subs.map((equip) => equip.EquipmentLevel))].sort((a, b) => a - b);
+const subLabelBind = p.t(equipmentData.display_names.sub);
+const mainLabelBind = p.t(equipmentData.display_names.main);
+const availableAttributes = availableEquipAttributes('zh');
+
+const slotOptions = subSlots.map((slot) => ({
+  value: String(slot),
+  label: slotName(slot, 'zh'),
+  tKey: p.keyFn((l) => slotName(slot, l)),
+}));
+
+const rarityOptions = [5, 4, 3, 2, 1].map((r) => ({
+  value: String(r),
+  label: '★'.repeat(r),
+  color: `var(--r${r})`,
+}));
+
+const subSummaries: SubSummary[] = subs.map((equip) => toSubSummary(equip, 'zh'));
+const defaultPerPage = 100;
+const firstTo = Math.min(defaultPerPage, subTotal);
+const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
+---
+<Base
+  title={ui.equipmentTitle}
+  titleI18n="equipmentTitle"
+  description={fmt(ui.equipmentSubtitle, { sub: subTotal, main: mainTotal, suit: suitTotal })}
+  path={path}
+  activeNav="equipment"
+  i18n={p}
+  breadcrumbs={[{ label: ui.equipmentTitle, i18n: 'equipmentTitle' }]}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
+      )}
+      <h1 data-i18n="equipmentTitle">{ui.equipmentTitle}</h1>
+    </div>
+    <p
+      class="lead"
+      data-i18n="equipmentSubtitle"
+      data-i18n-vars={JSON.stringify({ sub: subTotal, main: mainTotal, suit: suitTotal })}
+    >
+      {fmt(ui.equipmentSubtitle, { sub: subTotal, main: mainTotal, suit: suitTotal })}
+    </p>
+  </div>
+
+  <div
+    class="equip-tabs"
+    role="tablist"
+    aria-label={ui.equipmentTitle}
+    data-i18n-attr="aria-label:equipmentTitle"
+  >
+    <button class="equip-tab active" type="button" role="tab" aria-selected="true" data-tab="sub">
+      <span {...subLabelBind.attrs}>{subLabelBind.text}</span> <span class="tab-count">{subTotal}</span>
+    </button>
+    <button class="equip-tab" type="button" role="tab" aria-selected="false" data-tab="main">
+      <span {...mainLabelBind.attrs}>{mainLabelBind.text}</span> <span class="tab-count">{mainTotal}</span>
+    </button>
+    <button class="equip-tab" type="button" role="tab" aria-selected="false" data-tab="suit">
+      <span data-i18n="suitTab">{ui.suitTab}</span> <span class="tab-count">{suitTotal}</span>
+    </button>
+  </div>
+
+  <!-- 行装（副装备） -->
+  <section id="tab-sub" class="equip-tab-panel" role="tabpanel">
+    <form
+      id="eq-filter-form"
+      class="arch-filter"
+      role="search"
+      data-total={subTotal}
+      data-href-base={moduleHref('equipment/sub')}
+      data-base={withBase('/')}
+      data-count-tpl={ui.resultCount}
+      data-page-tpl={ui.pageIndicator}
+      data-level-label={ui.levelLabel}
+    >
+      <div class="arch-filter__top">
+        <div class="field arch-filter__search">
+          <label for="eq-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+          <input
+            id="eq-q"
+            name="q"
+            type="search"
+            placeholder={ui.searchPlaceholder}
+            data-i18n-attr="placeholder:searchPlaceholder"
+            autocomplete="off"
+          />
+        </div>
+        <div class="field arch-filter__select">
+          <label for="eq-level" data-i18n="levelLabel">{ui.levelLabel}</label>
+          <select id="eq-level" name="level">
+            <option value="" data-i18n="allLevels">{ui.allLevels}</option>
+            {subLevels.map((level) => (
+              <option value={level}>{level}</option>
+            ))}
+          </select>
+        </div>
+        <div class="field arch-filter__select">
+          <label for="eq-attr" data-i18n="attrFilterLabel">{ui.attrFilterLabel}</label>
+          <select id="eq-attr" name="attr">
+            <option value="" data-i18n="allAttrsLabel">{ui.allAttrsLabel}</option>
+            {availableAttributes.map((attr) => (
+              <option value={attr}>{attr}</option>
+            ))}
+          </select>
+        </div>
+        <div class="field arch-filter__select">
+          <label for="eq-sort" data-i18n="sortLabel">{ui.sortLabel}</label>
+          <select id="eq-sort" name="sort">
+            <option value="id" data-i18n="sortId">{ui.sortId}</option>
+            <option value="name" data-i18n="sortName">{ui.sortName}</option>
+            <option value="rarity" data-i18n="sortRarity">{ui.sortRarity}</option>
+            <option value="level" data-i18n="sortLevel">{ui.sortLevel}</option>
+          </select>
+        </div>
+        <div class="field arch-filter__select" style="flex: 0 1 110px; min-width: 96px">
+          <label for="eq-per-page" data-i18n="perPageLabel">{ui.perPageLabel}</label>
+          <select id="eq-per-page" name="perPage">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="arch-filter__pills">
+        <FilterPills
+          name="slot"
+          label={ui.slotLabel}
+          labelI18n="slotLabel"
+          allLabel={ui.allLabel}
+          allLabelI18n="allLabel"
+          options={slotOptions}
+        />
+        <FilterPills
+          name="rarity"
+          label={ui.rarityLabel}
+          labelI18n="rarityLabel"
+          allLabel={ui.allLabel}
+          allLabelI18n="allLabel"
+          options={rarityOptions}
+        />
+      </div>
+    </form>
+
+    <div class="filter-toolbar">
+      <div class="filter-toolbar__meta">
+        <span id="eq-count-label">{fmt(ui.resultCount, { from: 1, to: firstTo, total: subTotal })}</span>
+        <span id="eq-page-label" class="page-label">
+          {fmt(ui.pageIndicator, { page: 1, pages: firstPages })}
+        </span>
+        <button type="button" id="eq-reset" class="filter-reset-btn" data-i18n="resetFiltersLabel" hidden>
+          {ui.resetFiltersLabel}
+        </button>
+      </div>
+      <div class="filter-toolbar__actions">
+        <ViewToggle storageKey="equipment" targetId="eq-views" defaultView="gallery" />
+      </div>
+    </div>
+
+    <div id="eq-views" data-view="gallery">
+      <div id="eq-grid" class="item-grid">
+        {subSummaries.slice(0, defaultPerPage).map((summary) => (
+          <EquipmentCard
+            href={equipmentHref('sub', summary.id)}
+            icon={summary.icon}
+            name={summary.name}
+            subline={`${summary.slotName} · ${ui.levelLabel} ${summary.level}`}
+            id={summary.id}
+            rarity={summary.rarity}
+            mainAttrs={summary.mainAttrs}
+          />
+        ))}
+      </div>
+      <div id="eq-client-grid" class="item-grid" hidden></div>
+    </div>
+    <div id="eq-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
+
+    <nav class="pager-pages" aria-label={ui.paginationLabel} data-i18n-attr="aria-label:paginationLabel">
+      <button id="eq-prev" class="btn" type="button" data-i18n="prevPage" disabled>{ui.prevPage}</button>
+      <div
+        id="eq-pages"
+        class="page-nums"
+        role="group"
+        aria-label={ui.paginationLabel}
+        data-i18n-attr="aria-label:paginationLabel"
+      ></div>
+      <button id="eq-next" class="btn" type="button" data-i18n="nextPage">{ui.nextPage}</button>
+    </nav>
+  </section>
+
+  <!-- 启示（主装备） -->
+  <section id="tab-main" class="equip-tab-panel" role="tabpanel" hidden>
+    <div class="item-grid">
+      {mains.map((equip) => (
+        <EquipmentCard
+          href={equipmentHref('main', equip.ID)}
+          icon={equip.Icon}
+          name={equipName(equip, 'zh')}
+          nameKey={p.keyFn((l) => equipName(equip, l))}
+          subline={`${textOf(equip.MainAttribute.Name, 'zh')} · ${ui.levelLabel} ${equip.EquipmentLevel}`}
+          sublineKey={p.keyFn((l) => `${textOf(equip.MainAttribute.Name, l)} · ${UI[l].levelLabel} ${equip.EquipmentLevel}`)}
+          sublineIcon={equip.MainAttribute.Icon}
+          id={equip.ID}
+          rarity={equipmentRarity(equip.ID)}
+        />
+      ))}
+    </div>
+  </section>
+
+  <!-- 套装 -->
+  <section id="tab-suit" class="equip-tab-panel" role="tabpanel" hidden>
+    <div class="item-grid">
+      {suitList.map((suit) => (
+        <EquipmentCard
+          href={equipmentHref('suit', suit.SuitID)}
+          icon={suit.Icon}
+          name={suitName(suit, 'zh')}
+          nameKey={p.keyFn((l) => suitName(suit, l))}
+          subline={suit.PieceCounts.map((n) => fmt(ui.piecesSet, { n })).join(' / ')}
+          sublineKey={p.keyFn((l) => suit.PieceCounts.map((n) => fmt(UI[l].piecesSet, { n })).join(' / '))}
+          id={`S${suit.SuitID}`}
+          iconNoRarityBg
+        />
+      ))}
+    </div>
+  </section>
+
+  <script>
+    import type { Locale } from '../../data/i18n';
+
+    interface SubRow {
+      id: number;
+      name: string;
+      slotName: string;
+      slot: number;
+      rarity: number;
+      icon: string | null;
+      level: number;
+      attrKeys: string[];
+      mainAttrs: Array<{ name: string; value: string }>;
+    }
+
+    interface EquipmentDataset {
+      attrs: string[];
+      subs: SubRow[];
+    }
+
+    const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.equip-tab'));
+    const panels: Record<string, HTMLElement | null> = {
+      sub: document.getElementById('tab-sub'),
+      main: document.getElementById('tab-main'),
+      suit: document.getElementById('tab-suit'),
+    };
+    const activate = (name: string) => {
+      for (const tab of tabs) {
+        const on = tab.dataset.tab === name;
+        tab.classList.toggle('active', on);
+        tab.setAttribute('aria-selected', String(on));
+      }
+      for (const [key, panel] of Object.entries(panels)) {
+        if (panel) panel.hidden = key !== name;
+      }
+      if (history.replaceState) history.replaceState(null, '', '#' + name);
+    };
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        if (tab.dataset.tab) activate(tab.dataset.tab);
+      });
+    }
+    const initialTab = location.hash.replace('#', '');
+    if (initialTab === 'main' || initialTab === 'suit') activate(initialTab);
+
+    const form = document.getElementById('eq-filter-form') as HTMLFormElement | null;
+    const grid = document.getElementById('eq-grid');
+    const clientGrid = document.getElementById('eq-client-grid');
+    const emptyEl = document.getElementById('eq-empty');
+    const countLabel = document.getElementById('eq-count-label');
+    const pageLabel = document.getElementById('eq-page-label');
+    const resetBtn = document.getElementById('eq-reset') as HTMLButtonElement | null;
+    const prevBtn = document.getElementById('eq-prev') as HTMLButtonElement | null;
+    const nextBtn = document.getElementById('eq-next') as HTMLButtonElement | null;
+    const pageNums = document.getElementById('eq-pages');
+    const q = document.getElementById('eq-q') as HTMLInputElement | null;
+    const levelSel = document.getElementById('eq-level') as HTMLSelectElement | null;
+    const attrSel = document.getElementById('eq-attr') as HTMLSelectElement | null;
+    const sortSel = document.getElementById('eq-sort') as HTMLSelectElement | null;
+    const perPageSel = document.getElementById('eq-per-page') as HTMLSelectElement | null;
+
+    if (
+      form &&
+      grid &&
+      clientGrid &&
+      emptyEl &&
+      countLabel &&
+      pageLabel &&
+      resetBtn &&
+      prevBtn &&
+      nextBtn &&
+      pageNums &&
+      q &&
+      levelSel &&
+      sortSel &&
+      perPageSel
+    ) {
+      const ssrTotal = Number(form.dataset.total || '0');
+      const hrefBase = form.dataset.hrefBase || '/equipment/sub/';
+      const assetBase = form.dataset.base || '/';
+      const fallbackCountTpl = form.dataset.countTpl || '显示 {from}–{to} / 共 {total} 条';
+      const fallbackPageTpl = form.dataset.pageTpl || '第 {page} / {pages} 页';
+      const fallbackLevelLabel = form.dataset.levelLabel || '装备等级';
+
+      let all: SubRow[] | null = null;
+      let loadedLang: Locale | null = null;
+      let loadSeq = 0;
+
+      const state = {
+        page: 1,
+        perPage: parseInt(perPageSel.value, 10) || 100,
+        results: [] as SubRow[],
+        totalCount: ssrTotal,
+      };
+
+      const currentLang = (): Locale =>
+        (window.__wikiI18n?.lang || (document.documentElement.dataset.lang as Locale) || 'zh');
+
+      const pillVal = (name: string) =>
+        form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
+
+      const fillMeta = () => {
+        const ui = window.__wikiI18n?.ui;
+        const countTpl = ui?.resultCount || fallbackCountTpl;
+        const pageTpl = ui?.pageIndicator || fallbackPageTpl;
+        const total = all ? state.results.length : state.totalCount;
+        const pages = Math.max(1, Math.ceil(total / state.perPage));
+        const from = total ? (state.page - 1) * state.perPage + 1 : 0;
+        const to = Math.min(from - 1 + state.perPage, total);
+        countLabel.textContent = countTpl
+          .replace('{from}', String(from))
+          .replace('{to}', String(to))
+          .replace('{total}', String(total));
+        pageLabel.textContent = pageTpl
+          .replace('{page}', String(state.page))
+          .replace('{pages}', String(pages));
+      };
+
+      const capsule = (item: SubRow) => {
+        const cap = document.createElement('span');
+        cap.className = `capsule cap-${Math.min(5, Math.max(1, item.rarity))}`;
+        if (item.icon) {
+          const img = document.createElement('img');
+          img.src = assetBase + item.icon.replace(/^\//, '');
+          img.alt = '';
+          img.loading = 'lazy';
+          cap.appendChild(img);
+        } else {
+          const drop = document.createElement('span');
+          drop.className = 'drop';
+          drop.setAttribute('aria-hidden', 'true');
+          cap.appendChild(drop);
+        }
+        return cap;
+      };
+
+      const card = (item: SubRow) => {
+        const levelLabel = window.__wikiI18n?.ui?.levelLabel || fallbackLevelLabel;
+        const a = document.createElement('a');
+        a.className = 'item-card';
+        a.href = hrefBase + item.id + '/';
+
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = item.name;
+        const sub = document.createElement('span');
+        sub.className = 'sub';
+        const type = document.createElement('span');
+        type.className = 'type';
+        type.textContent = item.slotName + ' · ' + levelLabel + ' ' + item.level;
+        const id = document.createElement('span');
+        id.className = 'id';
+        id.textContent = '#' + item.id;
+        sub.append(type, id);
+        meta.append(name, sub);
+
+        if (item.mainAttrs && item.mainAttrs.length > 0) {
+          const attrWrap = document.createElement('span');
+          attrWrap.className = 'eq-card-attrs';
+          for (const attr of item.mainAttrs) {
+            const tag = document.createElement('span');
+            tag.className = 'eq-attr-tag';
+            tag.textContent = attr.name + ' ' + attr.value;
+            attrWrap.appendChild(tag);
+          }
+          meta.appendChild(attrWrap);
+        }
+
+        a.append(capsule(item), meta);
+        return a;
+      };
+
+      const syncAttrOptions = (attrs: string[]) => {
+        if (!attrSel) return;
+        const prevVal = attrSel.value;
+        const allOpt = attrSel.querySelector('option[value=""]');
+        attrSel.textContent = '';
+        if (allOpt) attrSel.appendChild(allOpt);
+        for (const attr of attrs) {
+          const opt = document.createElement('option');
+          opt.value = attr;
+          opt.textContent = attr;
+          attrSel.appendChild(opt);
+        }
+        attrSel.value = attrs.includes(prevVal) ? prevVal : '';
+      };
+
+      const filtered = (): SubRow[] => {
+        if (!all) return [];
+        const query = (q.value || '').trim().toLowerCase();
+        const slot = pillVal('slot');
+        const rarity = pillVal('rarity');
+        const level = levelSel.value;
+        const attr = attrSel ? attrSel.value : '';
+        resetBtn.hidden = !Boolean(query || slot || rarity || level || attr);
+        const list = all.filter((item) => {
+          if (slot && String(item.slot) !== slot) return false;
+          if (rarity && String(item.rarity) !== rarity) return false;
+          if (level && String(item.level) !== level) return false;
+          if (attr && (!item.attrKeys || !item.attrKeys.includes(attr))) return false;
+          if (query) {
+            const hay = (item.name + ' ' + item.slotName + ' ' + item.id + ' ' + (item.attrKeys || []).join(' ')).toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+        const sort = sortSel.value;
+        const htmlLang = window.__wikiI18n?.htmlLang || document.documentElement.lang || 'zh-CN';
+        if (sort === 'name') {
+          list.sort((a, b) => a.name.localeCompare(b.name, htmlLang));
+        } else if (sort === 'rarity') {
+          list.sort((a, b) => b.rarity - a.rarity || a.id - b.id);
+        } else if (sort === 'level') {
+          list.sort((a, b) => b.level - a.level || a.id - b.id);
+        } else {
+          list.sort((a, b) => a.id - b.id);
+        }
+        return list;
+      };
+
+      const renderPager = () => {
+        const total = all ? state.results.length : state.totalCount;
+        const pages = Math.max(1, Math.ceil(total / state.perPage));
+        prevBtn.disabled = state.page <= 1;
+        nextBtn.disabled = state.page >= pages;
+        pageNums.textContent = '';
+        const wanted = [1, state.page - 1, state.page, state.page + 1, pages]
+          .filter((p) => p >= 1 && p <= pages)
+          .filter((p, i, arr) => arr.indexOf(p) === i);
+        let last = 0;
+        for (const page of wanted) {
+          if (page - last > 1) {
+            const ellipsis = document.createElement('span');
+            ellipsis.className = 'page-ellipsis';
+            ellipsis.textContent = '…';
+            pageNums.appendChild(ellipsis);
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'page-btn' + (page === state.page ? ' active' : '');
+          btn.textContent = String(page);
+          btn.addEventListener('click', () => {
+            void goPage(page);
+          });
+          pageNums.appendChild(btn);
+          last = page;
+        }
+      };
+
+      const apply = () => {
+        if (!all) return;
+        const pages = Math.max(1, Math.ceil(state.results.length / state.perPage));
+        if (state.page > pages) state.page = pages;
+        const start = (state.page - 1) * state.perPage;
+        const slice = state.results.slice(start, start + state.perPage);
+        clientGrid.textContent = '';
+        for (const item of slice) clientGrid.appendChild(card(item));
+        grid.hidden = true;
+        clientGrid.hidden = false;
+        emptyEl.hidden = state.results.length !== 0;
+        fillMeta();
+        renderPager();
+      };
+
+      const ensureLoaded = async (lang: Locale): Promise<boolean> => {
+        if (all && loadedLang === lang) return true;
+        const api = window.__wikiI18n;
+        if (!api) return false;
+        const seq = ++loadSeq;
+        try {
+          const data = await api.fetchListData<EquipmentDataset>('equipment', lang);
+          if (seq !== loadSeq) return false;
+          all = data.subs;
+          loadedLang = lang;
+          state.totalCount = all.length;
+          syncAttrOptions(data.attrs);
+          return true;
+        } catch (err) {
+          console.error('[equipment] failed to load list dataset:', err);
+          return false;
+        }
+      };
+
+      const refresh = async (resetPage = true) => {
+        const ok = await ensureLoaded(currentLang());
+        if (!ok) return;
+        state.results = filtered();
+        if (resetPage) state.page = 1;
+        apply();
+      };
+
+      const goPage = async (page: number) => {
+        const ok = await ensureLoaded(currentLang());
+        if (!ok) return;
+        if (state.results.length === 0 && all) state.results = filtered();
+        state.page = page;
+        apply();
+      };
+
+      form.addEventListener('submit', (e) => e.preventDefault());
+      form.addEventListener('pillchange', () => void refresh(true));
+      q.addEventListener('input', () => void refresh(true));
+      levelSel.addEventListener('change', () => void refresh(true));
+      if (attrSel) attrSel.addEventListener('change', () => void refresh(true));
+      sortSel.addEventListener('change', () => void refresh(true));
+      perPageSel.addEventListener('change', () => {
+        state.perPage = parseInt(perPageSel.value, 10) || 100;
+        void refresh(true);
+      });
+      resetBtn.addEventListener('click', () => {
+        q.value = '';
+        levelSel.value = '';
+        if (attrSel) attrSel.value = '';
+        window.__wikiResetPillGroups?.(form);
+        void refresh(true);
+      });
+      prevBtn.addEventListener('click', () => {
+        if (state.page > 1) void goPage(state.page - 1);
+      });
+      nextBtn.addEventListener('click', () => {
+        const total = all ? state.results.length : state.totalCount;
+        if (state.page < Math.ceil(total / state.perPage)) {
+          void goPage(state.page + 1);
+        }
+      });
+
+      window.addEventListener('wiki:langchange', () => {
+        const lang = currentLang();
+        if (lang !== 'zh' || all !== null) {
+          void refresh(false);
+        } else {
+          fillMeta();
+        }
+      });
+
+      fillMeta();
+      renderPager();
+      if (currentLang() !== 'zh') {
+        void refresh(false);
+      }
+    }
+  </script>
+</Base>

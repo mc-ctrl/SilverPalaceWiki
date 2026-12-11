@@ -1,0 +1,26 @@
+/* ==========================================================================
+   Silver Palace Wiki — Modular CSS Entry Point
+   Design Language: Silveria Archival Editorial (银城典藏档案 / 现代编辑风)
+   Cascade order is explicitly governed by CSS @layer; legacy global.css has
+   been completely retired.
+   ========================================================================== */
+
+@layer reset, tokens, base, layout, components, pages, utilities;
+
+@import './fonts-cjk.css';
+@import './reset.css';
+@import './tokens.css';
+@import './base.css';
+@import './layout.css';
+@import './components/primitives.css';
+@import './components/search-modal.css';
+@import './components/lightbox.css';
+@import './components/filter-bar.css';
+@import './components/cards.css';
+@import './components/stat-slider.css';
+@import './pages/home.css';
+@import './pages/character.css';
+@import './pages/motive.css';
+@import './pages/dungeon-abyss.css';
+@import './pages/equipment-items.css';
+@import './pages/hotel-achievements.css';

@@ -1,0 +1,14 @@
+---
+import CommissionDetailPage from '../../components/pages/CommissionDetailPage.astro';
+import { commissions } from '../../data/commissions';
+
+export function getStaticPaths() {
+  return commissions.map((task) => ({
+    params: { id: String(task.id) },
+    props: { id: task.id },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<CommissionDetailPage path={Astro.url.pathname} id={id} />

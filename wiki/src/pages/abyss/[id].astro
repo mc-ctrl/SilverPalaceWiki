@@ -1,0 +1,14 @@
+---
+import AbyssDetailPage from '../../components/pages/AbyssDetailPage.astro';
+import { abyssList } from '../../data/abyss';
+
+export function getStaticPaths() {
+  return abyssList.map((abyss) => ({
+    params: { id: String(abyss.ID) },
+    props: { id: abyss.ID },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<AbyssDetailPage path={Astro.url.pathname} id={id} />

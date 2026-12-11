@@ -1,0 +1,649 @@
+@layer pages {
+  /* ========================================================================
+     Character Detail — Museum Specimen Exhibition Stage
+     ======================================================================== */
+  .char-stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(300px, 430px) minmax(0, 1fr);
+    gap: clamp(22px, 3vw, 40px);
+    padding: clamp(20px, 2.8vw, 30px);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-l);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    margin-bottom: var(--space-6);
+  }
+
+  /* Subtle drafting hairline grid + ultra-quiet element accent top keyline */
+  .char-stage::before {
+    display: block;
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    width: auto;
+    background: linear-gradient(
+      90deg,
+      var(--char-elem-color, var(--accent-brass)) 0%,
+      var(--line-brass) 45%,
+      transparent 100%
+    );
+    opacity: 0.9;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .char-stage-art-wrap {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .char-stage-art {
+    position: relative;
+    width: 100%;
+    height: 440px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-m);
+    background-color: var(--bg-sunken);
+    background-image:
+      linear-gradient(var(--line-subtle) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-subtle) 1px, transparent 1px),
+      radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--char-elem-color, var(--accent-brass)) 11%, transparent) 0%, transparent 66%);
+    background-size: 32px 32px, 32px 32px, 100% 100%;
+    border: 1px solid var(--line-subtle);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .char-stage-art img.char-view-img {
+    position: absolute;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.42));
+    transition: opacity 220ms var(--ease-out), transform 260ms var(--ease-out);
+  }
+
+  :root[data-theme='light'] .char-stage-art img.char-view-img {
+    filter: drop-shadow(0 10px 18px rgba(28, 26, 23, 0.16));
+  }
+
+  .char-stage-art img.char-view-img[data-type='character_img'],
+  .char-stage-art img.char-view-img[data-type='portrait'] {
+    height: 100%;
+    width: auto;
+    transform: scale(1.01);
+  }
+
+  .char-stage-art img.char-view-img[data-type='card'] {
+    height: 92%;
+    width: auto;
+  }
+
+  .char-stage-art img.char-view-img[data-type='head'] {
+    width: 210px;
+    height: 210px;
+    border-radius: var(--radius-m);
+    border: 1px solid var(--line-brass);
+    box-shadow: var(--shadow-card);
+  }
+
+  .char-stage-art img.char-view-img:not(.active) {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.97);
+  }
+
+  .char-stage-zoom {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 9px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-strong);
+    background: rgba(17, 16, 14, 0.78);
+    color: #ede8df;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+
+  .char-stage-zoom:hover {
+    border-color: var(--accent-brass);
+    color: #dfbf84;
+  }
+
+  .char-stage-zoom svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .char-view-switcher {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+    margin-top: 0;
+    padding: 3px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    box-shadow: none;
+  }
+
+  .char-view-btn {
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+
+  .char-view-btn:hover {
+    color: var(--ink-primary);
+  }
+
+  .char-view-btn.active {
+    color: var(--accent-brass-hi);
+    background: var(--bg-surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+
+  :root[data-theme='light'] .char-view-btn.active {
+    color: var(--accent-brass);
+    background: var(--bg-elevated);
+    box-shadow: 0 1px 2px rgba(28, 26, 23, 0.1);
+  }
+
+  /* Right Info Column */
+  .char-stage-info {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .char-stage-folio {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+  }
+
+  .char-stage-header {
+    border-bottom: 1px solid var(--line-subtle);
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+  }
+
+  .char-stage-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 6px;
+  }
+
+  .char-stage-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.85rem, 3.4vw, 2.55rem);
+    font-weight: 600;
+    line-height: 1.16;
+    color: var(--ink-primary);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .char-stage-rarity {
+    display: inline-flex;
+    gap: 2px;
+    color: var(--r5);
+    font-size: 15px;
+    letter-spacing: 2px;
+    text-shadow: none;
+    flex: 0 0 auto;
+  }
+
+  .char-stage-rarity--4 {
+    color: var(--r4);
+  }
+
+  .char-stage-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--ink-secondary);
+    font-family: var(--font-display);
+    font-style: italic;
+    margin-bottom: 14px;
+  }
+
+  .char-stage-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .char-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--radius-xs);
+    font-size: 12.5px;
+    font-weight: 500;
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+    color: var(--ink-primary);
+  }
+
+  .char-pill-icon {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 auto;
+    object-fit: contain;
+  }
+
+  .char-pill-elem {
+    border-color: color-mix(in srgb, var(--char-elem-color, var(--line-strong)) 55%, var(--line-subtle));
+    background: color-mix(in srgb, var(--char-elem-color, var(--accent-brass)) 11%, var(--bg-sunken));
+    box-shadow: none;
+    font-weight: 600;
+  }
+
+  .char-stage-bio {
+    margin: 0 0 18px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--ink-secondary);
+    max-width: 60ch;
+  }
+
+  .char-stage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+
+  .char-quick-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 15px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-sunken);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-primary);
+    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .char-quick-link:hover {
+    border-color: var(--line-brass);
+    background: var(--bg-hover);
+    color: var(--accent-brass-hi);
+    transform: none;
+  }
+
+  /* ========================================================================
+     Clean Flat Skill Showcase Tabs & Panel (Zero Glow Shadows)
+     ======================================================================== */
+  .skill-showcase {
+    margin-top: 12px;
+  }
+
+  .skill-tabs-nav {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line-subtle);
+    scrollbar-width: thin;
+  }
+
+  .skill-tab-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    cursor: pointer;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+    text-align: left;
+    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .skill-tab-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--line-strong);
+    color: var(--ink-primary);
+  }
+
+  .skill-tab-btn.active {
+    background: var(--bg-elevated);
+    border-color: var(--line-brass);
+    color: var(--ink-primary);
+    box-shadow: inset 0 -2px 0 var(--char-elem-color, var(--accent-brass));
+  }
+
+  :root[data-theme='light'] .skill-tab-btn.active {
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+    box-shadow: inset 0 -2px 0 var(--char-elem-color, var(--accent-brass));
+  }
+
+  .skill-tab-icon {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    border-radius: var(--radius-s);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    padding: 4px;
+    flex-shrink: 0;
+  }
+
+  .skill-tab-type {
+    font-size: 11px;
+    color: var(--ink-muted);
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    line-height: 1.2;
+  }
+
+  .skill-tab-name {
+    font-size: 14px;
+    font-weight: 600;
+    display: block;
+    line-height: 1.3;
+  }
+
+  .skill-panel-icon {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    border-radius: var(--radius-m);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    padding: 4px;
+    flex-shrink: 0;
+  }
+
+  :root[data-theme='light'] .skill-tab-icon,
+  :root[data-theme='light'] .skill-panel-icon {
+    background: #23201c;
+    border-color: rgba(28, 26, 23, 0.22);
+  }
+
+  .skill-panel-card {
+    display: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-m);
+    padding: 20px 22px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .skill-panel-card.active {
+    display: block;
+  }
+
+  .skill-panel-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line-subtle);
+    margin-bottom: 18px;
+  }
+
+  .skill-panel-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .skill-panel-type-badge {
+    display: inline-block;
+    font-size: 12px;
+    color: var(--accent-brass);
+    margin-bottom: 3px;
+    font-weight: 500;
+  }
+
+  .skill-panel-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .skill-level-selector {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: var(--radius-s);
+    padding: 6px 14px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    user-select: none;
+  }
+
+  .skill-level-label {
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+    font-weight: 600;
+  }
+
+  .skill-level-slider {
+    accent-color: var(--accent-brass);
+    cursor: pointer;
+    width: 140px;
+  }
+
+  .skill-level-val {
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--accent-brass-hi);
+    min-width: 24px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :root[data-theme='light'] .skill-level-val {
+    color: var(--accent-brass);
+  }
+
+  .skill-desc-box {
+    background: var(--bg-sunken);
+    padding: 16px 18px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    border-left: 2px solid var(--line-brass);
+    margin-bottom: 18px;
+    line-height: 1.75;
+  }
+
+  .skill-attr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .skill-attr-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 15px;
+    border-radius: var(--radius-s);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+  }
+
+  .skill-attr-name {
+    font-size: 13.5px;
+    color: var(--ink-secondary);
+  }
+
+  .skill-attr-val {
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--accent-brass-hi);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :root[data-theme='light'] .skill-attr-val {
+    color: var(--accent-brass);
+  }
+
+  .skill-matrix-drawer {
+    margin-top: 16px;
+  }
+
+  .skill-matrix-drawer summary {
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--ink-secondary);
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+    transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+      background var(--dur-fast) var(--ease-out);
+  }
+
+  .skill-matrix-drawer summary:hover {
+    color: var(--ink-primary);
+    background: var(--bg-hover);
+    border-color: var(--line-brass);
+  }
+
+  /* ========================================================================
+     Character Bio Dossier & Talent Tree Refinements
+     ======================================================================== */
+  .dossier-card {
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-m);
+    background: var(--bg-surface);
+    padding: clamp(18px, 2.5vw, 26px);
+    box-shadow: var(--shadow-card);
+  }
+
+  .dossier-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dossier-entry {
+    padding: 14px 16px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    border-left: 2px solid var(--line-brass);
+    background: var(--bg-sunken);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .dossier-entry__title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .dossier-entry__body {
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: var(--ink-secondary);
+    white-space: pre-line;
+  }
+
+  .talent-tree-lines line {
+    stroke: var(--line-brass);
+    stroke-width: 1.5;
+    stroke-opacity: 0.7;
+  }
+
+  .talent-tree-node .capsule {
+    border-color: var(--line-brass);
+    box-shadow: none;
+    transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  }
+
+  :root[data-theme='light'] .talent-tree-node .capsule {
+    background: #23201c;
+    border-color: var(--line-brass);
+  }
+
+  .talent-tree-node:hover .capsule {
+    border-color: var(--accent-brass-hi);
+    transform: translateY(-2px);
+  }
+
+  @media (max-width: 860px) {
+    .char-stage {
+      grid-template-columns: 1fr;
+    }
+
+    .char-stage-art {
+      height: 360px;
+    }
+
+    .char-stage-name {
+      white-space: normal;
+    }
+  }
+}

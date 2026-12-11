@@ -1,0 +1,181 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  characters,
+  characterName,
+  type Character,
+} from '../../data/characters';
+import { numLocale } from '../../data/attributeRules';
+import { characterHref, characterSubHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const character: Character = characters.find((entry) => entry.id === id) ?? characters[0];
+const nameKey = p.keyFn((l) => characterName(character, l));
+const name = characterName(character, 'zh');
+const nameAttrs = nameKey !== undefined ? { 'data-t': String(nameKey) } : {};
+const titleText = p.setTitle((l) => `${UI[l].bioLabel} · ${characterName(character, l)} · ${UI[l].charactersTitle}`);
+const bio = character.bio;
+const numFmt = new Intl.NumberFormat(numLocale('zh'));
+
+const identityBind = bio?.identity ? p.th(bio.identity) : null;
+const birthdayBind = bio?.birthday ? p.t(bio.birthday) : null;
+const skillsBind = bio?.skills ? p.t(bio.skills) : null;
+const likesBind = bio?.likes ? p.t(bio.likes) : null;
+const dislikesBind = bio?.dislikes ? p.t(bio.dislikes) : null;
+---
+<Base
+  title={titleText}
+  description={name}
+  path={path}
+  activeNav="characters"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.charactersTitle, i18n: 'charactersTitle', href: moduleHref('characters') },
+    { label: name, tKey: nameKey, href: characterHref(character.id) },
+    { label: ui.bioLabel, i18n: 'bioLabel' },
+  ]}
+>
+  <div class="page-heading">
+    <p class="eyebrow">DOSSIER · #{character.id}</p>
+    <h1>
+      <span {...nameAttrs}>{name}</span> · <span data-i18n="bioLabel">{ui.bioLabel}</span>
+    </h1>
+  </div>
+
+  {!bio && <div class="empty-state" data-i18n="noResults">{ui.noResults}</div>}
+
+  {bio && (
+    <div class="dossier-card">
+      {identityBind && (
+        <blockquote class="quote" {...identityBind.attrs} set:html={identityBind.html} />
+      )}
+      <table class="attr-table" style="margin-top: 16px">
+        <tbody>
+          {birthdayBind && (
+            <tr>
+              <th data-i18n="bioBirthday">{ui.bioBirthday}</th>
+              <td {...birthdayBind.attrs}>{birthdayBind.text}</td>
+            </tr>
+          )}
+          {skillsBind && (
+            <tr>
+              <th data-i18n="bioSkills">{ui.bioSkills}</th>
+              <td {...skillsBind.attrs}>{skillsBind.text}</td>
+            </tr>
+          )}
+          {likesBind && (
+            <tr>
+              <th data-i18n="bioLikes">{ui.bioLikes}</th>
+              <td {...likesBind.attrs}>{likesBind.text}</td>
+            </tr>
+          )}
+          {dislikesBind && (
+            <tr>
+              <th data-i18n="bioDislikes">{ui.bioDislikes}</th>
+              <td {...dislikesBind.attrs}>{dislikesBind.text}</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {bio.impressions && bio.impressions.length > 0 && (
+        <>
+          <p class="eyebrow" style="margin: 22px 0 10px" data-i18n="bioImpressions">{ui.bioImpressions}</p>
+          <div class="raw-params">
+            {bio.impressions.map((impression) => {
+              const impBind = p.t(impression);
+              return <span class="tag" {...impBind.attrs}>{impBind.text}</span>;
+            })}
+          </div>
+        </>
+      )}
+      {bio.intel && bio.intel.length > 0 && (
+        <>
+          <p class="eyebrow" style="margin: 24px 0 10px" data-i18n="bioIntel">{ui.bioIntel}</p>
+          <ul class="dossier-list">
+            {bio.intel.map((entry) => {
+              const eTitle = p.t(entry.title);
+              const eBody = p.th(entry.content);
+              return (
+                <li class="dossier-entry">
+                  <span class="dossier-entry__title" {...eTitle.attrs}>{eTitle.text}</span>
+                  <span class="dossier-entry__body" {...eBody.attrs} set:html={eBody.html} />
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {bio.voicelines && bio.voicelines.length > 0 && (
+        <>
+          <p class="eyebrow" style="margin: 24px 0 10px" data-i18n="bioVoicelines">{ui.bioVoicelines}</p>
+          <ul class="dossier-list">
+            {bio.voicelines.map((entry) => {
+              const vTitle = p.t(entry.title);
+              const vBody = p.th(entry.content);
+              return (
+                <li class="dossier-entry">
+                  <span class="dossier-entry__title" {...vTitle.attrs}>{vTitle.text}</span>
+                  <span class="dossier-entry__body" {...vBody.attrs} set:html={vBody.html} />
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {bio.affinity_levels && bio.affinity_levels.length > 0 && (
+        <>
+          <p class="eyebrow" style="margin: 24px 0 10px" data-i18n="bioAffinity">{ui.bioAffinity}</p>
+          <div class="table-scroll">
+            <table class="attr-table refine-table">
+              <thead>
+                <tr>
+                  <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
+                  <th>EXP</th>
+                  <th data-i18n="nodeConsumeLabel">{ui.nodeConsumeLabel}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bio.affinity_levels.map((level) => (
+                  <tr>
+                    <th>{level.level}</th>
+                    <td class="mono-num">{numFmt.format(level.exp)}</td>
+                    <td>
+                      <div class="star-reward-items">
+                        {level.rewards.items.map((item) => (
+                          <ItemLink itemId={item.id} p={p} count={item.count} />
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  )}
+
+  <nav class="pager">
+    <a href={characterHref(character.id)}>
+      <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+      <span class="pg-name" {...nameAttrs}>{name}</span>
+    </a>
+    {(character.talent_nodes?.length ?? 0) > 0 && (
+      <a href={characterSubHref(character.id, 'talents')} style="text-align: right">
+        <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+        <span class="pg-name" data-i18n="talentsLabel">{ui.talentsLabel}</span>
+      </a>
+    )}
+  </nav>
+</Base>

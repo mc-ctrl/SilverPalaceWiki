@@ -1,0 +1,69 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemIcon from '../ItemIcon.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import { abyssList, abyssName } from '../../data/abyss';
+import { abyssHref, moduleIcon } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const totalLayers = abyssList.reduce((sum, abyss) => sum + abyss.Layers.length, 0);
+const titleIcon = moduleIcon('abyss');
+const subtitleVars = { n: abyssList.length, layer: totalLayers };
+---
+<Base
+  title={ui.abyssTitle}
+  titleI18n="abyssTitle"
+  description={fmt(ui.abyssSubtitle, subtitleVars)}
+  path={path}
+  activeNav="abyss"
+  i18n={p}
+  breadcrumbs={[{ label: ui.abyssTitle, i18n: 'abyssTitle' }]}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
+      )}
+      <h1 data-i18n="abyssTitle">{ui.abyssTitle}</h1>
+    </div>
+    <p
+      class="lead"
+      data-i18n="abyssSubtitle"
+      data-i18n-vars={JSON.stringify(subtitleVars)}
+    >
+      {fmt(ui.abyssSubtitle, subtitleVars)}
+    </p>
+  </div>
+
+  <div class="abyss-grid">
+    {abyssList.map((abyss) => {
+      const nameKey = p.keyFn((l) => abyssName(abyss, l));
+      const name = abyssName(abyss, 'zh');
+      const nameAttrs = nameKey !== undefined ? { 'data-t': String(nameKey) } : {};
+      const descBind = p.t(abyss.Description);
+      return (
+        <a class="abyss-card arch-frame" href={abyssHref(abyss.ID)}>
+          <div class="abyss-card-top">
+            <ItemIcon icon={abyss.Icon} name={name} nameKey={nameKey} rarity={5} size={84} noRarityBg />
+            <span
+              class="abyss-layers"
+              data-i18n="totalLayersLabel"
+              data-i18n-vars={JSON.stringify({ n: abyss.Layers.length })}
+            >
+              {fmt(ui.totalLayersLabel, { n: abyss.Layers.length })}
+            </span>
+          </div>
+          <h2 class="abyss-card-name" {...nameAttrs}>{name}</h2>
+          <p class="abyss-card-desc" {...descBind.attrs}>{descBind.text}</p>
+        </a>
+      );
+    })}
+  </div>
+</Base>

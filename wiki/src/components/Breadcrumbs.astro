@@ -1,0 +1,42 @@
+---
+import { UI, type Strings } from '../data/i18n';
+import { siteHref } from '../data/paths';
+
+export interface Crumb {
+  label: string;
+  i18n?: keyof Strings;
+  tKey?: number;
+  href?: string;
+}
+
+interface Props {
+  items: Crumb[];
+}
+
+const { items } = Astro.props;
+const ui = UI.zh;
+const crumbs: Crumb[] = [{ label: ui.navHome, i18n: 'navHome', href: siteHref('/') }, ...items];
+---
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  {crumbs.map((crumb, i) => (
+    <>
+      {i > 0 && <span class="sep" aria-hidden="true">/</span>}
+      {crumb.href ? (
+        <a
+          href={crumb.href}
+          data-i18n={crumb.i18n}
+          data-t={crumb.tKey !== undefined ? String(crumb.tKey) : undefined}
+        >
+          {crumb.label}
+        </a>
+      ) : (
+        <span
+          data-i18n={crumb.i18n}
+          data-t={crumb.tKey !== undefined ? String(crumb.tKey) : undefined}
+        >
+          {crumb.label}
+        </span>
+      )}
+    </>
+  ))}
+</nav>

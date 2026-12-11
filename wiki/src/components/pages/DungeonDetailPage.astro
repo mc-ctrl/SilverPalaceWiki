@@ -1,0 +1,334 @@
+---
+import Base from '../../layouts/Base.astro';
+import AttrLabel from '../AttrLabel.astro';
+import ItemIcon from '../ItemIcon.astro';
+import ItemLink from '../ItemLink.astro';
+import { UI, fmt, type Locale, type Strings } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  dungeonList,
+  dungeonName,
+  textOf,
+  battleEnemyName,
+  battleUniqueEnemies,
+  dungeonEnemyIcon,
+} from '../../data/dungeons';
+import { enemies, enemyIds, enemyRarity, enemyStatIcon, resistanceName } from '../../data/enemies';
+import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
+import { assetUrl, dungeonHref, enemyHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const index = dungeonList.findIndex((entry) => entry.ID === id);
+const dun = dungeonList[index];
+const prev = index > 0 ? dungeonList[index - 1] : null;
+const next = index < dungeonList.length - 1 ? dungeonList[index + 1] : null;
+
+const name = p.tf((l) => dungeonName(dun, l));
+const nameKey = p.keyFn((l) => dungeonName(dun, l));
+const descZh = textOf(dun.Description, 'zh');
+const descBind = descZh ? p.t(dun.Description) : null;
+const numFmt = new Intl.NumberFormat('zh-CN');
+const enemyById = new Map(enemies.map((enemy) => [enemy.id, enemy]));
+const bgUrl = assetUrl(dun.Background);
+const showOdds = (odds: number | null | undefined): boolean =>
+  odds != null && odds < 10000;
+const oddsLabel = (odds: number | null | undefined): string =>
+  odds != null ? `${numFmt.format(odds / 100)}%` : '';
+const fmtDuration = (sec: number, l: Locale): string => {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return s === 0 ? `${m}${UI[l].minutesLabel}` : `${m}${UI[l].minutesLabel} ${s}${UI[l].secondsLabel}`;
+};
+const durationBind = p.tf((l) => fmtDuration(dun.DungeonTimeSec, l));
+
+p.setTitle((l) => `${dungeonName(dun, l)} · ${UI[l].dungeonsTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${name.text} · ${ui.dungeonsTitle}`}
+  description={descZh || ui.dungeonsTitle}
+  path={path}
+  activeNav="dungeons"
+  ogImage={bgUrl}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.dungeonsTitle, i18n: 'dungeonsTitle', href: moduleHref('dungeons') },
+    { label: name.text, tKey: nameKey },
+  ]}
+>
+  <div class="scene-hero arch-frame">
+    {bgUrl && (
+      <>
+        <img class="scene-hero__bg" src={bgUrl} alt="" loading="eager" aria-hidden="true" />
+        <div class="scene-hero__scrim" aria-hidden="true"></div>
+        <button
+          type="button"
+          class="scene-hero__zoom"
+          data-lightbox-src={bgUrl}
+          data-lightbox-original={bgUrl}
+          {...p.bindAttrs({
+            'data-lightbox-caption': (l) => `${dungeonName(dun, l)} · ${UI[l].backgroundLabel}`,
+            'aria-label': (l) => UI[l].inspectArtworkLabel,
+          })}
+        >
+          <span data-i18n="backgroundLabel">{ui.backgroundLabel}</span>
+        </button>
+      </>
+    )}
+    <div class="scene-hero__inner">
+      <div class="scene-hero__seal">{dun.DifficultLabel || '?'}</div>
+      <div class="scene-hero__body">
+        <span class="char-stage-folio">DUNGEON NO. {dun.ID}</span>
+        <h1 {...name.attrs}>{name.text}</h1>
+        <div class="scene-hero__tags">
+          {dun.DifficultLabel && <span class="tag"><span data-i18n="difficultyLabel">{ui.difficultyLabel}</span> {dun.DifficultLabel}</span>}
+          <span class="tag"><span data-i18n="recommendLevelLabel">{ui.recommendLevelLabel}</span> {dun.RecommendLevel}</span>
+          <span class="tag"><span data-i18n="monsterLevelLabel">{ui.monsterLevelLabel}</span> {dun.MonsterLevel}</span>
+          <span class="tag"><span data-i18n="dungeonTimeLabel">{ui.dungeonTimeLabel}</span> <span {...durationBind.attrs}>{durationBind.text}</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {descBind && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
+      </div>
+      <blockquote class="quote" {...descBind.attrs}>{descBind.text}</blockquote>
+    </section>
+  )}
+
+  {(dun.RewardShow.length > 0 || dun.RewardDrop.length > 0 || (dun.FirstPassRewards?.length ?? 0) > 0) && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="rewardPreviewLabel">{ui.rewardPreviewLabel}</h2>
+      </div>
+      {(dun.FirstPassRewards?.length ?? 0) > 0 && (
+        <div class="card" style="margin-bottom: 12px">
+          <p class="eyebrow" style="margin-bottom: 10px" data-i18n="firstPassRewardLabel">{ui.firstPassRewardLabel}</p>
+          <div class="star-reward-items">
+            {dun.FirstPassRewards!.map((dr) => (
+              <ItemLink itemId={dr.ItemID} p={p} count={dr.CountText ?? dr.ItemCount} />
+            ))}
+          </div>
+        </div>
+      )}
+      {dun.RewardShow.length > 0 && (
+        <div class="card">
+          <p class="eyebrow" style="margin-bottom: 10px" data-i18n="rewardPreviewLabel">{ui.rewardPreviewLabel}</p>
+          <div class="star-reward-items">
+            {dun.RewardShow.map((rw) => (
+              <ItemLink itemId={rw.ItemID} p={p} count={rw.Count > 0 ? rw.Count : undefined} />
+            ))}
+          </div>
+        </div>
+      )}
+      {dun.RewardDrop.length > 0 && (
+        <div class="card" style="margin-top: 12px">
+          <p class="eyebrow" style="margin-bottom: 10px" data-i18n="clearRewardLabel">{ui.clearRewardLabel}</p>
+          <div class="star-reward-items">
+            {dun.RewardDrop.map((dr) => (
+              <div class="dungeon-drop-item">
+                <ItemLink itemId={dr.ItemID} p={p} count={dr.CountText ?? dr.ItemCount} />
+                {showOdds(dr.Odds) && (
+                  <span class="dungeon-drop-odds">{oddsLabel(dr.Odds)}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  )}
+
+  {dun.Enemies.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="enemyRosterLabel">{ui.enemyRosterLabel}</h2>
+      </div>
+      <div class="abyss-layers-list">
+        {dun.Enemies.map((battle) => (
+          <div class="abyss-layer">
+            <div class="abyss-layer-summary">
+              <span class="abyss-layer-title">
+                <span data-i18n="dungeonsTitle">{ui.dungeonsTitle}</span> #{battle.BattleID}
+                <span class="abyss-stars">
+                  {battle.Waves.reduce((s, w) => s + w.TotalEnemies, 0)}
+                </span>
+              </span>
+              {battle.Waves.length > 1 && (
+                <span
+                  class="abyss-layer-meta"
+                  data-i18n="totalLayersLabel"
+                  data-i18n-vars={JSON.stringify({ n: battle.Waves.length })}
+                >
+                  {fmt(ui.totalLayersLabel, { n: battle.Waves.length })}
+                </span>
+              )}
+            </div>
+            <div class="abyss-layer-content">
+              <div class="abyss-rooms">
+                <p class="eyebrow" data-i18n="enemyRosterLabel">{ui.enemyRosterLabel}</p>
+                {battle.Waves.map((wave) => (
+                  <div class="abyss-room">
+                    <p class="abyss-room-title">
+                      <span data-i18n="waveLabel">{ui.waveLabel}</span> {wave.WaveIndex}
+                      {wave.NPCs.length > 0 && (
+                        <> · <span data-i18n="totalLabel">{ui.totalLabel}</span> {wave.TotalEnemies}</>
+                      )}
+                    </p>
+                    <ul class="source-list">
+                      {wave.NPCs.map((npc) => {
+                        const eBind = p.tf((l) => battleEnemyName(battle, npc.NPCID, l));
+                        return (
+                          <li>
+                            {enemyIds.has(npc.NPCID) ? (
+                              <a href={enemyHref(npc.NPCID)}>
+                                <span {...eBind.attrs}>{eBind.text}</span> ×{npc.Count}
+                              </a>
+                            ) : (
+                              <span><span {...eBind.attrs}>{eBind.text}</span> ×{npc.Count}</span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              {battleUniqueEnemies(battle).length > 0 && (
+                <div class="abyss-enemies">
+                  {battleUniqueEnemies(battle).map((enemy) => {
+                    const stats =
+                      enemy.Attributes?.stats_available === false
+                        ? undefined
+                        : enemy.Attributes?.FinalStats;
+                    const statRows: [string | null, string, keyof Strings, number][] = stats
+                      ? ([
+                          [enemyStatIcon('HP'), ui.statMAXHP, 'statMAXHP', stats.HP],
+                          [enemyStatIcon('ATK'), ui.statATK, 'statATK', stats.ATK],
+                          [enemyStatIcon('DEF'), ui.statDEF, 'statDEF', stats.DEF],
+                          [null, ui.statTenacity, 'statTenacity', stats.Tenacity],
+                          [null, ui.statMaxStun, 'statMaxStun', stats.MaxStun],
+                          [null, ui.statStagger, 'statStagger', stats.Stagger],
+                        ] as [string | null, string, keyof Strings, number][]).filter(
+                          ([, , , value]) => value != null,
+                        )
+                      : [];
+                    const resists = enemy.Resistances ? Object.entries(enemy.Resistances) : [];
+                    const eName = p.tf((l) => battleEnemyName(battle, enemy.ArcheTypeID, l));
+                    const eKey = p.keyFn((l) => battleEnemyName(battle, enemy.ArcheTypeID, l));
+                    return (
+                      <div class="abyss-enemy">
+                        <ItemIcon
+                          icon={dungeonEnemyIcon(enemy)}
+                          name={eName.text}
+                          nameKey={eKey}
+                          rarity={enemyById.get(enemy.ArcheTypeID) ? enemyRarity(enemyById.get(enemy.ArcheTypeID)!) : 1}
+                          size={64}
+                          square
+                        />
+                        <div class="abyss-enemy-info">
+                          {enemyIds.has(enemy.ArcheTypeID) ? (
+                            <a href={enemyHref(enemy.ArcheTypeID)} {...eName.attrs}>
+                              {eName.text}
+                            </a>
+                          ) : (
+                            <span {...eName.attrs}>{eName.text}</span>
+                          )}
+                          {enemy.Attributes?.Level != null && (
+                            <span class="abyss-enemy-level">
+                              <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {enemy.Attributes.Level}
+                            </span>
+                          )}
+                        </div>
+                        <div class="abyss-enemy-tables">
+                          {statRows.length > 0 && (
+                            <table class="attr-table abyss-enemy-stats">
+                              <thead>
+                                <tr>
+                                  {statRows.map(([icon, label, i18nKey]) => (
+                                    <th><AttrLabel icon={icon} label={label} i18n={i18nKey} size={20} /></th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr>
+                                  {statRows.map(([, , , value]) => (
+                                    <td>{numFmt.format(value)}</td>
+                                  ))}
+                                </tr>
+                              </tbody>
+                            </table>
+                          )}
+                          {resists.length > 0 && (
+                            <table class="attr-table abyss-enemy-resists">
+                              <thead>
+                                <tr>
+                                  {resists.map(([key]) => (
+                                    <th>
+                                      <AttrLabel
+                                        icon={elementResistanceIcon(key)}
+                                        label={resistanceName(key, 'zh')}
+                                        tKey={p.keyFn((l) => resistanceName(key, l))}
+                                        size={20}
+                                        color={elementResistanceColor(key)}
+                                      />
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr>
+                                  {resists.map(([key, value]) => (
+                                    <td style={elementResistanceColor(key) ? `color: ${elementResistanceColor(key)}` : undefined}>
+                                      {numFmt.format(value)}%
+                                    </td>
+                                  ))}
+                                </tr>
+                              </tbody>
+                            </table>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <nav class="pager">
+    {prev && (() => {
+      const prevName = p.tf((l) => dungeonName(prev, l));
+      return (
+        <a href={dungeonHref(prev.ID)}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
+        </a>
+      );
+    })()}
+    {next && (() => {
+      const nextName = p.tf((l) => dungeonName(next, l));
+      return (
+        <a href={dungeonHref(next.ID)} style="text-align: right">
+          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+          <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
+        </a>
+      );
+    })()}
+  </nav>
+</Base>

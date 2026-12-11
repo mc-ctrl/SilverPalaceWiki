@@ -1,0 +1,367 @@
+---
+import Base from '../../layouts/Base.astro';
+import FilterPills from '../FilterPills.astro';
+import { UI, fmt, type Locale } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  achievementCategories,
+  achievementGroups,
+  achievements,
+  groupsOfCategory,
+  achievementsOfGroup,
+  achievementName,
+  achievementRarityName,
+  rewardItemName,
+  rewardItemIcon,
+} from '../../data/achievements';
+import { achievementHref, assetUrl, moduleIcon } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const titleIcon = moduleIcon('achievements');
+const total = achievements.length;
+const catCount = achievementCategories.length;
+const groupCount = achievementGroups.length;
+const defaultPerPage = 100;
+const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
+const firstTo = Math.min(defaultPerPage, total);
+const subtitleVars = { n: total, cat: catCount, group: groupCount };
+
+const rarityOptions = [3, 2, 1].map((rarity) => {
+  const count = achievements.filter((a) => a.rarity === rarity).length;
+  return {
+    value: String(rarity),
+    label: `${achievementRarityName(rarity, 'zh')} · ${count}`,
+    tKey: p.keyFn((l) => `${achievementRarityName(rarity, l)} · ${count}`),
+    color: rarity === 3 ? 'var(--ach-gold)' : rarity === 2 ? 'var(--ach-silver)' : 'var(--ach-bronze)',
+  };
+});
+
+const truncContent = (contents: Partial<Record<Locale, string>>, l: Locale): string => {
+  const line = (contents[l] || contents.zh || '').split('\n')[0];
+  return line.length > 46 ? `${line.slice(0, 46)}…` : line;
+};
+---
+<Base
+  title={ui.achievementsTitle}
+  titleI18n="achievementsTitle"
+  description={fmt(ui.achievementsSubtitle, subtitleVars)}
+  path={path}
+  activeNav="achievements"
+  i18n={p}
+  breadcrumbs={[{ label: ui.achievementsTitle, i18n: 'achievementsTitle' }]}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
+      )}
+      <h1 data-i18n="achievementsTitle">{ui.achievementsTitle}</h1>
+    </div>
+    <p
+      class="lead"
+      data-i18n="achievementsSubtitle"
+      data-i18n-vars={JSON.stringify(subtitleVars)}
+    >
+      {fmt(ui.achievementsSubtitle, subtitleVars)}
+    </p>
+  </div>
+
+  <form id="ach-filter-form" class="arch-filter" role="search" data-ach-filter>
+    <div class="arch-filter__top">
+      <div class="field arch-filter__search">
+        <label for="ach-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+        <input
+          id="ach-q"
+          name="q"
+          type="search"
+          placeholder={ui.searchPlaceholder}
+          data-i18n-attr="placeholder:searchPlaceholder"
+          autocomplete="off"
+        />
+      </div>
+      <div class="field arch-filter__select" style="flex: 0 1 110px; min-width: 96px">
+        <label for="ach-per-page" data-i18n="perPageLabel">{ui.perPageLabel}</label>
+        <select id="ach-per-page" name="perPage">
+          <option value="50">50</option>
+          <option value="100" selected>100</option>
+          <option value="200">200</option>
+          <option value="500">500</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="arch-filter__pills">
+      <FilterPills
+        name="rarity"
+        label={ui.rarityLabel}
+        labelI18n="rarityLabel"
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={rarityOptions}
+      />
+    </div>
+  </form>
+
+  <div class="filter-toolbar">
+    <div class="filter-toolbar__meta">
+      <span id="ach-count" data-count-tpl={ui.resultCount}>
+        {fmt(ui.resultCount, { from: 1, to: firstTo, total })}
+      </span>
+      <span id="ach-page-label" class="page-label" data-page-tpl={ui.pageIndicator}>
+        {fmt(ui.pageIndicator, { page: 1, pages: firstPages })}
+      </span>
+      <button type="button" id="ach-reset" class="filter-reset-btn" data-i18n="resetFiltersLabel" hidden>
+        {ui.resetFiltersLabel}
+      </button>
+    </div>
+  </div>
+
+  <div id="ach-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
+
+  <div id="ach-categories">
+    {achievementCategories.map((category) => {
+      const catBind = p.t(category.names);
+      return (
+        <section
+          class="ach-category"
+          data-category={category.id}
+        >
+          <div class="section-title ach-cat">
+            {category.main_icon && <img class="ach-cat-icon" src={assetUrl(category.main_icon)} alt="" loading="lazy" />}
+            <h2>
+              <span {...catBind.attrs}>{catBind.text}</span>
+              <span class="ach-cat-count">{achievements.filter((a) => a.category_id === category.id).length}</span>
+            </h2>
+          </div>
+          {groupsOfCategory(category.id).map((group) => {
+            const grpBind = p.t(group.names);
+            return (
+              <div class="ach-group">
+                <h3 class="ach-group-title">
+                  {group.icon && (
+                    <span
+                      class="tint-icon ach-group-tint"
+                      style={`--icon-src: url('${assetUrl(group.icon)}')`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span {...grpBind.attrs}>{grpBind.text}</span>
+                </h3>
+                <ul class="ach-list">
+                  {achievementsOfGroup(group.id).map((achievement) => {
+                    const firstReward = achievement.rewards?.items?.[0];
+                    const nameBind = p.tf((l) => achievementName(achievement, l));
+                    const contentBind = p.tf((l) => truncContent(achievement.contents, l));
+                    const rarityBind = p.tf((l) => achievementRarityName(achievement.rarity, l));
+                    const rewardBind = firstReward ? p.tf((l) => rewardItemName(firstReward.id, l)) : null;
+                    return (
+                      <li
+                        class="ach-row"
+                        data-rarity={achievement.rarity}
+                        {...p.bindAttrs({
+                          'data-name': (l) =>
+                            `${achievementName(achievement, l)} ${achievement.contents[l] || achievement.contents.zh || ''}`.toLowerCase(),
+                        })}
+                      >
+                        <img
+                          class="ach-medal"
+                          src={assetUrl(achievement.medal_icon ?? undefined)}
+                          alt=""
+                          loading="lazy"
+                        />
+                        <a class="ach-name" href={achievementHref(achievement.id)} {...nameBind.attrs}>
+                          {nameBind.text}
+                        </a>
+                        <span class="ach-contents" {...contentBind.attrs}>{contentBind.text}</span>
+                        <span class:list={['ach-rarity', `ach-${achievement.rarity}`]} {...rarityBind.attrs}>
+                          {rarityBind.text}
+                        </span>
+                        {firstReward && rewardBind && (
+                          <a class="ach-reward" href={achievementHref(achievement.id)}>
+                            {rewardItemIcon(firstReward.id) && (
+                              <img class="ach-reward-icon" src={assetUrl(rewardItemIcon(firstReward.id))} alt="" loading="lazy" />
+                            )}
+                            <span class="ach-reward-name" {...rewardBind.attrs}>{rewardBind.text}</span>
+                            <span class="ach-reward-count">×{firstReward.count}</span>
+                          </a>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+        </section>
+      );
+    })}
+  </div>
+
+  <nav class="pager-pages" aria-label={ui.paginationLabel} data-i18n-attr="aria-label:paginationLabel">
+    <button id="ach-prev" class="btn" type="button" data-i18n="prevPage" disabled>{ui.prevPage}</button>
+    <div
+      id="ach-page-nums"
+      class="page-nums"
+      role="group"
+      aria-label={ui.paginationLabel}
+      data-i18n-attr="aria-label:paginationLabel"
+    ></div>
+    <button id="ach-next" class="btn" type="button" data-i18n="nextPage">{ui.nextPage}</button>
+  </nav>
+
+  <script>
+    const form = document.getElementById('ach-filter-form') as HTMLFormElement | null;
+    const root = document.getElementById('ach-categories');
+    const emptyEl = document.getElementById('ach-empty');
+    const countLabel = document.getElementById('ach-count');
+    const pageLabel = document.getElementById('ach-page-label');
+    const resetBtn = document.getElementById('ach-reset') as HTMLButtonElement | null;
+    const prevBtn = document.getElementById('ach-prev') as HTMLButtonElement | null;
+    const nextBtn = document.getElementById('ach-next') as HTMLButtonElement | null;
+    const pageNums = document.getElementById('ach-page-nums');
+    const q = document.getElementById('ach-q') as HTMLInputElement | null;
+    const perPageSel = document.getElementById('ach-per-page') as HTMLSelectElement | null;
+
+    if (
+      form &&
+      root &&
+      emptyEl &&
+      countLabel &&
+      pageLabel &&
+      resetBtn &&
+      prevBtn &&
+      nextBtn &&
+      pageNums &&
+      q &&
+      perPageSel
+    ) {
+      const fallbackCountTpl = countLabel.dataset.countTpl || '{from}–{to} / {total}';
+      const fallbackPageTpl = pageLabel.dataset.pageTpl || '{page} / {pages}';
+      const allRows = Array.from(root.querySelectorAll<HTMLElement>('.ach-row'));
+      const state = {
+        page: 1,
+        perPage: parseInt(perPageSel.value, 10) || 100,
+      };
+      const pillVal = (name: string) =>
+        form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
+
+      const matchesFilter = (row: HTMLElement) => {
+        const query = (q.value || '').trim().toLowerCase();
+        const rarity = pillVal('rarity');
+        return (
+          (!rarity || String(row.dataset.rarity) === rarity) &&
+          (!query || (row.dataset.name || '').includes(query))
+        );
+      };
+
+      const apply = () => {
+        const query = (q.value || '').trim().toLowerCase();
+        const rarity = pillVal('rarity');
+        resetBtn.hidden = !Boolean(query || rarity);
+        const filtered = allRows.filter(matchesFilter);
+        const pages = Math.max(1, Math.ceil(filtered.length / state.perPage));
+        if (state.page > pages) state.page = pages;
+        const start = (state.page - 1) * state.perPage;
+        const onPage = new Set(filtered.slice(start, start + state.perPage));
+        let visible = 0;
+        for (const row of allRows) {
+          const show = onPage.has(row);
+          row.hidden = !show;
+          if (show) visible += 1;
+        }
+        for (const category of root.querySelectorAll<HTMLElement>('.ach-category')) {
+          const anyVisible = [...category.querySelectorAll<HTMLElement>('.ach-row')].some(
+            (row) => !row.hidden,
+          );
+          category.hidden = !anyVisible;
+        }
+        for (const group of root.querySelectorAll<HTMLElement>('.ach-group')) {
+          const anyVisible = [...group.querySelectorAll<HTMLElement>('.ach-row')].some(
+            (row) => !row.hidden,
+          );
+          group.hidden = !anyVisible;
+        }
+        emptyEl.hidden = visible !== 0;
+        const from = visible ? (state.page - 1) * state.perPage + 1 : 0;
+        const to = Math.min(from - 1 + state.perPage, filtered.length);
+        const ui = window.__wikiI18n?.ui;
+        const countTpl = ui?.resultCount || fallbackCountTpl;
+        const pageTpl = ui?.pageIndicator || fallbackPageTpl;
+        countLabel.textContent = countTpl
+          .replace('{from}', String(from))
+          .replace('{to}', String(to))
+          .replace('{total}', String(filtered.length));
+        pageLabel.textContent = pageTpl
+          .replace('{page}', String(state.page))
+          .replace('{pages}', String(pages));
+
+        prevBtn.disabled = state.page <= 1;
+        nextBtn.disabled = state.page >= pages;
+        pageNums.textContent = '';
+        const wanted = [1, state.page - 1, state.page, state.page + 1, pages]
+          .filter((p) => p >= 1 && p <= pages)
+          .filter((p, i, arr) => arr.indexOf(p) === i);
+        let last = 0;
+        for (const page of wanted) {
+          if (page - last > 1) {
+            const ellipsis = document.createElement('span');
+            ellipsis.className = 'page-ellipsis';
+            ellipsis.textContent = '…';
+            pageNums.appendChild(ellipsis);
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'page-btn' + (page === state.page ? ' active' : '');
+          btn.textContent = String(page);
+          btn.addEventListener('click', () => {
+            state.page = page;
+            apply();
+          });
+          pageNums.appendChild(btn);
+          last = page;
+        }
+      };
+
+      const refresh = () => {
+        state.page = 1;
+        apply();
+      };
+
+      form.addEventListener('submit', (e) => e.preventDefault());
+      form.addEventListener('pillchange', refresh);
+      q.addEventListener('input', refresh);
+      perPageSel.addEventListener('change', () => {
+        state.perPage = parseInt(perPageSel.value, 10) || 100;
+        refresh();
+      });
+      resetBtn.addEventListener('click', () => {
+        q.value = '';
+        window.__wikiResetPillGroups?.(form);
+        refresh();
+      });
+      prevBtn.addEventListener('click', () => {
+        if (state.page > 1) {
+          state.page -= 1;
+          apply();
+        }
+      });
+      nextBtn.addEventListener('click', () => {
+        const filtered = allRows.filter(matchesFilter);
+        const pages = Math.max(1, Math.ceil(filtered.length / state.perPage));
+        if (state.page < pages) {
+          state.page += 1;
+          apply();
+        }
+      });
+      window.addEventListener('wiki:langchange', apply);
+
+      apply();
+    }
+  </script>
+</Base>

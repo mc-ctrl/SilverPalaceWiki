@@ -1,0 +1,14 @@
+---
+import HotelDetailPage from '../../../components/pages/HotelDetailPage.astro';
+import { relics } from '../../../data/hotel';
+
+export function getStaticPaths() {
+  return relics.map((relic) => ({
+    params: { id: String(relic.id) },
+    props: { id: String(relic.id) },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<HotelDetailPage path={Astro.url.pathname} kind="relics" id={id} />

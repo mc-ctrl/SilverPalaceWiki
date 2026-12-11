@@ -1,0 +1,11 @@
+---
+interface Props {
+  rarity: number;
+}
+
+const { rarity } = Astro.props;
+const clamped = Math.min(5, Math.max(1, rarity));
+---
+<span class:list={['rarity-stars', `rarity-${clamped}`]} aria-label={`★ ${clamped}`}>
+  {'★'.repeat(clamped)}
+</span>

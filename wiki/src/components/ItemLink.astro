@@ -1,0 +1,32 @@
+---
+import ItemIcon from './ItemIcon.astro';
+import { itemById, textOf } from '../data/items';
+import { itemHref } from '../data/paths';
+import type { PageI18nCollector } from '../data/pageI18n';
+
+interface Props {
+  itemId: number;
+  p?: PageI18nCollector;
+  count?: number | string;
+}
+
+const { itemId, p, count } = Astro.props;
+const item = itemById.get(itemId);
+const icon = item?.icon ?? null;
+const fallback = `Item ${itemId}`;
+const name = textOf(item?.names, 'zh') || fallback;
+const nameKey = p ? p.key(item?.names, fallback) : undefined;
+const rarity = item?.rarity ?? 1;
+---
+{item ? (
+  <a class="item-link" href={itemHref(itemId)}>
+    {icon && <ItemIcon icon={icon} name={name} nameKey={nameKey} rarity={rarity} size={48} />}
+    <span class="item-link-name" data-t={nameKey !== undefined ? String(nameKey) : undefined}>{name}</span>
+    {count != null && <span class="item-link-count">× {count}</span>}
+  </a>
+) : (
+  <span class="item-link">
+    <span class="item-link-name">{name}</span>
+    {count != null && <span class="item-link-count">× {count}</span>}
+  </span>
+)}

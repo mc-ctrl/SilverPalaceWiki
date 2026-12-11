@@ -1,0 +1,538 @@
+@layer pages {
+  /* ========================================================================
+     Hilbert Hotel — Architectural Directory & Blueprint Talent Tree
+     ======================================================================== */
+  .hotel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+
+  .hotel-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 22px;
+    border-radius: var(--radius-m);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .hotel-card:hover {
+    border-color: var(--line-brass);
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+  }
+
+  .hotel-card__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .hotel-card__folio {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-brass);
+  }
+
+  .hotel-card__count {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .hotel-card__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .hotel-card__name {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .hotel-card__arrow {
+    color: var(--ink-muted);
+    transition: color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  }
+
+  .hotel-card:hover .hotel-card__arrow {
+    color: var(--accent-brass-hi);
+    transform: translateX(3px);
+  }
+
+  :root[data-theme='light'] .hotel-card:hover .hotel-card__arrow {
+    color: var(--accent-brass);
+  }
+
+  /* Blueprint Drafting Talent Tree (Hotel & Character Talents) */
+  .talent-tree-card {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .talent-tree-scroll {
+    overflow-x: auto;
+    padding: 20px;
+    background-color: var(--bg-sunken);
+    background-image:
+      linear-gradient(var(--line-subtle) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line-subtle) 1px, transparent 1px);
+    background-size: 32px 32px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .talent-tree {
+    position: relative;
+    margin: 0 auto;
+  }
+
+  .talent-tree-lines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .talent-tree-lines line {
+    stroke: var(--line-brass);
+    stroke-width: 1.75;
+    stroke-opacity: 0.78;
+  }
+
+  .talent-tree-node {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 96px;
+    text-align: center;
+  }
+
+  .talent-tree-node .capsule {
+    border-color: var(--line-brass);
+    background: var(--bg-surface);
+    transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  }
+
+  .talent-tree-node:hover .capsule {
+    border-color: var(--accent-brass-hi);
+    transform: translateY(-2px);
+  }
+
+  .talent-tree-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    line-height: 1.3;
+    padding: 2px 6px;
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--bg-surface) 84%, transparent);
+  }
+
+  .talent-tree-node:hover .talent-tree-name {
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .talent-tree-node:hover .talent-tree-name {
+    color: var(--accent-brass);
+  }
+
+  /* ========================================================================
+     Achievements Archival Medal Ledger
+     ======================================================================== */
+  .ach-cat {
+    align-items: center;
+  }
+
+  .ach-cat-icon {
+    height: 52px;
+    width: auto;
+    flex: 0 0 auto;
+  }
+
+  .ach-cat-count {
+    margin-left: 10px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+
+  .ach-group {
+    margin: 16px 0 24px;
+  }
+
+  .ach-group-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .ach-group-tint {
+    --tint-size: 28px;
+    color: var(--accent-brass);
+    flex: 0 0 auto;
+  }
+
+  .ach-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ach-row {
+    display: grid;
+    grid-template-columns: 52px minmax(170px, 0.9fr) minmax(0, 2fr) auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 14px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+  }
+
+  .ach-row:hover {
+    border-color: var(--line-brass);
+    background: var(--bg-hover);
+  }
+
+  .ach-medal {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+  }
+
+  .ach-name {
+    font-weight: 600;
+    color: var(--ink-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ach-name:hover {
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .ach-name:hover {
+    color: var(--accent-brass);
+  }
+
+  .ach-contents {
+    color: var(--ink-muted);
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ach-rarity {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .ach-reward {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+
+  .ach-reward:hover {
+    color: var(--ink-primary);
+  }
+
+  .ach-reward-icon {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 auto;
+    object-fit: contain;
+  }
+
+  .ach-reward-name {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ach-reward-count {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+
+  .ach-1 { color: var(--ach-bronze); }
+  .ach-2 { color: var(--ach-silver); }
+  .ach-3 { color: var(--ach-gold); }
+
+  /* ========================================================================
+     Commissions Ledger (Pre-Launch Ready — Zero Legacy Dependencies)
+     ======================================================================== */
+  .cm-cat {
+    align-items: center;
+  }
+
+  .cm-cat-tint {
+    --tint-size: 30px;
+    color: var(--accent-brass);
+    flex: 0 0 auto;
+  }
+
+  .cm-cat-count {
+    margin-left: 10px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+
+  .cm-group {
+    margin: 14px 0 22px;
+  }
+
+  .cm-group-title {
+    display: flex;
+    align-items: center;
+    margin: 0 0 10px;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .cm-group-count {
+    margin-left: 10px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+
+  .cm-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cm-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.1fr) minmax(0, 1.4fr) minmax(100px, 0.4fr) 80px;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 14px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+  }
+
+  .cm-row:hover {
+    border-color: var(--line-brass);
+    background: var(--bg-hover);
+  }
+
+  .cm-name {
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .cm-name:hover {
+    color: var(--accent-brass-hi);
+  }
+
+  .cm-list .cm-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cm-subhead {
+    color: var(--ink-secondary);
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cm-area-tag {
+    font-size: 12px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-sunken);
+  }
+
+  .cm-id,
+  .cm-id-cell {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .cm-table-wrap {
+    padding: 0;
+    overflow-x: auto;
+  }
+
+  .cm-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  .cm-table thead th {
+    padding: 10px 12px;
+    text-align: left;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+    background: var(--bg-sunken);
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .cm-table tbody td {
+    padding: 9px 12px;
+    vertical-align: middle;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-bottom: 1px solid var(--line-subtle);
+  }
+
+  .cm-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .cm-table tbody tr:hover td {
+    background: var(--bg-hover);
+  }
+
+  .reward-table .reward-col-icon { width: 84px; }
+  .reward-table .reward-col-count { width: 110px; }
+  .reward-table .reward-col-id { width: 110px; }
+
+  .reward-table .reward-count-cell {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+  }
+
+  .cm-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cm-step {
+    display: flex;
+    gap: 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    background: var(--bg-surface);
+  }
+
+  .cm-step-index {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-xs);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent-brass-soft);
+    border: 1px solid var(--line-brass);
+    color: var(--accent-brass-hi);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+  }
+
+  :root[data-theme='light'] .cm-step-index {
+    color: var(--accent-brass);
+  }
+
+  .cm-step-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .cm-step-line {
+    margin: 0;
+    color: var(--ink-secondary);
+    line-height: 1.65;
+  }
+
+  @media (max-width: 900px) {
+    .ach-row {
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+    }
+
+    .ach-contents,
+    .ach-reward {
+      display: none;
+    }
+
+    .cm-row {
+      grid-template-columns: minmax(0, 1fr) minmax(90px, 0.45fr) 70px;
+    }
+
+    .cm-subhead {
+      display: none;
+    }
+
+    .cm-table thead th:nth-child(3),
+    .cm-table thead th:nth-child(4),
+    .cm-table tbody td:nth-child(3),
+    .cm-table tbody td:nth-child(4) {
+      display: none;
+    }
+  }
+}

@@ -1,0 +1,244 @@
+---
+import Base from '../../layouts/Base.astro';
+import FilterPills from '../FilterPills.astro';
+import ViewToggle from '../ViewToggle.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  motives,
+  motiveIdentities,
+  identityName,
+  motiveName,
+  motiveSubAttribute,
+} from '../../data/motives';
+import { assetUrl, moduleIcon, motiveHref, optArtUrl } from '../../data/paths';
+import { identityIcon } from '../../data/characters';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const total = motives.length;
+const titleIcon = moduleIcon('motives');
+
+const identityOptions = motiveIdentities.map((id) => ({
+  value: String(id.id),
+  label: identityName(id.id, 'zh'),
+  tKey: p.keyFn((l) => identityName(id.id, l)),
+  icon: identityIcon(id.id),
+}));
+
+const rarityOptions = [5, 4, 3].map((r) => ({
+  value: String(r),
+  label: '★'.repeat(r),
+  color: r === 5 ? 'var(--r5)' : r === 4 ? 'var(--r4)' : 'var(--r3)',
+}));
+
+const sortedMotives = [...motives].sort((a, b) => b.Rare - a.Rare || a.ID - b.ID);
+---
+<Base
+  title={ui.motivesTitle}
+  titleI18n="motivesTitle"
+  description={fmt(ui.motivesSubtitle, { n: total })}
+  path={path}
+  activeNav="motives"
+  i18n={p}
+  breadcrumbs={[{ label: ui.motivesTitle, i18n: 'motivesTitle' }]}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
+      )}
+      <h1 data-i18n="motivesTitle">{ui.motivesTitle}</h1>
+    </div>
+    <p
+      class="lead"
+      data-i18n="motivesSubtitle"
+      data-i18n-vars={JSON.stringify({ n: total })}
+    >
+      {fmt(ui.motivesSubtitle, { n: total })}
+    </p>
+  </div>
+
+  <form id="mv-filter-form" class="arch-filter" role="search" data-motives-filter>
+    <div class="arch-filter__top">
+      <div class="field arch-filter__search">
+        <label for="mv-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+        <input
+          id="mv-q"
+          name="q"
+          type="search"
+          placeholder={ui.searchPlaceholder}
+          data-i18n-attr="placeholder:searchPlaceholder"
+          autocomplete="off"
+        />
+      </div>
+      <div class="field arch-filter__select">
+        <label for="mv-sort" data-i18n="sortLabel">{ui.sortLabel}</label>
+        <select id="mv-sort" name="sort">
+          <option value="rarity" data-i18n="sortRarity">{ui.sortRarity}</option>
+          <option value="id" data-i18n="sortId">{ui.sortId}</option>
+          <option value="name" data-i18n="sortName">{ui.sortName}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="arch-filter__pills">
+      <FilterPills
+        name="identity"
+        label={ui.identityLabel}
+        labelI18n="identityLabel"
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={identityOptions}
+      />
+      <FilterPills
+        name="rarity"
+        label={ui.rarityLabel}
+        labelI18n="rarityLabel"
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={rarityOptions}
+      />
+    </div>
+  </form>
+
+  <div class="filter-toolbar">
+    <div class="filter-toolbar__meta">
+      <span id="mv-count" data-count-tpl={ui.resultCount}>
+        {fmt(ui.resultCount, { from: 1, to: total, total })}
+      </span>
+      <button type="button" id="mv-reset" class="filter-reset-btn" data-i18n="resetFiltersLabel" hidden>
+        {ui.resetFiltersLabel}
+      </button>
+    </div>
+    <div class="filter-toolbar__actions">
+      <ViewToggle storageKey="motives" targetId="motive-grid" defaultView="gallery" />
+    </div>
+  </div>
+
+  <div id="motive-grid" class="motive-gallery-grid" data-view="gallery">
+    {sortedMotives.map((motive) => {
+      const nameBind = p.tf((l) => motiveName(motive, l));
+      const identBind = p.tf((l) => identityName(motive.Identity, l));
+      const sub = motiveSubAttribute(motive, 'zh');
+      const subNameBind = sub ? p.tf((l) => motiveSubAttribute(motive, l)?.name ?? sub.name) : null;
+      const identIcon = identityIcon(motive.Identity);
+      const cover =
+        optArtUrl(motive.SurfacePath) ??
+        optArtUrl(motive.ArtworkPath) ??
+        assetUrl(motive.IconPath);
+      return (
+        <a
+          class="motive-gallery-card"
+          href={motiveHref(motive.ID)}
+          data-id={motive.ID}
+          data-identity={motive.Identity}
+          data-rarity={motive.Rare}
+          {...p.bindAttrs({
+            'data-name': (l) => `${motiveName(motive, l)} ${motiveSubAttribute(motive, l)?.name ?? ''}`.toLowerCase(),
+          })}
+        >
+          <div class="motive-gallery-card__media">
+            {cover && (
+              <img
+                src={cover}
+                loading="lazy"
+                {...p.bindAttrs({ alt: (l) => motiveName(motive, l) })}
+              />
+            )}
+            <span class="motive-gallery-card__stars" aria-hidden="true">{'★'.repeat(motive.Rare)}</span>
+          </div>
+          <span class="motive-gallery-card__rarity-bar" aria-hidden="true"></span>
+          <div class="motive-gallery-card__body">
+            <div class="motive-gallery-card__head">
+              <span class="motive-gallery-card__name" {...nameBind.attrs}>{nameBind.text}</span>
+              <span class="motive-gallery-card__id">#{motive.ID}</span>
+            </div>
+            <div class="motive-gallery-card__meta">
+              <span class="motive-gallery-card__chip">
+                {identIcon && <img src={assetUrl(identIcon)!} alt="" loading="lazy" />}
+                <span {...identBind.attrs}>{identBind.text}</span>
+              </span>
+              {sub && subNameBind && (
+                <span class="motive-gallery-card__chip">
+                  {sub.icon && <img class="icon-mono-adaptive" src={assetUrl(sub.icon)!} alt="" loading="lazy" />}
+                  <span {...subNameBind.attrs}>{subNameBind.text}</span>
+                </span>
+              )}
+            </div>
+          </div>
+        </a>
+      );
+    })}
+  </div>
+
+  <div id="mv-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
+
+  <script>
+    const form = document.getElementById('mv-filter-form') as HTMLFormElement | null;
+    const grid = document.getElementById('motive-grid');
+    const emptyEl = document.getElementById('mv-empty');
+    const countLabel = document.getElementById('mv-count');
+    const resetBtn = document.getElementById('mv-reset') as HTMLButtonElement | null;
+    const q = document.getElementById('mv-q') as HTMLInputElement | null;
+    const sortSel = document.getElementById('mv-sort') as HTMLSelectElement | null;
+
+    if (form && grid && emptyEl && countLabel && resetBtn && q && sortSel) {
+      const fallbackCountTpl = countLabel.dataset.countTpl || '{from}–{to} / {total}';
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.motive-gallery-card'));
+      const pillVal = (name: string) =>
+        form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
+
+      const apply = () => {
+        const query = (q.value || '').trim().toLowerCase();
+        const identity = pillVal('identity');
+        const rarity = pillVal('rarity');
+        resetBtn.hidden = !Boolean(query || identity || rarity);
+
+        const visible = cards.filter((card) => {
+          if (identity && String(card.dataset.identity) !== identity) return false;
+          if (rarity && String(card.dataset.rarity) !== rarity) return false;
+          if (query && !(card.dataset.name || '').includes(query)) return false;
+          return true;
+        });
+
+        for (const card of cards) card.hidden = !visible.includes(card);
+        const htmlLang = window.__wikiI18n?.htmlLang || document.documentElement.lang || 'zh-CN';
+        if (sortSel.value === 'name') {
+          visible.sort((a, b) => (a.dataset.name || '').localeCompare(b.dataset.name || '', htmlLang));
+        } else if (sortSel.value === 'id') {
+          visible.sort((a, b) => Number(a.dataset.id) - Number(b.dataset.id));
+        } else {
+          visible.sort(
+            (a, b) => Number(b.dataset.rarity) - Number(a.dataset.rarity) || Number(a.dataset.id) - Number(b.dataset.id),
+          );
+        }
+        for (const card of visible) grid.appendChild(card);
+
+        emptyEl.hidden = visible.length !== 0;
+        const from = visible.length ? 1 : 0;
+        const countTpl = window.__wikiI18n?.ui?.resultCount || fallbackCountTpl;
+        countLabel.textContent = countTpl
+          .replace('{from}', String(from))
+          .replace('{to}', String(visible.length))
+          .replace('{total}', String(cards.length));
+      };
+
+      form.addEventListener('submit', (e) => e.preventDefault());
+      q.addEventListener('input', apply);
+      sortSel.addEventListener('change', apply);
+      form.addEventListener('pillchange', apply);
+      resetBtn.addEventListener('click', () => {
+        q.value = '';
+        window.__wikiResetPillGroups?.(form);
+        apply();
+      });
+      window.addEventListener('wiki:langchange', apply);
+    }
+  </script>
+</Base>

@@ -1,0 +1,46 @@
+---
+import { UI } from '../data/i18n';
+import { withBase } from '../data/paths';
+
+const ui = UI.zh;
+const searchPrefix = withBase('/');
+---
+<dialog
+  id="wiki-search-modal"
+  class="search-modal"
+  aria-labelledby="wiki-search-modal-title"
+  data-search-prefix={searchPrefix}
+  data-unavailable={ui.searchUnavailable}
+  data-placeholder={ui.searchTriggerPlaceholder}
+  data-i18n-attr="data-unavailable:searchUnavailable,data-placeholder:searchTriggerPlaceholder"
+>
+  <div class="search-modal__head">
+    <span id="wiki-search-modal-title" class="search-modal__title">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <span data-i18n="searchModalTitle">{ui.searchModalTitle}</span>
+    </span>
+    <button
+      type="button"
+      class="search-modal__close"
+      data-close-search
+      aria-label={ui.searchHintClose}
+      data-i18n-attr="aria-label:searchHintClose"
+    >
+      <span>ESC</span>
+    </button>
+  </div>
+
+  <div class="search-modal__body">
+    <div id="wiki-search-mount"></div>
+    <p id="wiki-search-status" class="search-modal__status" hidden></p>
+  </div>
+
+  <div class="search-modal__foot" aria-hidden="true">
+    <span class="search-hint"><kbd>↑</kbd><kbd>↓</kbd> <span data-i18n="searchHintNavigate">{ui.searchHintNavigate}</span></span>
+    <span class="search-hint"><kbd>↵</kbd> <span data-i18n="searchHintOpen">{ui.searchHintOpen}</span></span>
+    <span class="search-hint"><kbd>ESC</kbd> <span data-i18n="searchHintClose">{ui.searchHintClose}</span></span>
+  </div>
+</dialog>

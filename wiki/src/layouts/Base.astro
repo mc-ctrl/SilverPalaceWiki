@@ -1,0 +1,226 @@
+---
+import '../styles/fonts';
+import '../styles/main.css';
+import { UI, type Strings } from '../data/i18n';
+import { itemsData } from '../data/items';
+import { SITE_VERSION } from '../data/version';
+import { artUrl, brandUrl, siteHref, withBase } from '../data/paths';
+import { PageI18nCollector } from '../data/pageI18n';
+import LangSwitcher from '../components/LangSwitcher.astro';
+import ModuleNav from '../components/ModuleNav.astro';
+import Breadcrumbs, { type Crumb } from '../components/Breadcrumbs.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import SearchModal from '../components/SearchModal.astro';
+
+interface Props {
+  title: string;
+  /** 可选：静态 UI 标题键（当页面未手动调用 i18n.setTitle 时自动构建五语 <title>） */
+  titleI18n?: keyof Strings;
+  path: string;
+  description?: string;
+  activeNav?: string;
+  breadcrumbs?: Crumb[];
+  layoutMode?: 'editorial' | 'wiki';
+  ogImage?: string | null;
+  i18n?: PageI18nCollector;
+}
+
+const {
+  title,
+  titleI18n,
+  path,
+  description,
+  activeNav,
+  breadcrumbs,
+  layoutMode = 'wiki',
+  ogImage,
+  i18n,
+} = Astro.props;
+
+const ui = UI.zh;
+const collector = i18n ?? new PageI18nCollector();
+if (titleI18n) {
+  collector.setTitle((l) => UI[l][titleI18n]);
+}
+
+const pageTitle = title === ui.siteTitle ? ui.siteTitle : `${title} · ${ui.siteTitle}`;
+const pageDesc = description ?? ui.siteTagline;
+const canonical = new URL(withBase(path), Astro.site).href;
+const ogImageHref = new URL(ogImage || artUrl('hero-clocktower-1920.webp'), Astro.site).href;
+const generatedAt = itemsData._meta.generated_at;
+const isEditorial = layoutMode === 'editorial';
+const serializedI18n = collector.serialize();
+---
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDesc} />
+    <link rel="icon" type="image/png" href={brandUrl('favicon.png')} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={ui.siteTitle} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDesc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImageHref} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDesc} />
+    <meta name="twitter:image" content={ogImageHref} />
+    <script is:inline>
+      (() => {
+        const r = document.documentElement;
+        let t = 'dark';
+        try { t = localStorage.getItem('wiki-theme') || 'dark'; } catch {}
+        r.dataset.theme = t === 'light' ? 'light' : 'dark';
+        const m = {
+          zh: 'zh-CN', en: 'en', ko: 'ko-KR', zhtw: 'zh-TW', ja: 'ja-JP',
+          de: 'de-DE', es: 'es-ES', fr: 'fr-FR', id: 'id-ID', pt: 'pt-BR', ru: 'ru-RU', th: 'th-TH',
+        };
+        let l = '';
+        try {
+          const q = new URLSearchParams(location.search).get('lang');
+          if (q && m[q]) { l = q; localStorage.setItem('wiki-lang', l); }
+        } catch {}
+        if (!l) { try { l = localStorage.getItem('wiki-lang') || ''; } catch {} }
+        if (!l || !m[l]) {
+          const nav = (navigator.languages || [navigator.language || '']).map((s) => s.toLowerCase());
+          for (const s of nav) {
+            if (/^zh-(tw|hk|mo|hant)/.test(s)) { l = 'zhtw'; break; }
+            if (s.startsWith('zh')) { l = 'zh'; break; }
+            const base = s.split('-')[0];
+            if (base && m[base] && base !== 'zh') { l = base; break; }
+          }
+          if (!l) l = 'zh';
+        }
+        r.dataset.lang = l;
+        r.lang = m[l];
+        if (l !== 'zh') {
+          r.dataset.i18nPending = '1';
+          setTimeout(() => { delete r.dataset.i18nPending; }, 250);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class:list={['wrap site-header__inner', isEditorial && 'wrap--editorial']}>
+        <div class="header-left">
+          <button
+            type="button"
+            class="menu-trigger"
+            data-open-drawer
+            aria-label={ui.menuOpenLabel}
+            data-i18n-attr="aria-label:menuOpenLabel"
+            aria-controls="mobile-nav-drawer"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
+
+          <a class="brand" href={siteHref('/')}>
+            <span class="brand-mark" aria-hidden="true">
+              <img src={brandUrl('silver-emblem.webp')} alt="" />
+            </span>
+            <span class="brand-wordmark">
+              <span class="brand-name" data-i18n="siteTitle">{ui.siteTitle}</span>
+              <span class="brand-tagline" data-i18n="siteTagline">{ui.siteTagline}</span>
+            </span>
+          </a>
+        </div>
+
+        <button
+          type="button"
+          class="search-trigger"
+          data-open-search
+          aria-label={ui.searchModalTitle}
+          data-i18n-attr="aria-label:searchModalTitle"
+        >
+          <svg class="search-trigger__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <span class="search-trigger__text" data-i18n="searchTriggerPlaceholder">{ui.searchTriggerPlaceholder}</span>
+          <kbd class="search-trigger__kbd" data-shortcut-kbd>Ctrl K</kbd>
+        </button>
+
+        <div class="header-actions">
+          <LangSwitcher />
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
+
+    {isEditorial ? (
+      <div class="wrap wrap--editorial layout--editorial">
+        <main class="main-content">
+          <slot />
+        </main>
+      </div>
+    ) : (
+      <div class="wrap layout">
+        <aside class="sidebar-shell">
+          <ModuleNav active={activeNav} />
+        </aside>
+        <main class="main-content">
+          {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
+          <slot />
+        </main>
+      </div>
+    )}
+
+    <footer class="site-footer">
+      <div class:list={['wrap site-footer__inner', isEditorial && 'wrap--editorial']}>
+        <span class="site-footer__brand">
+          <img class="site-footer__emblem" src={brandUrl('silver-emblem.webp')} alt="" loading="lazy" aria-hidden="true" />
+          <span>
+            <span data-i18n="footerNoteBefore">{ui.footerNoteBefore}</span><strong class="copyright-mark">©</strong>HappyElements / <strong class="copyright-mark">©</strong>乐元素<span data-i18n="footerNoteAfter">{ui.footerNoteAfter}</span>
+          </span>
+        </span>
+        <span class="ver">
+          <span data-i18n="footerDataVersion">{ui.footerDataVersion}</span> v{SITE_VERSION} · <span data-i18n="footerGeneratedAt">{ui.footerGeneratedAt}</span> {generatedAt}
+        </span>
+      </div>
+    </footer>
+
+    <dialog id="mobile-nav-drawer" class="nav-drawer" aria-label={ui.modulesTitle} data-i18n-attr="aria-label:modulesTitle">
+      <div class="nav-drawer__head">
+        <a class="brand" href={siteHref('/')}>
+          <span class="brand-mark" aria-hidden="true">
+            <img src={brandUrl('silver-emblem.webp')} alt="" />
+          </span>
+          <span class="brand-name" data-i18n="siteTitle">{ui.siteTitle}</span>
+        </a>
+        <button type="button" class="nav-drawer__close" data-close-drawer aria-label={ui.menuCloseLabel} data-i18n-attr="aria-label:menuCloseLabel">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="nav-drawer__body">
+        {isEditorial && <ModuleNav active={activeNav} />}
+      </div>
+      <div class="nav-drawer__foot">
+        <span class="folio-num">v{SITE_VERSION}</span>
+        <span class="folio-num">{generatedAt.slice(0, 10)}</span>
+      </div>
+    </dialog>
+
+    <SearchModal />
+
+    {serializedI18n && (
+      <script is:inline id="page-i18n" type="application/json" set:html={serializedI18n}></script>
+    )}
+
+    <script>
+      import '../scripts/shell';
+    </script>
+  </body>
+</html>

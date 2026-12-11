@@ -1,0 +1,175 @@
+@layer components {
+  /* ---------- Shared Darkroom Artwork Lightbox (<dialog>) ---------- */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    background: rgba(9, 8, 7, 0.94);
+    color: #ede8df;
+    z-index: var(--z-lightbox);
+    overflow: hidden;
+  }
+
+  .lightbox:not([open]) {
+    display: none;
+  }
+
+  .lightbox::backdrop {
+    background: rgba(9, 8, 7, 0.88);
+  }
+
+  .lightbox__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 12px 20px;
+    border-bottom: 1px solid rgba(237, 232, 223, 0.1);
+  }
+
+  .lightbox__counter {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: #aba294;
+  }
+
+  .lightbox__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .lightbox__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: var(--radius-s);
+    border: 1px solid rgba(237, 232, 223, 0.16);
+    background: rgba(25, 23, 20, 0.85);
+    color: #ede8df;
+    font-size: 12.5px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .lightbox__btn:hover {
+    border-color: var(--accent-brass);
+    color: #dfbf84;
+    background: rgba(38, 34, 29, 0.95);
+  }
+
+  .lightbox__btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .lightbox__stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    padding: 20px 64px;
+    min-height: 0;
+  }
+
+  .lightbox__img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    cursor: zoom-in;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  .lightbox.is-zoomed .lightbox__stage {
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 24px;
+  }
+
+  .lightbox.is-zoomed .lightbox__img {
+    max-width: none;
+    max-height: none;
+    cursor: zoom-out;
+    margin: auto;
+  }
+
+  .lightbox__nav {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-s);
+    border: 1px solid rgba(237, 232, 223, 0.18);
+    background: rgba(17, 16, 14, 0.82);
+    color: #ede8df;
+    cursor: pointer;
+    z-index: 2;
+    transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+
+  .lightbox__nav:hover {
+    border-color: var(--accent-brass);
+    color: #dfbf84;
+  }
+
+  .lightbox__nav--prev {
+    left: 14px;
+  }
+
+  .lightbox__nav--next {
+    right: 14px;
+  }
+
+  .lightbox__nav svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .lightbox__foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px;
+    border-top: 1px solid rgba(237, 232, 223, 0.1);
+    font-size: 13.5px;
+    color: #aba294;
+    text-align: center;
+  }
+
+  /* Pointer affordance on any element marked for Lightbox */
+  [data-lightbox-src] {
+    cursor: zoom-in;
+  }
+
+  @media (max-width: 640px) {
+    .lightbox__stage {
+      padding: 16px;
+    }
+
+    .lightbox__nav {
+      width: 36px;
+      height: 36px;
+    }
+
+    .lightbox__btn-text {
+      display: none;
+    }
+  }
+}
