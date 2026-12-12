@@ -56,6 +56,7 @@
     /* Game Rich-Text Semantic Palette (Dark Obsidian — WCAG AA) */
     --rt-yellow: #ecc260;
     --rt-orange: #ea9862;
+    --rt-tarot: #df9989;
     --rt-red: #e56d6d;
     --rt-green: #85c470;
     --rt-blue: #79aede;
@@ -198,6 +199,7 @@
     /* Game Rich-Text Semantic Palette (Light Vellum — WCAG AA >= 4.5:1) */
     --rt-yellow: #8c600b;
     --rt-orange: #a84d15;
+    --rt-tarot: #974937;
     --rt-red: #a62b2b;
     --rt-green: #2c6e2f;
     --rt-blue: #23588c;

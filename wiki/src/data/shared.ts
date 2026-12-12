@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { resolveInlineText } from './richText';
 import type { Locale } from './i18n';
 
 export type LocalizedText = Record<Locale, string>;
@@ -23,7 +24,7 @@ export function textOf(
   lang: Locale,
 ): string {
   if (!text) return '';
-  return text[lang]?.trim() || text.zh?.trim() || text.en?.trim() || '';
+  return resolveInlineText(text[lang]?.trim() || text.zh?.trim() || text.en?.trim() || '');
 }
 
 /** 将 UE 游戏内图标资产路径规范化为 /icons/...png 相对路径（已规范则幂等直通）。 */

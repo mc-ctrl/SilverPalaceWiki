@@ -199,10 +199,27 @@ function resolveIconSource(rel) {
   return iconIndex.get(path.basename(rel)) ?? null;
 }
 
+// Build exact case-sensitive set of existing files under public/icons/ so Windows NTFS case mismatches are detected & replaced.
+const existingPublicIcons = new Set();
+function indexExistingIcons(dir) {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) indexExistingIcons(full);
+    else if (entry.isFile()) existingPublicIcons.add(path.resolve(full));
+  }
+}
+indexExistingIcons(publicIconDir);
+
 function isFresh(src, dest) {
-  if (force || !existsSync(dest)) return false;
+  const absDest = path.resolve(dest);
+  if (force || !existsSync(absDest)) return false;
+  // On case-insensitive filesystems (Windows), ensure exact filename & directory casing matches!
+  if (absDest.startsWith(path.resolve(publicIconDir) + path.sep) && !existingPublicIcons.has(absDest)) {
+    return false;
+  }
   const sStat = statSync(src);
-  const dStat = statSync(dest);
+  const dStat = statSync(absDest);
   if (dStat.size <= 0) return false;
   return dStat.mtimeMs >= sStat.mtimeMs;
 }
@@ -217,6 +234,7 @@ const DISPLAY_RULES = [
   { prefix: 'Character/CharacterWeapon_Middle/', maxWidth: 560, quality: 82, alpha: false, full: { maxWidth: 1440, quality: 90, alpha: false } },
   { prefix: 'Character/GachaResultWeapon_BG/', maxWidth: 484, quality: 84, alpha: true, full: { maxWidth: 1440, quality: 90, alpha: true } },
   // Medium artwork & scene backdrops
+  { prefix: 'Character/SkinDisplayIcon/', maxDim: null, quality: 88, alpha: true },
   { prefix: 'Team/CharacterHead/', maxWidth: 320, quality: 85, alpha: true },
   { prefix: 'Character/CharacterBust_HUD/', maxWidth: 320, quality: 85, alpha: true },
   { prefix: 'EnemyBust/', maxWidth: 480, quality: 86, alpha: true },
@@ -425,6 +443,24 @@ with ThreadPoolExecutor(max_workers=min(8, (os.cpu_count() or 4))) as ex:
 print(json.dumps({'ok': ok, 'fail': fail, 'src_bytes': src_bytes, 'dst_bytes': dst_bytes}))
 `;
 
+// Prune stale/legacy/wrong-cased files & empty directories BEFORE emitting new WebPs
+// so Windows NTFS creates every regenerated file & directory with exact canonical casing.
+let pruned = 0;
+function pruneDir(dir) {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      pruneDir(full);
+      if (readdirSync(full).length === 0) rmSync(full, { recursive: true, force: true });
+    } else if (!expectedIconFiles.has(path.resolve(full))) {
+      rmSync(full, { force: true });
+      pruned += 1;
+    }
+  }
+}
+pruneDir(publicIconDir);
+
 if (imageJobs.length > 0) {
   try {
     const raw = execFileSync('python', ['-c', PY_BATCH_SCRIPT], {
@@ -452,23 +488,7 @@ if (missingIcons.length > 0) {
   console.log(`[copy-icons] missing icons (${missingIcons.length}):\n${missingIcons.join('\n')}`);
 }
 
-// Prune stale/legacy files from public/icons/, remove retired public/icons-opt/, public/logo.png, silver-emblem.png
-let pruned = 0;
-function pruneDir(dir) {
-  if (!existsSync(dir)) return;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      pruneDir(full);
-      if (readdirSync(full).length === 0) rmSync(full, { recursive: true, force: true });
-    } else if (!expectedIconFiles.has(path.resolve(full))) {
-      rmSync(full, { force: true });
-      pruned += 1;
-    }
-  }
-}
 if (process.exitCode !== 1) {
-  pruneDir(publicIconDir);
   for (const retired of [
     publicOptDir,
     path.join(publicRoot, 'logo.png'),

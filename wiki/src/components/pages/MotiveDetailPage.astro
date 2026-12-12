@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import ItemLink from '../ItemLink.astro';
 import LevelStatSlider from '../LevelStatSlider.astro';
-import MaterialGallery from '../MaterialGallery.astro';
+import MaterialGallery, { type GalleryItem } from '../MaterialGallery.astro';
 import { UI, fmt, type Strings } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
@@ -104,44 +104,102 @@ const currencyBind = p.tf((l) => textOf(itemById.get(1)?.names, l) || 'Ounce');
 
 type MotiveViewLabelKey = Extract<keyof Strings, 'assetArtwork' | 'assetSurface' | 'assetPortrait' | 'iconLabel'>;
 
-const stageViews = [
-  motive.ArtworkPath
-    ? {
-        type: 'artwork',
-        labelKey: 'assetArtwork' as MotiveViewLabelKey,
-        label: ui.assetArtwork,
-        src: optArtUrl(motive.ArtworkPath)!,
-        original: fullArtUrl(motive.ArtworkPath)!,
-      }
-    : null,
-  motive.SurfacePath
-    ? {
-        type: 'surface',
-        labelKey: 'assetSurface' as MotiveViewLabelKey,
-        label: ui.assetSurface,
-        src: optArtUrl(motive.SurfacePath)!,
-        original: fullArtUrl(motive.SurfacePath)!,
-      }
-    : null,
-  motive.PortraitImgPath
-    ? {
-        type: 'portrait',
-        labelKey: 'assetPortrait' as MotiveViewLabelKey,
-        label: ui.assetPortrait,
-        src: optArtUrl(motive.PortraitImgPath)!,
-        original: fullArtUrl(motive.PortraitImgPath)!,
-      }
-    : null,
-  motive.IconPath
-    ? {
-        type: 'icon',
-        labelKey: 'iconLabel' as MotiveViewLabelKey,
-        label: ui.iconLabel,
-        src: assetUrl(motive.IconPath)!,
-        original: assetUrl(motive.IconPath)!,
-      }
-    : null,
-].filter((v): v is NonNullable<typeof v> => Boolean(v));
+interface MotiveStageView {
+  type: 'artwork' | 'surface' | 'portrait' | 'icon';
+  labelKey: MotiveViewLabelKey;
+  label: string;
+  src: string;
+  original: string;
+}
+
+const buildMotiveStageViews = (srcSet: {
+  ArtworkPath?: string | null;
+  SurfacePath?: string | null;
+  PortraitImgPath?: string | null;
+  IconPath?: string | null;
+}): MotiveStageView[] =>
+  [
+    srcSet.ArtworkPath
+      ? {
+          type: 'artwork' as const,
+          labelKey: 'assetArtwork' as MotiveViewLabelKey,
+          label: ui.assetArtwork,
+          src: optArtUrl(srcSet.ArtworkPath)!,
+          original: fullArtUrl(srcSet.ArtworkPath)!,
+        }
+      : null,
+    srcSet.SurfacePath
+      ? {
+          type: 'surface' as const,
+          labelKey: 'assetSurface' as MotiveViewLabelKey,
+          label: ui.assetSurface,
+          src: optArtUrl(srcSet.SurfacePath)!,
+          original: fullArtUrl(srcSet.SurfacePath)!,
+        }
+      : null,
+    srcSet.PortraitImgPath
+      ? {
+          type: 'portrait' as const,
+          labelKey: 'assetPortrait' as MotiveViewLabelKey,
+          label: ui.assetPortrait,
+          src: optArtUrl(srcSet.PortraitImgPath)!,
+          original: fullArtUrl(srcSet.PortraitImgPath)!,
+        }
+      : null,
+    srcSet.IconPath
+      ? {
+          type: 'icon' as const,
+          labelKey: 'iconLabel' as MotiveViewLabelKey,
+          label: ui.iconLabel,
+          src: assetUrl(srcSet.IconPath)!,
+          original: assetUrl(srcSet.IconPath)!,
+        }
+      : null,
+  ].filter((v): v is MotiveStageView => Boolean(v));
+
+const breakSkin = motive.BreakSkin ?? null;
+const initialStageViews = buildMotiveStageViews(motive);
+const breakStageViews = breakSkin ? buildMotiveStageViews(breakSkin) : [];
+const hasBreakSkin = Boolean(breakSkin && (breakStageViews.length > 0 || breakSkin.BackgroundDesc));
+const hasBreakStageViews = breakStageViews.length > 0;
+const breakLoreBind = breakSkin?.BackgroundDesc ? p.th(breakSkin.BackgroundDesc) : null;
+
+const buildMotiveGalleryItems = (
+  srcSet: {
+    IconPath?: string | null;
+    SurfacePath?: string | null;
+    ArtworkPath?: string | null;
+    PortraitImgPath?: string | null;
+  },
+  formLabelKey: 'motiveSkinInitialLabel' | 'motiveSkinBreakLabel' | null,
+): GalleryItem[] => {
+  const specs: Array<{ src: string | null | undefined; labelKey: MotiveViewLabelKey }> = [
+    { src: srcSet.IconPath, labelKey: 'iconLabel' },
+    { src: srcSet.SurfacePath, labelKey: 'assetSurface' },
+    { src: srcSet.ArtworkPath, labelKey: 'assetArtwork' },
+    { src: srcSet.PortraitImgPath, labelKey: 'assetPortrait' },
+  ];
+  return specs
+    .filter((entry): entry is { src: string; labelKey: MotiveViewLabelKey } => Boolean(entry.src))
+    .map((entry) => ({
+      src: entry.src,
+      label: ui[entry.labelKey],
+      labelI18n: entry.labelKey,
+      captionAttrs: formLabelKey
+        ? p.bindAttrs({
+            'data-lightbox-caption': (l) => `${motiveName(motive, l)} · ${UI[l][formLabelKey]} · ${UI[l][entry.labelKey]}`,
+            'aria-label': (l) => `${motiveName(motive, l)} · ${UI[l][formLabelKey]} · ${UI[l][entry.labelKey]}`,
+          })
+        : p.bindAttrs({
+            'data-lightbox-caption': (l) => `${motiveName(motive, l)} · ${UI[l][entry.labelKey]}`,
+            'aria-label': (l) => `${motiveName(motive, l)} · ${UI[l][entry.labelKey]}`,
+          }),
+    }));
+};
+
+const initialGalleryItems = buildMotiveGalleryItems(motive, hasBreakSkin ? 'motiveSkinInitialLabel' : null);
+const breakGalleryItems = breakSkin ? buildMotiveGalleryItems(breakSkin, 'motiveSkinBreakLabel') : [];
+
 const rarityClass = motive.Rare >= 5 ? 'motive-stage--r5' : motive.Rare === 4 ? 'motive-stage--r4' : 'motive-stage--r3';
 const prevBind = prev ? p.tf((l) => motiveName(prev, l)) : null;
 const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
@@ -159,12 +217,13 @@ const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
   ]}
 >
   <div class:list={['motive-stage arch-frame', rarityClass]}>
-    {stageViews.length > 0 && (
+    {(initialStageViews.length > 0 || breakStageViews.length > 0) && (
       <div class="motive-stage__media">
         <div class="motive-stage__canvas" id="motive-art-stage">
-          {stageViews.map((v, i) => (
+          {initialStageViews.map((v, i) => (
             <img
               class={`motive-stage__img ${i === 0 ? 'active' : ''}`}
+              data-form="initial"
               data-type={v.type}
               src={v.src}
               loading={i === 0 ? 'eager' : 'lazy'}
@@ -172,31 +231,97 @@ const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
               data-lightbox-original={v.original}
               data-lightbox-group={`motive-stage-${motive.ID}`}
               {...p.bindAttrs({
-                alt: (l) => `${motiveName(motive, l)} · ${UI[l][v.labelKey]}`,
-                'data-lightbox-caption': (l) => `${motiveName(motive, l)} · ${UI[l][v.labelKey]}`,
+                alt: (l) =>
+                  hasBreakStageViews
+                    ? `${motiveName(motive, l)} · ${UI[l].motiveSkinInitialLabel} · ${UI[l][v.labelKey]}`
+                    : `${motiveName(motive, l)} · ${UI[l][v.labelKey]}`,
+                'data-lightbox-caption': (l) =>
+                  hasBreakStageViews
+                    ? `${motiveName(motive, l)} · ${UI[l].motiveSkinInitialLabel} · ${UI[l][v.labelKey]}`
+                    : `${motiveName(motive, l)} · ${UI[l][v.labelKey]}`,
+              })}
+            />
+          ))}
+          {breakStageViews.map((v) => (
+            <img
+              class="motive-stage__img"
+              data-form="break"
+              data-type={v.type}
+              src={v.src}
+              loading="lazy"
+              data-lightbox-src={v.src}
+              data-lightbox-original={v.original}
+              data-lightbox-group={`motive-stage-${motive.ID}`}
+              {...p.bindAttrs({
+                alt: (l) => `${motiveName(motive, l)} · ${UI[l].motiveSkinBreakLabel} · ${UI[l][v.labelKey]}`,
+                'data-lightbox-caption': (l) => `${motiveName(motive, l)} · ${UI[l].motiveSkinBreakLabel} · ${UI[l][v.labelKey]}`,
               })}
             />
           ))}
         </div>
         <div class="motive-stage__controls">
-          {stageViews.length > 1 ? (
-            <div class="motive-stage__switcher" id="motive-view-switcher" role="tablist">
-              {stageViews.map((v, i) => (
+          <div class="motive-stage__switchers">
+            {hasBreakStageViews && (
+              <div class="motive-stage__switcher motive-stage__switcher--form" id="motive-form-switcher" role="tablist">
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={i === 0 ? 'true' : 'false'}
-                  class={`motive-view-btn ${i === 0 ? 'active' : ''}`}
-                  data-type={v.type}
-                  data-i18n={v.labelKey}
+                  aria-selected="true"
+                  class="motive-form-btn active"
+                  data-form="initial"
+                  data-i18n="motiveSkinInitialLabel"
                 >
-                  {v.label}
+                  {ui.motiveSkinInitialLabel}
                 </button>
-              ))}
-            </div>
-          ) : (
-            <span></span>
-          )}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  class="motive-form-btn"
+                  data-form="break"
+                  data-i18n="motiveSkinBreakLabel"
+                >
+                  {ui.motiveSkinBreakLabel}
+                </button>
+              </div>
+            )}
+
+            {initialStageViews.length > 1 && (
+              <div class="motive-stage__switcher motive-view-switcher-group" data-form="initial" role="tablist">
+                {initialStageViews.map((v, i) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={i === 0 ? 'true' : 'false'}
+                    class={`motive-view-btn ${i === 0 ? 'active' : ''}`}
+                    data-form="initial"
+                    data-type={v.type}
+                    data-i18n={v.labelKey}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {breakStageViews.length > 1 && (
+              <div class="motive-stage__switcher motive-view-switcher-group" data-form="break" hidden role="tablist">
+                {breakStageViews.map((v, i) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={i === 0 ? 'true' : 'false'}
+                    class={`motive-view-btn ${i === 0 ? 'active' : ''}`}
+                    data-form="break"
+                    data-type={v.type}
+                    data-i18n={v.labelKey}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <button
             type="button"
             id="motive-stage-zoom-btn"
@@ -240,19 +365,99 @@ const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
     </div>
   </div>
 
-  <section>
+  <section id="motive-skins-section">
     <div class="section-title">
-      <h2 data-i18n="assetsLabel">{ui.assetsLabel}</h2>
+      <h2 data-i18n="motiveSkinsSectionLabel">{ui.motiveSkinsSectionLabel}</h2>
     </div>
-    <MaterialGallery
-      group={`motive-materials-${motive.ID}`}
-      items={[
-        { src: motive.IconPath, label: ui.iconLabel, labelI18n: 'iconLabel' },
-        { src: motive.SurfacePath, label: ui.assetSurface, labelI18n: 'assetSurface' },
-        { src: motive.ArtworkPath, label: ui.assetArtwork, labelI18n: 'assetArtwork' },
-        { src: motive.PortraitImgPath, label: ui.assetPortrait, labelI18n: 'assetPortrait' },
-      ]}
-    />
+    {hasBreakSkin && breakSkin ? (
+      <div class="skin-showcase" id="motive-skin-showcase">
+        <div class="skin-tabs-nav" id="motive-skin-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected="true"
+            class="skin-tab-btn active"
+            data-form="initial"
+          >
+            {motive.IconPath && (
+              <img class="skin-tab-thumb" src={assetUrl(motive.IconPath)!} alt="" loading="lazy" />
+            )}
+            <span class="skin-tab-meta">
+              <span class="skin-tab-name" data-i18n="motiveSkinInitialLabel">
+                {ui.motiveSkinInitialLabel}
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            class="skin-tab-btn"
+            data-form="break"
+          >
+            {(breakSkin.IconPath || motive.IconPath) && (
+              <img
+                class="skin-tab-thumb"
+                src={assetUrl(breakSkin.IconPath || motive.IconPath)!}
+                alt=""
+                loading="lazy"
+              />
+            )}
+            <span class="skin-tab-meta">
+              <span
+                class="skin-tab-type"
+                data-i18n="motiveSkinBreakTierBadge"
+                data-i18n-vars={JSON.stringify({ n: breakSkin.UnlockBreakLevel })}
+              >
+                {fmt(ui.motiveSkinBreakTierBadge, { n: breakSkin.UnlockBreakLevel })}
+              </span>
+              <span class="skin-tab-name" data-i18n="motiveSkinBreakLabel">
+                {ui.motiveSkinBreakLabel}
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <div class="skin-panel active" data-form="initial" role="tabpanel">
+          <MaterialGallery group={`motive-skins-${motive.ID}`} items={initialGalleryItems} />
+        </div>
+
+        <div class="skin-panel" data-form="break" role="tabpanel">
+          <div class="skin-dossier skin-dossier--compact">
+            <div class="skin-dossier__info">
+              <div class="skin-dossier__head">
+                <div class="skin-dossier__badges">
+                  <span class="skin-badge skin-badge--special" data-i18n="motiveSkinBreakLabel">
+                    {ui.motiveSkinBreakLabel}
+                  </span>
+                  <span
+                    class="skin-badge skin-badge--default"
+                    data-i18n="motiveSkinBreakTierBadge"
+                    data-i18n-vars={JSON.stringify({ n: breakSkin.UnlockBreakLevel })}
+                  >
+                    {fmt(ui.motiveSkinBreakTierBadge, { n: breakSkin.UnlockBreakLevel })}
+                  </span>
+                </div>
+              </div>
+              <p class="skin-dossier__note" data-i18n="motiveSkinBreakUnlockNote">
+                {ui.motiveSkinBreakUnlockNote}
+              </p>
+            </div>
+          </div>
+
+          <MaterialGallery group={`motive-skins-${motive.ID}`} items={breakGalleryItems} />
+
+          {breakLoreBind && breakLoreBind.html && (
+            <div class="skin-lore-block">
+              <p class="eyebrow" data-i18n="motiveSkinLoreLabel">{ui.motiveSkinLoreLabel}</p>
+              <blockquote class="quote" {...breakLoreBind.attrs} set:html={breakLoreBind.html} />
+            </div>
+          )}
+        </div>
+      </div>
+    ) : (
+      <MaterialGallery group={`motive-skins-${motive.ID}`} items={initialGalleryItems} />
+    )}
   </section>
 
   {descBind && (
@@ -488,26 +693,97 @@ const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
       window.addEventListener('wiki:langchange', syncToggleLabel);
     }
 
-    const switcher = document.getElementById('motive-view-switcher');
     const artStage = document.getElementById('motive-art-stage');
     const zoomBtn = document.getElementById('motive-stage-zoom-btn');
-    if (switcher && artStage) {
-      switcher.addEventListener('click', (e) => {
-        const target = (e.target as Element | null)?.closest<HTMLButtonElement>('.motive-view-btn');
-        if (!target) return;
-        const type = target.dataset.type;
-        if (!type) return;
+    const formSwitcher = document.getElementById('motive-form-switcher');
+    const skinTabs = document.getElementById('motive-skin-tabs');
+    const skinShowcase = document.getElementById('motive-skin-showcase');
+    const viewGroups = Array.from(document.querySelectorAll<HTMLElement>('.motive-view-switcher-group'));
 
-        switcher.querySelectorAll<HTMLButtonElement>('.motive-view-btn').forEach((b) => {
-          const on = b === target;
+    let currentForm =
+      artStage?.querySelector<HTMLImageElement>('.motive-stage__img.active')?.dataset.form ?? 'initial';
+    let currentType =
+      artStage?.querySelector<HTMLImageElement>('.motive-stage__img.active')?.dataset.type ?? '';
+
+    const applyMotiveStage = (form: string, preferredType?: string) => {
+      if (!artStage) return;
+      const imgs = Array.from(artStage.querySelectorAll<HTMLImageElement>('.motive-stage__img'));
+      const formImgs = imgs.filter((img) => img.dataset.form === form);
+      if (formImgs.length === 0) return;
+
+      const targetImg =
+        (preferredType && formImgs.find((img) => img.dataset.type === preferredType)) || formImgs[0];
+      currentForm = form;
+      currentType = targetImg.dataset.type || '';
+
+      imgs.forEach((img) => {
+        img.classList.toggle('active', img === targetImg);
+      });
+
+      viewGroups.forEach((grp) => {
+        const match = grp.dataset.form === form;
+        grp.hidden = !match;
+        if (match) {
+          grp.querySelectorAll<HTMLButtonElement>('.motive-view-btn').forEach((b) => {
+            const on = b.dataset.type === currentType;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-selected', String(on));
+          });
+        }
+      });
+
+      if (formSwitcher) {
+        formSwitcher.querySelectorAll<HTMLButtonElement>('.motive-form-btn').forEach((b) => {
+          const on = b.dataset.form === form;
           b.classList.toggle('active', on);
           b.setAttribute('aria-selected', String(on));
         });
-        artStage.querySelectorAll<HTMLImageElement>('.motive-stage__img').forEach((img) => {
-          img.classList.toggle('active', img.dataset.type === type);
+      }
+    };
+
+    const syncMotiveSkinSection = (form: string) => {
+      if (skinTabs) {
+        skinTabs.querySelectorAll<HTMLButtonElement>('.skin-tab-btn').forEach((b) => {
+          const on = b.dataset.form === form;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
         });
+      }
+      if (skinShowcase) {
+        skinShowcase.querySelectorAll<HTMLElement>('.skin-panel').forEach((panel) => {
+          panel.classList.toggle('active', panel.dataset.form === form);
+        });
+      }
+    };
+
+    viewGroups.forEach((grp) => {
+      grp.addEventListener('click', (e) => {
+        const target = (e.target as Element | null)?.closest<HTMLButtonElement>('.motive-view-btn');
+        if (!target?.dataset.type) return;
+        applyMotiveStage(target.dataset.form || currentForm, target.dataset.type);
+      });
+    });
+
+    if (formSwitcher) {
+      formSwitcher.addEventListener('click', (e) => {
+        const btnEl = (e.target as Element | null)?.closest<HTMLButtonElement>('.motive-form-btn');
+        if (!btnEl?.dataset.form) return;
+        const form = btnEl.dataset.form;
+        applyMotiveStage(form, currentType);
+        syncMotiveSkinSection(form);
       });
     }
+
+    if (skinTabs) {
+      skinTabs.addEventListener('click', (e) => {
+        const tab = (e.target as Element | null)?.closest<HTMLButtonElement>('.skin-tab-btn');
+        if (!tab?.dataset.form) return;
+        const form = tab.dataset.form;
+        syncMotiveSkinSection(form);
+        applyMotiveStage(form, currentType);
+      });
+    }
+
     if (zoomBtn && artStage) {
       zoomBtn.addEventListener('click', () => {
         const activeImg = artStage.querySelector<HTMLImageElement>('.motive-stage__img.active');

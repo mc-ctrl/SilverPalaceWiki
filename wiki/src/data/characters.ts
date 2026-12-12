@@ -36,7 +36,22 @@ export interface ExpMaterial {
   Exp: number;
 }
 
+export interface SkillAttack {
+  id: number;
+  detail_id: number | null;
+  kind: 'BasicAttack' | 'ChargeAttack' | 'Execution' | 'SelfSkill' | 'ChainSkill' | 'Ultimate';
+  rates: number[];
+  buildup: number[];
+  permanent: number;
+  temporary: number;
+  stun_hit: number;
+  stun_ailment: number;
+  stagger: number;
+  pursuit: number;
+}
+
 export interface CharacterSkill {
+  attacks: SkillAttack[];
   skill_group_id: number;
   skill_type: number;
   type_names: LocalizedText;
@@ -127,6 +142,20 @@ export interface CharacterBio {
   affinity_levels?: AffinityLevel[];
 }
 
+export interface CharacterSkin {
+  id: number;
+  order: number;
+  is_default: boolean;
+  skin_type: number;
+  can_battle: boolean;
+  names: LocalizedText;
+  descriptions: LocalizedText;
+  unlock_item_id: number | null;
+  unlock_gain_items: number[];
+  unlock_performance: boolean;
+  icons: Record<string, string | null>;
+}
+
 export interface Character {
   id: number;
   names: LocalizedText;
@@ -134,12 +163,19 @@ export interface Character {
   title: LocalizedText;
   rarity: number;
   item_id: number;
+  default_skin_id?: number;
   icons: Record<string, string | null>;
+  skins?: CharacterSkin[];
   tag_ids: number[];
   element_id: number;
   identity_id: number;
   develop_attribute_id: number;
   fixed_attribute_id: number;
+  fixed_stats: {
+    break_coefficient_bp: number;
+    permanent_liquid_max: number;
+    tenacity: number;
+  };
   break_up_template_id: number;
   awaken_item_id: number;
   gem_tags: number[];

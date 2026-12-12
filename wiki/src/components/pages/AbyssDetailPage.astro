@@ -138,8 +138,8 @@ p.setTitle((l) => `${abyssName(abyss, l)} · ${UI[l].abyssTitle} · ${UI[l].site
                 <p class="eyebrow" data-i18n="buffLabel">{ui.buffLabel}</p>
                 <ul class="source-list">
                   {layer.BuffDesc.map((buff) => {
-                    const bBind = p.t(buff.Text);
-                    return <li {...bBind.attrs}>{bBind.text}</li>;
+                    const bBind = p.th(buff.Text);
+                    return <li {...bBind.attrs} set:html={bBind.html} />;
                   })}
                 </ul>
               </div>

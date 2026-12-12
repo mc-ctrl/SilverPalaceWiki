@@ -1,9 +1,12 @@
 ---
+import { fixedStatLabels } from '../../data/fixedStats';
+import { attackLabels } from '../../data/skillAttacks';
+import SkillAttacks from '../SkillAttacks.astro';
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
 import LevelStatSlider from '../LevelStatSlider.astro';
-import MaterialGallery from '../MaterialGallery.astro';
+import MaterialGallery, { type GalleryItem } from '../MaterialGallery.astro';
 import { UI, type Locale, type Strings } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
@@ -22,6 +25,7 @@ import {
   decomposeExpFilled,
   textOf,
   type Character,
+  type CharacterSkin,
 } from '../../data/characters';
 import { stripRichText } from '../../data/richText';
 import { itemById } from '../../data/items';
@@ -78,6 +82,16 @@ const statRows = character.stats.map((stat) => {
     tKey: p.key(attr?.names, stat.attribute),
   };
 });
+const fixed = character.fixed_stats;
+const fixedRows = [
+  `${(fixed.break_coefficient_bp / 100).toFixed(2)}%`,
+  fixed.permanent_liquid_max,
+  fixed.tenacity,
+].map((value, i) => ({ value, label: p.tf(l => fixedStatLabels[l][i]) }));
+// 10% 破势伤害 × 固有系数，按暴击前伤害的百分比展示。
+const breakExample = p.tf(l => fixedStatLabels[l][3].replace(
+  '{value}', `${fixed.break_coefficient_bp / 1000}%`,
+));
 /** 突破档位：breakthrough 按 break_level 升序，档位 t 等级区间 [上一档上限, 本档上限]
  *  ——边界等级（20/30/…/70）在两个相邻等阶均可选（角色属性仅随等级变化，两档同值） */
 const sortedBreaks = [...character.breakthrough].sort((a, b) => a.break_level - b.break_level);
@@ -132,6 +146,7 @@ const formatSkillValue = (
 };
 const skillsPayload = character.skills.map((skill) => ({
   id: skill.skill_group_id,
+  attacks: skill.attacks.map(({ rates, buildup }) => ({ rates, buildup })),
   details: skill.details.map((d) => ({
     is_percent: d.is_percent,
     format: d.values.some((v) => String(v).includes('$')) ? d.format : undefined,
@@ -141,57 +156,190 @@ const skillsPayload = character.skills.map((skill) => ({
 
 type AssetLabelKey = Extract<
   keyof Strings,
-  'assetReveal' | 'assetTrialImg' | 'assetCard' | 'assetPortrait' | 'assetHead'
+  | 'assetReveal'
+  | 'assetSkinIllustration'
+  | 'assetTrialImg'
+  | 'assetCardLarge'
+  | 'assetCard'
+  | 'assetPortrait'
+  | 'assetHead'
+  | 'assetTeamHead'
+  | 'assetSkinDisplay'
 >;
 
-const stageViews = [
-  character.icons?.character_img
-    ? {
-        type: 'character_img',
-        labelKey: 'assetReveal' as AssetLabelKey,
-        label: ui.assetReveal,
-        src: optArtUrl(character.icons.character_img)!,
-        original: fullArtUrl(character.icons.character_img)!,
-      }
-    : null,
-  character.icons?.trial_img
-    ? {
-        type: 'trial_img',
-        labelKey: 'assetTrialImg' as AssetLabelKey,
-        label: ui.assetTrialImg,
-        src: optArtUrl(character.icons.trial_img)!,
-        original: fullArtUrl(character.icons.trial_img)!,
-      }
-    : null,
-  character.icons?.card
-    ? {
-        type: 'card',
-        labelKey: 'assetCard' as AssetLabelKey,
-        label: ui.assetCard,
-        src: assetUrl(character.icons.card)!,
-        original: fullArtUrl(character.icons.card)!,
-      }
-    : null,
-  character.icons?.portrait
-    ? {
-        type: 'portrait',
-        labelKey: 'assetPortrait' as AssetLabelKey,
-        label: ui.assetPortrait,
-        src: optArtUrl(character.icons.portrait)!,
-        original: fullArtUrl(character.icons.portrait)!,
-      }
-    : null,
-  character.icons?.head
-    ? {
-        type: 'head',
-        labelKey: 'assetHead' as AssetLabelKey,
-        label: ui.assetHead,
-        src: assetUrl(character.icons.head)!,
-        original: assetUrl(character.icons.head)!,
-      }
-    : null,
-].filter((v): v is NonNullable<typeof v> => Boolean(v));
+interface StageViewItem {
+  type: string;
+  labelKey: AssetLabelKey;
+  label: string;
+  src: string;
+  original: string;
+}
 
+interface StageSkinGroup {
+  skinId: string;
+  skin: CharacterSkin | null;
+  thumb: string | null;
+  views: StageViewItem[];
+}
+
+const charSkins = character.skins ?? [];
+const hasMultiSkins = charSkins.length > 1;
+
+const buildStageViews = (
+  icons: Record<string, string | null> | undefined,
+  isAltSkin: boolean,
+): StageViewItem[] => {
+  const raw: Array<StageViewItem | null> = isAltSkin
+    ? [
+        icons?.unlock_illustration
+          ? {
+              type: 'unlock_illustration',
+              labelKey: 'assetSkinIllustration',
+              label: ui.assetSkinIllustration,
+              src: optArtUrl(icons.unlock_illustration)!,
+              original: fullArtUrl(icons.unlock_illustration)!,
+            }
+          : null,
+        icons?.trial_img
+          ? {
+              type: 'trial_img',
+              labelKey: 'assetTrialImg',
+              label: ui.assetTrialImg,
+              src: optArtUrl(icons.trial_img)!,
+              original: fullArtUrl(icons.trial_img)!,
+            }
+          : null,
+        icons?.card_large
+          ? {
+              type: 'card_large',
+              labelKey: 'assetCardLarge',
+              label: ui.assetCardLarge,
+              src: assetUrl(icons.card_large)!,
+              original: fullArtUrl(icons.card_large)!,
+            }
+          : null,
+        icons?.card
+          ? {
+              type: 'card',
+              labelKey: 'assetCard',
+              label: ui.assetCard,
+              src: assetUrl(icons.card)!,
+              original: fullArtUrl(icons.card)!,
+            }
+          : null,
+        icons?.head
+          ? {
+              type: 'head',
+              labelKey: 'assetHead',
+              label: ui.assetHead,
+              src: assetUrl(icons.head)!,
+              original: assetUrl(icons.head)!,
+            }
+          : null,
+      ]
+    : [
+        icons?.character_img
+          ? {
+              type: 'character_img',
+              labelKey: 'assetReveal',
+              label: ui.assetReveal,
+              src: optArtUrl(icons.character_img)!,
+              original: fullArtUrl(icons.character_img)!,
+            }
+          : null,
+        icons?.trial_img
+          ? {
+              type: 'trial_img',
+              labelKey: 'assetTrialImg',
+              label: ui.assetTrialImg,
+              src: optArtUrl(icons.trial_img)!,
+              original: fullArtUrl(icons.trial_img)!,
+            }
+          : null,
+        icons?.card
+          ? {
+              type: 'card',
+              labelKey: 'assetCard',
+              label: ui.assetCard,
+              src: assetUrl(icons.card)!,
+              original: fullArtUrl(icons.card)!,
+            }
+          : null,
+        icons?.portrait
+          ? {
+              type: 'portrait',
+              labelKey: 'assetPortrait',
+              label: ui.assetPortrait,
+              src: optArtUrl(icons.portrait)!,
+              original: fullArtUrl(icons.portrait)!,
+            }
+          : null,
+        icons?.head
+          ? {
+              type: 'head',
+              labelKey: 'assetHead',
+              label: ui.assetHead,
+              src: assetUrl(icons.head)!,
+              original: assetUrl(icons.head)!,
+            }
+          : null,
+      ];
+  return raw.filter((v): v is StageViewItem => Boolean(v));
+};
+
+const stageSkinGroups: StageSkinGroup[] =
+  charSkins.length > 0
+    ? charSkins
+        .map((skin) => ({
+          skinId: String(skin.id),
+          skin,
+          thumb: assetUrl(skin.icons?.head || skin.icons?.card || skin.icons?.display) ?? null,
+          views: buildStageViews(skin.icons, !skin.is_default),
+        }))
+        .filter((g) => g.views.length > 0)
+    : [
+        {
+          skinId: 'default',
+          skin: null,
+          thumb: assetUrl(character.icons?.head || character.icons?.card) ?? null,
+          views: buildStageViews(character.icons, false),
+        },
+      ].filter((g) => g.views.length > 0);
+
+const buildSkinGalleryItems = (skin: CharacterSkin): GalleryItem[] => {
+  const specs: Array<{ src: string | null | undefined; labelKey: AssetLabelKey }> = skin.is_default
+    ? [
+        { src: skin.icons?.head, labelKey: 'assetHead' },
+        { src: skin.icons?.card, labelKey: 'assetCard' },
+        { src: skin.icons?.card_large, labelKey: 'assetCardLarge' },
+        { src: skin.icons?.character_img, labelKey: 'assetReveal' },
+        { src: skin.icons?.trial_img, labelKey: 'assetTrialImg' },
+        { src: skin.icons?.portrait, labelKey: 'assetPortrait' },
+        { src: skin.icons?.team_head, labelKey: 'assetTeamHead' },
+      ]
+    : [
+        { src: skin.icons?.unlock_illustration, labelKey: 'assetSkinIllustration' },
+        { src: skin.icons?.trial_img, labelKey: 'assetTrialImg' },
+        { src: skin.icons?.card_large, labelKey: 'assetCardLarge' },
+        { src: skin.icons?.card, labelKey: 'assetCard' },
+        { src: skin.icons?.head, labelKey: 'assetHead' },
+        { src: skin.icons?.team_head, labelKey: 'assetTeamHead' },
+        { src: skin.icons?.portrait, labelKey: 'assetPortrait' },
+      ];
+  return specs
+    .filter((entry): entry is { src: string; labelKey: AssetLabelKey } => Boolean(entry.src))
+    .map((entry) => ({
+      src: entry.src,
+      label: ui[entry.labelKey],
+      labelI18n: entry.labelKey,
+      captionAttrs: p.bindAttrs({
+        'data-lightbox-caption': (l) => `${textOf(skin.names, l) || characterName(character, l)} · ${UI[l][entry.labelKey]}`,
+        'aria-label': (l) => `${textOf(skin.names, l) || characterName(character, l)} · ${UI[l][entry.labelKey]}`,
+      }),
+    }));
+};
+
+const totalStageViews = stageSkinGroups.reduce((sum, g) => sum + g.views.length, 0);
 const prevBind = prev ? p.tf((l) => characterName(prev, l)) : null;
 const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
 ---
@@ -213,22 +361,31 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
   >
     <div class="char-stage-art-wrap">
       <div class="char-stage-art" id="char-art-stage">
-        {stageViews.map((v, i) => (
-          <img
-            class={`char-view-img ${i === 0 ? 'active' : ''}`}
-            data-type={v.type}
-            src={v.src}
-            loading={i === 0 ? 'eager' : 'lazy'}
-            data-lightbox-src={v.src}
-            data-lightbox-original={v.original}
-            data-lightbox-group={`char-stage-${character.id}`}
-            {...p.bindAttrs({
-              alt: (l) => `${characterName(character, l)} · ${UI[l][v.labelKey]}`,
-              'data-lightbox-caption': (l) => `${characterName(character, l)} · ${UI[l][v.labelKey]}`,
-            })}
-          />
-        ))}
-        {stageViews.length > 0 && (
+        {stageSkinGroups.map((group, gIdx) =>
+          group.views.map((v, vIdx) => (
+            <img
+              class={`char-view-img ${gIdx === 0 && vIdx === 0 ? 'active' : ''}`}
+              data-skin-id={group.skinId}
+              data-type={v.type}
+              src={v.src}
+              loading={gIdx === 0 && vIdx === 0 ? 'eager' : 'lazy'}
+              data-lightbox-src={v.src}
+              data-lightbox-original={v.original}
+              data-lightbox-group={`char-stage-${character.id}`}
+              {...p.bindAttrs({
+                alt: (l) =>
+                  hasMultiSkins && group.skin
+                    ? `${characterName(character, l)} · ${textOf(group.skin.names, l)} · ${UI[l][v.labelKey]}`
+                    : `${characterName(character, l)} · ${UI[l][v.labelKey]}`,
+                'data-lightbox-caption': (l) =>
+                  hasMultiSkins && group.skin
+                    ? `${characterName(character, l)} · ${textOf(group.skin.names, l)} · ${UI[l][v.labelKey]}`
+                    : `${characterName(character, l)} · ${UI[l][v.labelKey]}`,
+              })}
+            />
+          )),
+        )}
+        {totalStageViews > 0 && (
           <button
             type="button"
             id="char-stage-zoom-btn"
@@ -245,22 +402,52 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         )}
       </div>
 
-      {stageViews.length > 1 && (
-        <div class="char-view-switcher" id="char-view-switcher" role="tablist">
-          {stageViews.map((v, i) => (
-            <button
-              class={`char-view-btn ${i === 0 ? 'active' : ''}`}
-              data-type={v.type}
-              type="button"
-              role="tab"
-              aria-selected={i === 0 ? 'true' : 'false'}
-              data-i18n={v.labelKey}
+      <div class="char-stage-controls">
+        {hasMultiSkins && (
+          <div class="char-skin-switcher" id="char-stage-skin-switcher" role="tablist">
+            {stageSkinGroups.map((group, gIdx) => {
+              const sNameBind = group.skin ? p.t(group.skin.names) : null;
+              return (
+                <button
+                  class={`char-skin-pill ${gIdx === 0 ? 'active' : ''}`}
+                  data-skin-id={group.skinId}
+                  type="button"
+                  role="tab"
+                  aria-selected={gIdx === 0 ? 'true' : 'false'}
+                >
+                  {group.thumb && <img class="char-skin-pill__thumb" src={group.thumb} alt="" loading="lazy" />}
+                  <span {...(sNameBind?.attrs ?? {})}>{sNameBind?.text ?? group.skinId}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {stageSkinGroups.map((group, gIdx) =>
+          group.views.length > 1 && (
+            <div
+              class="char-view-switcher"
+              data-skin-id={group.skinId}
+              hidden={gIdx !== 0}
+              role="tablist"
             >
-              {v.label}
-            </button>
-          ))}
-        </div>
-      )}
+              {group.views.map((v, vIdx) => (
+                <button
+                  class={`char-view-btn ${vIdx === 0 ? 'active' : ''}`}
+                  data-skin-id={group.skinId}
+                  data-type={v.type}
+                  type="button"
+                  role="tab"
+                  aria-selected={vIdx === 0 ? 'true' : 'false'}
+                  data-i18n={v.labelKey}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          ),
+        )}
+      </div>
     </div>
 
     <div class="char-stage-info">
@@ -317,22 +504,148 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
     </div>
   </div>
 
-  <section>
+  <section id="char-skins-section">
     <div class="section-title">
-      <h2 data-i18n="assetsLabel">{ui.assetsLabel}</h2>
+      <h2 data-i18n="charSkinsSectionLabel">{ui.charSkinsSectionLabel}</h2>
     </div>
-    <MaterialGallery
-      group={`char-materials-${character.id}`}
-      items={[
-        { src: character.icons?.head ?? null, label: ui.assetHead, labelI18n: 'assetHead' },
-        { src: character.icons?.card ?? null, label: ui.assetCard, labelI18n: 'assetCard' },
-        { src: character.icons?.card_large ?? null, label: ui.assetCardLarge, labelI18n: 'assetCardLarge' },
-        { src: character.icons?.character_img ?? null, label: ui.assetReveal, labelI18n: 'assetReveal' },
-        { src: character.icons?.trial_img ?? null, label: ui.assetTrialImg, labelI18n: 'assetTrialImg' },
-        { src: character.icons?.portrait ?? null, label: ui.assetPortrait, labelI18n: 'assetPortrait' },
-        { src: character.icons?.team_head ?? null, label: ui.assetTeamHead, labelI18n: 'assetTeamHead' },
-      ]}
-    />
+    {charSkins.length > 0 ? (
+      <div class="skin-showcase" id="char-skin-showcase" style={`--char-elem-color: ${elementColor};`}>
+        {hasMultiSkins && (
+          <div class="skin-tabs-nav" id="char-skin-tabs" role="tablist">
+            {charSkins.map((skin, sIdx) => {
+              const sNameBind = p.t(skin.names);
+              const thumb = assetUrl(skin.icons?.head || skin.icons?.card || skin.icons?.display);
+              return (
+                <button
+                  class={`skin-tab-btn ${sIdx === 0 ? 'active' : ''}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={sIdx === 0 ? 'true' : 'false'}
+                  data-skin-id={String(skin.id)}
+                >
+                  {thumb && <img class="skin-tab-thumb" src={thumb} alt="" loading="lazy" />}
+                  <span class="skin-tab-meta">
+                    <span
+                      class="skin-tab-type"
+                      data-i18n={skin.is_default ? 'skinDefaultLabel' : 'skinSpecialLabel'}
+                    >
+                      {skin.is_default ? ui.skinDefaultLabel : ui.skinSpecialLabel}
+                    </span>
+                    <span class="skin-tab-name" {...sNameBind.attrs}>{sNameBind.text}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {charSkins.map((skin, sIdx) => {
+          const sNameBind = p.t(skin.names);
+          const sDescBind = p.th(skin.descriptions);
+          const displaySrc = skin.icons?.display ? assetUrl(skin.icons.display)! : null;
+          const displayCaptionAttrs = p.bindAttrs({
+            'data-lightbox-caption': (l) => `${textOf(skin.names, l) || characterName(character, l)} · ${UI[l].assetSkinDisplay}`,
+            'aria-label': (l) => `${textOf(skin.names, l) || characterName(character, l)} · ${UI[l].assetSkinDisplay}`,
+          });
+          const hasUnlockMeta = Boolean(skin.unlock_item_id || (skin.unlock_gain_items?.length ?? 0) > 0);
+          const galleryItems = buildSkinGalleryItems(skin);
+
+          return (
+            <div
+              class={`skin-panel ${sIdx === 0 ? 'active' : ''}`}
+              data-skin-id={String(skin.id)}
+              role={hasMultiSkins ? 'tabpanel' : undefined}
+            >
+              <div class:list={['skin-dossier', !displaySrc && 'skin-dossier--no-preview']}>
+                {displaySrc && (
+                  <button
+                    type="button"
+                    class="skin-dossier__preview"
+                    data-lightbox-src={displaySrc}
+                    data-lightbox-original={displaySrc}
+                    data-lightbox-group={`char-skins-${character.id}`}
+                    {...displayCaptionAttrs}
+                  >
+                    <img src={displaySrc} alt="" loading="lazy" />
+                  </button>
+                )}
+                <div class="skin-dossier__info">
+                  <div class="skin-dossier__head">
+                    <h3 class="skin-dossier__name" {...sNameBind.attrs}>{sNameBind.text}</h3>
+                    <div class="skin-dossier__badges">
+                      <span
+                        class={`skin-badge ${skin.is_default ? 'skin-badge--default' : 'skin-badge--special'}`}
+                        data-i18n={skin.is_default ? 'skinDefaultLabel' : 'skinSpecialLabel'}
+                      >
+                        {skin.is_default ? ui.skinDefaultLabel : ui.skinSpecialLabel}
+                      </span>
+                      <span
+                        class={`skin-badge ${skin.can_battle ? 'skin-badge--battle' : 'skin-badge--nobattle'}`}
+                        data-i18n={skin.can_battle ? 'skinCanBattleLabel' : 'skinCannotBattleLabel'}
+                      >
+                        {skin.can_battle ? ui.skinCanBattleLabel : ui.skinCannotBattleLabel}
+                      </span>
+                      {skin.unlock_performance && (
+                        <span class="skin-badge skin-badge--perf" data-i18n="skinUnlockPerfLabel">
+                          {ui.skinUnlockPerfLabel}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {sDescBind.html && (
+                    <p class="skin-dossier__desc prose" {...sDescBind.attrs} set:html={sDescBind.html} />
+                  )}
+
+                  {hasUnlockMeta && (
+                    <div class="skin-unlock-grid">
+                      {skin.unlock_item_id && (
+                        <div class="skin-unlock-group">
+                          <span class="skin-unlock-label" data-i18n="skinUnlockItemLabel">
+                            {ui.skinUnlockItemLabel}
+                          </span>
+                          <ItemLink itemId={skin.unlock_item_id} p={p} />
+                        </div>
+                      )}
+                      {skin.unlock_gain_items && skin.unlock_gain_items.length > 0 && (
+                        <div class="skin-unlock-group">
+                          <span class="skin-unlock-label" data-i18n="skinBonusItemLabel">
+                            {ui.skinBonusItemLabel}
+                          </span>
+                          <div class="star-reward-items">
+                            {skin.unlock_gain_items.map((gainId) => (
+                              <ItemLink itemId={gainId} p={p} />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <MaterialGallery
+                group={`char-skins-${character.id}`}
+                items={galleryItems}
+              />
+            </div>
+          );
+        })}
+      </div>
+    ) : (
+      <MaterialGallery
+        group={`char-materials-${character.id}`}
+        items={[
+          { src: character.icons?.head ?? null, label: ui.assetHead, labelI18n: 'assetHead' },
+          { src: character.icons?.card ?? null, label: ui.assetCard, labelI18n: 'assetCard' },
+          { src: character.icons?.card_large ?? null, label: ui.assetCardLarge, labelI18n: 'assetCardLarge' },
+          { src: character.icons?.character_img ?? null, label: ui.assetReveal, labelI18n: 'assetReveal' },
+          { src: character.icons?.trial_img ?? null, label: ui.assetTrialImg, labelI18n: 'assetTrialImg' },
+          { src: character.icons?.portrait ?? null, label: ui.assetPortrait, labelI18n: 'assetPortrait' },
+          { src: character.icons?.team_head ?? null, label: ui.assetTeamHead, labelI18n: 'assetTeamHead' },
+        ]}
+      />
+    )}
   </section>
 
   <section>
@@ -350,6 +663,15 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         tierLabelI18n={breakthroughTiers.length > 0 ? 'breakTierLabel' : undefined}
         tierRanges={breakthroughTiers.length > 0 ? breakthroughTiers : undefined}
       />
+      <dl class="char-fixed-stats">
+        {fixedRows.map(({ label, value }) => (
+          <div>
+            <dt {...label.attrs}>{label.text}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="char-break-example" {...breakExample.attrs}>{breakExample.text}</p>
     </div>
   </section>
 
@@ -591,6 +913,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                 </div>
               )}
 
+              {skill.attacks.length > 0 && <SkillAttacks skill={skill} labels={attackLabels(skill, p)} />}
               {skill.details.length > 0 && (
                 <details class="skill-matrix-drawer">
                   <summary>
@@ -755,28 +1078,101 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
       window.addEventListener('wiki:langchange', syncToggleLabel);
     }
 
-    // 2. 角色展台形态切换器 + 灯箱缩放触发
-    const switcher = document.getElementById('char-view-switcher');
+    // 2. 角色展台形态 / 时装切换联动 + 灯箱缩放触发
     const artStage = document.getElementById('char-art-stage');
     const zoomBtn = document.getElementById('char-stage-zoom-btn');
-    if (switcher && artStage) {
-      switcher.addEventListener('click', (e) => {
-        const target = (e.target as Element | null)?.closest<HTMLButtonElement>('.char-view-btn');
-        if (!target) return;
-        const type = target.dataset.type;
-        if (!type) return;
+    const stageSkinSwitcher = document.getElementById('char-stage-skin-switcher');
+    const skinShowcase = document.getElementById('char-skin-showcase');
+    const skinTabsNav = document.getElementById('char-skin-tabs');
+    const viewSwitchers = Array.from(document.querySelectorAll<HTMLElement>('.char-view-switcher'));
 
-        switcher.querySelectorAll<HTMLButtonElement>('.char-view-btn').forEach((b) => {
-          const on = b === target;
+    let currentSkinId =
+      artStage?.querySelector<HTMLImageElement>('.char-view-img.active')?.dataset.skinId ?? '';
+    let currentViewType =
+      artStage?.querySelector<HTMLImageElement>('.char-view-img.active')?.dataset.type ?? '';
+
+    const applyStageSelection = (skinId: string, preferredType?: string) => {
+      if (!artStage) return;
+      const imgs = Array.from(artStage.querySelectorAll<HTMLImageElement>('.char-view-img'));
+      const skinImgs = imgs.filter((img) => img.dataset.skinId === skinId);
+      if (skinImgs.length === 0) return;
+
+      const targetImg =
+        (preferredType && skinImgs.find((img) => img.dataset.type === preferredType)) || skinImgs[0];
+      currentSkinId = skinId;
+      currentViewType = targetImg.dataset.type || '';
+
+      imgs.forEach((img) => {
+        img.classList.toggle('active', img === targetImg);
+      });
+
+      viewSwitchers.forEach((sw) => {
+        const match = sw.dataset.skinId === skinId;
+        sw.hidden = !match;
+        if (match) {
+          sw.querySelectorAll<HTMLButtonElement>('.char-view-btn').forEach((b) => {
+            const on = b.dataset.type === currentViewType;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-selected', String(on));
+          });
+        }
+      });
+
+      if (stageSkinSwitcher) {
+        stageSkinSwitcher.querySelectorAll<HTMLButtonElement>('.char-skin-pill').forEach((b) => {
+          const on = b.dataset.skinId === skinId;
           b.classList.toggle('active', on);
           b.setAttribute('aria-selected', String(on));
         });
+      }
+    };
 
-        artStage.querySelectorAll<HTMLImageElement>('.char-view-img').forEach((img) => {
-          img.classList.toggle('active', img.dataset.type === type);
+    const syncSkinSection = (skinId: string) => {
+      if (skinTabsNav) {
+        skinTabsNav.querySelectorAll<HTMLButtonElement>('.skin-tab-btn').forEach((b) => {
+          const on = b.dataset.skinId === skinId;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
         });
+      }
+      if (skinShowcase) {
+        skinShowcase.querySelectorAll<HTMLElement>('.skin-panel').forEach((panel) => {
+          panel.classList.toggle('active', panel.dataset.skinId === skinId);
+        });
+      }
+    };
+
+    viewSwitchers.forEach((sw) => {
+      sw.addEventListener('click', (e) => {
+        const target = (e.target as Element | null)?.closest<HTMLButtonElement>('.char-view-btn');
+        if (!target) return;
+        const type = target.dataset.type;
+        const sid = target.dataset.skinId || currentSkinId;
+        if (!type || !sid) return;
+        applyStageSelection(sid, type);
+      });
+    });
+
+    if (stageSkinSwitcher) {
+      stageSkinSwitcher.addEventListener('click', (e) => {
+        const pill = (e.target as Element | null)?.closest<HTMLButtonElement>('.char-skin-pill');
+        if (!pill?.dataset.skinId) return;
+        const sid = pill.dataset.skinId;
+        applyStageSelection(sid, currentViewType);
+        syncSkinSection(sid);
       });
     }
+
+    if (skinTabsNav) {
+      skinTabsNav.addEventListener('click', (e) => {
+        const tab = (e.target as Element | null)?.closest<HTMLButtonElement>('.skin-tab-btn');
+        if (!tab?.dataset.skinId) return;
+        const sid = tab.dataset.skinId;
+        syncSkinSection(sid);
+        applyStageSelection(sid, currentViewType);
+      });
+    }
+
     if (zoomBtn && artStage) {
       zoomBtn.addEventListener('click', () => {
         const activeImg = artStage.querySelector<HTMLImageElement>('.char-view-img.active');
@@ -809,6 +1205,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
 
       let skillsData: Array<{
         id: number;
+        attacks: Array<{ rates: number[]; buildup: number[] }>;
         details: Array<{ is_percent: boolean; format?: Record<string, string>; values: Array<number | string> }>;
       }> | null = null;
       if (payloadEl) {
@@ -839,6 +1236,11 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         if (!skill || !skill.details) return;
         const panel = document.getElementById(`skill-panel-${sIdx}`);
         if (!panel) return;
+        panel.querySelectorAll<HTMLTableRowElement>('[data-attack-index]').forEach((row) => {
+          const attack = skill.attacks[Number(row.dataset.attackIndex)];
+          row.querySelector('[data-rate]')!.textContent = `${attack.rates[lv - 1]}%`;
+          row.querySelector('[data-buildup]')!.textContent = String(attack.buildup[lv - 1]);
+        });
         panel.querySelectorAll<HTMLElement>('.skill-attr-val').forEach((valEl) => {
           const dIdx = Number(valEl.dataset.detailIdx);
           const detail = skill.details[dIdx];

@@ -36,6 +36,7 @@ const next = index < items.length - 1 ? items[index + 1] : null;
 
 const name = p.tf((l) => itemName(item, l));
 const nameKey = p.keyFn((l) => itemName(item, l));
+const heading = p.thf((l) => textOf(item.names, l) || itemName(item, l));
 const typeBind = p.tf((l) => itemTypeName(item, l));
 const descZh = textOf(item.descriptions, 'zh');
 const descBind = descZh ? p.th(item.descriptions) : null;
@@ -67,7 +68,7 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
     <ItemIcon icon={item.icon} name={name.text} nameKey={nameKey} rarity={item.rarity} size={112} />
     <div class="item-hero__body">
       <span class="char-stage-folio">ITEM NO. {item.id}</span>
-      <h1 {...name.attrs}>{name.text}</h1>
+      <h1 {...heading.attrs} set:html={heading.html} />
       <div class="tags">
         <span class="tag" {...typeBind.attrs}>{typeBind.text}</span>
       </div>
@@ -205,10 +206,10 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
         {dungeonSources.length > 0 && <p class="eyebrow" style="margin-bottom: 10px" data-i18n="sourcesLabel">{ui.sourcesLabel}</p>}
         <ul class="source-list">
           {sources.map((source) => {
-            const srcName = p.t(source.names);
+            const srcName = p.th(source.names);
             return (
               <li>
-                <span {...srcName.attrs}>{srcName.text}</span>
+                <span {...srcName.attrs} set:html={srcName.html} />
                 <span class="src-id">#{source.id}</span>
               </li>
             );

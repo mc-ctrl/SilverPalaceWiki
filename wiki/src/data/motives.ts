@@ -33,6 +33,16 @@ export interface MotiveBreakCost {
   Money: number;
 }
 
+export interface MotiveBreakSkin {
+  SkinID: number;
+  UnlockBreakLevel: number;
+  IconPath: string | null;
+  SurfacePath: string | null;
+  ArtworkPath: string | null;
+  PortraitImgPath: string | null;
+  BackgroundDesc: LocalizedText | null;
+}
+
 export interface Motive {
   ID: number;
   Rare: number;
@@ -46,6 +56,8 @@ export interface Motive {
   SurfacePath: string | null;
   ArtworkPath: string | null;
   PortraitImgPath: string | null;
+  BreakSkinID?: number | null;
+  BreakSkin?: MotiveBreakSkin | null;
   BaseStats: { MAXHP: number; ATK: number };
   BaseStatIcons: { MAXHP: string | null; ATK: string | null };
   SubAttribute: { Types: string[]; Names: LocalizedText[]; Icons: (string | null)[]; Values: number[] };

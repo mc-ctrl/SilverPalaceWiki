@@ -1,3 +1,4 @@
+import { stripRichText } from './richText';
 import { LOCALES, type Locale } from './i18n';
 import { assetUrl } from './paths';
 import { loadWikiJson, textOf, type LocalizedText } from './shared';
@@ -66,7 +67,7 @@ export const itemById = new Map<number, Item>(itemsData.items.map((item) => [ite
 export const indexData = loadWikiJson<IndexData>('index.json');
 
 export function itemName(item: Item, lang: Locale): string {
-  return textOf(item.names, lang) || `Item ${item.id}`;
+  return stripRichText(textOf(item.names, lang)) || `Item ${item.id}`;
 }
 
 export function itemTypeName(item: Item, lang: Locale): string {

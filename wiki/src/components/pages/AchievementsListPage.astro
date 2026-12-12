@@ -1,4 +1,5 @@
 ---
+import { stripRichText } from '../../data/richText';
 import Base from '../../layouts/Base.astro';
 import FilterPills from '../FilterPills.astro';
 import { UI, fmt, type Locale } from '../../data/i18n';
@@ -42,8 +43,11 @@ const rarityOptions = [3, 2, 1].map((rarity) => {
   };
 });
 
+const plainContent = (contents: Partial<Record<Locale, string>>, l: Locale): string =>
+  stripRichText(contents[l] || contents.zh || '');
+
 const truncContent = (contents: Partial<Record<Locale, string>>, l: Locale): string => {
-  const line = (contents[l] || contents.zh || '').split('\n')[0];
+  const line = plainContent(contents, l).split('\n')[0];
   return line.length > 46 ? `${line.slice(0, 46)}…` : line;
 };
 ---
@@ -166,7 +170,7 @@ const truncContent = (contents: Partial<Record<Locale, string>>, l: Locale): str
                         data-rarity={achievement.rarity}
                         {...p.bindAttrs({
                           'data-name': (l) =>
-                            `${achievementName(achievement, l)} ${achievement.contents[l] || achievement.contents.zh || ''}`.toLowerCase(),
+                            `${achievementName(achievement, l)} ${plainContent(achievement.contents, l)}`.toLowerCase(),
                         })}
                       >
                         <img

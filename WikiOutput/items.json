@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-11T13:26:39+0800",
+    "generated_at": "2026-12-11T15:10:31+0800",
     "description": "Structured Item data for Release wiki consumption (12 languages, AccessPathIDs + DescParams)",
     "source_files": [
       "Data/TableData/Binary/Client/p/itemtable.json (P_ItemTable)",
@@ -88684,8 +88684,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Character/CharacterBust/T_Character_Bust_15011_skin_1.png",
-      "hud_icon": "/icons/Character/CharacterBust/T_Character_Bust_15011_skin_1.png",
+      "icon": "/icons/Character/CharacterBust/T_Character_Bust_15011_Skin_1.png",
+      "hud_icon": "/icons/Character/CharacterBust/T_Character_Bust_15011_Skin_1.png",
       "rarity": 5,
       "type": {
         "show_type": 37,
@@ -88786,8 +88786,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Character/CharacterBust/T_Character_Bust_15011_skin_2.png",
-      "hud_icon": "/icons/Character/CharacterBust/T_Character_Bust_15011_skin_2.png",
+      "icon": "/icons/Character/CharacterBust/T_Character_Bust_15011_Skin_2.png",
+      "hud_icon": "/icons/Character/CharacterBust/T_Character_Bust_15011_Skin_2.png",
       "rarity": 5,
       "type": {
         "show_type": 38,
@@ -116562,8 +116562,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030013.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030013.png",
+      "icon": "/icons/Item_L/icon_item_41030013.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030013.png",
       "rarity": 1,
       "type": {
         "show_type": 2,
@@ -116639,8 +116639,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030014.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030014.png",
+      "icon": "/icons/Item_L/icon_item_41030014.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030014.png",
       "rarity": 1,
       "type": {
         "show_type": 2,
@@ -116716,8 +116716,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030015.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030015.png",
+      "icon": "/icons/Item_L/icon_item_41030015.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030015.png",
       "rarity": 1,
       "type": {
         "show_type": 2,
@@ -116793,8 +116793,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030016.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030016.png",
+      "icon": "/icons/Item_L/icon_item_41030016.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030016.png",
       "rarity": 1,
       "type": {
         "show_type": 2,
@@ -116870,8 +116870,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030017.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030017.png",
+      "icon": "/icons/Item_L/icon_item_41030017.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030017.png",
       "rarity": 1,
       "type": {
         "show_type": 2,
@@ -116947,8 +116947,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030018.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030018.png",
+      "icon": "/icons/Item_L/icon_item_41030018.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030018.png",
       "rarity": 1,
       "type": {
         "show_type": 2,
@@ -117024,8 +117024,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030019.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030019.png",
+      "icon": "/icons/Item_L/icon_item_41030019.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030019.png",
       "rarity": 1,
       "type": {
         "show_type": 2,
@@ -117101,8 +117101,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030020.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030020.png",
+      "icon": "/icons/Item_L/icon_item_41030020.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030020.png",
       "rarity": 1,
       "type": {
         "show_type": 2,
@@ -117178,8 +117178,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030021.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030021.png",
+      "icon": "/icons/Item_L/icon_item_41030021.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030021.png",
       "rarity": 1,
       "type": {
         "show_type": 2,
@@ -117255,8 +117255,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030022.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030022.png",
+      "icon": "/icons/Item_L/icon_item_41030022.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030022.png",
       "rarity": 1,
       "type": {
         "show_type": 2,
@@ -117563,8 +117563,8 @@
         "ru": "",
         "th": ""
       },
-      "icon": "/icons/Item_L/Icon_item_41030013.png",
-      "hud_icon": "/icons/Item_L/Icon_item_41030013.png",
+      "icon": "/icons/Item_L/icon_item_41030013.png",
+      "hud_icon": "/icons/Item_L/icon_item_41030013.png",
       "rarity": 4,
       "type": {
         "show_type": 19,

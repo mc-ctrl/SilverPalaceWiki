@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
 
 const wikiRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -19,7 +20,7 @@ function readJson(filename) {
 
 function textOf(text, lang) {
   if (!text) return '';
-  return text[lang]?.trim() || text.zh?.trim() || '';
+  return stripRichText(text[lang]?.trim() || text.zh?.trim() || '');
 }
 
 const hasLocalIcons = existsSync(path.join(publicDir, 'icons'));

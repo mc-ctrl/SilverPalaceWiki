@@ -1,11 +1,4 @@
-/**
- * 游戏客户端富文本标签解析（兼容 CBT2 与 Release 1.0 标签）：
- * - 样式标签：<[S_|H_|_H_|n]<颜色><字号>[_<修饰>]...>文本</>
- * - 弹窗/术语链接：<popuplink id="414">文本</>、<hyperlink id="314">文本</>
- * - 动态数值占位：<WP_Blackboard ...>（客户端战中黑板读值，Wiki 静态展示为 "—"）
- * - 删除线/斜体/标题：<s>、<i/>、<Title3>、<Text>、<Text_Light>
- */
-
+/** UE 样式名映射到 Wiki 双主题色。字号由页面排版决定。 */
 const STYLE_COLORS: Record<string, string> = {
   Yellow: 'var(--rt-yellow)',
   White: 'var(--ink-primary)',
@@ -19,10 +12,46 @@ const STYLE_COLORS: Record<string, string> = {
   Warn: 'var(--rt-orange)',
   Increase: 'var(--rt-green)',
   Constant: 'var(--rt-constant)',
-  Blank: 'transparent',
+  Black: 'var(--ink-primary)',
+  Mail: 'var(--ink-primary)',
+  Title: 'var(--ink-primary)',
+  // UIJson/Common/Font_RichTextStyle/DT_RichTextData_Balatro_hyperlink
+  TarotColor: 'var(--rt-tarot)',
+  MultiplierColor: 'var(--rt-red)',
+  ChipColor: 'var(--rt-blue)',
+  EnhancementColor: 'var(--rt-blue)',
+  GameEffectColor: 'var(--ink-primary)',
+  StickerEffectColor: 'var(--rt-purple)',
+  PlanetColor: 'var(--rt-blue)',
+  GeneralAccentColor: 'var(--rt-yellow)',
+  Eternal: 'var(--rt-purple)',
+  Colorful: 'var(--rt-blue)',
+  Lucky: 'var(--rt-yellow)',
+  Wind: 'var(--rt-green)',
+  Flower: 'var(--rt-red)',
+  Snow: 'var(--rt-purple)',
+  Moon: 'var(--rt-yellow)',
 };
 
-const TOKEN_RE = /<[^<>]*>|[^<>]+/g;
+// UIManager/RichTextParser 中不需要样式栈的替换，名称、搜索等纯文本也会用到。
+export function resolveInlineText(text: string): string {
+  if (!text.includes('<')) return text;
+  return text
+    // 静态站按键盘设备展示，无法获取的玩家名、遮罩使用占位符。
+    .replace(/<InputTypeOnly\s+Type="([^"]*)">([\s\S]*?)<\/InputTypeOnly>/gi,
+      (_, types: string, body: string) => types.split(/\s*,\s*/).includes('Keyboard') ? body : '')
+    .replace(/<PlayerName>|<TextMask\s+[^<>]*>/gi, '—')
+    .replace(/<Blank>/gi, '')
+    .replace(/<NBSP>/gi, '\u00a0')
+    .replace(/<Gender\s+([^<>]*)>/gi, (_, attrs: string) => {
+      // Wiki 沿用 M 分支。允许翻译中 F 在前、空值、多词和内部参数 {0}。
+      const value = (key: string) => attrs.match(
+        new RegExp(String.raw`(?:^|\s)${key}\s*=\s*(?:\{((?:[^{}]|\{[^{}]*\})*)\}|([^\s]+))`, 'i'),
+      );
+      const branch = value('M') ?? value('F');
+      return branch?.[1] ?? branch?.[2] ?? '';
+    });
+}
 
 function escapeHtml(text: string): string {
   return text
@@ -33,26 +62,23 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function styleForTag(tagName: string): string | null {
-  const trimmed = tagName.trim();
-  if (/^(popuplink|hyperlink)\b/i.test(trimmed)) {
-    return 'color: var(--rt-yellow); text-decoration: underline dotted; text-underline-offset: 2px';
-  }
+function styleForTag(trimmed: string): string | null {
+  if (trimmed === 'u') return 'text-decoration: underline';
   if (trimmed === 's') return 'text-decoration: line-through; opacity: 0.72';
-  if (trimmed === 'Title3' || trimmed === 'Text_Light') return 'color: var(--rt-yellow); font-weight: 600';
+  if (trimmed === 'i') return 'font-style: italic';
+  // DT_RichTextData_RulePopup 使用衬线标题，Text_Light 单独高亮。
+  if (trimmed === 'Title3' || trimmed === 'Title') {
+    return 'font-family: var(--font-display); color: var(--ink-primary); font-weight: 600';
+  }
+  if (trimmed === 'Text_Light') return 'color: var(--rt-yellow); font-weight: 600';
   if (trimmed === 'Text') return 'color: inherit';
   if (/^L_Quality_Gold/i.test(trimmed)) return 'color: var(--r5); font-weight: 600';
   if (/^L_Quality_Purple/i.test(trimmed)) return 'color: var(--r4); font-weight: 600';
 
-  const body = trimmed.replace(/^(_?H_|S_|n)/, '');
-  if (body === 'i') return 'font-style: italic';
-  if (body === 'Constant' || body === 'Blank' || body.startsWith('Gender')) return null;
-
-  const match = body.match(/^([A-Za-z]+)(.*)$/);
-  if (!match) return null;
-  if (match[1] === 'White') return 'font-style: italic';
+  const body = trimmed.replace(/^(_?[HS]_(?:Login_)?|_3DS_|n)/, '');
+  const match = body.match(/^([A-Za-z]+)([\d.]*(?:_[A-Za-z0-9.]+)*)$/);
+  if (!match || !Object.prototype.hasOwnProperty.call(STYLE_COLORS, match[1])) return null;
   const color = STYLE_COLORS[match[1]];
-  if (!color) return null;
 
   const parts = match[2].split('_');
   let opacity: string | null = null;
@@ -73,50 +99,65 @@ function styleForTag(tagName: string): string | null {
   return styles.join('; ');
 }
 
-/** 将游戏富文本标签安全转换为 HTML（其余内容全部转义）。 */
-export function renderRichText(text: string): string {
-  if (!text) return '';
-  const stack: string[] = [];
+/** 同一套分词用于 HTML 与摘要。匿名 </> 只关闭一层，单值指令不入栈。 */
+function parseRichText(input: string, html: boolean): string {
+  if (!input) return '';
+  if (!html && !/[<\\&\r]/.test(input)) return input;
+  const text = resolveInlineText(input
+    .replace(/\\+(?=<\/?[\w>])/g, '')
+    .replace(/\\r\\n|\\n|\r\n?/g, '\n')
+    .replace(/&#(?:x20|32);/gi, ' '));
+  const stack: { name: string; styled: boolean }[] = [];
   const parts: string[] = [];
-  TOKEN_RE.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = TOKEN_RE.exec(text))) {
-    const token = match[0];
-    if (token.startsWith('</')) {
-      if (stack.length) {
-        parts.push('</span>');
-        stack.pop();
-      }
-    } else if (token.startsWith('<') && token.endsWith('>')) {
-      const name = token.slice(1, -1).trim();
-      if (name.startsWith('Gender')) {
-        const genderMatch = name.match(/M=([^ F]+)/);
-        parts.push(escapeHtml(genderMatch ? genderMatch[1] : ''));
-      } else if (/^WP_Blackboard\b/i.test(name)) {
-        parts.push('<span style="color: var(--ink-muted)">—</span>');
-      } else if (/^(img|RickTextImage_Input)\b/i.test(name) || name.endsWith('/')) {
-        // 自闭合引擎内嵌图标/按键占位，静态网页略过
-      } else {
-        const style = styleForTag(name);
-        if (style) {
-          parts.push(`<span style="${style}">`);
-          stack.push(name);
-        } else {
-          parts.push(escapeHtml(token));
-        }
-      }
-    } else {
-      parts.push(escapeHtml(token));
+  const literal = (s: string) => parts.push(html ? escapeHtml(s).replace(/\n/g, '<br>') : s);
+  function close() {
+    if (stack.pop()?.styled && html) parts.push('</span>');
+  }
+
+  let offset = 0;
+  for (const token of text.matchAll(/<(\/?)([\w.]*)([^<>]*?)>/g)) {
+    literal(text.slice(offset, token.index));
+    offset = token.index! + token[0].length;
+    const [, closing, name, attrs] = token;
+    if (closing) {
+      if (!name || stack.at(-1)?.name === name) close();
+      else literal(token[0]);
+      continue;
     }
+    if (/^WP_Blackboard$/i.test(name)) {
+      parts.push(html ? '<span style="color: var(--ink-muted)">—</span>' : '—');
+      continue;
+    }
+    const image = /^(img|RickTextImage_Input)$/i.test(name);
+    if (attrs.endsWith('/')) continue;
+    if (image && !text.startsWith('</>', offset)) continue;
+
+    const link = /^(popuplink|hyperlink)$/i.test(name);
+    let style = styleForTag(name);
+    let data = '';
+    if (link) {
+      const id = attrs.match(/\bid\s*=\s*\\*["']?(\d+)\b/i)?.[1];
+      if (id) data = ` data-term-id="${id}"`;
+      const color = stack.some(frame => frame.styled) ? 'inherit' : 'var(--rt-yellow)';
+      style = `color: ${color}; text-decoration: underline dotted; text-underline-offset: 2px`;
+    }
+    if (!style && !image && !(/^[A-Z_]\w*$/.test(name) && !attrs && text.includes('</>', offset))) {
+      // 保留比较符、书名等正文中的尖括号，绝不透传 HTML。
+      literal(token[0]);
+      continue;
+    }
+    stack.push({ name, styled: !!style });
+    if (html && style) parts.push(`<span${data} style="${style}">`);
   }
-  while (stack.length) {
-    parts.push('</span>');
-    stack.pop();
-  }
+  literal(text.slice(offset));
+  while (stack.length) close();
   return parts.join('');
 }
 
-/** 去掉全部标签，得到纯文本（用于 meta 描述等）。 */
+export function renderRichText(text: string): string {
+  return parseRichText(text, true);
+}
+
 export function stripRichText(text: string): string {
-  return text.replace(/<WP_Blackboard[^>]*>/gi, '—').replace(/<[^<>]*>/g, '');
+  return parseRichText(text, false);
 }

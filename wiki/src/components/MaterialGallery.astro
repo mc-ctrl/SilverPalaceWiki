@@ -1,12 +1,14 @@
 ---
-// 素材画廊：以卡片网格展示角色 / 武器的图像素材（头像、胸像、卡面、大图、立绘等）。
+// 素材画廊：以卡片网格展示角色 / 动机各皮肤的图像素材（头像、胸像、卡面、大图、立绘等）。
 import type { Strings } from '../data/i18n';
 import { assetUrl, fullArtUrl, optArtUrl } from '../data/paths';
 
-interface GalleryItem {
+export interface GalleryItem {
   src: string | null;
   label: string;
   labelI18n?: keyof Strings;
+  /** 可选自定义灯箱多语言绑定（如 p.bindAttrs({'data-lightbox-caption': ..., 'aria-label': ...})） */
+  captionAttrs?: Record<string, string>;
 }
 
 interface Props {
@@ -15,7 +17,7 @@ interface Props {
 }
 
 const items = Astro.props.items.filter(
-  (item): item is { src: string; label: string; labelI18n?: keyof Strings } => Boolean(item.src),
+  (item): item is GalleryItem & { src: string } => Boolean(item.src),
 );
 const group = Astro.props.group ?? 'materials';
 ---
@@ -24,6 +26,16 @@ const group = Astro.props.group ?? 'materials';
     {items.map((item) => {
       const thumb = optArtUrl(item.src) ?? assetUrl(item.src)!;
       const full = fullArtUrl(item.src) ?? assetUrl(item.src)!;
+      const hasCustomCaption = Boolean(item.captionAttrs);
+      const fallbackCaptionAttrs = hasCustomCaption
+        ? item.captionAttrs!
+        : {
+            'data-lightbox-caption': item.label,
+            'aria-label': item.label,
+            ...(item.labelI18n
+              ? { 'data-i18n-attr': `data-lightbox-caption:${item.labelI18n},aria-label:${item.labelI18n}` }
+              : {}),
+          };
       return (
         <figure class="material-item">
           <button
@@ -31,12 +43,10 @@ const group = Astro.props.group ?? 'materials';
             class="material-frame"
             data-lightbox-src={thumb}
             data-lightbox-original={full}
-            data-lightbox-caption={item.label}
-            data-i18n-attr={item.labelI18n ? `data-lightbox-caption:${item.labelI18n},aria-label:${item.labelI18n}` : undefined}
             data-lightbox-group={group}
-            aria-label={item.label}
+            {...fallbackCaptionAttrs}
           >
-            <img src={thumb} alt={item.label} loading="lazy" />
+            <img src={thumb} alt="" loading="lazy" />
           </button>
           <figcaption class="material-caption" data-i18n={item.labelI18n}>{item.label}</figcaption>
         </figure>

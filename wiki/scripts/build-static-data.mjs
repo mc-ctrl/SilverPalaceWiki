@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
 import { buildSearchIndexes } from './build-search-index.mjs';
 
@@ -24,7 +25,7 @@ function readJson(filename) {
 
 function textOf(text, lang) {
   if (!text) return '';
-  return text[lang]?.trim() || text.zh?.trim() || '';
+  return stripRichText(text[lang]?.trim() || text.zh?.trim() || '');
 }
 
 function toWebpIcon(p) {

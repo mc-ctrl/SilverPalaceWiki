@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "2.0",
-    "generated_at": "2026-12-11T13:28:10+0800",
+    "generated_at": "2026-12-11T15:10:36+0800",
     "description": "Structured Wanted Poster Bless (礼宾卡) data for wiki consumption (Release 1.0, 12 languages)",
     "source_files": [
       "TableData/Binary/Client/c/wantedposterblesstable.json",
@@ -84,8 +84,8 @@
           "tier_index": 0,
           "main_icon_id": 1,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101001,
@@ -171,8 +171,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101002,
@@ -258,8 +258,8 @@
           "tier_index": 2,
           "main_icon_id": 3,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101003,
@@ -353,8 +353,8 @@
           "tier_index": 0,
           "main_icon_id": 2,
           "sub_icon_id": 5,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
           "effects": [
             {
               "effect_id": 101004,
@@ -440,8 +440,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 5,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
           "effects": [
             {
               "effect_id": 101005,
@@ -527,8 +527,8 @@
           "tier_index": 2,
           "main_icon_id": 1,
           "sub_icon_id": 5,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
           "effects": [
             {
               "effect_id": 101006,
@@ -622,8 +622,8 @@
           "tier_index": 0,
           "main_icon_id": 1,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 101007,
@@ -709,8 +709,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 101008,
@@ -796,8 +796,8 @@
           "tier_index": 2,
           "main_icon_id": 2,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 101009,
@@ -891,8 +891,8 @@
           "tier_index": 0,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101010,
@@ -978,8 +978,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101011,
@@ -1065,8 +1065,8 @@
           "tier_index": 2,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101012,
@@ -1160,8 +1160,8 @@
           "tier_index": 0,
           "main_icon_id": 1,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101013,
@@ -1247,8 +1247,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101014,
@@ -1334,8 +1334,8 @@
           "tier_index": 2,
           "main_icon_id": 3,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101015,
@@ -1429,8 +1429,8 @@
           "tier_index": 0,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101016,
@@ -1516,8 +1516,8 @@
           "tier_index": 1,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101017,
@@ -1603,8 +1603,8 @@
           "tier_index": 2,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101018,
@@ -1698,8 +1698,8 @@
           "tier_index": 0,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101019,
@@ -1785,8 +1785,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101020,
@@ -1872,8 +1872,8 @@
           "tier_index": 2,
           "main_icon_id": 3,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101021,
@@ -1967,8 +1967,8 @@
           "tier_index": 0,
           "main_icon_id": 3,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 101022,
@@ -2054,8 +2054,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 101023,
@@ -2141,8 +2141,8 @@
           "tier_index": 2,
           "main_icon_id": 3,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 101024,
@@ -2236,8 +2236,8 @@
           "tier_index": 0,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101025,
@@ -2323,8 +2323,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101026,
@@ -2410,8 +2410,8 @@
           "tier_index": 2,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101027,
@@ -2505,8 +2505,8 @@
           "tier_index": 0,
           "main_icon_id": 3,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101028,
@@ -2592,8 +2592,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101029,
@@ -2679,8 +2679,8 @@
           "tier_index": 2,
           "main_icon_id": 2,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101030,
@@ -2774,8 +2774,8 @@
           "tier_index": 0,
           "main_icon_id": 3,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101031,
@@ -2861,8 +2861,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101032,
@@ -2948,8 +2948,8 @@
           "tier_index": 2,
           "main_icon_id": 3,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 101033,
@@ -3043,8 +3043,8 @@
           "tier_index": 0,
           "main_icon_id": 3,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 101034,
@@ -3198,8 +3198,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 101035,
@@ -3353,8 +3353,8 @@
           "tier_index": 2,
           "main_icon_id": 2,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 101036,
@@ -3516,8 +3516,8 @@
           "tier_index": 0,
           "main_icon_id": 4,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101037,
@@ -3603,8 +3603,8 @@
           "tier_index": 1,
           "main_icon_id": 4,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101038,
@@ -3690,8 +3690,8 @@
           "tier_index": 2,
           "main_icon_id": 4,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 101039,
@@ -3798,8 +3798,8 @@
           "tier_index": 0,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110101,
@@ -3877,8 +3877,8 @@
           "tier_index": 0,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110103,
@@ -3954,8 +3954,8 @@
           "tier_index": 0,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110201,
@@ -4032,8 +4032,8 @@
           "tier_index": 0,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110203,
@@ -4109,8 +4109,8 @@
           "tier_index": 0,
           "main_icon_id": 3,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110302,
@@ -4186,8 +4186,8 @@
           "tier_index": 0,
           "main_icon_id": 3,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110303,
@@ -4263,8 +4263,8 @@
           "tier_index": 0,
           "main_icon_id": 4,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110401,
@@ -4340,8 +4340,8 @@
           "tier_index": 0,
           "main_icon_id": 4,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110402,
@@ -4418,8 +4418,8 @@
           "tier_index": 0,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111101,
@@ -4495,8 +4495,8 @@
           "tier_index": 0,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111102,
@@ -4572,8 +4572,8 @@
           "tier_index": 0,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111103,
@@ -4649,8 +4649,8 @@
           "tier_index": 0,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111201,
@@ -4726,8 +4726,8 @@
           "tier_index": 0,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111202,
@@ -4803,8 +4803,8 @@
           "tier_index": 0,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112101,
@@ -4881,8 +4881,8 @@
           "tier_index": 0,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112102,
@@ -4958,8 +4958,8 @@
           "tier_index": 0,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113101,
@@ -5035,8 +5035,8 @@
           "tier_index": 0,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113102,
@@ -5112,8 +5112,8 @@
           "tier_index": 0,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113103,
@@ -5189,8 +5189,8 @@
           "tier_index": 0,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113104,
@@ -5266,8 +5266,8 @@
           "tier_index": 0,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113105,
@@ -5343,8 +5343,8 @@
           "tier_index": 0,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114101,
@@ -5420,8 +5420,8 @@
           "tier_index": 0,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114201,
@@ -5497,8 +5497,8 @@
           "tier_index": 0,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114301,
@@ -5574,8 +5574,8 @@
           "tier_index": 1,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110105,
@@ -5649,8 +5649,8 @@
           "tier_index": 1,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110106,
@@ -5727,8 +5727,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110204,
@@ -5804,8 +5804,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110205,
@@ -5881,8 +5881,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110305,
@@ -5958,8 +5958,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110306,
@@ -6037,8 +6037,8 @@
           "tier_index": 1,
           "main_icon_id": 4,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110404,
@@ -6116,8 +6116,8 @@
           "tier_index": 1,
           "main_icon_id": 4,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110405,
@@ -6193,8 +6193,8 @@
           "tier_index": 1,
           "main_icon_id": 4,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110408,
@@ -6271,8 +6271,8 @@
           "tier_index": 1,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111104,
@@ -6349,8 +6349,8 @@
           "tier_index": 1,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111105,
@@ -6428,8 +6428,8 @@
           "tier_index": 1,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111106,
@@ -6503,8 +6503,8 @@
           "tier_index": 1,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111204,
@@ -6581,8 +6581,8 @@
           "tier_index": 1,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112103,
@@ -6659,8 +6659,8 @@
           "tier_index": 1,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112104,
@@ -6736,8 +6736,8 @@
           "tier_index": 1,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112105,
@@ -6813,8 +6813,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112204,
@@ -6890,8 +6890,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112205,
@@ -6965,8 +6965,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112307,
@@ -7042,8 +7042,8 @@
           "tier_index": 1,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113106,
@@ -7117,8 +7117,8 @@
           "tier_index": 1,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113108,
@@ -7194,8 +7194,8 @@
           "tier_index": 1,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113109,
@@ -7269,8 +7269,8 @@
           "tier_index": 1,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114102,
@@ -7344,8 +7344,8 @@
           "tier_index": 1,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114203,
@@ -7423,8 +7423,8 @@
           "tier_index": 1,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114302,
@@ -7498,8 +7498,8 @@
           "tier_index": 1,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114303,
@@ -7576,8 +7576,8 @@
           "tier_index": 1,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114304,
@@ -7653,8 +7653,8 @@
           "tier_index": 2,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110108,
@@ -7731,8 +7731,8 @@
           "tier_index": 2,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110207,
@@ -7808,8 +7808,8 @@
           "tier_index": 2,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110208,
@@ -7885,8 +7885,8 @@
           "tier_index": 2,
           "main_icon_id": 3,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110309,
@@ -7962,8 +7962,8 @@
           "tier_index": 2,
           "main_icon_id": 4,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110410,
@@ -8039,8 +8039,8 @@
           "tier_index": 2,
           "main_icon_id": 4,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 110411,
@@ -8118,8 +8118,8 @@
           "tier_index": 2,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111107,
@@ -8193,8 +8193,8 @@
           "tier_index": 2,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111108,
@@ -8271,8 +8271,8 @@
           "tier_index": 2,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111109,
@@ -8350,8 +8350,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111205,
@@ -8425,8 +8425,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111206,
@@ -8503,8 +8503,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111207,
@@ -8580,8 +8580,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 111209,
@@ -8659,8 +8659,8 @@
           "tier_index": 2,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112107,
@@ -8736,8 +8736,8 @@
           "tier_index": 2,
           "main_icon_id": 1,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112108,
@@ -8811,8 +8811,8 @@
           "tier_index": 2,
           "main_icon_id": 2,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 112208,
@@ -8888,8 +8888,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113111,
@@ -8966,8 +8966,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113112,
@@ -9043,8 +9043,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113116,
@@ -9120,8 +9120,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113117,
@@ -9197,8 +9197,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 113118,
@@ -9275,8 +9275,8 @@
           "tier_index": 2,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114204,
@@ -9350,8 +9350,8 @@
           "tier_index": 2,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114401,
@@ -9425,8 +9425,8 @@
           "tier_index": 2,
           "main_icon_id": 5,
           "sub_icon_id": 4,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
           "effects": [
             {
               "effect_id": 114601,
@@ -9511,8 +9511,8 @@
           "tier_index": 0,
           "main_icon_id": 1,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 110102,
@@ -9586,8 +9586,8 @@
           "tier_index": 0,
           "main_icon_id": 2,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 110202,
@@ -9663,8 +9663,8 @@
           "tier_index": 0,
           "main_icon_id": 3,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 110301,
@@ -9742,8 +9742,8 @@
           "tier_index": 1,
           "main_icon_id": 1,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 110104,
@@ -9819,8 +9819,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 110206,
@@ -9896,8 +9896,8 @@
           "tier_index": 1,
           "main_icon_id": 4,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 110406,
@@ -9973,8 +9973,8 @@
           "tier_index": 1,
           "main_icon_id": 6,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 111203,
@@ -10051,8 +10051,8 @@
           "tier_index": 1,
           "main_icon_id": 2,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 112206,
@@ -10128,8 +10128,8 @@
           "tier_index": 1,
           "main_icon_id": 6,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 113110,
@@ -10206,8 +10206,8 @@
           "tier_index": 1,
           "main_icon_id": 5,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 114202,
@@ -10281,8 +10281,8 @@
           "tier_index": 2,
           "main_icon_id": 3,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 110307,
@@ -10356,8 +10356,8 @@
           "tier_index": 2,
           "main_icon_id": 4,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 110409,
@@ -10434,8 +10434,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 111210,
@@ -10515,8 +10515,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 113113,
@@ -10594,8 +10594,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 113114,
@@ -10671,8 +10671,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 113115,
@@ -10749,8 +10749,8 @@
           "tier_index": 2,
           "main_icon_id": 5,
           "sub_icon_id": 1,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 114103,
@@ -10832,8 +10832,8 @@
           "tier_index": 0,
           "main_icon_id": 4,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 110403,
@@ -10910,8 +10910,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 110304,
@@ -10985,8 +10985,8 @@
           "tier_index": 1,
           "main_icon_id": 4,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 110407,
@@ -11062,8 +11062,8 @@
           "tier_index": 1,
           "main_icon_id": 6,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 113107,
@@ -11141,8 +11141,8 @@
           "tier_index": 2,
           "main_icon_id": 1,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 110107,
@@ -11218,8 +11218,8 @@
           "tier_index": 2,
           "main_icon_id": 3,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 110308,
@@ -11295,8 +11295,8 @@
           "tier_index": 2,
           "main_icon_id": 6,
           "sub_icon_id": 3,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
           "effects": [
             {
               "effect_id": 111208,
@@ -11384,8 +11384,8 @@
           "tier_index": 0,
           "main_icon_id": 2,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112201,
@@ -11461,8 +11461,8 @@
           "tier_index": 0,
           "main_icon_id": 3,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112301,
@@ -11538,8 +11538,8 @@
           "tier_index": 0,
           "main_icon_id": 3,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112302,
@@ -11616,8 +11616,8 @@
           "tier_index": 0,
           "main_icon_id": 3,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112303,
@@ -11694,8 +11694,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112304,
@@ -11773,8 +11773,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112305,
@@ -11851,8 +11851,8 @@
           "tier_index": 1,
           "main_icon_id": 3,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112306,
@@ -11929,8 +11929,8 @@
           "tier_index": 2,
           "main_icon_id": 1,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112106,
@@ -12006,8 +12006,8 @@
           "tier_index": 2,
           "main_icon_id": 2,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112209,
@@ -12084,8 +12084,8 @@
           "tier_index": 2,
           "main_icon_id": 3,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112308,
@@ -12161,8 +12161,8 @@
           "tier_index": 2,
           "main_icon_id": 3,
           "sub_icon_id": 2,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
           "effects": [
             {
               "effect_id": 112309,
@@ -12247,8 +12247,8 @@
           "tier_index": 0,
           "main_icon_id": 2,
           "sub_icon_id": 5,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
           "effects": [
             {
               "effect_id": 112202,
@@ -12324,8 +12324,8 @@
           "tier_index": 0,
           "main_icon_id": 2,
           "sub_icon_id": 5,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
           "effects": [
             {
               "effect_id": 112203,
@@ -12399,8 +12399,8 @@
           "tier_index": 2,
           "main_icon_id": 2,
           "sub_icon_id": 5,
-          "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+          "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
           "effects": [
             {
               "effect_id": 112207,
@@ -12491,7 +12491,7 @@
           "main_icon_id": 7,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Munin/icon_Skill_Munin_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100101,
@@ -12572,7 +12572,7 @@
           "main_icon_id": 18,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Munin/icon_Skill_Munin_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100102,
@@ -12656,7 +12656,7 @@
           "main_icon_id": 7,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Munin/icon_Skill_Munin_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100201,
@@ -12737,7 +12737,7 @@
           "main_icon_id": 18,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Munin/icon_Skill_Munin_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100202,
@@ -12817,7 +12817,7 @@
           "main_icon_id": 8,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Firtho/icon_Skill_Firtho_Charge01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100301,
@@ -12900,7 +12900,7 @@
           "main_icon_id": 19,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Firtho/icon_Skill_Firtho_Passive01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100302,
@@ -12980,8 +12980,8 @@
           "tier_index": 2,
           "main_icon_id": 9,
           "sub_icon_id": 1,
-          "icon": "/icons/Character/CharacterAbility/Alf/icon_Skill_Alf_Ultimate01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/Character/CharacterAbility/Alf/icon_skill_Alf_Ultimate01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100401,
@@ -13062,8 +13062,8 @@
           "tier_index": 2,
           "main_icon_id": 20,
           "sub_icon_id": 1,
-          "icon": "/icons/Character/CharacterAbility/Alf/icon_Skill_Alf_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "icon": "/icons/Character/CharacterAbility/Alf/icon_skill_Alf_Strafe01.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100402,
@@ -13143,7 +13143,7 @@
           "main_icon_id": 31,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Grimm/icon_Skill_Grimm_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100501,
@@ -13224,7 +13224,7 @@
           "main_icon_id": 32,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Grimm/icon_Skill_Grimm_Ultimate01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100502,
@@ -13306,7 +13306,7 @@
           "main_icon_id": 10,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Lorin/icon_Skill_Lorin_Attack01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100601,
@@ -13388,7 +13388,7 @@
           "main_icon_id": 21,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Lorin/icon_Skill_Lorin_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100602,
@@ -13468,7 +13468,7 @@
           "main_icon_id": 11,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Argos/icon_Skill_Argos_Attack01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100701,
@@ -13551,7 +13551,7 @@
           "main_icon_id": 22,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Argos/icon_Skill_Argos_Attack01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100702,
@@ -13633,7 +13633,7 @@
           "main_icon_id": 17,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Bentham/icon_Skill_Bentham_Attack01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100801,
@@ -13713,7 +13713,7 @@
           "main_icon_id": 28,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Bentham/icon_Skill_Bentham_Ultimate01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100802,
@@ -13793,7 +13793,7 @@
           "main_icon_id": 33,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Lisa/icon_Skill_Lisa_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100901,
@@ -13874,7 +13874,7 @@
           "main_icon_id": 34,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Lisa/icon_Skill_Lisa_Ultimate01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1100902,
@@ -13954,7 +13954,7 @@
           "main_icon_id": 29,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Guna/icon_Skill_Guna_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1101601,
@@ -14035,7 +14035,7 @@
           "main_icon_id": 30,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Guna/icon_Skill_Guna_Ultimate01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1101602,
@@ -14112,7 +14112,7 @@
           "main_icon_id": 12,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Ashely/icon_Skill_Ashely_Attack01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1150101,
@@ -14191,7 +14191,7 @@
           "main_icon_id": 23,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Ashely/icon_Skill_Ashely_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1150102,
@@ -14274,7 +14274,7 @@
           "main_icon_id": 13,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Gratia/icon_Skill_Gratia_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1150201,
@@ -14354,7 +14354,7 @@
           "main_icon_id": 24,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Gratia/icon_Skill_Gratia_Attack01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1150202,
@@ -14437,7 +14437,7 @@
           "main_icon_id": 16,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Rex/icon_Skill_Rex_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1150301,
@@ -14517,7 +14517,7 @@
           "main_icon_id": 27,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Rex/icon_Skill_Rex_Ultimate01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1150302,
@@ -14601,7 +14601,7 @@
           "main_icon_id": 15,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Rosy/icon_Skill_Rosy_Strafe01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1150401,
@@ -14681,7 +14681,7 @@
           "main_icon_id": 26,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Rosy/icon_Skill_Rosy_Ultimate01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1150402,
@@ -14761,7 +14761,7 @@
           "main_icon_id": 14,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Cynthia/icon_Skill_Cynthia_Attack01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1150501,
@@ -14841,7 +14841,7 @@
           "main_icon_id": 25,
           "sub_icon_id": 1,
           "icon": "/icons/Character/CharacterAbility/Cynthia/icon_Skill_Cynthia_Ultimate01.png",
-          "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+          "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
           "effects": [
             {
               "effect_id": 1150502,
@@ -14908,8 +14908,8 @@
       "tier_index": 0,
       "main_icon_id": 1,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101001,
@@ -14995,8 +14995,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101002,
@@ -15082,8 +15082,8 @@
       "tier_index": 2,
       "main_icon_id": 3,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101003,
@@ -15169,8 +15169,8 @@
       "tier_index": 0,
       "main_icon_id": 2,
       "sub_icon_id": 5,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
       "effects": [
         {
           "effect_id": 101004,
@@ -15256,8 +15256,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 5,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
       "effects": [
         {
           "effect_id": 101005,
@@ -15343,8 +15343,8 @@
       "tier_index": 2,
       "main_icon_id": 1,
       "sub_icon_id": 5,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
       "effects": [
         {
           "effect_id": 101006,
@@ -15430,8 +15430,8 @@
       "tier_index": 0,
       "main_icon_id": 1,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 101007,
@@ -15517,8 +15517,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 101008,
@@ -15604,8 +15604,8 @@
       "tier_index": 2,
       "main_icon_id": 2,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 101009,
@@ -15691,8 +15691,8 @@
       "tier_index": 0,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101010,
@@ -15778,8 +15778,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101011,
@@ -15865,8 +15865,8 @@
       "tier_index": 2,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101012,
@@ -15952,8 +15952,8 @@
       "tier_index": 0,
       "main_icon_id": 1,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101013,
@@ -16039,8 +16039,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101014,
@@ -16126,8 +16126,8 @@
       "tier_index": 2,
       "main_icon_id": 3,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101015,
@@ -16213,8 +16213,8 @@
       "tier_index": 0,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101016,
@@ -16300,8 +16300,8 @@
       "tier_index": 1,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101017,
@@ -16387,8 +16387,8 @@
       "tier_index": 2,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101018,
@@ -16474,8 +16474,8 @@
       "tier_index": 0,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101019,
@@ -16561,8 +16561,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101020,
@@ -16648,8 +16648,8 @@
       "tier_index": 2,
       "main_icon_id": 3,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101021,
@@ -16735,8 +16735,8 @@
       "tier_index": 0,
       "main_icon_id": 3,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 101022,
@@ -16822,8 +16822,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 101023,
@@ -16909,8 +16909,8 @@
       "tier_index": 2,
       "main_icon_id": 3,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 101024,
@@ -16996,8 +16996,8 @@
       "tier_index": 0,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101025,
@@ -17083,8 +17083,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101026,
@@ -17170,8 +17170,8 @@
       "tier_index": 2,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101027,
@@ -17257,8 +17257,8 @@
       "tier_index": 0,
       "main_icon_id": 3,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101028,
@@ -17344,8 +17344,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101029,
@@ -17431,8 +17431,8 @@
       "tier_index": 2,
       "main_icon_id": 2,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101030,
@@ -17518,8 +17518,8 @@
       "tier_index": 0,
       "main_icon_id": 3,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101031,
@@ -17605,8 +17605,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101032,
@@ -17692,8 +17692,8 @@
       "tier_index": 2,
       "main_icon_id": 3,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 101033,
@@ -17779,8 +17779,8 @@
       "tier_index": 0,
       "main_icon_id": 3,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 101034,
@@ -17934,8 +17934,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 101035,
@@ -18089,8 +18089,8 @@
       "tier_index": 2,
       "main_icon_id": 2,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 101036,
@@ -18244,8 +18244,8 @@
       "tier_index": 0,
       "main_icon_id": 4,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101037,
@@ -18331,8 +18331,8 @@
       "tier_index": 1,
       "main_icon_id": 4,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101038,
@@ -18418,8 +18418,8 @@
       "tier_index": 2,
       "main_icon_id": 4,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 101039,
@@ -18518,8 +18518,8 @@
       "tier_index": 0,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110101,
@@ -18596,8 +18596,8 @@
       "tier_index": 0,
       "main_icon_id": 1,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 110102,
@@ -18675,8 +18675,8 @@
       "tier_index": 0,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110103,
@@ -18754,8 +18754,8 @@
       "tier_index": 1,
       "main_icon_id": 1,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 110104,
@@ -18831,8 +18831,8 @@
       "tier_index": 1,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110105,
@@ -18906,8 +18906,8 @@
       "tier_index": 1,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110106,
@@ -18985,8 +18985,8 @@
       "tier_index": 2,
       "main_icon_id": 1,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 110107,
@@ -19062,8 +19062,8 @@
       "tier_index": 2,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110108,
@@ -19139,8 +19139,8 @@
       "tier_index": 0,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110201,
@@ -19214,8 +19214,8 @@
       "tier_index": 0,
       "main_icon_id": 2,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 110202,
@@ -19292,8 +19292,8 @@
       "tier_index": 0,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110203,
@@ -19370,8 +19370,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110204,
@@ -19447,8 +19447,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110205,
@@ -19524,8 +19524,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 110206,
@@ -19602,8 +19602,8 @@
       "tier_index": 2,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110207,
@@ -19679,8 +19679,8 @@
       "tier_index": 2,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110208,
@@ -19756,8 +19756,8 @@
       "tier_index": 0,
       "main_icon_id": 3,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 110301,
@@ -19833,8 +19833,8 @@
       "tier_index": 0,
       "main_icon_id": 3,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110302,
@@ -19910,8 +19910,8 @@
       "tier_index": 0,
       "main_icon_id": 3,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110303,
@@ -19988,8 +19988,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 110304,
@@ -20065,8 +20065,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110305,
@@ -20142,8 +20142,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110306,
@@ -20217,8 +20217,8 @@
       "tier_index": 2,
       "main_icon_id": 3,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 110307,
@@ -20294,8 +20294,8 @@
       "tier_index": 2,
       "main_icon_id": 3,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 110308,
@@ -20371,8 +20371,8 @@
       "tier_index": 2,
       "main_icon_id": 3,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110309,
@@ -20448,8 +20448,8 @@
       "tier_index": 0,
       "main_icon_id": 4,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110401,
@@ -20525,8 +20525,8 @@
       "tier_index": 0,
       "main_icon_id": 4,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110402,
@@ -20600,8 +20600,8 @@
       "tier_index": 0,
       "main_icon_id": 4,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 110403,
@@ -20679,8 +20679,8 @@
       "tier_index": 1,
       "main_icon_id": 4,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110404,
@@ -20758,8 +20758,8 @@
       "tier_index": 1,
       "main_icon_id": 4,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110405,
@@ -20835,8 +20835,8 @@
       "tier_index": 1,
       "main_icon_id": 4,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 110406,
@@ -20910,8 +20910,8 @@
       "tier_index": 1,
       "main_icon_id": 4,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 110407,
@@ -20987,8 +20987,8 @@
       "tier_index": 1,
       "main_icon_id": 4,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110408,
@@ -21062,8 +21062,8 @@
       "tier_index": 2,
       "main_icon_id": 4,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 110409,
@@ -21139,8 +21139,8 @@
       "tier_index": 2,
       "main_icon_id": 4,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110410,
@@ -21216,8 +21216,8 @@
       "tier_index": 2,
       "main_icon_id": 4,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_04.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_04.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 110411,
@@ -21294,8 +21294,8 @@
       "tier_index": 0,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111101,
@@ -21371,8 +21371,8 @@
       "tier_index": 0,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111102,
@@ -21448,8 +21448,8 @@
       "tier_index": 0,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111103,
@@ -21526,8 +21526,8 @@
       "tier_index": 1,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111104,
@@ -21604,8 +21604,8 @@
       "tier_index": 1,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111105,
@@ -21683,8 +21683,8 @@
       "tier_index": 1,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111106,
@@ -21762,8 +21762,8 @@
       "tier_index": 2,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111107,
@@ -21837,8 +21837,8 @@
       "tier_index": 2,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111108,
@@ -21915,8 +21915,8 @@
       "tier_index": 2,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111109,
@@ -21992,8 +21992,8 @@
       "tier_index": 0,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111201,
@@ -22069,8 +22069,8 @@
       "tier_index": 0,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111202,
@@ -22146,8 +22146,8 @@
       "tier_index": 1,
       "main_icon_id": 6,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 111203,
@@ -22221,8 +22221,8 @@
       "tier_index": 1,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111204,
@@ -22300,8 +22300,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111205,
@@ -22375,8 +22375,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111206,
@@ -22453,8 +22453,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111207,
@@ -22530,8 +22530,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 111208,
@@ -22611,8 +22611,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 111209,
@@ -22693,8 +22693,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 111210,
@@ -22774,8 +22774,8 @@
       "tier_index": 0,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112101,
@@ -22852,8 +22852,8 @@
       "tier_index": 0,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112102,
@@ -22930,8 +22930,8 @@
       "tier_index": 1,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112103,
@@ -23008,8 +23008,8 @@
       "tier_index": 1,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112104,
@@ -23085,8 +23085,8 @@
       "tier_index": 1,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112105,
@@ -23163,8 +23163,8 @@
       "tier_index": 2,
       "main_icon_id": 1,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112106,
@@ -23238,8 +23238,8 @@
       "tier_index": 2,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112107,
@@ -23315,8 +23315,8 @@
       "tier_index": 2,
       "main_icon_id": 1,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112108,
@@ -23392,8 +23392,8 @@
       "tier_index": 0,
       "main_icon_id": 2,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112201,
@@ -23470,8 +23470,8 @@
       "tier_index": 0,
       "main_icon_id": 2,
       "sub_icon_id": 5,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
       "effects": [
         {
           "effect_id": 112202,
@@ -23547,8 +23547,8 @@
       "tier_index": 0,
       "main_icon_id": 2,
       "sub_icon_id": 5,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
       "effects": [
         {
           "effect_id": 112203,
@@ -23624,8 +23624,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112204,
@@ -23701,8 +23701,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112205,
@@ -23779,8 +23779,8 @@
       "tier_index": 1,
       "main_icon_id": 2,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 112206,
@@ -23854,8 +23854,8 @@
       "tier_index": 2,
       "main_icon_id": 2,
       "sub_icon_id": 5,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_retore.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_retore.png",
       "effects": [
         {
           "effect_id": 112207,
@@ -23929,8 +23929,8 @@
       "tier_index": 2,
       "main_icon_id": 2,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112208,
@@ -24006,8 +24006,8 @@
       "tier_index": 2,
       "main_icon_id": 2,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_02.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_02.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112209,
@@ -24083,8 +24083,8 @@
       "tier_index": 0,
       "main_icon_id": 3,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112301,
@@ -24160,8 +24160,8 @@
       "tier_index": 0,
       "main_icon_id": 3,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112302,
@@ -24238,8 +24238,8 @@
       "tier_index": 0,
       "main_icon_id": 3,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112303,
@@ -24316,8 +24316,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112304,
@@ -24395,8 +24395,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112305,
@@ -24473,8 +24473,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112306,
@@ -24548,8 +24548,8 @@
       "tier_index": 1,
       "main_icon_id": 3,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 112307,
@@ -24626,8 +24626,8 @@
       "tier_index": 2,
       "main_icon_id": 3,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112308,
@@ -24703,8 +24703,8 @@
       "tier_index": 2,
       "main_icon_id": 3,
       "sub_icon_id": 2,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_03.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_defense.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_03.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_defense.png",
       "effects": [
         {
           "effect_id": 112309,
@@ -24780,8 +24780,8 @@
       "tier_index": 0,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114101,
@@ -24855,8 +24855,8 @@
       "tier_index": 1,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114102,
@@ -24933,8 +24933,8 @@
       "tier_index": 2,
       "main_icon_id": 5,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 114103,
@@ -25010,8 +25010,8 @@
       "tier_index": 0,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114201,
@@ -25088,8 +25088,8 @@
       "tier_index": 1,
       "main_icon_id": 5,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 114202,
@@ -25163,8 +25163,8 @@
       "tier_index": 1,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114203,
@@ -25241,8 +25241,8 @@
       "tier_index": 2,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114204,
@@ -25318,8 +25318,8 @@
       "tier_index": 0,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114301,
@@ -25397,8 +25397,8 @@
       "tier_index": 1,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114302,
@@ -25472,8 +25472,8 @@
       "tier_index": 1,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114303,
@@ -25550,8 +25550,8 @@
       "tier_index": 1,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114304,
@@ -25625,8 +25625,8 @@
       "tier_index": 2,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114401,
@@ -25700,8 +25700,8 @@
       "tier_index": 2,
       "main_icon_id": 5,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_05.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_05.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 114601,
@@ -25777,8 +25777,8 @@
       "tier_index": 0,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113101,
@@ -25854,8 +25854,8 @@
       "tier_index": 0,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113102,
@@ -25931,8 +25931,8 @@
       "tier_index": 0,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113103,
@@ -26008,8 +26008,8 @@
       "tier_index": 0,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113104,
@@ -26085,8 +26085,8 @@
       "tier_index": 0,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113105,
@@ -26162,8 +26162,8 @@
       "tier_index": 1,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113106,
@@ -26239,8 +26239,8 @@
       "tier_index": 1,
       "main_icon_id": 6,
       "sub_icon_id": 3,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_detriment.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_detriment.png",
       "effects": [
         {
           "effect_id": 113107,
@@ -26314,8 +26314,8 @@
       "tier_index": 1,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113108,
@@ -26391,8 +26391,8 @@
       "tier_index": 1,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113109,
@@ -26468,8 +26468,8 @@
       "tier_index": 1,
       "main_icon_id": 6,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 113110,
@@ -26545,8 +26545,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113111,
@@ -26623,8 +26623,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113112,
@@ -26700,8 +26700,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 113113,
@@ -26779,8 +26779,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 113114,
@@ -26856,8 +26856,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 1,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 113115,
@@ -26933,8 +26933,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113116,
@@ -27010,8 +27010,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113117,
@@ -27087,8 +27087,8 @@
       "tier_index": 2,
       "main_icon_id": 6,
       "sub_icon_id": 4,
-      "icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_06.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_gain.png",
+      "icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_06.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_gain.png",
       "effects": [
         {
           "effect_id": 113118,
@@ -27171,7 +27171,7 @@
       "main_icon_id": 7,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Munin/icon_Skill_Munin_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100101,
@@ -27255,7 +27255,7 @@
       "main_icon_id": 7,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Munin/icon_Skill_Munin_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100201,
@@ -27335,7 +27335,7 @@
       "main_icon_id": 8,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Firtho/icon_Skill_Firtho_Charge01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100301,
@@ -27415,8 +27415,8 @@
       "tier_index": 2,
       "main_icon_id": 9,
       "sub_icon_id": 1,
-      "icon": "/icons/Character/CharacterAbility/Alf/icon_Skill_Alf_Ultimate01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/Character/CharacterAbility/Alf/icon_skill_Alf_Ultimate01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100401,
@@ -27498,7 +27498,7 @@
       "main_icon_id": 10,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Lorin/icon_Skill_Lorin_Attack01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100601,
@@ -27578,7 +27578,7 @@
       "main_icon_id": 11,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Argos/icon_Skill_Argos_Attack01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100701,
@@ -27655,7 +27655,7 @@
       "main_icon_id": 12,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Ashely/icon_Skill_Ashely_Attack01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1150101,
@@ -27738,7 +27738,7 @@
       "main_icon_id": 13,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Gratia/icon_Skill_Gratia_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1150201,
@@ -27818,7 +27818,7 @@
       "main_icon_id": 14,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Cynthia/icon_Skill_Cynthia_Attack01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1150501,
@@ -27898,7 +27898,7 @@
       "main_icon_id": 29,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Guna/icon_Skill_Guna_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1101601,
@@ -27978,7 +27978,7 @@
       "main_icon_id": 31,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Grimm/icon_Skill_Grimm_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100501,
@@ -28062,7 +28062,7 @@
       "main_icon_id": 15,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Rosy/icon_Skill_Rosy_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1150401,
@@ -28145,7 +28145,7 @@
       "main_icon_id": 16,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Rex/icon_Skill_Rex_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1150301,
@@ -28227,7 +28227,7 @@
       "main_icon_id": 17,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Bentham/icon_Skill_Bentham_Attack01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100801,
@@ -28307,7 +28307,7 @@
       "main_icon_id": 33,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Lisa/icon_Skill_Lisa_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100901,
@@ -28388,7 +28388,7 @@
       "main_icon_id": 18,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Munin/icon_Skill_Munin_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100102,
@@ -28469,7 +28469,7 @@
       "main_icon_id": 18,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Munin/icon_Skill_Munin_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100202,
@@ -28552,7 +28552,7 @@
       "main_icon_id": 19,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Firtho/icon_Skill_Firtho_Passive01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100302,
@@ -28633,8 +28633,8 @@
       "tier_index": 2,
       "main_icon_id": 20,
       "sub_icon_id": 1,
-      "icon": "/icons/Character/CharacterAbility/Alf/icon_Skill_Alf_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "icon": "/icons/Character/CharacterAbility/Alf/icon_skill_Alf_Strafe01.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100402,
@@ -28716,7 +28716,7 @@
       "main_icon_id": 21,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Lorin/icon_Skill_Lorin_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100602,
@@ -28799,7 +28799,7 @@
       "main_icon_id": 22,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Argos/icon_Skill_Argos_Attack01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100702,
@@ -28878,7 +28878,7 @@
       "main_icon_id": 23,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Ashely/icon_Skill_Ashely_Strafe01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1150102,
@@ -28958,7 +28958,7 @@
       "main_icon_id": 24,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Gratia/icon_Skill_Gratia_Attack01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1150202,
@@ -29038,7 +29038,7 @@
       "main_icon_id": 25,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Cynthia/icon_Skill_Cynthia_Ultimate01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1150502,
@@ -29119,7 +29119,7 @@
       "main_icon_id": 30,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Guna/icon_Skill_Guna_Ultimate01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1101602,
@@ -29200,7 +29200,7 @@
       "main_icon_id": 32,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Grimm/icon_Skill_Grimm_Ultimate01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100502,
@@ -29280,7 +29280,7 @@
       "main_icon_id": 26,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Rosy/icon_Skill_Rosy_Ultimate01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1150402,
@@ -29360,7 +29360,7 @@
       "main_icon_id": 27,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Rex/icon_Skill_Rex_Ultimate01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1150302,
@@ -29440,7 +29440,7 @@
       "main_icon_id": 28,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Bentham/icon_Skill_Bentham_Ultimate01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100802,
@@ -29521,7 +29521,7 @@
       "main_icon_id": 34,
       "sub_icon_id": 1,
       "icon": "/icons/Character/CharacterAbility/Lisa/icon_Skill_Lisa_Ultimate01.png",
-      "sub_icon": "/icons/WantedPoster/benediction/wantedposterui_icon_benediction_attack.png",
+      "sub_icon": "/icons/WantedPoster/Benediction/wantedposterui_icon_benediction_attack.png",
       "effects": [
         {
           "effect_id": 1100902,

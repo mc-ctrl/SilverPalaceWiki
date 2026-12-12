@@ -30,6 +30,10 @@ function walkAll(dir, allFiles, htmlFiles) {
 const allFiles = [];
 const htmlFiles = [];
 if (existsSync(distRoot)) walkAll(distRoot, allFiles, htmlFiles);
+// Exact case-sensitive relative file index (prevents Windows NTFS case-insensitivity from masking Linux/CF Pages 404s)
+const exactDistFiles = new Set(
+  allFiles.map((full) => path.relative(distRoot, full).replace(/\\/g, '/')),
+);
 
 const hrefPattern = /\b(?:href|src|data-lightbox-src|data-lightbox-original)="([^"]+)"/g;
 const srcsetPattern = /\bsrcset="([^"]+)"/g;
@@ -42,12 +46,10 @@ function checkRootTarget(sourceLabel, rawHref) {
   if (!cleanHref) return;
   const withoutBase = cleanHref.startsWith(BASE) ? cleanHref.slice(BASE.length) : cleanHref;
   const relative = withoutBase.replace(/^\//, '').replace(/\/+$/, '');
-  const candidates = [
-    path.join(distRoot, relative),
-    path.join(distRoot, relative, 'index.html'),
-    path.join(distRoot, `${relative}.html`),
-  ];
-  if (!candidates.some((candidate) => existsSync(candidate))) {
+  const candidates = relative
+    ? [relative, `${relative}/index.html`, `${relative}.html`]
+    : ['index.html'];
+  if (!candidates.some((candidate) => exactDistFiles.has(candidate))) {
     broken.push(`${sourceLabel} -> ${rawHref}`);
   }
 }
@@ -62,7 +64,8 @@ function checkTarget(file, href) {
     checkRootTarget(path.relative(distRoot, file), href);
   } else {
     const target = path.resolve(path.dirname(file), cleanHref);
-    if (!existsSync(target)) {
+    const relTarget = path.relative(distRoot, target).replace(/\\/g, '/');
+    if (!exactDistFiles.has(relTarget)) {
       broken.push(`${path.relative(distRoot, file)} -> ${href}`);
     }
   }

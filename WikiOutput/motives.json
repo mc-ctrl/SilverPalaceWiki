@@ -1,11 +1,13 @@
 {
   "_meta": {
-    "schema_version": "1.1",
-    "generated_at": "2026-12-11T13:26:33+0800",
-    "description": "Structured Motive (exclusive weapon) data for Release wiki consumption (12 languages)",
+    "schema_version": "1.2",
+    "generated_at": "2026-12-11T15:10:25+0800",
+    "description": "Structured Motive (exclusive weapon) data for Release wiki consumption (12 languages, break skins included)",
     "source_files": [
       "Data/TableData/Binary/Client/p/motivetable.json (P_MotiveTable)",
       "Data/TableData/Binary/Client/c/motivetable.json (C_MotiveTable)",
+      "Data/TableData/Binary/Client/p/motiveskintable.json (P_MotiveSkinTable)",
+      "Data/TableData/Binary/Client/p/motiveconstconfig.json (P_MotiveConstConfig)",
       "Data/TableData/Binary/Client/c/itemuitable.json (C_ItemUITable)",
       "Data/TableData/Binary/Client/c/motiveuitable.json (C_MotiveUITable)",
       "Data/TableData/Binary/Client/c/motivequalitytable.json (C_MotiveQualityTable)",
@@ -41,7 +43,10 @@
       "4": 40,
       "5": 14
     },
-    "localized_names_missing": 0
+    "localized_names_missing": 0,
+    "break_skins_available": 70,
+    "break_skins_with_artwork": 52,
+    "break_skins_with_lore": 14
   },
   "level_up_costs": {
     "3": [
@@ -1324,6 +1329,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12031001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12031001.png",
       "BreakSkinID": 120310010,
+      "BreakSkin": {
+        "SkinID": 120310010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12031001_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -2273,6 +2287,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12031002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12031002.png",
       "BreakSkinID": 120310020,
+      "BreakSkin": {
+        "SkinID": 120310020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12031002_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -3222,6 +3245,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12031003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12031003.png",
       "BreakSkinID": 120310030,
+      "BreakSkin": {
+        "SkinID": 120310030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12031003_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -4166,6 +4198,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12032001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12032001.png",
       "BreakSkinID": 120320010,
+      "BreakSkin": {
+        "SkinID": 120320010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12032001_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -5115,6 +5156,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12032002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12032002.png",
       "BreakSkinID": 120320020,
+      "BreakSkin": {
+        "SkinID": 120320020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12032002_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -6069,6 +6119,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12032003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12032003.png",
       "BreakSkinID": 120320030,
+      "BreakSkin": {
+        "SkinID": 120320030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12032003_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -7013,6 +7072,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12033001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12033001.png",
       "BreakSkinID": 120330010,
+      "BreakSkin": {
+        "SkinID": 120330010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12033001_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -7962,6 +8030,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12033002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12033002.png",
       "BreakSkinID": 120330020,
+      "BreakSkin": {
+        "SkinID": 120330020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12033002_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -8911,6 +8988,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12033003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12033003.png",
       "BreakSkinID": 120330030,
+      "BreakSkin": {
+        "SkinID": 120330030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12033003_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -9855,6 +9941,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12034001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12034001.png",
       "BreakSkinID": 120340010,
+      "BreakSkin": {
+        "SkinID": 120340010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12034001_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -10804,6 +10899,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12034002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12034002.png",
       "BreakSkinID": 120340020,
+      "BreakSkin": {
+        "SkinID": 120340020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12034002_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -11753,6 +11857,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12034003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12034003.png",
       "BreakSkinID": 120340030,
+      "BreakSkin": {
+        "SkinID": 120340030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12034003_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -12697,6 +12810,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12035001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12035001.png",
       "BreakSkinID": 120350010,
+      "BreakSkin": {
+        "SkinID": 120350010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12035001_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -13646,6 +13768,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12035002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12035002.png",
       "BreakSkinID": 120350020,
+      "BreakSkin": {
+        "SkinID": 120350020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12035002_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -14590,6 +14721,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12035003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12035003.png",
       "BreakSkinID": 120350030,
+      "BreakSkin": {
+        "SkinID": 120350030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12035003_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -15534,6 +15674,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12036001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12036001.png",
       "BreakSkinID": 120360010,
+      "BreakSkin": {
+        "SkinID": 120360010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12036001_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -16483,6 +16632,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12036002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12036002.png",
       "BreakSkinID": 120360020,
+      "BreakSkin": {
+        "SkinID": 120360020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12036002_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -17432,6 +17590,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12036003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12036003.png",
       "BreakSkinID": 120360030,
+      "BreakSkin": {
+        "SkinID": 120360030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12036003_Back.png",
+        "SurfacePath": null,
+        "ArtworkPath": null,
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -18376,6 +18543,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12041001.png",
       "BreakSkinID": 120410010,
+      "BreakSkin": {
+        "SkinID": 120410010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12041001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12041001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -19325,6 +19501,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12041002.png",
       "BreakSkinID": 120410020,
+      "BreakSkin": {
+        "SkinID": 120410020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12041002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12041002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -20269,6 +20454,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12041003.png",
       "BreakSkinID": 120410030,
+      "BreakSkin": {
+        "SkinID": 120410030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12041003_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12041003_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041003_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -21213,6 +21407,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041005.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12041005.png",
       "BreakSkinID": 120410050,
+      "BreakSkin": {
+        "SkinID": 120410050,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12041005_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12041005_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041005_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -22162,6 +22365,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041009.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12041009.png",
       "BreakSkinID": 120410070,
+      "BreakSkin": {
+        "SkinID": 120410070,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12041009_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12041009_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041009_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -23111,6 +23323,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041008.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12041008.png",
       "BreakSkinID": 120410080,
+      "BreakSkin": {
+        "SkinID": 120410080,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12041008_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12041008_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041008_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -24060,6 +24281,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041010.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12041010.png",
       "BreakSkinID": 120410090,
+      "BreakSkin": {
+        "SkinID": 120410090,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12041010_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12041010_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12041010_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -25004,6 +25234,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12042001.png",
       "BreakSkinID": 120420010,
+      "BreakSkin": {
+        "SkinID": 120420010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12042001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12042001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -25963,6 +26202,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12042002.png",
       "BreakSkinID": 120420020,
+      "BreakSkin": {
+        "SkinID": 120420020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12042002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12042002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -26917,6 +27165,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12042003.png",
       "BreakSkinID": 120420030,
+      "BreakSkin": {
+        "SkinID": 120420030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12042003_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12042003_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042003_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -27866,6 +28123,7 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042004.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12042004.png",
       "BreakSkinID": 120420040,
+      "BreakSkin": null,
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -28784,6 +29042,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042005.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12042005.png",
       "BreakSkinID": 120420050,
+      "BreakSkin": {
+        "SkinID": 120420050,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12042005_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12042005_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042005_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -29738,6 +30005,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042006.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12042006.png",
       "BreakSkinID": 120420060,
+      "BreakSkin": {
+        "SkinID": 120420060,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12042006_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12042006_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042006_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -30687,6 +30963,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042008.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12042008.png",
       "BreakSkinID": 120420080,
+      "BreakSkin": {
+        "SkinID": 120420080,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12042008_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12042008_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042008_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -31641,6 +31926,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042009.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12042009.png",
       "BreakSkinID": 120420090,
+      "BreakSkin": {
+        "SkinID": 120420090,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12042009_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12042009_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12042009_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -32590,6 +32884,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12043001.png",
       "BreakSkinID": 120430010,
+      "BreakSkin": {
+        "SkinID": 120430010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12043001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12043001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -33544,6 +33847,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12043002.png",
       "BreakSkinID": 120430020,
+      "BreakSkin": {
+        "SkinID": 120430020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12043002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12043002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -34493,6 +34805,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12043003.png",
       "BreakSkinID": 120430030,
+      "BreakSkin": {
+        "SkinID": 120430030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12043003_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12043003_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043003_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -35442,6 +35763,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043004.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12043004.png",
       "BreakSkinID": 120430040,
+      "BreakSkin": {
+        "SkinID": 120430040,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12043004_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12043004_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043004_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -36391,6 +36721,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043005.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12043005.png",
       "BreakSkinID": 120430050,
+      "BreakSkin": {
+        "SkinID": 120430050,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12043005_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12043005_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043005_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -37340,6 +37679,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043007.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12043007.png",
       "BreakSkinID": 120430070,
+      "BreakSkin": {
+        "SkinID": 120430070,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12043007_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12043007_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043007_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -38289,6 +38637,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12044001.png",
       "BreakSkinID": 120440010,
+      "BreakSkin": {
+        "SkinID": 120440010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12044001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12044001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -39243,6 +39600,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12044002.png",
       "BreakSkinID": 120440020,
+      "BreakSkin": {
+        "SkinID": 120440020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12044002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12044002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -40197,6 +40563,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12044003.png",
       "BreakSkinID": 120440030,
+      "BreakSkin": {
+        "SkinID": 120440030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12044003_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12044003_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044003_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -41146,6 +41521,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044005.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12044005.png",
       "BreakSkinID": 120440050,
+      "BreakSkin": {
+        "SkinID": 120440050,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12044005_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12044005_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044005_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -42100,6 +42484,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044006.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12044006.png",
       "BreakSkinID": 120440060,
+      "BreakSkin": {
+        "SkinID": 120440060,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12044006_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12044006_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044006_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -43044,6 +43437,7 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12044008.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12044008.png",
       "BreakSkinID": 120440080,
+      "BreakSkin": null,
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -43962,6 +44356,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12045001.png",
       "BreakSkinID": 120450010,
+      "BreakSkin": {
+        "SkinID": 120450010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12045001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12045001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -44921,6 +45324,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12045002.png",
       "BreakSkinID": 120450020,
+      "BreakSkin": {
+        "SkinID": 120450020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12045002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12045002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -45875,6 +46287,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12045003.png",
       "BreakSkinID": 120450030,
+      "BreakSkin": {
+        "SkinID": 120450030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12045003_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12045003_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045003_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -46824,6 +47245,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045004.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12045004.png",
       "BreakSkinID": 120450040,
+      "BreakSkin": {
+        "SkinID": 120450040,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12045004_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12045004_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045004_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -47783,6 +48213,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045005.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12045005.png",
       "BreakSkinID": 120450050,
+      "BreakSkin": {
+        "SkinID": 120450050,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12045005_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12045005_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045005_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -48732,6 +49171,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043006.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12043006.png",
       "BreakSkinID": 120450060,
+      "BreakSkin": {
+        "SkinID": 120450060,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12043006_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12043006_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12043006_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -49676,6 +50124,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045007.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12045007.png",
       "BreakSkinID": 120450070,
+      "BreakSkin": {
+        "SkinID": 120450070,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12045007_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12045007_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12045007_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -50625,6 +51082,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12046001.png",
       "BreakSkinID": 120460010,
+      "BreakSkin": {
+        "SkinID": 120460010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12046001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12046001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -51579,6 +52045,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12046002.png",
       "BreakSkinID": 120460020,
+      "BreakSkin": {
+        "SkinID": 120460020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12046002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12046002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -52533,6 +53008,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12046003.png",
       "BreakSkinID": 120460030,
+      "BreakSkin": {
+        "SkinID": 120460030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12046003_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12046003_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046003_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -53482,6 +53966,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046004.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12046004.png",
       "BreakSkinID": 120460040,
+      "BreakSkin": {
+        "SkinID": 120460040,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12046004_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12046004_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046004_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -54436,6 +54929,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046005.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12046005.png",
       "BreakSkinID": 120460050,
+      "BreakSkin": {
+        "SkinID": 120460050,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12046005_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12046005_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046005_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -55395,6 +55897,15 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046008.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12046008.png",
       "BreakSkinID": 120460080,
+      "BreakSkin": {
+        "SkinID": 120460080,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12046008_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12046008_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12046008_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": null
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -56339,6 +56850,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12051001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12051001.png",
       "BreakSkinID": 120510010,
+      "BreakSkin": {
+        "SkinID": 120510010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12051001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12051001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12051001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "搭档的位置就此悬置，身旁却处处留有痕迹：涩味的茶、双人合影、镜中的面貌。\r\n思维深处的碎片熠熠生辉，对称的话语信标一般闪烁。是啊，你当然还未逝去。\r\n命运的此方与彼方——一问一答，一生一死，一明一暗。",
+          "en": "Your partner's place stands vacant, yet signs of their old existence abound: the bitter tea, a photograph of you both, and the face in the looking glass.\n\nDeep within your mind, the fragments catch the light and your words mirror one another like guiding beacons. <i>Yes, of course you are still alive.</i>\n\nOn this side of fate and the other... one asks, one answers. One lives, one has died. One bathed in light, the other shrouded in darkness.",
+          "ko": "파트너의 자리는 비어 있지만, 내 곁엔 네 흔적이 곳곳에 남아 있다. 떫은 차 한 잔, 둘이 찍은 사진, 거울 속 얼굴.\n사고의 깊은 곳에서 파편들이 반짝이고, 서로 짝을 이루는 말들이 길을 알리는 불빛처럼 깜빡인다. 그래, 넌 아직 떠나지 않았어.\n운명의 이편과 저편… 한쪽은 묻고, 다른 쪽은 답한다. 한쪽은 살고, 다른 쪽은 죽는다. 한쪽은 빛 속에, 다른 쪽은 어둠 속에 있다.",
+          "zhtw": "搭檔的位置就此懸置，身旁卻處處留有痕跡：澀味的茶、雙人合影、鏡中的面貌。\n\n思維深處的碎片熠熠生輝，對稱的話語如信標一般閃爍。是啊，你當然還未逝去。\n\n命運的此方與彼方：一問一答，一生一死，一明一暗。",
+          "ja": "相棒の席は空いたままだが、身の回りのあちこちにその痕跡が残っている。渋いお茶、二人で写った写真、鏡に映る顔。\n思考の奥底にある断片が輝き、対をなす言葉が道標のように明滅する。そうだ、<Gender M={姉さん} F={君}>はまだ死んでなどいない。\n運命のこちら側と向こう側——問いと答え、生と死、光と闇。",
+          "de": "Der Platz an deiner Seite ist leer, doch überall finden sich Spuren des früheren Lebens deines Partners: der bittere Tee, ein Foto von euch beiden, das Gesicht im Spiegel.\n\nTief in deinem Innern fangen die Bruchstücke das Licht ein. Eure Worte spiegeln sich ineinander und weisen den Weg wie Leuchtfeuer. <i>Ja, natürlich lebst du noch.</i>\n\nDiesseits des Schicksals und jenseits davon ... Eine Stimme fragt, die andere antwortet. Ein Leben währt, das andere ist erloschen. Eins in Licht getaucht, das andere in Dunkel gehüllt.",
+          "es": "El lugar de tu dupla está vacío, pero abundan las señales de su antigua existencia: el té amargo, una fotografía de ustedes dos y el rostro en el espejo.\n\nEn lo más profundo de tu mente, los fragmentos reflejan la luz y sus palabras se reflejan unas a otras como faros que guían. <i>Sí, claro que sigues con vida.</i>\n\nA este lado del destino y al otro... uno pregunta, el otro responde. Uno vive, el otro murió. Uno bañado en luz, el otro envuelto en oscuridad.",
+          "fr": "Malgré l'absence de votre partenaire, son souvenir vous entoure : le thé amer, une photographie de vous deux, le visage dans le miroir.\n\nAu fond de vous, les fragments captent la lumière, vos paroles se reflètent et se font guides dans le noir. <i>« Oui, c'est certain, tu es toujours en vie. »</i>\n\nSur cette face du destin, une question... Sur l'autre, une réponse. L'<Gender M={un} F={une}> en vie, l'autre <Gender M={décédée} F={décédé}>. L'<Gender M={un baigné} F={une baignée}> de lumière, l'autre <Gender M={tapie} F={tapi}> dans l'ombre.",
+          "id": "Tempat yang biasanya ditempati sang rekan kini kosong, tetapi jejak keberadaannya masih terasa di mana-mana: Secangkir teh pahit, foto kalian berdua, dan wajah di dalam cermin.\n\nJauh di lubuk pikiran, kepingan-kepingan ingatan mulai berkilau. Kata-kata kalian saling bersahutan, bagaikan cahaya yang saling menuntun dalam kegelapan.\n\nDi dua sisi takdir yang berbeda ... satu bertanya, satu menjawab. Satu hidup, satu mati. Satu terang, satu gelap.",
+          "pt": "O lugar de quem esteve ao seu lado continua vazio. Mas os sinais daquela existência permanecem: o chá amargo, a fotografia de vocês, o rosto no espelho.\n\nNo fundo da mente, fragmentos recolhem a luz. As palavras de vocês se refletem umas nas outras, faróis a indicar o caminho. <i>Sim. É claro que você ainda vive.</i>\n\nDe um lado e do outro do destino, uma voz pergunta. Outra responde. Uma vida prossegue; a outra se apagou. De um lado, a luz. Do outro, as trevas.",
+          "ru": "Место вашего напарника пустует, но вокруг все хранит следы недавнего присутствия: терпкий чай, совместный фотоснимок и отражение в зеркале.\n\nВ глубинах памяти осколки воспоминаний ловят свет, а ваши слова вторят друг другу, словно путеводные маяки. <i>Да, конечно же, жизнь в вас еще теплится.</i>\n\nПо эту и по ту сторону судьбы... вопрос и ответ. Жизнь и смерть. Свет и тьма.",
+          "th": "ตำแหน่งคู่หูถูกเว้นว่างไว้ตั้งแต่นั้นมา ทว่ากลับมีร่องรอยเหลืออยู่ทุกหนแห่ง: ชารสฝาด รูปถ่ายคู่ และใบหน้าที่อยู่ในกระจก\n\nเศษเสี้ยวความทรงจำในห้วงลึกของจิตใจเปล่งประกาย ถ้อยคำที่สอดรับกันแสงที่เปล่งวับวาบราวกับประภาคาร ใช่แล้ว เธอยังไม่จากไปไหนนี่นา\n\nสองฟากฝั่งแห่งโชคชะตา - หนึ่งคนเป็น หนึ่งคนตาย หนึ่งคนอยู่ในที่สว่าง อีกคนอยู่ในเงามืด"
+        }
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -57303,6 +57836,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12051002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12051002.png",
       "BreakSkinID": 120510020,
+      "BreakSkin": {
+        "SkinID": 120510020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12051002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12051002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12051002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "雨滴打湿他的制服，线索牵动他的思绪。\r\n不法份子接受审判，内部敌人被揪出队伍。在风云翻覆的大局中，他也曾产生过迷惘。执秩序之刃劈开泥泞，破局关键始终在他手中，唯那份不可阻挡的执着而已。\r\n握紧正义的扳机，将一切罪恶终结在这雨夜吧。不必等待天晴。",
+          "en": "Rain drenches his uniform, while his mind races through each clue.\n\nHe has brought lawbreakers to trial and rooted out enemies within the ranks. Yet even he once lost his way when the world around him was thrown into chaos. But in time, he cut through the mire with the blade of order. The key to breaking through, which was really nothing more than that unstoppable resolve, had been in his hands all along.\n\nSet your finger to the trigger of justice. Put an end to the evil that stalks this rain-soaked night. There is no need to wait for clear skies.",
+          "ko": "빗방울이 그의 제복을 적시고, 단서를 따라 생각이 이어진다.\n범죄자들은 심판을 받고, 내부의 적은 정체가 드러나 끌려 나온다. 급변하는 정세 속에서 그 역시 한때 길을 잃었다. 질서의 칼날로 진창을 가르는 그의 손에는 언제나 이 국면을 뒤집을 열쇠가 있다. 그를 멈출 수 없게 하는 집념, 그 하나뿐이다.\n정의의 방아쇠에 손가락을 걸고, 이 비 내리는 밤에 모든 죄악을 끝내라. 날이 개기를 기다릴 필요는 없다.",
+          "zhtw": "雨滴打濕他的制服，線索牽動他的思緒。\n\n不法份子接受審判，內部敵人被揪出隊伍。在風雲翻覆的大局中，他也曾產生過迷惘。執秩序之刃劈開泥濘，破局關鍵始終在他手中，唯那股不可阻擋的執著而已。\n\n握緊正義的扳機，將一切罪惡終結在這雨夜吧。不必等待天晴。",
+          "ja": "雨が制服を濡らす。手がかりを前に、彼は思考を巡らせる。\n法を犯した者たちは裁かれ、隊に潜んでいた敵もあぶり出された。情勢がめまぐるしく変わる中で、彼も迷いを抱いたことがある。それでも秩序の刃で泥沼を切り裂き、局面を打開する鍵はいつもその手にあった——誰にも止められない、その執念だ。\n正義の引き金に指をかけ、この雨の夜にすべての悪に終止符を打とう。空が晴れるのを待つ必要はない。",
+          "de": "Der Regen durchnässt seine Uniform. In Gedanken geht er fieberhaft jeden Hinweis durch.\n\nEr hat Verbrecher vor Gericht gebracht und Feinde aufgespürt und aus den eigenen Reihen entfernt. Doch selbst er verlor einst die Orientierung, als die Welt um ihn herum im Chaos versank. Mit der Klinge der Ordnung bahnte er sich schließlich einen Weg durch den Morast. Den Schlüssel zum Durchbruch hatte er die ganze Zeit in der Hand gehalten: seine unerschütterliche Entschlossenheit.\n\nLeg den Finger an den Abzug der Gerechtigkeit. Mach dem Bösen ein Ende, das in dieser regennassen Nacht umgeht. Du musst nicht warten, bis der Himmel aufklart.",
+          "es": "La lluvia empapa su uniforme mientras su mente repasa a toda velocidad cada pista.\n\nLlevó a juicio a los que infringían la ley y erradicó a los enemigos dentro de sus filas. Pero incluso él se perdió una vez, cuando el mundo a su alrededor se sumió en el caos. Con el tiempo, se abrió paso entre el fango con la hoja del orden. La clave para salir adelante, que en realidad no era más que esa determinación imparable, siempre había estado en sus manos.\n\nPon el dedo en el gatillo de la justicia. Acaba con el mal que acecha en esta noche empapada de lluvia. No hace falta esperar a que se despeje el cielo.",
+          "fr": "La pluie trempe son uniforme, tandis que son esprit fuse d'indice en indice.\n\nLui qui a conduit des criminels devant la justice et démasqué des ennemis parmi les rangs, il s'est pourtant déjà égaré lorsque le monde a été plongé dans le chaos. Mais au fil du temps, il a su fendre le bourbier avec la lame de l'ordre. Le secret de cette percée, qui résidait simplement dans sa détermination inébranlable, était entre ses mains depuis le début.\n\nPosez votre doigt sur la gâchette de la justice. Éradiquez le mal qui rôde dans cette nuit battue par la pluie. Inutile d'attendre que les nuages se dissipent.",
+          "id": "Rintik hujan membasahi seragamnya, sementara pikirannya sibuk merangkai petunjuk demi petunjuk.\n\nDia telah menyeret para penjahat ke pengadilan dan membongkar musuh yang bersembunyi di antara barisannya. Namun, bahkan dia pun pernah kehilangan arah saat dunia di sekelilingnya dilanda kekacauan. Hingga akhirnya, dia menebas jalan keluar dari pusaran kekacauan dengan pedang ketertiban. Kunci untuk menerobos segala rintanagn ternyata tak lain adalah tekadnya yang tak tergoyahkan, sesuatu yang sejak awal telah berada dalam genggamannya.\n\nTarik pelatuk keadilan. Akhiri kejahatan yang mengintai di tengah malam berhujan ini. Tak perlu menunggu langit cerah.",
+          "pt": "A chuva lhe encharca o uniforme. A mente percorre cada pista, veloz.\n\nEle já levou criminosos a julgamento. Já desmascarou inimigos nas próprias fileiras. E, no entanto, também perdeu o rumo quando o mundo à sua volta mergulhou no caos. Com o tempo, abriu passagem pela lama com a lâmina da ordem. A chave para romper o impasse sempre estivera em suas mãos: a determinação que nada detinha.\n\nPonha o dedo no gatilho da justiça. Acabe com o mal que espreita nesta noite encharcada. Não é preciso esperar que o céu clareie.",
+          "ru": "Дождь пропитал его мундир насквозь, а в голове мысли мечутся с одной улики на другую.\n\nОн предавал суду преступников и искоренял предателей среди своих. И все же однажды даже он утратил ориентиры, когда мир вокруг погрузился в хаос. Но пришло время, и клинком порядка он рассек эту трясину. Ключ к победе — неодолимая решимость — всегда был в его руках.\n\nПоложите палец на спусковой крючок правосудия. Положите конец злу, крадущемуся в этой промокшей от дождя ночи. Ждать ясного неба ни к чему.",
+          "th": "หยาดฝนทำให้เครื่องแบบของเขาเปียกชุ่ม เบาะแสต่างๆ ดึงความคิดของเขาให้ดำดิ่งลงไป\n\nเหล่าผู้กระทำความผิด ได้รับการพิพากษา ศัตรูที่อยู่ภายใน ถูกกระชากหน้าออกจากทีม ในสถานการณ์ที่แปรปรวน เขาก็เคยเกิดความสับสน เขาถืออาวุธแห่งกฎหมายฟันฝ่าปัญหา กุญแจสำคัญในการคลี่คลายสถานการณ์อยู่ในมือเขาเสมอ สิ่งเดียวที่เขามีคือความมุ่งมั่นที่ไม่หยุดยั้ง\n\nกำไกปืนแห่งความยุติธรรมให้มั่น แล้วจงยุติความชั่วร้ายทั้งปวงลงในคืนฝนพรำนี้ ไม่จำเป็นต้องรอให้ฟ้าใส"
+        }
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -58257,6 +58812,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12051003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12051003.png",
       "BreakSkinID": 120510030,
+      "BreakSkin": {
+        "SkinID": 120510030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12051003_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12051003_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12051003_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "“牵住他的手时，她以为自己会坠落，结果是世界先掉了下去。\n屋顶变作灰蓝的方块，街道缩成一条绵线，风把她的睡裙吹成一面小小的帆……就像在星海里远航！\n到了，他放缓飞行的速度。就在正前方，她看到了这个世界上最瑰丽迷人的岛屿。”\n——继续飞吧，不要落地。",
+          "en": "\"With her hand bound in his, she dreads she might fall.\n\nBut instead, the worldly expanse drops away below. Rooftops become ash-blue squares, the avenues diminish to fine silken threads, and the wind inflates her nightdress like a little sail... It is as though she is sailing across a sea of stars!\n\nAnd now, they are upon it. He checks their flight, and there, suspended in the distance, is the loveliest, most captivating island in all the realm.\"\n\n—Fly onward. Touch the earth no more.",
+          "ko": "'그의 손을 잡았을 때 그녀는 자신이 떨어질 줄 알았지만, 먼저 떨어진 것은 세상이었다.\n지붕은 회청색 네모로 변하고, 거리는 한 가닥 실로 줄어들고, 바람은 그녀의 잠옷 자락을 작은 돛처럼 부풀린다… 마치 별의 바다를 항해하는 것처럼!\n도착했다. 그가 비행 속도를 늦추자, 그녀의 눈앞에 세상에서 가장 아름답고 매혹적인 섬이 모습을 드러낸다.'\n—계속 날아라, 땅에 내려서지 마라.",
+          "zhtw": "「牽住他的手時，她以為自己會墜落，結果是世界先掉了下去。\n\n屋頂變作灰藍的方塊，街道縮成一條棉線，風把她的睡裙吹成一面小小的帆……就像在星海裡遠航！\n\n到了，他放緩飛行的速度。就在正前方，她看到了這個世界上最瑰麗迷人的島嶼。」\n\n──繼續飛吧，不要落地。",
+          "ja": "「彼の手を取った時、彼女は自分が落ちていくと思った。だが、先に落ちたのは世界の方だった。\n屋根は青灰色の四角形になり、街路は一本の細い糸に縮み、風をはらんだネグリジェは小さな帆になった……まるで星の海を渡っているみたい！\n着いた。彼は飛ぶ速さを緩めた。真っ正面に、この世でいちばん美しく心を奪う島が見えた。」\n——飛び続けよ、地面に降りてはならない。",
+          "de": "„Sie hält seine Hand fest umklammert und fürchtet, sie könnte fallen.\n\nDoch die weite Welt sinkt unter ihnen fort. Dächer schrumpfen zu aschblauen Vierecken, die Alleen werden zu feinen Seidenfäden, und der Wind bläht ihr Nachthemd wie ein kleines Segel ... Es ist, als segle sie über ein Meer aus Sternen!\n\nUnd schon sind sie da. Er bremst ihren Flug, und dort in der Ferne schwebt die schönste, bezauberndste Insel des ganzen Reiches.“\n\nFlieg weiter. Berühre die Erde nie wieder.",
+          "es": "\"Con la mano entrelazada con la de él, teme caerse.\n\nPero, en lugar de eso, la inmensidad del mundo se aleja bajo sus pies. Los tejados se convierten en cuadrados de un gris azulado, las avenidas se reducen a finos hilos de seda y el viento infla su camisón como una pequeña vela... ¡Es como si navegara por un mar de estrellas!\n\nY ahora están sobre ella. Él frena el vuelo y allí, suspendida a lo lejos, está la isla más hermosa y cautivadora de todo el reino\".\n\n—Sigue volando. No vuelvas a tocar la tierra.",
+          "fr": "« Sa main serrant la sienne, elle craint de chuter.\n\nMais, bien au contraire, le monde s'éloigne sous ses pieds. Les toits deviennent des carrés bleu cendré, les avenues se réduisent à des fils de soie, et le vent gonfle sa chemise de nuit comme une petite voile... Elle a l'impression de voguer parmi les étoiles !\n\nLeur arrivée est imminente. Il ajuste leur trajectoire et juste là, suspendue à l'horizon, se trouve l'île la plus charmante, la plus captivante de tout le royaume. »\n\n—Quittez la terre, envolez-vous. Droit devant !",
+          "id": "\"Saat menggenggam tangannya, dia mengira dirinya akan jatuh, tetapi ternyata dunialah yang terlebih dahulu jatuh menjauh.\n\nAtap-atap berubah menjadi petak kelabu kebiruan, jalanan menyusut menjadi seutas benang, dan embusan angin pun membuat gaun tidurnya menjadi layar perahu kecil ... seolah sedang mengarungi lautan bintang!\n\nMereka pun tiba, lelaki itu memperlambat laju terbangnya. Tepat di hadapan mereka, gadis itu melihat pulau paling megah dan memikat di dunia ini.\"\n\n—Teruslah terbang, jangan mendarat.",
+          "pt": "\"Com a mão entrelaçada à dele, ela teme cair.\n\nMas é o mundo que despenca lá embaixo. Os telhados tornam-se quadrados azul-acinzentados. As avenidas, finos fios de seda. O vento infla sua camisola como uma pequena vela... É como navegar num mar de estrelas!\n\nEnfim, chegam. Ele abranda o voo. E ali, suspensa ao longe, está a ilha mais bela e fascinante de todo o reino.\"\n\n— Voe adiante. Não volte a tocar a terra.",
+          "ru": "«Сжимая его ладонь, она страшится сорваться вниз.\n\nНо вместо этого земной простор сам уходит из-под ног. Крыши превращаются в пепельно-синие квадраты, проспекты истончаются до шелковых нитей, а ветер надувает ее ночную сорочку, точно крошечный парус... Будто она плывет по звездному морю!\n\nИ вот цель близка. Он замедляет полет, и прямо впереди, паря в отдалении, открывается прекраснейший, самый пленительный остров во всем мире».\n\nЛетите же дальше. И никогда больше не касайтесь земли.",
+          "th": "\"เมื่อจับมือเขาไว้ เธอคิดว่าตัวเองกำลังจะร่วงลงไป ทว่าสุดท้ายกลับเป็นโลกทั้งใบที่ร่วงลงไปก่อน\n\nหลังคาเปลี่ยนเป็นสี่เหลี่ยมสีเทาอมฟ้า ถนนหดเหลือเท่าเส้นด้าย สายลมพัดชุดนอนของเธอให้พองราวกับใบเรือเล็ก ๆ..ราวกับกำลังแล่นเรืออยู่ในทะเลแห่งดวงดาว!\n\nถึงแล้ว เขาค่อยๆ ลดความเร็วในการท่องเวหาลง ตรงหน้าเธอนั่นเอง เธอได้เห็นเกาะที่งดงามและมีเสน่ห์ที่สุดในโลกใบนี้\"\n\n...บินต่อไปสิ อย่าตกถึงพื้นนะ"
+        }
+      },
       "RefineCostID": 1,
       "RefineCostItems": [
         11600001
@@ -59223,6 +59800,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12052001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12052001.png",
       "BreakSkinID": 120520010,
+      "BreakSkin": {
+        "SkinID": 120520010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12052001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12052001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12052001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "罪孽、恋情、荣耀……不不，是苹果、草莓、金雀花！它们原本是什么就是什么，兔子骑士可不会辨别隐喻。\r\n但若只身投入王室的漩涡，她恐怕无法识别阴谋的暗流。作为潮汐骑士中最纯净的水滴，她还需要更多指点。\r\n头顶礼帽的引领者，向她讲出四叶草的含意，她开始产生好奇：那些常见事物背后的故事。",
+          "en": "Sin, romance, glory... No, no, no! Apples, strawberries, and the yellow blooms of the broom! Things are simply what they are, for the Bunny Knight has no mind for metaphor.\n\nThe purest drop among the knights of the tide still has much to learn. Indeed, should she ever find herself alone in the storm, she may never notice the undercurrents of royal intrigue...\n\nA guide in a top hat tells her what a four-leaf clover signifies, and curiosity begins to stir. What other stories might lie hidden in the familiar things around her?",
+          "ko": "죄악, 사랑, 영광… 아니, 아니. 사과, 딸기, 금작화다! 사과는 사과고, 딸기는 딸기고, 금작화는 금작화다. 토끼 기사는 그 속에 숨은 비유를 읽어 낼 줄 모른다.\n하지만 홀로 왕실의 소용돌이에 뛰어든다면, 그 아래 흐르는 음모를 알아채기 어려울 것이다. 타이드 기사들 가운데 가장 맑은 물방울인 그녀에게는 아직 배울 것이 많다.\n실크해트를 쓴 인도자가 네잎클로버에 담긴 뜻을 들려주자, 그녀는 문득 궁금해진다. 늘 보던 것들 뒤에는 어떤 이야기가 숨어 있을까?",
+          "zhtw": "罪孽、戀情、榮耀……不不，是蘋果、草莓、金雀花！它們原本是什麼就是什麼，兔子騎士可不會辨別隱喻。\n\n但若隻身投入王室的漩渦，她恐怕無法識別陰謀的暗流。身為潮汐騎士中最純淨的水滴，她還需要更多指點。\n\n頭頂禮帽的引領者，向她講出四葉草的含意後，她開始產生好奇：那些常見事物背後的故事。",
+          "ja": "罪、恋、栄光……いやいや、リンゴにイチゴ、それにエニシダだ！どれも見たままのもの。ウサギの騎士に、隠喩など分かるはずもない。\nだが、ひとり王室の渦に飛び込めば、その底に潜む陰謀にはおそらく気づけない。タイド騎士団で最も澄んだひとしずくである彼女には、まだ導きが必要だ。\nシルクハットをかぶった導き手に四つ葉のクローバーの意味を教わり、彼女は興味を持ち始めた。見慣れたものの奥には、どんな物語が隠れているのだろう？",
+          "de": "Sünde, Liebe, Ruhm ... Nein, nein, nein! Äpfel, Erdbeeren und die gelben Blüten des Ginsters! Die Dinge sind nun einmal, was sie sind. Von Metaphern versteht die Hasenritterin nichts.\n\nDer reinste Tropfen im Orden der Gezeiten muss noch viel lernen. Gerät sie einmal allein in einen Sturm, wird sie die tückischen Strömungen der höfischen Intrigen womöglich gar nicht bemerken ...\n\nVon einer Gestalt mit Zylinder erfährt sie, was ein vierblättriges Kleeblatt bedeutet, und wird neugierig. Welche Geschichten mögen sich sonst noch in all den vertrauten Dingen um sie herum verbergen?",
+          "es": "Pecado, romance, gloria... ¡No, no, no! ¡Manzanas, fresas y las flores amarillas de la retama! Las cosas son simplemente lo que son, porque la caballera conejita no tiene cabeza para las metáforas.\n\nLa gota más pura de los caballeros de la marea aún tiene mucho que aprender. De hecho, si alguna vez se encontrara sola en medio de la tormenta, quizá nunca notara las corrientes ocultas de las intrigas reales...\n\nUn guía con galera le explica lo que significa un trébol de cuatro hojas, y su curiosidad empieza a despertar. ¿Qué otras historias podrían esconderse en las cosas conocidas que la rodean?",
+          "fr": "Péché, amour, gloire... Non, non, non ! Les pommes, les fraises et les fleurs jaunes du genêt ! Les choses sont telles qu'elles se présentent, car la chevaleresse lapine n'a pas la tête aux métaphores.\n\nLa goutte la plus pure de l'Ordre des Marées a encore beaucoup à apprendre. En effet, si elle devait se retrouver seule dans la tempête, elle ne remarquerait peut-être jamais la vague de fond de l'intrigue royale...\n\n<Gender M={Un guide coiffé} F={Une guide coiffée}> d'un chapeau lui explique la signification d'un trèfle à quatre feuilles, attisant sa curiosité. Quelles autres histoires pourraient bien se cacher autour d'elle, à son insu ?",
+          "id": "Dosa, asmara, kejayaan ... Bukan, bukan, bukan! Apel, stroberi, dan bunga broom kuning! Bagi sang Bunny Knight, segala sesuatu adalah apa adanya. Tak pernah terlintas di benaknya bahwa sesuatu bisa memiliki makna kiasan.\n\nNamun, jika suatu hari dia terjebak seorang diri dalam pusaran intrik kerajaan, mungkin dia takkan menyadari arus tersembunyi konspirasi di dalamnya. Sebagai sosok paling polos di Order of the Tide, masih banyak yang harus dipelajarinya.\n\nHingga seorang pembimbing bertopi tinggi menuturkan makna semanggi berdaun empat kepadanya, yang kemudian membuat rasa ingin tahunya mulai tumbuh. Kisah apa lagi yang mungkin tersembunyi di balik hal-hal yang biasa ditemui sehari-hari?",
+          "pt": "Pecado, romance, glória... Não. Não, não! Maçãs, morangos e flores amarelas de giesta. As coisas são o que são. A Cavaleira Coelhinha não tem jeito para metáforas.\n\nA mais pura gota entre os cavaleiros da maré ainda tem muito a aprender. Se um dia se encontrar sozinha em plena tempestade, talvez nem perceba as correntes ocultas das intrigas da realeza...\n\nUm guia de cartola lhe explica o significado do trevo de quatro folhas. A curiosidade começa a despertar. Que outras histórias se escondem naquilo que lhe é tão familiar?",
+          "ru": "Порок, романтика, слава... Нет-нет-нет! Яблоки, клубника и желтые цветы ракитника! Все так, как оно есть, ведь Рыцарь-Кролик не смыслит в метафорах.\n\nСамой чистой капле среди рыцарей прилива еще многому предстоит научиться. В самом деле, если она окажется одна посреди бури, то и не заметит подводных течений дворцовых интриг...\n\nПроводник в цилиндре рассказывает ей, что именно символизирует четырехлистный клевер, и в душе ее пробуждается любопытство. Какие еще истории таятся за привычными глазу вещами?",
+          "th": "บาป ความรัก เกียรติยศ... ไม่สิ ไม่ใช่! ต้องเป็นแอปเปิล สตรอว์เบอร์รี และดอกสก็อตช์บรูมต่างหาก! พวกมันเดิมทีเป็นอะไรก็เป็นอย่างนั้น อัศวินกระต่ายไม่รู้จักแยกแยะคำเปรียบเปรยหรอกนะ\n\nแต่หากต้องก้าวเข้าสู่วังวนแห่งราชสำนักเพียงลำพัง เธอคงมองไม่ออกถึงแผนการชั่วร้ายที่ซ่อนอยู่ในคลื่นใต้น้ำได้หรอก ในฐานะหยดน้ำที่บริสุทธิ์ที่สุดในหมู่อัศวิน Tide เธอยังต้องได้รับคำชี้แนะอีกมาก\n\nผู้นำทางที่สวมหมวกทรงสูง อธิบายความหมายของใบโคลเวอร์สี่แฉกให้เธอฟัง เธอเริ่มเกิดความอยากรู้อยากเห็น: เรื่องราวที่ซ่อนอยู่เบื้องหลังของเรื่องทั่วไปเหล่านั้น"
+        }
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -60177,6 +60776,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12052002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12052002.png",
       "BreakSkinID": 120520020,
+      "BreakSkin": {
+        "SkinID": 120520020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12052002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12052002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12052002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "“十二点的钟声不断地敲响着，像在她耳畔反复催促：快点，再快点，留给离开的时间不多了！\n来不及道别，她提起裙摆便从舞池离开，在华丽繁复的王宫里飞奔。\n转过长廊，踏过阶梯……最终脚下一绊，一只晶莹的鞋便替她的心留在这里，静候着王子将它温柔捧起。”\n——嗯，正适合开篇的童话。",
+          "en": "\"The clock strikes midnight, each chime pushing her forward. I must hurry! There is so little time left to escape!\n\nShe gathers her skirts, abandons the dance floor, and bolts across the opulent halls of the palace.\n\nDown endless corridors and stairways she flees, on and on... until she stumbles, leaving a crystal slipper behind in her heart's stead. Now, it waits only for the prince to lift it tenderly into his grasp.\"\n\n—Mmm, yes. Just the fairy tale to open with.",
+          "ko": "'자정을 알리는 종이 연달아 울리며 귓가에서 거듭 재촉하는 듯하다. 서둘러, 더 빨리, 어서 여길 빠져나가야 해!\n작별 인사도 못 한 채 그녀는 치맛자락을 쥐고 무도회장을 빠져나와 화려한 왕궁 안을 내달린다.\n긴 복도를 돌아 계단을 내려가다… 그만 발이 걸리고 만다. 영롱한 구두 한 짝이 그녀의 마음을 대신해 그 자리에 남는다. 왕자가 다정한 손길로 들어 올려 주기를 기다리며.'\n—음, 첫머리에 어울리는 동화군.",
+          "zhtw": "「十二點的鐘聲不斷地敲響著，像在她耳畔反覆催促：快點，再快點，留給離開的時間不多了！\n\n來不及道別，她提起裙襬便從舞池離開，在華麗繁複的王宮裡飛奔。\n\n轉過長廊，踏過階梯……最終腳下一絆，一隻晶瑩的鞋便替她的心留在這裡，靜候著王子將它溫柔捧起。」\n\n──嗯，正適合童話的開篇。",
+          "ja": "「鳴りやまない十二時の鐘が、彼女の耳元で何度も急き立てる。『早く、もっと早く。もう時間がない、ここを出ないと！』\n別れを告げる間もなく、彼女はドレスの裾をたくし上げ、ダンスフロアを飛び出して壮麗な王宮をひた走った。\n回廊を曲がり、階段を駆け抜け……やがて足がもつれ、透き通った靴が片方、彼女の心の代わりにそこに残った。王子がそっと拾い上げるのを、静かに待っていた。」\n——ふむ、幕開けにふさわしい童話だ。",
+          "de": "„Die Uhr schlägt Mitternacht, und jeder Schlag treibt sie weiter. Ich muss mich beeilen! Mir bleibt kaum Zeit, zu entkommen!\n\nSie rafft ihre Röcke, verlässt die Tanzfläche und stürmt durch die prunkvollen Säle des Palasts.\n\nDurch endlose Flure und über Treppen flieht sie, immer weiter ... bis sie stolpert und anstelle ihres Herzens einen gläsernen Schuh zurücklässt. Nun wartet er nur darauf, dass der Prinz ihn behutsam aufhebt.“\n\nHm, ja. Das richtige Märchen für den Anfang.",
+          "es": "\"El reloj da la medianoche y cada campanada la empuja hacia adelante. ¡Tengo que darme prisa! ¡Queda muy poco tiempo para escapar!\n\nSe recoge la falda, abandona la pista de baile y atraviesa corriendo los opulentos salones del palacio.\n\nHuye por pasillos y escaleras interminables, sin parar... hasta que tropieza y deja atrás una zapatilla de cristal en lugar de su corazón. Ahora solo espera a que el príncipe la levante con ternura\".\n\n—Mmm, sí. El cuento de hadas perfecto para empezar.",
+          "fr": "« L'horloge sonne minuit et chaque coup la pousse en avant. Je dois faire vite ! Il me reste si peu de temps pour m'échapper !\n\nElle soulève ses jupes, quitte la piste de danse et traverse le somptueux palais d'un pas vif.\n\nElle prend la fuite, passant par d'interminables couloirs et escaliers... et finit par trébucher, laissant derrière elle une pantoufle de cristal qui n'attend plus que le prince pour la récupérer délicatement. »\n\n—Hmm, oui. Le conte de fées idéal pour commencer.",
+          "id": "\"Dentang lonceng pukul dua belas terus berbunyi, seolah berulang kali mendesaknya di telinga: Cepat, lebih cepat lagi, waktumu untuk pergi sudah tidak banyak lagi!\n\nTak sempat berpamitan, dia mengangkat ujung gaunnya dan bergegas meninggalkan lantai dansa, lalu berlari kencang melintasi istana kerajaan yang megah.\n\nMengitari lorong panjang, menapaki anak tangga ... Hingga akhirnya dia terjatuh, dan sebuah sepatu kaca tertinggal di sana, mewakili hatinya yang menanti sang pangeran untuk mengangkatnya dengan lembut.\"\n\n—Hmm, memang cocok sebagai dongeng pembuka.",
+          "pt": "\"O relógio bate meia-noite. Cada badalada a impele adiante. Preciso me apressar! Resta tão pouco tempo para escapar!\n\nEla recolhe as saias, abandona a pista de dança e corre pelos salões suntuosos do palácio.\n\nCorredores intermináveis, escadarias. Não para. Até que tropeça e deixa para trás um sapatinho de cristal, no lugar do próprio coração. Agora, ele espera apenas que o príncipe o recolha com ternura nas mãos.\"\n\n— Hum, sim. O conto de fadas perfeito para começar.",
+          "ru": "«Часы бьют полночь, и каждый удар колокола подгоняет ее вперед. Нужно спешить! Времени на побег почти не осталось!\n\nНе успев попрощаться, она подхватывает подол платья, покидает круг танцующих и стремглав несется через роскошные залы дворца.\n\nПо бесконечным галереям и лестницам бежит она прочь, все дальше и дальше... пока наконец не оступается, оставляя взамен своего сердца хрустальную туфельку. Теперь та безмолвно ждет часа, когда принц бережно возьмет ее в руки».\n\nМ-м, да. Прекрасная сказка для пролога.",
+          "th": "\"เสียงระฆังยามเที่ยงคืนดังขึ้นอย่างต่อเนื่อง ราวกับกำลังเร่งรัดอยู่ข้างหูของเธอซ้ำๆ: เร็วเข้า เร็วขึ้นอีก เหลือเวลาไม่มากที่จะต้องไปแล้วนะ!\n\nยังไม่ทันได้กล่าวอำลา เธอรวบชายกระโปรงขึ้นแล้ววิ่งออกจากฟลอร์เต้นรำ วิ่งผ่านพระราชวังอันหรูหราวิจิตรซับซ้อน\n\nเลี้ยวผ่านระเบียงทางเดิน ข้ามบันได… ก่อนจะสะดุดในท้ายที่สุด รองเท้าแก้วแวววาวข้างหนึ่งจึงหล่นไว้ที่นี่แทนใจของเธอ รอคอยให้เจ้าชายเก็บขึ้นมาอย่างอ่อนโยน\"\n\n...อืม เป็นนิทานที่เหมาะเอามาเป็นอารัมภบทเลยทีเดียว"
+        }
+      },
       "RefineCostID": 1,
       "RefineCostItems": [
         11600001
@@ -61128,6 +61749,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12053001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12053001.png",
       "BreakSkinID": 120530010,
+      "BreakSkin": {
+        "SkinID": 120530010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12053001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12053001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12053001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "在尚且温馨的夜谈中，她想象过自己的可能性：学生，甚至科学家；投身于理论，或凭借想象畅游。遇见心上人，或交到很多朋友；度过平凡的每一日，或是构建伟大？\r\n流火掠过石头地，灰烬成为芽苗的养料。下一个春天，未来会破土而出，唯有龟裂的大地，承载过去的影子。",
+          "en": "In the warmth of those late-night conversations, she had imagined all she might become: a student, perhaps even a scientist, immersed in theory or roaming wherever her imagination led. She might find love, or fill her life with friends. But would she live out a life of ordinary days, or build something grand?\n\nFire sweeps across the stony ground, leaving ashes to nourish tender shoots. When spring comes around again, the future will break through the dirt, and only the cracked earth will bear the marks of the past.",
+          "ko": "아직 따뜻했던 어느 밤, 이야기를 나누며 그녀는 자신이 어떤 사람이 될 수 있을지 그려 보았다. 학생이 될 수도, 어쩌면 과학자가 될 수도 있었다. 이론에 몰두하거나 상상 속을 자유롭게 누빌 수도 있었다. 마음에 둔 사람을 만나거나 친구를 많이 사귈 수도 있었다. 평범한 하루하루를 보낼까, 아니면 위대한 무언가를 일궈 낼까?\n불길이 돌바닥을 스치고, 남은 재는 새싹의 양분이 된다. 다음 봄이면 미래가 흙을 뚫고 돋아날 것이다. 갈라진 대지만이 과거의 그림자를 품은 채로.",
+          "zhtw": "在尚且溫馨的夜談中，她想像過自己的可能性：學生，甚至科學家；投身於理論，或憑藉想像暢遊。遇見心上人，或交到很多朋友；度過平凡的每一日，或是構建偉大？\n\n流火掠過石頭地，灰燼成為芽苗的養料。下一個春天，未來會破土而出，唯有龜裂的大地，承載過去的影子。",
+          "ja": "まだ温かな夜の語らいの中で、彼女は自分の可能性に思いを巡らせた。学生に、ひょっとしたら科学者に。理論に打ち込むか、想像の世界を自由に飛び回るか。心惹かれる人に出会うか、たくさんの友達を作るか。平凡な日々を過ごすか、それとも何か偉大なものを築き上げるか。\n炎が石だらけの地面をかすめ、灰が若芽の養分となる。次の春、未来が土を割って芽吹く。ひび割れた大地だけが、過去の影をとどめている。",
+          "de": "In der Wärme jener nächtlichen Gespräche hatte sie sich ausgemalt, was alles aus ihr werden könnte: eine Studentin, vielleicht sogar eine Wissenschaftlerin, in Theorien vertieft oder unterwegs, wohin ihre Fantasie sie führte. Vielleicht würde sie die Liebe finden oder ihr Leben mit Freunden füllen. Doch würde sie ein ganz gewöhnliches Leben führen oder etwas Großes schaffen?\n\nFeuer fegt über den steinigen Boden und hinterlässt Asche, aus der zarte Triebe Kraft schöpfen. Wenn der Frühling wiederkehrt, wird die Zukunft aus der Erde brechen, und nur der rissige Boden wird noch die Spuren der Vergangenheit tragen.",
+          "es": "En la calidez de aquellas conversaciones a altas horas de la noche, había imaginado todo lo que podría llegar a ser: estudiante, quizá incluso científica, inmersa en la teoría o yendo adonde la llevara la imaginación. Podría encontrar el amor o llenar su vida de amigos. Pero ¿viviría una vida de días corrientes o construiría algo grandioso?\n\nEl fuego arrasa el suelo pedregoso y deja cenizas que nutren los brotes tiernos. Cuando vuelva la primavera, el futuro brotará de la tierra, y solo el suelo agrietado guardará las huellas del pasado.",
+          "fr": "Tard le soir, discutant à cœur ouvert, elle avait songé à tout ce qu'elle pourrait devenir : une étudiante, voire une scientifique, plongée dans la théorie ou partant en exploration où que son imagination la mène. Elle trouvera peut-être l'amour ou s'entourera d'amis, mais vivra-t-elle un quotidien ordinaire ou une vie trépidante, en voie d'édifier un avenir grandiose ?\n\nLe feu balaie le sol rocheux, laissant derrière lui des cendres qui nourriront les jeunes pousses. Quand le printemps reviendra, l'avenir jaillira du sol et seule la terre mutilée portera les marques du passé.",
+          "id": "Dalam kehangatan obrolan larut malam itu, dia pernah membayangkan berbagai kemungkinan masa depannya. Menjadi seorang pelajar, atau mungkin bahkan seorang ilmuwan? Tenggelam dalam lautan teori, atau menjelajahi dunia sejauh imajinasinya membawanya? Apakah dia akan menemukan cinta, atau mengisi harinya dikelilingi sahabat. Akankah dia menjalani kehidupan yang sederhana dan biasa-biasa saja, atau justru menciptakan sesuatu yang luar biasa?\n\nKobaran api yang menyapu permukaan tanah berbatu, meninggalkan abu yang kelak menjadi nutrisi bagi tunas-tunas baru. Saat musim semi kembali tiba, masa depan akan tumbuh menembus tanah, sementara hanya retakan di bumi yang retak menyimpan jejak masa lalu.",
+          "pt": "No calor das conversas que atravessavam a madrugada, ela imaginava tudo o que ainda poderia ser. Estudante. Talvez cientista. Mergulhada na teoria ou em viagem para onde a imaginação a levasse. Talvez encontrasse o amor; talvez enchesse a vida de amizades. Viveria a sucessão dos dias comuns ou construiria algo grandioso?\n\nO fogo avança pelo chão pedregoso. Deixa cinzas que alimentam brotos tenros. Quando a primavera voltar, o futuro romperá a terra. Só o solo rachado guardará as marcas do que passou.",
+          "ru": "В тепле тех полуночных бесед она представляла, кем бы могла стать: студенткой, а быть может, и ученой, погруженной в теории или странствующей на крыльях воображения. Она могла бы встретить любовь или окружить себя верными друзьями. Но что ее ждет: череда обыкновенных будней или созидание чего-то великого?\n\nПламя проносится по каменистой почве, оставляя пепел, питающий нежные ростки. Когда вновь настанет весна, будущее пробьется сквозь землю, и лишь потрескавшаяся твердь сохранит шрамы былого.",
+          "th": "ในการพูดคุยยามค่ำคืนที่ยังคงอบอุ่น เธอเคยจินตนาการถึงความเป็นไปได้ของตัวเอง: นักเรียน หรือแม้แต่นักวิทยาศาสตร์ ที่ทุ่มเทให้กับทฤษฎี หรือล่องลอยไปตามจินตนาการ ได้พบคนรัก หรือได้รู้จักเพื่อนมากมาย ใช้ชีวิตในแต่ละวันอย่างเรียบง่าย หรือสร้างสรรค์สิ่งยิ่งใหญ่?\n\nเพลิงไหลผ่านพื้นหิน เถ้าถ่านกลายเป็นสารอาหารของต้นกล้า ในฤดูใบไม้ผลิหน้า คืออนาคตที่จะงอกงามออกมาจากผืนดิน มีเพียงแผ่นดินที่แตกร้าวเท่านั้นที่แบกรับเงาในอดีตเอาไว้"
+        }
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -62097,6 +62740,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12053002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12053002.png",
       "BreakSkinID": 120530020,
+      "BreakSkin": {
+        "SkinID": 120530020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12053002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12053002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12053002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "“奶奶的嘴巴为什么这么大？\n她靠近床榻，有些犹豫地向老人伸出手。可指尖触及的，不是干瘪松弛的肌肤，而是粗糙温热的兽毛。\n被褥被利爪勾破，衣物自接线处崩裂……有什么正粗暴地撕开名为祖母的伪装，露出它真正的獠牙……”\n——你必须先拥有暴力，才能握紧王权。",
+          "en": "\"'But Grandmother, why is your mouth so monstrously wide?'\n\nShe creeps towards the bed-curtains, reaching timidly for the ancient woman. Yet her touch encounters no dry, papery skin... nothing save coarse, warm fur.\n\nClaws catch, shredding the woven coverlets. The stitches give way... And \"Grandmother\" savagely strips off its human skin, baring its true, glistening teeth...\"\n\n—Only by force of blood may a monarch retain her hold on the crown.",
+          "ko": "'할머니 입은 왜 그렇게 커요?\n그녀는 침상에 다가가 머뭇거리며 노인에게 손을 뻗는다. 하지만 손끝에 닿은 것은 쭈글쭈글하게 늘어진 살갗이 아니라 거칠고 따뜻한 짐승의 털이다.\n날카로운 발톱에 이불이 찢기고, 옷은 솔기를 따라 터진다… 할머니 행세를 하던 무언가가 위장을 거칠게 찢어 벗고 송곳니를 드러낸다…'\n—먼저 폭력을 손에 넣어야만 왕권을 움켜쥘 수 있다.",
+          "zhtw": "「奶奶的嘴巴為什麼這麼大？\n\n她靠近床榻，有點猶豫地向老人伸出手。可是指尖觸及的，不是乾癟鬆弛的肌膚，而是粗糙溫熱的獸毛。\n\n被褥被利爪勾破，衣物自接線處崩裂……有東西正粗暴地撕開名為祖母的偽裝，露出真正的獠牙……」\n\n──你必須先擁有暴力，才能握緊王權。",
+          "ja": "「おばあちゃんの口は、どうしてこんなに大きいの？\n彼女はベッドに近づき、ためらいながらおばあちゃんに手を伸ばした。けれど、指先に触れたのはしなびてたるんだ肌ではなく、ざらざらとした温かい獣の毛だった。\n寝具が鋭い爪で引き裂かれ、服が縫い目から裂けていく……何かが『おばあちゃん』という仮の姿を乱暴に引き裂き、本当の牙をむき出しにしていく……」\n——王権を握るには、まず暴力を手にしなければならない。",
+          "de": "„‚Aber Großmutter, was hast du für ein entsetzlich großes Maul?‘\n\nSie schleicht zum Bettvorhang und streckt zaghaft die Hand nach der Greisin aus. Doch sie ertastet keine trockene, papierdünne Haut ... nur warmes, struppiges Fell.\n\nKrallen verhaken sich und zerfetzen die gewebten Bettdecken. Die Nähte geben nach ... Und die ‚Großmutter‘ reißt sich wild die Menschenhaut vom Leib und entblößt ihre wahren, glänzenden Zähne ...“\n\nNur mit der Macht des Blutes kann eine Königin ihre Krone behaupten.",
+          "es": "\"'Pero, abuelita, ¿por qué tienes una boca tan monstruosamente grande?'\n\nSe acerca sigilosamente a las cortinas de la cama y alarga la mano con timidez hacia la anciana. Pero, en lugar de una piel seca como el papel, solo toca un pelaje áspero y cálido...\n\nUnas garras se enganchan y desgarran las colchas tejidas. Las costuras ceden... Y la 'abuelita' se arranca salvajemente su piel humana y deja al descubierto sus verdaderos dientes relucientes...\"\n\n—Solo por la fuerza de la sangre puede una monarca conservar la corona.",
+          "fr": "« Mais grand-mère, pourquoi as-tu une si grande bouche ?\n\nElle s'avance à pas feutrés vers les rideaux du lit et tend timidement la main vers la vieille femme. Sous ses doigts, point de peau sèche comme du papier… Seulement une fourrure rêche et chaude.\n\nLes griffes s'accrochent et lacèrent les couvertures. Les coutures cèdent… Et la \"grand-mère\" arrache sauvagement sa peau humaine, découvrant ses véritables crocs luisants… »\n\n— Seule la force du sang permet à une souveraine de garder sa couronne.",
+          "id": "\"Nenek, kenapa mulut Nenek besar sekali?\n\nDia menghampiri ranjang, lalu mengulurkan tangan kepada sang nenek dengan sedikit keraguan. Namun, yang tersentuh oleh ujung jemarinya bukanlah kulit keriput yang kendur, melainkan bulu hewan yang kasar dan hangat.\n\nSeprai yang terkoyak oleh cakar-cakar tajam, pakaian yang robek jahitannya ... ada sesuatu yang sedang merobek paksa penyamaran bernama \"nenek\" itu, menampakkan taring aslinya ....\"\n\n—Kamu harus terlebih dahulu memiliki kekerasan, sebelum dapat menggenggam erat tongkat kekuasaan raja.",
+          "pt": "\"'Mas, vovó, por que sua boca é tão monstruosamente grande?'\n\nEla se aproxima devagar das cortinas da cama. Estende, tímida, a mão para a velha. Os dedos, porém, não encontram a pele seca como papel. Encontram pelos. Ásperos e quentes.\n\nGarras se cravam nas colchas e as rasgam. As costuras cedem... E a \"Vovó\" arranca brutalmente a própria pele humana. À mostra, os verdadeiros dentes reluzem...\"\n\n— Só pela força do sangue uma monarca pode conservar a coroa.",
+          "ru": "«\"Но, бабушка, отчего у тебя такая чудовищно огромная пасть?\"\n\nОна крадется к пологу кровати, робко протягивая руку к древней старухе. Однако пальцы ее касаются вовсе не сухой, пергаментной кожи... а лишь жесткой, теплой шерсти.\n\nОстрые когти вспарывают тканые одеяла. Швы расходятся с треском... И \"бабушка\" яростно сдирает с себя человеческую оболочку, обнажая свои истинные поблескивающие клыки...»\n\nЛишь силой крови монарх способен удержать корону в своих руках.",
+          "th": "\"ทำไมปากของคุณย่าถึงได้กว้างขนาดนี้นะ?\n\nเธอขยับเข้าใกล้เตียง ก่อนยื่นมือไปหาหญิงชราด้วยความลังเลเล็กน้อย ทว่าปลายนิ้วที่สัมผัสกลับไม่ใช่ผิวหนังเหี่ยวย่นหย่อนคล้อย แต่เป็นขนสัตว์หยาบกระด้างที่แผ่ไออุ่น\n\nกรงเล็บแหลมคมเกี่ยวผ้าห่มจนฉีกขาด เสื้อผ้าปริขาดตามตะเข็บ… บางสิ่งกำลังฉีกกระชากหน้ากากที่เรียกว่าคุณย่าอย่างป่าเถื่อน เผยให้เห็นคมเขี้ยวแท้จริงของมัน…\"\n\n...คุณต้องครอบครองอำนาจแห่งความรุนแรงเสียก่อน จึงจะกุมอำนาจราชบัลลังก์ไว้ได้อย่างมั่นคง"
+        }
+      },
       "RefineCostID": 1,
       "RefineCostItems": [
         11600001
@@ -63053,6 +63718,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12053003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12053003.png",
       "BreakSkinID": 120530030,
+      "BreakSkin": {
+        "SkinID": 120530030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12053003_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12053003_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12053003_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "白色将来路与前路一同覆去，茫然与萌芽一起在少女心中生根：落下的雪会飘往哪一片天空，无依的雀会筑巢于哪一棵树。在严寒中前行的人啊，该如何去往下一个春天？",
+          "en": "A blanket of white shrouds the path departed and the way to come; uncertainty grows alongside the first buds of hope in the girl's breast. To which sky shall the falling snow wander? In which bare tree shall the lone sparrow fashion its nest? And you, pressing ever forward through the bitter cold, how shall you discover your passage unto the spring?",
+          "ko": "하얀 눈이 지나온 길도, 앞으로 갈 길도 덮어 버린다. 소녀의 마음에는 막막함과 함께 작은 싹 하나가 뿌리내린다. 떨어지는 눈송이는 어느 하늘로 흩날릴지, 깃들 곳 없는 참새는 어느 나무에 둥지를 틀지. 혹한 속을 나아가는 이여, 어떻게 다음 봄에 닿을 것인가?",
+          "zhtw": "白色將來路與前路一同覆去，茫然與萌芽一起在少女心中生根：落下的雪會飄往哪一片天空，無依的雀會築巢於哪一棵樹？在嚴寒中前行的人啊，該如何去往下一個春天？",
+          "ja": "来た道も行く先も、白い雪が覆い隠す。戸惑いも、芽生えたばかりの何かも、少女の心に根を下ろす。降る雪はどの空へと流れていくのだろう。寄る辺のない雀は、どの木に巣を作るのだろう。厳しい寒さの中を進む人よ。どうすれば、次の春にたどり着けるのだろう？",
+          "de": "Ein weißer Schleier verhüllt den Weg hinter ihr ebenso wie den, der noch vor ihr liegt. In der Brust des Mädchens keimen Ungewissheit und erste Hoffnung zugleich. Durch welchen Himmel wird der Schnee treiben? Auf welchem kahlen Baum wird der einsame Spatz sein Nest bauen? Und du, der du trotz der bitteren Kälte immer weiterziehst, wie wirst du deinen Weg in den nächsten Frühling finden?",
+          "es": "Un manto blanco cubre el camino recorrido y el que queda por andar. En el pecho de la joven, la incertidumbre crece junto a los primeros brotes de esperanza. ¿Hacia qué cielo irá la nieve que cae? ¿En qué árbol desnudo hará su nido el gorrión solitario? Y tú, que avanzas sin descanso bajo el frío implacable, ¿cómo encontrarás el camino hacia la primavera?",
+          "fr": "Un manteau blanc recouvre le chemin parcouru et celui qui s'ouvre devant elle. Dans le cœur de la jeune fille, l'incertitude prend racine avec les premières pousses de l'espoir. Vers quel ciel dérivera la neige qui tombe ? Dans quel arbre nu le moineau solitaire fera-t-il son nid ? Et vous qui avancez toujours dans le froid mordant, comment trouverez-vous le chemin du printemps ?",
+          "id": "Warna putih menyelimuti jejak yang telah dilalui dan jalanan yang terbentang di depan. Kebingungan dan tunas baru berakar bersama di hati sang gadis: ke langit manakah salju yang turun akan melayang? Di pohon manakah burung yang tak punya tempat berlindung akan bersarang? Wahai jiwa yang berkelana di tengah hawa dingin, bagaimana caramu melangkah menuju musim semi berikutnya?",
+          "pt": "Um manto branco cobre o caminho percorrido e o que ainda está por vir. No peito da menina, a incerteza cresce junto aos primeiros brotos de esperança. Para que céu irá a neve que cai? Em que árvore nua fará seu ninho o pardal solitário? E você, que segue em frente sob o frio cortante, como encontrará o caminho da primavera?",
+          "ru": "Белая пелена укрывает и пройденный путь, и дорогу впереди. В груди девушки вместе с первыми ростками надежды прорастает тревога. К каким небесам устремится падающий снег? На каком обнаженном дереве совьет гнездо одинокий воробей? И как вам, чей путь лежит сквозь лютую стужу, отыскать дорогу к следующей весне?",
+          "th": "สีขาวโพลนปกคลุมทั้งเส้นทางที่ผ่านมา และเส้นทางเบื้องหน้า ความสับสนและความหวังหยั่งรากลึกในใจของเด็กสาวพร้อมๆ กัน: หิมะที่ร่วงหล่นจะปลิวไปสู่ท้องฟ้าผืนใด นกน้อยไร้ที่พึ่งจะสร้างรังบนต้นไม้ต้นไหน ผู้ที่เดินทางท่ามกลางความหนาวเหน็บเอ๋ย จะไปสู่ฤดูใบไม้ผลิถัดไปได้อย่างไร?"
+        }
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -64017,6 +64704,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12054001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12054001.png",
       "BreakSkinID": 120540010,
+      "BreakSkin": {
+        "SkinID": 120540010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12054001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12054001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12054001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "“海浪般卷曲起伏的长发，将她裹入同样汹涌跌宕的命运。\n珊瑚与鲛绡，歌喉与鱼尾，她抛下一切浮上海面，只为了奔赴注定无望的爱情。\n最终珠泪散尽，匕首坠入深海，她的世界坍塌成一片即将消散的泡沫。”\n——这次，我会将泡沐重塑成人。",
+          "en": "\"Waves of cascading, curled hair swept her into a destiny just as turbulent and stormy as the sea.\nShe cast it all aside to rise to the surface, all for a love destined to be hopeless.\nIn the end, her tears turned to pearls, the dagger plummeted into the deep ocean, and her entire world dissolved into nothing but fading sea foam.\"\n—This time, I shall take that foam and shape it into human form.",
+          "ko": "'파도처럼 굽이치는 긴 머리카락은 그녀를 똑같이 거세고 기구한 운명 속으로 휘감아 넣는다.\n산호와 인어의 비단, 노랫소리와 인어의 꼬리. 그녀는 그 모든 것을 버리고 수면 위로 떠올랐다. 오직 절망뿐일 게 뻔한 사랑을 위해.\n결국 눈물은 흩어지고 단검은 깊은 바다로 가라앉았으며, 그녀의 세상 또한 곧 사라질 거품처럼 허물어졌다.'\n—이번엔 내가 물거품을 다시 인간으로 빚어낼 것이다.",
+          "zhtw": "「海浪般捲曲起伏的長髮，將她裹入同樣洶湧跌宕的命運。\n珊瑚與鮫綃，歌喉與魚尾，她拋下一切浮上海面，只為了奔赴註定無望的愛情。\n最終珠淚散盡，匕首墜入深海，她的世界坍塌成一片即將消散的泡沫。」\n──這次，我會將泡沫重塑成人。",
+          "ja": "「波のようにうねる長い髪が、荒波のように揺れ動く運命へと彼女を巻き込んだ。\n珊瑚も人魚の絹も、歌声も魚の尾も捨て、彼女は海面へと浮かび上がった。叶うはずのない恋へ向かうために。\nやがて真珠の涙は尽き、短剣は深海に沈み、彼女の世界は消えゆく泡となって崩れた。」\n——今度は私が、その泡からもう一度、人の姿を作り上げよう。",
+          "de": "„Ihr langes Lockenhaar wogte wie das Meer und riss sie in ein ebenso stürmisches Schicksal.\nFür eine Liebe, die von Anfang an hoffnungslos war, ließ sie alles zurück und stieg an die Oberfläche.\nAm Ende wurden ihre Tränen zu Perlen, der Dolch versank in den Tiefen des Meeres, und ihre ganze Welt löste sich in vergänglichen Meeresschaum auf.“\nDieses Mal werde ich diesen Schaum nehmen und ihm menschliche Gestalt verleihen.",
+          "es": "\"Una cascada de rizos la arrastró hacia un destino tan turbulento y tempestuoso como el propio mar.\nLo abandonó todo para ascender a la superficie, por un amor condenado desde el principio.\nAl final, sus lágrimas se convirtieron en perlas, la daga cayó hasta las profundidades del océano y todo su mundo se disolvió hasta no dejar más que espuma de mar desvaneciéndose\".\n—Esta vez, tomaré esa espuma y le daré forma humana.",
+          "fr": "« Les vagues de sa chevelure bouclée l'emportèrent vers un destin aussi tumultueux que la mer.\nElle renonça à tout pour remonter à la surface, par amour, un amour voué à rester sans espoir.\nÀ la fin, ses larmes devinrent des perles, le poignard sombra dans les profondeurs et son monde entier se dissipa en écume. »\n— Cette fois, je donnerai forme humaine à cette écume.",
+          "id": "\"Rambut panjang yang menggulung dan bergelombang bagai ombak laut, membungkus dirinya ke dalam takdir yang tak kalah bergelora.\nTerumbu karang dan sutra samudra, suara merdu dan ekor ikan—semuanya dia tinggalkan demi naik ke permukaan, hanya untuk mengejar cinta yang sejak awal memang tak mungkin terwujud.\nPada akhirnya, air mata mutiaranya pun habis, belati tenggelam ke palung samudra, dan dunianya runtuh menjadi buih yang akan segera sirna.\"\n—Kali ini, aku akan membentuk kembali buih itu menjadi manusia.",
+          "pt": "\"As ondas de seus longos cabelos cacheados a levaram a um destino tão revolto quanto o mar.\nPor um amor fadado ao fracasso, deixou tudo para trás e subiu à superfície.\nNo fim, as lágrimas tornaram-se pérolas. O punhal caiu nas profundezas do oceano. Seu mundo inteiro se desfez: restou apenas a espuma do mar, que também se dissipava.\"\nDesta vez, vou recolher essa espuma e lhe dar forma humana.",
+          "ru": "«Волны ниспадающих вьющихся волос увлекли ее в перипетии судьбы — столь же бурные, как само море.\nОна отказалась от всего, чтобы выйти на сушу, — и все ради любви, у которой не было будущего.\nВ конце концов ее слезы превратились в жемчуг, кинжал погрузился в пучину океана, а весь ее мир растворился, став исчезающей морской пеной».\nВ этот раз я возьму эту пену и слеплю из нее человека.",
+          "th": "\"ผมลอนยาวที่พลิ้วไหวเหมือนเกลียวคลื่น ห่อหุ้มเธอเข้ากับโชคชะตาที่ผันผวนไม่แพ้กัน \nปะการัง ผ้าไหมเงือก เสียงร้อง และหางปลา เธอยอมทิ้งทุกอย่างเพื่อโผล่ขึ้นมาบนผิวน้ำ เพียงเพื่อพุ่งชนกับความรักที่รู้ทั้งรู้ว่าไม่มีทางสมหวัง \nสุดท้ายน้ำตาก็เหือดแห้ง กริชจมดิ่งลงสู่ก้นทะเล โลกของเธอพังทลายกลายเป็นแค่ฟองสบู่ที่กำลังจะสลายไป\" \n...คราวนี้ ฉันจะสร้างฟองสบู่ให้กลายเป็นคนอีกครั้ง"
+        }
+      },
       "RefineCostID": 1,
       "RefineCostItems": [
         11600001
@@ -64978,6 +65687,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12055001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12055001.png",
       "BreakSkinID": 120550010,
+      "BreakSkin": {
+        "SkinID": 120550010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12055001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12055001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12055001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "她曾在雨夜的街角长久静候，也曾在满地狼藉中优雅地擦净指尖……现在，她从容地站在舞厅璀璨的灯光里，浅笑着邀你共舞。\r\n旋转吧，盛放吧，把千万个明天都抛却吧……至少今夜，我们还有这一支舞。",
+          "en": "Once, she waited for hours at a street corner in the evening rain, delicately wiping her fingertips clean amidst the ruin around her... Now, she stands poised beneath the ballroom's glittering lights, with a faint smile that invites you to dance.\n\nWhirl, blossom, and cast every tomorrow to the wind... Well, tonight at least, we still have this dance.",
+          "ko": "그녀는 비 내리는 밤, 길모퉁이에서 오래도록 말없이 기다린 적도, 엉망이 된 자리에서 우아하게 손끝을 닦아 낸 적도 있다… 이제 그녀는 무도회장의 눈부신 불빛 아래 여유롭게 서서, 옅은 미소를 띠고 함께 춤추자고 청한다.\n돌자, 피어나자, 수많은 내일은 모두 잊어버리자… 적어도 오늘 밤은 아직 함께 춤출 수 있으니.",
+          "zhtw": "她曾在雨夜的街角長久靜候，也曾在滿地狼藉中優雅地擦淨指尖……現在，她從容地站在舞廳璀璨的燈光裡，淺笑著邀你共舞。\n\n旋轉吧，盛放吧，把千萬個明天都拋卻吧……至少今夜，我們還有這一支舞。",
+          "ja": "彼女は雨の夜の街角で長い間待ち続けたこともあれば、ものが散乱する中で優雅に指先を拭ったこともある……今はきらびやかなダンスホールの灯りの中に悠然と立ち、ほのかに微笑んであなたを踊りに誘う。\nくるりと回れ、咲き誇れ。数えきれない明日など投げ捨ててしまおう……少なくとも今夜、私たちにはまだこの一曲がある。",
+          "de": "Einst wartete sie stundenlang im Abendregen an einer Straßenecke und wischte sich inmitten der Verwüstung behutsam die Fingerspitzen sauber ... Nun steht sie gefasst im glitzernden Licht des Ballsaals, ein flüchtiges Lächeln auf den Lippen, das dich zum Tanz bittet.\n\nWirble, erblühe und schlag dir alles Morgige aus dem Sinn ... Wenigstens heute Abend bleibt uns noch dieser Tanz.",
+          "es": "En otro tiempo, esperó durante horas en una esquina bajo la lluvia del atardecer, limpiándose con delicadeza la punta de los dedos entre la ruina que la rodeaba... Ahora se yergue bajo las luces resplandecientes del salón de baile, con una leve sonrisa que te invita a bailar.\n\nGira, florece y lanza al viento cada mañana... Bueno, al menos esta noche aún tenemos este baile.",
+          "fr": "Un soir, elle attendit des heures au coin d'une rue sous la pluie, essuyant délicatement ses doigts au milieu des décombres... À présent, elle se tient dignement sous les lumières scintillantes de la salle de bal, vous invitant à danser d'un léger sourire.\n\nTournoyez, riez et oubliez le lendemain... Pour ce soir, accordons-nous cette danse.",
+          "id": "Dia pernah menunggu berjam-jam di sudut jalan, di tengah hujan senja, sembari mengusap ujung jemarinya dengan hati-hati di tengah puing-puing kehancuran.antara kehancuran. Kini, dia berdiri anggun di bawah cahaya gemerlap ruang dansa. Senyum samar tersungging di bibirnya, seolah mengajakmu berdansa.\n\nBerputarlah, bermekarlah, dan abaikan jutaan hari esok yang belum tiba ... Setidaknya untuk malam ini, kita masih bisa berdansa.",
+          "pt": "Certa vez, ela esperou horas numa esquina, sob a chuva do entardecer. Em meio à destruição, limpava delicadamente as pontas dos dedos... Agora, sob as luzes cintilantes do salão de baile, permanece serena. Um leve sorriso convida você a dançar.\n\nGire, floresça, entregue ao vento todos os amanhãs... Ao menos esta noite, ainda temos esta dança.",
+          "ru": "Когда-то она часами ждала на углу улицы под вечерним дождем, изящно вытирая кончики пальцев посреди царящей вокруг разрухи... Теперь же она невозмутимо стоит в ослепительном сиянии бального зала и с легкой улыбкой приглашает вас на танец.\n\nКружитесь, расцветайте и пускайте по ветру все грядущие дни... Что ж, по крайней мере сегодня этот танец принадлежит нам.",
+          "th": "เธอเคยเฝ้ารอเป็นเวลานานที่มุมถนนในคืนฝนตก และเคยเช็ดปลายนิ้วอย่างงดงามท่ามกลางความเละเทะเต็มพื้น... บัดนี้ เธอยืนอย่างสง่างามท่ามกลางแสงไฟแพรวพราวในห้องเต้นรำ พร้อมรอยยิ้มจางๆ ที่เชิญให้คุณร่วมเต้นรำ\n\nหมุนตัวไปสิ จงเฉิดฉาย ทิ้งวันพรุ่งนี้และวันต่อๆ ไปให้สิ้น... อย่างน้อยคืนนี้ เรายังมีระบำนี้อยู่"
+        }
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -65942,6 +66673,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12055002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12055002.png",
       "BreakSkinID": 120550020,
+      "BreakSkin": {
+        "SkinID": 120550020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12055002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12055002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12055002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "衔来生，衔来死，衔来旧日的新衣。\r\n你所怀想的并不曾陨灭，只是蒙受过一场海变。\r\n\r\n一切均已消亡，向我俯下身来，天堂和地狱都予你自由。\r\n庄严的、肃穆的、悲哀的、\r\n古老的、丰沛的、没有穷期的——\r\n平原的塔如此追颂我们。\r\n\r\n我将闭上我世俗的双眼，从此不惧苹果，不畏洪水。",
+          "en": "Usher in life, usher in death, and usher in new robes for days long gone by.\n\nWhat you long for has not died; it has only suffered a sea-change.\n\n\n\nAll has passed away, so bow down to me, and heaven and hell will give you freedom.\n\nMajestic, solemn, sorrowful...\n\nAncient, abundant, without end.\n\nAnd so the tower on the plain sings our praises.\n\n\n\nI shall close my worldly eyes, and fear neither the apple nor the flood.",
+          "ko": "삶을 물어 오고, 죽음을 물어 오고, 지난날의 새 옷을 물어 온다.\n그대가 그리던 것은 사라진 적 없다. 다만 바다의 격변을 한 차례 겪었을 뿐.\n\n모든 것은 이미 스러졌으니, 내게 몸을 숙여라. 천국도 지옥도 그대에게 자유를 주리라.\n장엄하고 엄숙하고 비통하게,\n오래되고 풍요롭고 끝없는 찬가로…\n평원의 탑은 우리를 그렇게 기린다.\n\n나는 속세의 두 눈을 감으리라. 이제 사과도, 홍수도 두려워하지 않으리라.",
+          "zhtw": "銜來生，銜來死，銜來舊日的新衣。\n\n你所懷想的並不曾隕滅，只是蒙受過一場海變。\n\n\n\n一切均已消亡，向我俯下身來，天堂和地獄都予你自由。\n\n莊嚴的、肅穆的、悲哀的、\n\n古老的、豐沛的、無盡的，\n\n平原的塔如此追頌我們。\n\n\n\n我將閉上我世俗的雙眼，從此不懼蘋果，不畏洪水。",
+          "ja": "生をくわえて来る。死をくわえて来る。かつての新しき衣をくわえて来る。\n汝が思いを馳せるものは滅びてはいない。ただ、海を経て姿を変えたにすぎぬ。\n\nすべてはすでに滅びた。我が前に身をかがめよ。天国も地獄も、汝に自由を与える。\n荘厳で、厳粛で、悲哀に満ち、\n古く、豊かで、尽きることなし——\n平原の塔は、かくのごとく我らを偲び、讃える。\n\n我は世俗の目を閉ざし、これより林檎も洪水も恐れじ。",
+          "de": "Bring das Leben, bring den Tod, bring neue Gewänder für längst vergangene Tage.\n\nWas du ersehnst, ist nicht gestorben. Es hat nur eine tiefgreifende Wandlung erfahren.\n\n\n\nAlles ist vergangen. Beug dich vor mir, und Himmel und Hölle werden dir die Freiheit schenken.\n\nMajestätisch, feierlich, traurig ...\n\nUralt, überreich, ohne Ende.\n\nSo singt der Turm in der Ebene unser Lob.\n\n\n\nIch werde meine weltlichen Augen schließen und weder den Apfel noch die Flut fürchten.",
+          "es": "Recibe la vida, recibe la muerte y recibe ropajes nuevos para los días que ya pasaron.\n\nLo que anhelas no murió; solo sufrió una transformación marina.\n\n\n\nTodo pasó, así que inclínate ante mí, y el cielo y el infierno te darán la libertad.\n\nMajestuoso, solemne, doliente...\n\nAntiguo, abundante, sin fin.\n\nY así, la torre de la llanura canta nuestras alabanzas.\n\n\n\nCerraré mis ojos mundanos y no temeré ni a la manzana ni al diluvio.",
+          "fr": "Invitez la vie, invitez la mort et inaugurez de nouveaux atours pour des jours depuis longtemps révolus.\n\nL'objet de votre désir ne s'est pas éteint, mais a connu un profond changement.\n\n\n\nMaintenant que la mort a tout emporté, prosternez-vous devant moi, et les cieux comme les enfers vous offriront la liberté.\n\nMajesté, dignité, tristesse...\n\nAncienneté, abondance, éternité.\n\nAinsi, la tour dans la plaine chante nos louanges.\n\n\n\nJe ferme mes yeux sages et ne crains ni la pomme ni le déluge.",
+          "id": "Sambutlah kehidupan, sambutlah kematian, dan sambutlah lembaran baru bagi masa yang telah lama berlalu.\n\nSegala yang kau dambakan tak pernah benar-benar musnah, hanya tersapu oleh lautan perubahan.\n\n\n\nSegalanya telah berlalu. Maka, tunduklah kepadaku, surga dan neraka akan membebaskanmu.\n\nYang khidmat, yang agung, yang berduka ...\n\nYang purba, yang berlimpah, yang tidak berkesudahan.\n\nDemikianlah menara di padang luas mengumandangkan pujian bagi kita.\n\n\n\nKan kupejamkan mata duniawiku, tanpa takut pada apel ataupun air bah.",
+          "pt": "Traga a vida. Traga a morte. Traga novas vestes para os dias que há muito se foram.\n\nO que você tanto almeja não morreu. Transformou-se profundamente.\n\n\n\nTudo passou. Prostre-se, então, diante de mim, e o céu e o inferno lhe darão liberdade.\n\nMajestoso. Solene. Pesaroso.\n\nAntigo, abundante, sem fim.\n\nAssim, a torre na planície entoa nossos louvores.\n\n\n\nFecharei os olhos para o mundo. Não temerei a maçã nem o dilúvio.",
+          "ru": "Принесите жизнь, принесите смерть, принесите новые облачения для давно минувших дней.\n\nТо, о чем вы тоскуете, не угасло — оно лишь претерпело морское превращение.\n\n\n\nВсе обратилось в прах. Склонитесь же передо мной, и небеса с преисподней даруют вам свободу.\n\nВеличественные, торжественные, скорбные...\n\nДревние, изобильные, бесконечные.\n\nТак башня на равнине воспевает нас.\n\n\n\nЯ смежу свои мирские очи, и не устрашат меня ни яблоко, ни потоп.",
+          "th": "คาบเอาชีวิต คาบเอาความตาย คาบเอาเสื้อผ้าใหม่แห่งวันวาน\n\nสิ่งที่คุณเฝ้าคะนึงหาไม่เคยดับสูญ เพียงแค่ผ่านการเปลี่ยนแปลงแห่งท้องทะเลมาเท่านั้น\n\n\n\nทุกสิ่งล้วนดับสูญหมดสิ้นแล้ว จงน้อมตัวลงมาหาฉัน แล้วสวรรค์และนรกจะมอบอิสรภาพแก่คุณ\n\nความสง่างาม ความเคร่งขรึม ความโศกเศร้า\n\nความเก่าแก่ ความอุดมสมบูรณ์ และความเป็นนิรันดร์... \n\nหอคอยแห่งที่ราบขับขานสดุดีพวกเราเช่นนี้\n\n\n\nฉันจะปิดดวงตาแห่งโลกีย์นี้ นับแต่นี้จะไม่หวาดกลัวแอปเปิล และไม่หวั่นเกรงอุทกภัยอีกต่อไป"
+        }
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -66906,6 +67659,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12055003.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12055003.png",
       "BreakSkinID": 120550030,
+      "BreakSkin": {
+        "SkinID": 120550030,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12055003_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12055003_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12055003_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "“她最终还是接过了那个苹果。\n它是多么诱人啊，果皮鲜红，叶片完整，连外轮廓都是完美对称的弧线……她甚至没有真正靠近，就已闻到了果味的甜香。\n吃下它吧，咽下这蓄谋已久的恶果，倒向那早已注定的宿命。”\n——果核中，还有另一层世界。",
+          "en": "\"At last, she took the apple.\nHow seductive it proved: clad in the most vivid red, adorned with a flawless leaf, every curve rendered in exquisite symmetry... Its sweetness greeted her senses long before she had stepped near.\nEat it. Swallow the fruit of a malice long in the brewing, and yield to the destiny that was ever yours.\"\n—Deep within the heart of the fruit, one discovers another world entirely.",
+          "ko": "'그녀는 끝내 그 사과를 받아 든다.\n얼마나 탐스러운가. 새빨간 껍질, 온전한 잎사귀, 흠잡을 데 없이 좌우가 대칭인 곡선… 가까이 다가가기도 전에 달콤한 과일 향이 코끝에 닿는다.\n먹어라, 오래전부터 꾸며 온 이 악의 열매를 삼키고, 이미 정해진 운명 앞에 쓰러져라.'\n—사과 깊숙한 곳에는 또 다른 세계가 있다.",
+          "zhtw": "「她最終還是接過了那個蘋果。\n它是多麼誘人啊，果皮鮮紅、葉片完整，連輪廓都是完美對稱的弧線……她甚至沒有真正靠近，就已聞到了果味的甜香。\n吃下它吧，吞下這蓄謀已久的惡果，倒向那早已註定的宿命。」\n──果核中，還有另一層世界。",
+          "ja": "「結局、彼女はあのリンゴを受け取った。\nなんと心をそそる実だろう。皮は鮮やかな赤。葉には欠け一つなく、輪郭さえも見事な左右対称の弧を描いている……すぐそばまで近づいてもいないのに、もう果実の甘い香りがする。\nさあ、食べなさい。かねてから仕組まれていた悪しき実を飲み込み、とうに定められた運命へと倒れ込むがいい。」\n——その芯の中には、もう一つの世界がある。",
+          "de": "„Endlich nahm sie den Apfel.\nWie verführerisch er war: leuchtend rot, von einem makellosen Blatt gekrönt, jede Rundung von vollendeter Symmetrie ... Noch ehe sie näher kam, lag seine Süße in der Luft.\nIss ihn. Schluck die Frucht einer lang gehegten Bosheit und ergib dich dem Schicksal, das dir seit jeher bestimmt war.“\nTief im Innern der Frucht tut sich eine ganz andere Welt auf.",
+          "es": "\"Al final, aceptó la manzana.\nQué tentadora era: de un rojo intenso, con una hoja intacta y curvas de una simetría perfecta... Su dulce aroma le llegó mucho antes de acercarse.\nCómela. Traga el fruto de una maldad tramada desde hace tiempo y entrégate al destino que siempre te aguardó\".\n—En el corazón de la fruta se esconde todo un mundo distinto.",
+          "fr": "« Enfin, elle prit la pomme.\nQu'elle était séduisante, drapée du rouge le plus vif, parée d'une feuille parfaite, toutes ses courbes d'une symétrie exquise… Elle en percevait déjà la douceur bien avant de s'en approcher.\nMange-la. Avale le fruit d'une malveillance longuement mûrie et cède au destin qui a toujours été le tien. »\n— Au plus profond du fruit, on découvre un tout autre monde.",
+          "id": "\"Pada akhirnya, dia tetap menerima apel itu.\nAlangkah memikatnya buah itu—kulitnya yang merah menyala, daunnya yang utuh, serta garis luar yang membentuk lengkung simetris sempurna ... bahkan tanpa perlu mendekat, dia sudah bisa mencium manisnya aroma buah itu.\nMakanlah, telanlah buah terkutuk yang telah lama dipersiapkan ini, dan pasrahkan dirimu pada takdir yang memang sudah ditentukan sejak lama.\"\n—Di dalam inti buah itu, masih ada satu lapis dunia lain.",
+          "pt": "\"Por fim, ela pegou a maçã.\nEra tentadora. Vestia-se do vermelho mais vivo, trazia uma folha impecável. Cada curva obedecia a uma simetria primorosa... Muito antes de se aproximar, ela já sentia a doçura do fruto.\nComa. Engula o fruto de uma maldade há muito gestada. Entregue-se ao destino que sempre lhe pertenceu.\"\nNo coração do fruto, descobre-se um mundo inteiramente diferente.",
+          "ru": "«Наконец она приняла яблоко.\nДо чего же соблазнительным оно оказалось: одетое в ярчайший багрянец, увенчанное безупречным листком, с изысканной симметрией каждого изгиба... Его сладость коснулась ее чувств задолго до того, как она приблизилась.\nОтведайте его. Проглотите плод долго зревшего коварства и покоритесь судьбе, что предначертана вам испокон веков».\nВ самой сердцевине плода таится совершенно иной мир.",
+          "th": "\"สุดท้ายเธอก็รับแอปเปิลผลนั้นมา\nมันช่างเย้ายวนใจยิ่งนัก เปลือกสีแดงสด ใบไร้ตำหนิ แม้แต่เส้นขอบยังเป็นเส้นโค้งที่สมมาตรอย่างสมบูรณ์แบบ... เธอยังไม่ทันเข้าใกล้ ก็ได้กลิ่นหอมหวานของผลไม้แล้ว\nกินมันลงไปสิ กลืนผลไม้พิษที่วางแผนไว้เป็นอย่างดีนี้ลงไป แล้วล้มลงสู่โชคชะตาที่ถูกกำหนดไว้แต่แรกแล้ว\"\n...ภายในเมล็ดผลไม้ ยังมีโลกอีกชั้นหนึ่งซ่อนอยู่"
+        }
+      },
       "RefineCostID": 1,
       "RefineCostItems": [
         11600001
@@ -67857,6 +68632,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12056001.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12056001.png",
       "BreakSkinID": 120560010,
+      "BreakSkin": {
+        "SkinID": 120560010,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12056001_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12056001_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12056001_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "参加了芭蕾首秀的午宴。侯爵姑姑指导舞姿：别学你妈妈。男爵伯伯拿来新衣：多担待我们家。\n假装收下，多哄哄大人，馨西亚完美应对。提球、法棍！\n她带着伙伴逃走，去大世界，去敲响蓝紫色顶房子的窗户。那里是梦的门扉。",
+          "en": "At the luncheon celebrating her ballet debut, her aunt, the marchioness, gives advice on her dancing, telling her: \"Pray, do not take after your mother.\" Her uncle, the baron, brings her a new dress, saying: \"I beg you will extend your patience and kindness to our humble household, and forgive its shortcomings.\"\nCynthia performs her appointed part to utter perfection. <i>I just have to pretend to accept it. That will keep the grown-ups happy.</i> Then: \"Cakeball! Baguette!\"\nShe steals away with her friends into the wide world, to tap upon the casement of that house beneath the blue-and-violet roof. There, at that very house, lies the threshold to the realm of dreams.",
+          "ko": "발레 데뷔 오찬에 참석한다. 후작 고모는 춤 동작을 잡아 주며 말한다. \"네 엄마처럼 추지는 마라\" 남작 백부는 새 옷을 건네며 말한다. \"우리 집안은 좀 너그럽게 봐 다오\"\n받아들이는 척하며 어른들의 비위를 맞춘다. 신시아는 흠잡을 데 없이 해낸다. 케이크볼, 바게트!\n신시아는 친구들을 데리고 달아난다. 넓은 세상으로, 청보라색 지붕이 얹힌 집의 창문을 두드리러. 그 창문이 바로 꿈으로 통하는 문이다.",
+          "zhtw": "參加了首次芭蕾演出的午宴。侯爵姑姑指導舞姿：別學你媽媽。男爵伯伯拿來新衣：多擔待我們家。\n假裝收下，多哄一下大人，馨西亞完美應對。提球、長棍麵包！\n她帶著夥伴逃走，去大世界，去敲響藍紫色屋頂的房子的窗戶。那裡是夢的門扉。",
+          "ja": "バレエの初舞台を祝う昼食会に出席した。侯爵のおば様が踊り方を教える。「お母様の真似はおよしなさい」男爵のおじ様が新しい衣装を持ってくる。「どうか、うちのことはよしなに」\nシンシアは受け取ったふりをし、大人たちの機嫌を取ってそつなく切り抜ける。ケーキボール、バゲット！\n仲間を連れて逃げ出す。広い世界へ、青紫色の屋根の家の窓を叩きに。そこが夢への扉だ。",
+          "de": "Beim Festessen zu ihrem Ballettdebüt gibt ihre Tante, die Marquise, ihr Ratschläge fürs Tanzen: „Bitte, nehmt Euch Eure Mutter nicht zum Vorbild.“ Ihr Onkel, der Baron, bringt ihr ein neues Kleid: „Ich bitte Euch, mit unserem bescheidenen Haus nachsichtig zu sein und ihm seine Mängel zu verzeihen.“\nCynthia spielt die ihr zugedachte Rolle tadellos. <i>(Ich muss nur so tun, als nähme ich es an. Dann sind die Erwachsenen zufrieden.)</> Dann ruft sie: „Cakeball! Baguette!“\nMit ihren Freunden stiehlt sie sich fort in die weite Welt, um an das Fenster jenes Hauses mit dem blauvioletten Dach zu klopfen. Dort, in ebenjenem Haus, liegt die Schwelle zum Reich der Träume.",
+          "es": "En el almuerzo que celebra su debut en el ballet, su tía, la marquesa, le aconseja cómo bailar: \"Por favor, no imites a tu madre\". Su tío, el barón, le trae un vestido nuevo y le dice: \"Te ruego que tengas paciencia y consideración con nuestra humilde familia y perdones sus defectos\".\nCynthia cumple su papel a la perfección. <i>Solo tengo que fingir que lo acepto. Así mantendré contentos a los adultos.</i> Entonces: \"¡Trufa! ¡Baguette!\".\nSe escabulle con sus amigos hacia el vasto mundo para llamar a la ventana de aquella casa de techo azul y violeta. Allí, en esa misma casa, está el umbral del reino de los sueños.",
+          "fr": "Au déjeuner donné pour ses débuts au ballet, sa tante, la marquise, la conseille sur sa danse : « De grâce, ne prends pas exemple sur ta mère. » Son oncle, le baron, lui apporte une robe neuve et lui dit : « Je te prie de faire preuve de patience et de bienveillance envers notre humble foyer, et d'en excuser les défauts. »\nCynthia joue à la perfection le rôle qu'on lui a assigné.<i>Il suffit que je fasse semblant d'accepter. Les grandes personnes seront contentes.</>Puis elle appelle : « Biscuit ! Baguette ! »\nElle s'éclipse avec ses amis vers le vaste monde pour frapper au carreau de la maison au toit bleu et violet. C'est là, dans cette maison même, que se trouve le seuil du royaume des rêves.",
+          "id": "Dalam jamuan makan siang untuk merayakan debut baletnya, sang bibi yang bergelar Marchioness, memberi nasihat tentang tariannya, \"Jangan sampai kamu jadi seperti ibumu\". Sang paman yang bergelar Baron membawakannya gaun baru seraya berkata \"Tolong bersabarlah terhadap keluarga kami. Maafkan segala kekurangan kami.\".\nCynthia memainkan peran yang mereka harapkan dengan sempurna. Lalu, \"Cakeball! Baguette!\"\nDia menyelinap pergi bersama teman-temannya, menjelajahi dunia di luar sana, dan mengetuk jendela rumah beratap biru keunguan itu. Di sanalah gerbang menuju dunia mimpi menanti.",
+          "pt": "No almoço que celebra sua estreia no balé, a tia, marquesa, aconselha-a sobre a dança e pede: \"Por favor, não siga o exemplo de sua mãe.\" O tio, barão, traz-lhe um vestido novo e diz: \"Peço que trate nossa humilde casa com paciência e gentileza. E que lhe perdoe as falhas.\"\nCynthia cumpre com absoluta perfeição o papel que lhe cabe. <i>Basta fingir que aceito. Os adultos ficarão felizes.</i> Então chama: \"Bolinho! Baguete!\"\nÀs escondidas, escapa com os amigos para o vasto mundo. Vai bater à janela da casa de telhado azul e violeta. É ali, naquela mesma casa, que se abre a porta para o reino dos sonhos.",
+          "ru": "На званом обеде в честь ее балетного дебюта тетушка-маркиза наставляет ее в танцах: «Молю тебя, только не бери пример со своей матушки». А дядюшка-барон преподносит новое платье со словами: «Смею надеяться, ты проявишь терпение и снисходительность к нашему скромному дому и простишь нам его несовершенства».\nСинтия безукоризненно отыгрывает отведенную ей роль. <i>Достаточно сделать вид, что я согласна. Пусть взрослые порадуются.</i> А затем раздается: «Пироженка! Багетик!»\nВместе с верными друзьями она тайком сбегает в большой мир, чтобы постучать в окно того самого дома под сине-фиолетовой крышей. Ведь именно там находится порог в царство грез.",
+          "th": "เข้าร่วมงานเลี้ยงอาหารกลางวันในงานบัลเลต์เปิดตัว คุณป้ามาร์ควิสสอนท่าเต้น: อย่าเลียนแบบแม่ของเธอล่ะ คุณลุงบารอนนำเสื้อผ้าใหม่มาให้: ฝากดูแลครอบครัวเราด้วยนะ\nแสร้งทำเป็นรับไว้ เอาอกเอาใจผู้ใหญ่ให้มาก Cynthia รับมือได้เป็นอย่างดี เค้กบอล ขนมปังบาแก็ต!\nเธอพาคู่หูหลบหนีไปสู่โลกกว้าง ไปเคาะหน้าต่างบ้านหลังคาเรือนสีฟ้าอมม่วง ที่นั่นคือประตูสู่ความฝัน"
+        }
+      },
       "RefineCostID": null,
       "RefineCostItems": [],
       "BaseStats": {
@@ -68816,6 +69613,28 @@
       "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12056002.png",
       "PortraitImgPath": "/icons/Character/GachaResultWeapon_BG/T_Icon_GachaResultWeapon_BG_12056002.png",
       "BreakSkinID": 120560020,
+      "BreakSkin": {
+        "SkinID": 120560020,
+        "UnlockBreakLevel": 7,
+        "IconPath": "/icons/Character/CharacterWeapon/T_Icon_CharacterWeapon_12056002_Back.png",
+        "SurfacePath": "/icons/Character/CharacterWeapon_Middle/T_Icon_CharacterWeapon_Middle_12056002_Back.png",
+        "ArtworkPath": "/icons/Character/Bg/T_Icon_CharacterWeapon_BG_12056002_Back.png",
+        "PortraitImgPath": null,
+        "BackgroundDesc": {
+          "zh": "“今夜万物静谧，她于繁花缠绕间，沉入一场无法醒来的绮梦。\n梦里世事流转，十六年的光阴悉数交错，无数记忆与悲欢在此刻重叠，倒映出她的轮廓。\n故事仿佛又回到最初的起点，她诞生当日，祝福与诅咒同时落下的瞬间。”\n——如此重复性的命运……正是城市的缩影。",
+          "en": "\"All was quiet that night, as she drifted into an endless dream, cradled by tangled blossoms.\n\nIn that dream, the world turned, and sixteen years intertwined. Countless memories, joys, and sorrows overlapped in that single moment, tracing the silhouette of who she once was.\n\nThe story seemed to return to its very beginning—to the exact moment of her birth, when the blessing and the curse fell upon her all at once.\"\n\n—A destiny fated to repeat itself. It is the city in miniature.",
+          "ko": "'오늘 밤 모든 것이 고요한 가운데, 그녀는 만개한 꽃들 사이에 얽매여 깨어날 수 없는 아름다운 꿈속으로 가라앉는다.\n꿈속에서는 세월이 돌고 돌아 16년의 시간이 남김없이 뒤얽히며, 수많은 기억과 기쁨, 슬픔이 하나로 겹쳐 그녀의 모습을 비춘다.\n이야기는 마치 처음 시작점으로 돌아간 듯하다. 그녀가 태어난 날, 축복과 저주가 동시에 내려앉던 그 순간으로.'\n—이렇게 반복되는 운명… 바로 이 도시의 축소판이지.",
+          "zhtw": "「今夜萬物靜謐，她於繁花纏繞間，沉入一場無法醒來的綺夢。\n\n夢裡世事流轉，十六年的光陰悉數交錯，無數記憶與悲歡在此刻重疊，倒映出她的輪廓。\n\n故事彷彿又回到最初的起點，她誕生當日，祝福與詛咒同時落下的瞬間。」\n\n──如此重複性的命運……正是城市的縮影。",
+          "ja": "「今宵、世界は静寂に包まれた。咲き乱れる花々に囲まれ、彼女は目覚めることのない美しい夢の中へと沈んでいった。\n夢の中で世は巡り、十六年の歳月が幾重にも交錯する。数え切れない記憶と喜び、そして悲しみがこの瞬間に重なり合い、彼女の輪郭を映し出す。\nまるで物語が、すべての始まりへ戻ったかのようだった。彼女が生を受けた日——祝福と呪いが同時に降り注いだ、あの瞬間へと。」\n——この繰り返される運命こそが、この街の縮図なのだ。",
+          "de": "„In jener Nacht war alles still, als sie inmitten von verschlungenen Blüten in einen endlosen Traum hinabglitt.\n\nIn diesem Traum drehte sich die Welt, und sechzehn Jahre verflochten sich. Unzählige Erinnerungen, Freuden und Sorgen überlagerten sich in diesem einzigen Moment und zeichneten die Silhouette derjenigen, die sie einst war.\n\nDie Geschichte schien zu ihrem allerersten Anfang zurückzukehren: zum genauen Augenblick ihrer Geburt, als der Segen und der Fluch zugleich auf sie fielen.“\n\nEin Schicksal, das dazu verdammt ist, sich zu wiederholen. Es ist die Stadt im Miniaturformat.",
+          "es": "\"Todo estaba en calma aquella noche, mientras ella se sumía en un sueño sin fin, acunada por flores enredadas.\n\nEn ese sueño, el mundo giró y dieciséis años se entrelazaron. Incontables recuerdos, alegrías y penas se superpusieron en ese único instante, dibujando la silueta de quien fue.\n\nLa historia pareció volver a su principio: al instante exacto de su nacimiento, cuando la bendición y la maldición cayeron sobre ella a la vez\".\n\n—Un destino condenado a repetirse. Es la ciudad en miniatura.",
+          "fr": "« La nuit était paisible alors qu'elle glissait dans un rêve sans fin, au cœur de fleurs entrelacées.\n\nDans ce songe, le monde tournait et seize années s'entremêlaient. D'innombrables souvenirs, joies et tristesses ne faisaient plus qu'un, esquissant la silhouette de celle qu'elle était jadis.\n\nL'histoire semblait revenir à son point de départ, au moment précis de sa naissance, lorsqu'une bénédiction et une malédiction l'avaient frappée simultanément. »\n\nUn destin voué à se répéter. C'est la ville en version réduite.",
+          "id": "\"Malam ini semesta tenggelam dalam keheningan. Di antara belitan bunga yang mekar, dia terlelap dalam mimpi indah yang takkan pernah usai.\n\nDi alam mimpi, roda dunia terus berputar. Enam belas tahun saling bertaut, sementara kenangan, suka, dan duka yang tak terhitung tumpang tindih pada saat ini, memantulkan sosok dirinya.\n\nKisah itu seolah kembali ke titik awal, ke hari kelahirannya, saat berkah dan kutukan turun bersamaan.\"\n\n—Takdir yang terus berulang seperti ini ... adalah cerminan kota itu sendiri.",
+          "pt": "\"Tudo estava silencioso naquela noite, enquanto ela mergulhava em um sonho sem fim, embalada por flores enredadas.\n\nNesse sonho, o mundo girou, e dezesseis anos se entrelaçaram. Incontáveis memórias, alegrias e tristezas se sobrepuseram naquele único instante, traçando o contorno de quem ela um dia foi.\n\nA história parecia retornar ao seu exato princípio, ao momento preciso de seu nascimento, quando a bênção e a maldição recaíram sobre ela de uma só vez.\"\n\n— Um destino fadado a se repetir. É a cidade em miniatura.",
+          "ru": "«Окутанная цветами, безмолвной ночью она погрузилась в бесконечный сон.\n\nВ том сне мир вращался, и шестнадцать лет сплелись воедино. Бесчисленные воспоминания, радости и горести слились в одно мгновение, вырисовывая силуэт той, кем она когда-то была.\n\nКазалось, история вернулась к самому началу — к моменту ее рождения, когда ей одновременно были посланы благословение и проклятие».\n\nСудьба, которой предначертано повторяться. Это город в миниатюре.",
+          "th": "\"คืนนี้ทุกอย่างเงียบสงบ เธอจมดิ่งลงสู่ความฝันอันงดงามที่ไม่มีวันตื่นท่ามกลางดงดอกไม้ \n\nเรื่องราวในฝันหมุนเวียนเปลี่ยนไป เวลา 16 ปี ตัดสลับไปมา ความทรงจำทั้งสุขและเศร้านับไม่ถ้วนซ้อนทับกันในวินาทีนี้ สะท้อนให้เห็นเงาของเธอ \n\nเรื่องราวเหมือนกลับไปจุดเริ่มต้นอีกครั้ง ในวันที่เธอเกิด วินาทีที่คำอวยพรและคำสาปถูกประทานลงมาพร้อมกัน\" \n\n...โชคชะตาที่วนเวียนซ้ำแล้วซ้ำเล่าเช่นนี้... คือภาพสะท้อนของเมืองแห่งนี้อย่างแท้จริง"
+        }
+      },
       "RefineCostID": 1,
       "RefineCostItems": [
         11600001

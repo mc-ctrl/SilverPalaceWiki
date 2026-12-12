@@ -1,0 +1,33 @@
+---
+import type { CharacterSkill } from '../data/characters';
+import type { attackLabels } from '../data/skillAttacks';
+
+interface Props { skill: CharacterSkill; labels: ReturnType<typeof attackLabels> }
+const { skill, labels: { title, note, headings, names } } = Astro.props;
+---
+<details class="skill-matrix-drawer skill-attacks">
+  <summary><span {...title.attrs}>{title.text}</span> ({skill.attacks.length})</summary>
+  <p {...note.attrs}>{note.text}</p>
+  <div class="attack-scroll">
+    <table class="attr-table">
+      <thead><tr>{headings.map(h => <th scope="col" {...h.attrs}>{h.text}</th>)}</tr></thead>
+      <tbody>
+        {skill.attacks.map((a, i) => {
+          const name = names[i];
+          return (
+            <tr data-attack-index={i}>
+              <th scope="row"><small>{i + 1}</small> <span {...name.attrs}>{name.text}</span></th>
+              <td data-rate>{a.rates[0]}%</td>
+              <td>{a.temporary}</td>
+              <td>{a.permanent}</td>
+              <td>{a.stun_hit} + {a.stun_ailment} = {Number((a.stun_hit + a.stun_ailment).toFixed(4))}</td>
+              <td data-buildup>{a.buildup[0]}</td>
+              <td>{a.stagger}</td>
+              <td>×{Number(a.pursuit.toFixed(6))}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+</details>
