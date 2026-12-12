@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.4",
-    "generated_at": "2026-12-12T17:32:26+0800",
+    "generated_at": "2026-12-12T18:00:45+0800",
     "description": "Structured Character data for Release wiki consumption (12 languages, TextMask resolved, skins included)",
     "source_files": [
       "Data/TableData/Binary/Client/c/fixedattributetable.json",
@@ -14656,7 +14656,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10011,
           "skill_type": 1,
           "type_names": {
@@ -14822,7 +14824,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10012,
           "skill_type": 2,
           "type_names": {
@@ -14988,7 +14992,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10013,
           "skill_type": 3,
           "type_names": {
@@ -15154,7 +15160,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10014,
           "skill_type": 4,
           "type_names": {
@@ -15320,7 +15328,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10015,
           "skill_type": 6,
           "type_names": {
@@ -15359,6 +15369,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -15393,6 +15404,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -15427,6 +15439,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -15461,6 +15474,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -15495,6 +15509,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -15533,6 +15550,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
           "attribute": {
             "key": "ATK_GravityDamage_Add_Rate",
@@ -15571,6 +15591,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
           "attribute": {
             "key": "ATK_GravityDamage_Add_Rate",
@@ -15609,6 +15632,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
           "attribute": {
             "key": "ATK_GravityDamage_Add_Rate",
@@ -15647,6 +15673,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
           "attribute": {
             "key": "ATK_GravityDamage_Add_Rate",
@@ -15685,6 +15714,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
           "attribute": {
             "key": "ATK_GravityDamage_Add_Rate",
@@ -15723,6 +15755,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_crt.png",
           "attribute": {
             "key": "ATK_CriticalChance",
@@ -15761,6 +15796,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_crt.png",
           "attribute": {
             "key": "ATK_CriticalChance",
@@ -20865,7 +20903,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10021,
           "skill_type": 1,
           "type_names": {
@@ -21031,7 +21071,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10022,
           "skill_type": 2,
           "type_names": {
@@ -21197,7 +21239,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10023,
           "skill_type": 3,
           "type_names": {
@@ -21363,7 +21407,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10024,
           "skill_type": 4,
           "type_names": {
@@ -21529,7 +21575,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10025,
           "skill_type": 6,
           "type_names": {
@@ -21568,6 +21616,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -21602,6 +21651,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -21636,6 +21686,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -21670,6 +21721,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -21704,6 +21756,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -21742,6 +21797,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
           "attribute": {
             "key": "ATK_GravityDamage_Add_Rate",
@@ -21780,6 +21838,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
           "attribute": {
             "key": "ATK_GravityDamage_Add_Rate",
@@ -21818,6 +21879,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
           "attribute": {
             "key": "ATK_GravityDamage_Add_Rate",
@@ -21856,6 +21920,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
           "attribute": {
             "key": "ATK_GravityDamage_Add_Rate",
@@ -21894,6 +21961,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
           "attribute": {
             "key": "ATK_GravityDamage_Add_Rate",
@@ -21932,6 +22002,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_crt.png",
           "attribute": {
             "key": "ATK_CriticalChance",
@@ -21970,6 +22043,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_crt.png",
           "attribute": {
             "key": "ATK_CriticalChance",
@@ -26633,7 +26709,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10031,
           "skill_type": 1,
           "type_names": {
@@ -26799,7 +26877,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10032,
           "skill_type": 2,
           "type_names": {
@@ -26965,7 +27045,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10033,
           "skill_type": 3,
           "type_names": {
@@ -27131,7 +27213,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10034,
           "skill_type": 4,
           "type_names": {
@@ -27297,7 +27381,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10035,
           "skill_type": 6,
           "type_names": {
@@ -27336,6 +27422,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -27370,6 +27457,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -27404,6 +27492,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -27438,6 +27527,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -27472,6 +27562,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -27510,6 +27603,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -27548,6 +27644,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -27586,6 +27685,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -27624,6 +27726,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -27662,6 +27767,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -27700,6 +27808,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_treated.png",
           "attribute": {
             "key": "ATK_Heal_Add_Rate",
@@ -27738,6 +27849,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_treated.png",
           "attribute": {
             "key": "ATK_Heal_Add_Rate",
@@ -34978,7 +35092,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10041,
           "skill_type": 1,
           "type_names": {
@@ -35144,7 +35260,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10042,
           "skill_type": 2,
           "type_names": {
@@ -35310,7 +35428,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10043,
           "skill_type": 3,
           "type_names": {
@@ -35476,7 +35596,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10044,
           "skill_type": 4,
           "type_names": {
@@ -35642,7 +35764,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10045,
           "skill_type": 6,
           "type_names": {
@@ -35681,6 +35805,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -35715,6 +35840,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -35749,6 +35875,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -35783,6 +35910,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -35817,6 +35945,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -35855,6 +35986,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -35893,6 +36027,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -35931,6 +36068,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -35969,6 +36109,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -36007,6 +36150,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -36045,6 +36191,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_MultipleProbability.png",
           "attribute": {
             "key": "ATK_Abn_CriticalChance",
@@ -36083,6 +36232,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_MultipleProbability.png",
           "attribute": {
             "key": "ATK_Abn_CriticalChance",
@@ -42845,7 +42997,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10051,
           "skill_type": 1,
           "type_names": {
@@ -43011,7 +43165,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10052,
           "skill_type": 2,
           "type_names": {
@@ -43177,7 +43333,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10053,
           "skill_type": 3,
           "type_names": {
@@ -43343,7 +43501,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10054,
           "skill_type": 4,
           "type_names": {
@@ -43509,7 +43669,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10055,
           "skill_type": 6,
           "type_names": {
@@ -43548,6 +43710,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -43582,6 +43745,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -43616,6 +43780,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -43650,6 +43815,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -43684,6 +43850,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -43722,6 +43891,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -43760,6 +43932,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -43798,6 +43973,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -43836,6 +44014,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -43874,6 +44055,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -43912,6 +44096,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -43950,6 +44137,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -50864,7 +51054,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10061,
           "skill_type": 1,
           "type_names": {
@@ -51030,7 +51222,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10062,
           "skill_type": 2,
           "type_names": {
@@ -51196,7 +51390,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10063,
           "skill_type": 3,
           "type_names": {
@@ -51362,7 +51558,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10064,
           "skill_type": 4,
           "type_names": {
@@ -51528,7 +51726,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10065,
           "skill_type": 6,
           "type_names": {
@@ -51567,6 +51767,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -51601,6 +51802,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -51635,6 +51837,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -51669,6 +51872,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -51703,6 +51907,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -51741,6 +51948,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -51779,6 +51989,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -51817,6 +52030,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -51855,6 +52071,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -51893,6 +52112,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -51931,6 +52153,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ThunderHarm.png",
           "attribute": {
             "key": "ATK_ThunderDamage_Add_Rate",
@@ -51969,6 +52194,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ThunderHarm.png",
           "attribute": {
             "key": "ATK_ThunderDamage_Add_Rate",
@@ -58936,7 +59164,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10071,
           "skill_type": 1,
           "type_names": {
@@ -59102,7 +59332,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10072,
           "skill_type": 2,
           "type_names": {
@@ -59268,7 +59500,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10073,
           "skill_type": 3,
           "type_names": {
@@ -59434,7 +59668,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10074,
           "skill_type": 4,
           "type_names": {
@@ -59600,7 +59836,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10075,
           "skill_type": 6,
           "type_names": {
@@ -59639,6 +59877,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -59673,6 +59912,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -59707,6 +59947,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -59741,6 +59982,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -59775,6 +60017,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -59813,6 +60058,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -59851,6 +60099,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -59889,6 +60140,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -59927,6 +60181,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -59965,6 +60222,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -60003,6 +60263,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -60041,6 +60304,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -68687,7 +68953,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10081,
           "skill_type": 1,
           "type_names": {
@@ -68853,7 +69121,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10082,
           "skill_type": 2,
           "type_names": {
@@ -69019,7 +69289,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10083,
           "skill_type": 3,
           "type_names": {
@@ -69185,7 +69457,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10084,
           "skill_type": 4,
           "type_names": {
@@ -69351,7 +69625,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10085,
           "skill_type": 6,
           "type_names": {
@@ -69390,6 +69666,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -69424,6 +69701,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -69458,6 +69736,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -69492,6 +69771,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -69526,6 +69806,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -69564,6 +69847,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_IceHurt.png",
           "attribute": {
             "key": "ATK_IceDamage_Add_Rate",
@@ -69602,6 +69888,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_IceHurt.png",
           "attribute": {
             "key": "ATK_IceDamage_Add_Rate",
@@ -69640,6 +69929,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_IceHurt.png",
           "attribute": {
             "key": "ATK_IceDamage_Add_Rate",
@@ -69678,6 +69970,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_IceHurt.png",
           "attribute": {
             "key": "ATK_IceDamage_Add_Rate",
@@ -69716,6 +70011,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_IceHurt.png",
           "attribute": {
             "key": "ATK_IceDamage_Add_Rate",
@@ -69754,6 +70052,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_MultipleProbability.png",
           "attribute": {
             "key": "ATK_Abn_CriticalChance",
@@ -69792,6 +70093,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_MultipleProbability.png",
           "attribute": {
             "key": "ATK_Abn_CriticalChance",
@@ -76411,7 +76715,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10091,
           "skill_type": 1,
           "type_names": {
@@ -76577,7 +76883,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10092,
           "skill_type": 2,
           "type_names": {
@@ -76743,7 +77051,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10093,
           "skill_type": 3,
           "type_names": {
@@ -76909,7 +77219,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10094,
           "skill_type": 4,
           "type_names": {
@@ -77075,7 +77387,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10095,
           "skill_type": 6,
           "type_names": {
@@ -77114,6 +77428,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -77148,6 +77463,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -77182,6 +77498,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -77216,6 +77533,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -77250,6 +77568,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -77288,6 +77609,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -77326,6 +77650,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -77364,6 +77691,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -77402,6 +77732,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -77440,6 +77773,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -77478,6 +77814,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_RadiationHarm.png",
           "attribute": {
             "key": "ATK_RadiationDamage_Add_Rate",
@@ -77516,6 +77855,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_RadiationHarm.png",
           "attribute": {
             "key": "ATK_RadiationDamage_Add_Rate",
@@ -84515,7 +84857,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10101,
           "skill_type": 1,
           "type_names": {
@@ -84681,7 +85025,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10102,
           "skill_type": 2,
           "type_names": {
@@ -84847,7 +85193,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10103,
           "skill_type": 3,
           "type_names": {
@@ -85013,7 +85361,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10104,
           "skill_type": 4,
           "type_names": {
@@ -85179,7 +85529,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10105,
           "skill_type": 6,
           "type_names": {
@@ -85218,6 +85570,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -85252,6 +85605,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -85286,6 +85640,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -85320,6 +85675,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -85354,6 +85710,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -85392,6 +85751,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -85430,6 +85792,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -85468,6 +85833,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -85506,6 +85874,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -85544,6 +85915,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -85582,6 +85956,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -85620,6 +85997,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -93089,7 +93469,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10111,
           "skill_type": 1,
           "type_names": {
@@ -93255,7 +93637,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10112,
           "skill_type": 2,
           "type_names": {
@@ -93421,7 +93805,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10113,
           "skill_type": 3,
           "type_names": {
@@ -93587,7 +93973,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10114,
           "skill_type": 4,
           "type_names": {
@@ -93753,7 +94141,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10115,
           "skill_type": 6,
           "type_names": {
@@ -93792,6 +94182,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -93826,6 +94217,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -93860,6 +94252,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -93894,6 +94287,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -93928,6 +94322,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -93966,6 +94363,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -94004,6 +94404,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -94042,6 +94445,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -94080,6 +94486,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -94118,6 +94527,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -94156,6 +94568,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -94194,6 +94609,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -101124,7 +101542,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10131,
           "skill_type": 1,
           "type_names": {
@@ -101290,7 +101710,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10132,
           "skill_type": 2,
           "type_names": {
@@ -101456,7 +101878,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10133,
           "skill_type": 3,
           "type_names": {
@@ -101622,7 +102046,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10134,
           "skill_type": 4,
           "type_names": {
@@ -101788,7 +102214,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10135,
           "skill_type": 6,
           "type_names": {
@@ -101827,6 +102255,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -101861,6 +102290,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -101895,6 +102325,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -101929,6 +102360,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -101963,6 +102395,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -102001,6 +102436,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -102039,6 +102477,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -102077,6 +102518,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -102115,6 +102559,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -102153,6 +102600,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -102191,6 +102641,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -102229,6 +102682,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -109446,7 +109902,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10141,
           "skill_type": 1,
           "type_names": {
@@ -109612,7 +110070,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10142,
           "skill_type": 2,
           "type_names": {
@@ -109778,7 +110238,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10143,
           "skill_type": 3,
           "type_names": {
@@ -109944,7 +110406,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10144,
           "skill_type": 4,
           "type_names": {
@@ -110110,7 +110574,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10145,
           "skill_type": 6,
           "type_names": {
@@ -110149,6 +110615,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -110183,6 +110650,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -110217,6 +110685,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -110251,6 +110720,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -110285,6 +110755,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -110323,6 +110796,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -110361,6 +110837,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -110399,6 +110878,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -110437,6 +110919,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -110475,6 +110960,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -110513,6 +111001,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -110551,6 +111042,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -117369,7 +117863,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10161,
           "skill_type": 1,
           "type_names": {
@@ -117535,7 +118031,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10162,
           "skill_type": 2,
           "type_names": {
@@ -117701,7 +118199,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10163,
           "skill_type": 3,
           "type_names": {
@@ -117867,7 +118367,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10164,
           "skill_type": 4,
           "type_names": {
@@ -118033,7 +118535,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 10165,
           "skill_type": 6,
           "type_names": {
@@ -118072,6 +118576,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -118106,6 +118611,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -118140,6 +118646,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -118174,6 +118681,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -118208,6 +118716,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -118246,6 +118757,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -118284,6 +118798,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -118322,6 +118839,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -118360,6 +118880,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -118398,6 +118921,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -118436,6 +118962,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -118474,6 +119003,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -127879,7 +128411,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15011,
           "skill_type": 1,
           "type_names": {
@@ -128045,7 +128579,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15012,
           "skill_type": 2,
           "type_names": {
@@ -128211,7 +128747,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15013,
           "skill_type": 3,
           "type_names": {
@@ -128377,7 +128915,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15014,
           "skill_type": 4,
           "type_names": {
@@ -128543,7 +129083,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15015,
           "skill_type": 6,
           "type_names": {
@@ -128582,6 +129124,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -128616,6 +129159,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -128650,6 +129194,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -128684,6 +129229,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -128718,6 +129264,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -128756,6 +129305,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -128794,6 +129346,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -128832,6 +129387,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -128870,6 +129428,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -128908,6 +129469,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
           "attribute": {
             "key": "ATK_FireDamage_Add_Rate",
@@ -128946,6 +129510,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_crt.png",
           "attribute": {
             "key": "ATK_CriticalChance",
@@ -128984,6 +129551,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_crt.png",
           "attribute": {
             "key": "ATK_CriticalChance",
@@ -136203,7 +136773,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15021,
           "skill_type": 1,
           "type_names": {
@@ -136369,7 +136941,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15022,
           "skill_type": 2,
           "type_names": {
@@ -136535,7 +137109,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15023,
           "skill_type": 3,
           "type_names": {
@@ -136701,7 +137277,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15024,
           "skill_type": 4,
           "type_names": {
@@ -136867,7 +137445,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15025,
           "skill_type": 6,
           "type_names": {
@@ -136906,6 +137486,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -136940,6 +137521,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -136974,6 +137556,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -137008,6 +137591,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -137042,6 +137626,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -137080,6 +137667,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -137118,6 +137708,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -137156,6 +137749,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -137194,6 +137790,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -137232,6 +137831,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -137270,6 +137872,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -137308,6 +137913,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -146621,7 +147229,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15031,
           "skill_type": 1,
           "type_names": {
@@ -146787,7 +147397,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15032,
           "skill_type": 2,
           "type_names": {
@@ -146953,7 +147565,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15033,
           "skill_type": 3,
           "type_names": {
@@ -147119,7 +147733,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15034,
           "skill_type": 4,
           "type_names": {
@@ -147285,7 +147901,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15035,
           "skill_type": 6,
           "type_names": {
@@ -147324,6 +147942,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -147358,6 +147977,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -147392,6 +148012,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -147426,6 +148047,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -147460,6 +148082,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -147498,6 +148123,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ThunderHarm.png",
           "attribute": {
             "key": "ATK_ThunderDamage_Add_Rate",
@@ -147536,6 +148164,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ThunderHarm.png",
           "attribute": {
             "key": "ATK_ThunderDamage_Add_Rate",
@@ -147574,6 +148205,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ThunderHarm.png",
           "attribute": {
             "key": "ATK_ThunderDamage_Add_Rate",
@@ -147612,6 +148246,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ThunderHarm.png",
           "attribute": {
             "key": "ATK_ThunderDamage_Add_Rate",
@@ -147650,6 +148287,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ThunderHarm.png",
           "attribute": {
             "key": "ATK_ThunderDamage_Add_Rate",
@@ -147688,6 +148328,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_MultipleProbability.png",
           "attribute": {
             "key": "ATK_Abn_CriticalChance",
@@ -147726,6 +148369,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_MultipleProbability.png",
           "attribute": {
             "key": "ATK_Abn_CriticalChance",
@@ -155674,7 +156320,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15041,
           "skill_type": 1,
           "type_names": {
@@ -155840,7 +156488,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15042,
           "skill_type": 2,
           "type_names": {
@@ -156006,7 +156656,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15043,
           "skill_type": 3,
           "type_names": {
@@ -156172,7 +156824,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15044,
           "skill_type": 4,
           "type_names": {
@@ -156338,7 +156992,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15045,
           "skill_type": 6,
           "type_names": {
@@ -156377,6 +157033,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -156411,6 +157068,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -156445,6 +157103,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -156479,6 +157138,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -156513,6 +157173,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -156551,6 +157214,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -156589,6 +157255,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -156627,6 +157296,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -156665,6 +157337,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -156703,6 +157378,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -156741,6 +157419,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -156779,6 +157460,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -163615,7 +164299,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15051,
           "skill_type": 1,
           "type_names": {
@@ -163781,7 +164467,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15052,
           "skill_type": 2,
           "type_names": {
@@ -163947,7 +164635,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15053,
           "skill_type": 3,
           "type_names": {
@@ -164113,7 +164803,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15054,
           "skill_type": 4,
           "type_names": {
@@ -164279,7 +164971,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15055,
           "skill_type": 6,
           "type_names": {
@@ -164318,6 +165012,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -164352,6 +165047,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -164386,6 +165082,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -164420,6 +165117,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -164454,6 +165152,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
           "attribute": {
             "key": "ATK_Multi",
@@ -164492,6 +165193,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -164530,6 +165234,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -164568,6 +165275,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -164606,6 +165316,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -164644,6 +165357,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -164682,6 +165398,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -164720,6 +165439,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -172136,7 +172858,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15071,
           "skill_type": 1,
           "type_names": {
@@ -172302,7 +173026,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15072,
           "skill_type": 2,
           "type_names": {
@@ -172468,7 +173194,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15073,
           "skill_type": 3,
           "type_names": {
@@ -172634,7 +173362,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15074,
           "skill_type": 4,
           "type_names": {
@@ -172800,7 +173530,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15075,
           "skill_type": 6,
           "type_names": {
@@ -172839,6 +173571,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -172873,6 +173606,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -172907,6 +173641,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -172941,6 +173676,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -172975,6 +173711,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
           "attribute": {
             "key": "MAXHP_Multi",
@@ -173013,6 +173752,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -173051,6 +173793,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -173089,6 +173834,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -173127,6 +173875,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -173165,6 +173916,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
           "attribute": {
             "key": "Liquid_AbsorbRate",
@@ -173203,6 +173957,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -173241,6 +173998,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
           "attribute": {
             "key": "DEF_Multi",
@@ -180728,7 +181488,9 @@
         {
           "node_id": 1,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15091,
           "skill_type": 1,
           "type_names": {
@@ -180894,7 +181656,9 @@
         {
           "node_id": 2,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15092,
           "skill_type": 2,
           "type_names": {
@@ -181060,7 +181824,9 @@
         {
           "node_id": 3,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15093,
           "skill_type": 3,
           "type_names": {
@@ -181226,7 +181992,9 @@
         {
           "node_id": 4,
           "node_kind": "skill",
+          "init_level": 1,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15094,
           "skill_type": 4,
           "type_names": {
@@ -181392,7 +182160,9 @@
         {
           "node_id": 5,
           "node_kind": "skill",
+          "init_level": 0,
           "unlock_level": 1,
+          "parent_ids": [],
           "skill_group_id": 15095,
           "skill_type": 6,
           "type_names": {
@@ -181431,6 +182201,7 @@
           "node_id": 6,
           "node_kind": "attribute",
           "unlock_level": 1,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -181465,6 +182236,7 @@
           "node_id": 7,
           "node_kind": "attribute",
           "unlock_level": 10,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -181499,6 +182271,7 @@
           "node_id": 8,
           "node_kind": "attribute",
           "unlock_level": 20,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -181533,6 +182306,7 @@
           "node_id": 9,
           "node_kind": "attribute",
           "unlock_level": 30,
+          "parent_ids": [],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -181567,6 +182341,9 @@
           "node_id": 10,
           "node_kind": "attribute",
           "unlock_level": 40,
+          "parent_ids": [
+            5
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
           "attribute": {
             "key": "ATK_Pursue_BreakDEF",
@@ -181605,6 +182382,9 @@
           "node_id": 11,
           "node_kind": "attribute",
           "unlock_level": 50,
+          "parent_ids": [
+            6
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -181643,6 +182423,9 @@
           "node_id": 12,
           "node_kind": "attribute",
           "unlock_level": 55,
+          "parent_ids": [
+            7
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -181681,6 +182464,9 @@
           "node_id": 13,
           "node_kind": "attribute",
           "unlock_level": 60,
+          "parent_ids": [
+            8
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -181719,6 +182505,9 @@
           "node_id": 14,
           "node_kind": "attribute",
           "unlock_level": 65,
+          "parent_ids": [
+            9
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -181757,6 +182546,9 @@
           "node_id": 15,
           "node_kind": "attribute",
           "unlock_level": 70,
+          "parent_ids": [
+            10
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
           "attribute": {
             "key": "ATK_NonBreakDamage",
@@ -181795,6 +182587,9 @@
           "node_id": 16,
           "node_kind": "attribute",
           "unlock_level": 75,
+          "parent_ids": [
+            12
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_PurificationHarm.png",
           "attribute": {
             "key": "ATK_SilverDamage_Add_Rate",
@@ -181833,6 +182628,9 @@
           "node_id": 17,
           "node_kind": "attribute",
           "unlock_level": 80,
+          "parent_ids": [
+            14
+          ],
           "icon": "/icons/Character/CharacterAttribute/T_Attribute_PurificationHarm.png",
           "attribute": {
             "key": "ATK_SilverDamage_Add_Rate",

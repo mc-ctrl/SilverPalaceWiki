@@ -678,6 +678,57 @@
     white-space: pre-line;
   }
 
+  .char-talents {
+    --branch-gap: 26px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--branch-gap) 12px;
+    min-width: 720px;
+  }
+
+  .char-talent {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 10px 6px;
+    border: 1px solid var(--line-brass);
+    background: var(--bg-surface);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .char-talent.has-parent::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    height: calc(var(--branch-gap) + 2px);
+    border-left: 2px solid var(--accent-brass);
+  }
+
+  .char-talent small, .talent-requirements {
+    margin: 0;
+    color: var(--ink-secondary);
+    font-size: 12px;
+  }
+
+  .char-talent strong, .talent-requirements a {
+    color: var(--accent-brass-hi);
+  }
+
+  .talent-details > [id] {
+    scroll-margin-top: 96px;
+  }
+
+  .char-talent:hover, .talent-details > :target {
+    outline: 2px solid var(--accent-brass);
+  }
+
   .talent-tree-lines line {
     stroke: var(--line-brass);
     stroke-width: 1.5;

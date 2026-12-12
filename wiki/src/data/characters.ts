@@ -81,25 +81,40 @@ export interface SkillLevel {
   costs: { items: BreakItem[]; money: number };
 }
 
-export interface TalentLevelCost {
-  level: number;
-  break_level: number;
-  costs: { items: BreakItem[]; money: number };
+interface TalentCost {
+  items: BreakItem[];
+  money: number | null;
 }
 
-export interface CharacterTalentNode {
-  node_id: number;
-  node_kind: string;
-  unlock_level: number;
-  skill_group_id: number;
-  skill_type: number;
-  type_names: LocalizedText;
-  max_level: number;
-  levels: TalentLevelCost[];
-  icon: string | null;
-  attribute?: { key: string; names: LocalizedText; value: number; is_percent: boolean } | null;
-  costs?: { items: BreakItem[]; money: number };
+export interface TalentLevelCost {
+  level: number;
+  break_level: number | null;
+  costs: TalentCost;
 }
+
+interface TalentNodeBase {
+  node_id: number;
+  unlock_level: number;
+  parent_ids: number[];
+  icon: string | null;
+}
+
+export type CharacterTalentNode = TalentNodeBase & (
+  | {
+      node_kind: 'skill';
+      init_level: number;
+      skill_group_id: number;
+      skill_type: number;
+      type_names: LocalizedText;
+      max_level: number;
+      levels: TalentLevelCost[];
+    }
+  | {
+      node_kind: 'attribute';
+      attribute: { key: string; names: LocalizedText; value: number; is_percent: boolean };
+      costs: TalentCost;
+    }
+);
 
 export interface PersonaAttributeBonus {
   key: string;

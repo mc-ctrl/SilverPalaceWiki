@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
+import { itemById } from '../../data/items';
 import { UI } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
@@ -28,62 +29,42 @@ const nameAttrs = nameKey !== undefined ? { 'data-t': String(nameKey) } : {};
 const titleText = p.setTitle((l) => `${UI[l].talentsLabel} · ${characterName(character, l)} · ${UI[l].charactersTitle}`);
 const nodes = character.talent_nodes ?? [];
 
-// ---- bottom-up tree layout ----
-const tierMap = new Map<number, typeof nodes>();
+// Base serializes the dictionary before nested ItemLink components run.
+const costIds = new Set<number>();
 for (const node of nodes) {
-  const tier = node.unlock_level ?? 1;
-  if (!tierMap.has(tier)) tierMap.set(tier, []);
-  tierMap.get(tier)!.push(node);
+  const costs = node.node_kind === 'skill' ? node.levels.map((level) => level.costs) : [node.costs];
+  for (const cost of costs) {
+    if (cost.money) costIds.add(1);
+    for (const item of cost.items) costIds.add(item.id);
+  }
 }
-const tierLevels = [...tierMap.keys()].sort((a, b) => a - b);
-const rowOf = new Map<number, number>();
-tierLevels.forEach((level, row) => {
-  for (const node of tierMap.get(level)!) rowOf.set(node.node_id, row);
-});
-const COL_COUNT = 5;
-const colOf = new Map<number, number>();
-for (const level of tierLevels) {
-  const tierNodes = [...tierMap.get(level)!].sort((a, b) => a.node_id - b.node_id);
-  const count = tierNodes.length;
-  tierNodes.forEach((node, index) => {
-    let column: number;
-    if (count === 5) column = index;
-    else if (count === 2) column = index === 0 ? 1 : 3;
-    else if (count === 1) column = 2;
-    else column = Math.max(0, Math.min(COL_COUNT - 1, Math.round(((index + 1) / (count + 1)) * COL_COUNT) - 1));
-    colOf.set(node.node_id, column);
-  });
-}
-const CELL_W = 200;
-const CELL_H = 160;
-const maxRow = Math.max(0, tierLevels.length - 1);
-const treeWidth = COL_COUNT * CELL_W;
-const treeHeight = Math.max(1, tierLevels.length) * CELL_H;
-const nodePos = (node: (typeof nodes)[number]) => ({
-  x: (colOf.get(node.node_id) ?? 2) * CELL_W + CELL_W / 2,
-  y: (maxRow - (rowOf.get(node.node_id) ?? 0)) * CELL_H + CELL_H / 2,
-});
-const edges: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
-for (const node of nodes) {
-  const row = rowOf.get(node.node_id);
-  if (row === undefined || row === 0) continue;
-  const below = nodes.filter((candidate) => rowOf.get(candidate.node_id) === row - 1);
-  if (below.length === 0) continue;
-  const target = colOf.get(node.node_id) ?? 2;
-  const parent = below.reduce((best, candidate) =>
-    Math.abs((colOf.get(candidate.node_id) ?? 2) - target) < Math.abs((colOf.get(best.node_id) ?? 2) - target)
-      ? candidate
-      : best,
-  );
-  const from = nodePos(parent);
-  const to = nodePos(node);
-  edges.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y });
-}
+for (const id of costIds) p.key(itemById.get(id)?.names, `Item ${id}`);
+
+// SMC_Common_CharacterTalentSkill.NodeLayout[1], top to bottom.
+// Lua uses -1 for empty slots. Only ParentIDList establishes prerequisites.
+const columns = [
+  [-1, 11, 6, 1],
+  [16, 12, 7, 2],
+  [-1, 13, 8, 3],
+  [17, 14, 9, 4],
+  [-1, 15, 10, 5],
+];
+const byId = new Map(nodes.map((node) => [node.node_id, node]));
+const slots = columns.flatMap((column, x) => column.flatMap((id, y) => {
+  const node = byId.get(id);
+  if (!node) return [];
+  if (node.parent_ids.some((parent) => parent !== column[y + 1])) {
+    throw new Error(`Unexpected talent prerequisite for ${character.id}/${id}`);
+  }
+  return [{ node, x, y }];
+}));
+if (slots.length !== nodes.length) throw new Error(`Unknown talent layout for ${character.id}`);
+
 const nodeTitleInfo = (node: (typeof nodes)[number]) => {
   const getter = (l: Parameters<typeof textOf>[1]) =>
     node.node_kind === 'skill'
       ? textOf(node.type_names, l)
-      : textOf(node.attribute?.names, l) || `Node ${node.node_id}`;
+      : textOf(node.attribute.names, l) || `Node ${node.node_id}`;
   const key = p.keyFn(getter);
   return {
     text: getter('zh'),
@@ -114,23 +95,22 @@ const nodeTitleInfo = (node: (typeof nodes)[number]) => {
   {nodes.length > 0 && (
     <div class="card talent-tree-card arch-frame">
       <div class="talent-tree-scroll">
-        <div class="talent-tree" style={`width: ${treeWidth}px; height: ${treeHeight}px`}>
-          <svg class="talent-tree-lines" width={treeWidth} height={treeHeight} aria-hidden="true">
-            {edges.map((edge) => (
-              <line x1={edge.x1} y1={edge.y1} x2={edge.x2} y2={edge.y2} />
-            ))}
-          </svg>
-          {nodes.map((node) => {
-            const pos = nodePos(node);
+        <div class="char-talents">
+          {slots.map(({ node, x, y }) => {
             const nt = nodeTitleInfo(node);
+            const value = node.node_kind === 'attribute'
+              ? p.tf((l) => formatAttributeValue(node.attribute.key, node.attribute.value, l))
+              : p.tf(() => `Lv. ${node.init_level} → ${node.init_level + node.max_level}`);
             return (
               <a
-                class="talent-tree-node char-tree-node"
+                class:list={['char-talent', { 'has-parent': node.parent_ids.length > 0 }]}
                 href={`#node-${node.node_id}`}
-                style={`left: ${pos.x - 44}px; top: ${pos.y - 56}px`}
+                style={`grid-column: ${x + 1}; grid-row: ${y + 1}`}
               >
-                <ItemIcon icon={node.icon ?? null} name={nt.text} nameKey={nt.key} rarity={1} size={84} square noRarityBg />
-                <span class="talent-tree-name" {...nt.attrs}>{nt.text}</span>
+                <small>#{node.node_id} · <span data-i18n="characterLevelLabel">{ui.characterLevelLabel}</span> {node.unlock_level}</small>
+                <ItemIcon icon={node.icon} name={nt.text} nameKey={nt.key} size={node.node_kind === 'skill' ? 56 : 40} square noRarityBg />
+                <span {...nt.attrs}>{nt.text}</span>
+                <strong {...value.attrs}>{value.text}</strong>
               </a>
             );
           })}
@@ -147,7 +127,7 @@ const nodeTitleInfo = (node: (typeof nodes)[number]) => {
     </h2>
   </div>
 
-  <div class="abyss-layers-list">
+  <div class="abyss-layers-list talent-details">
     {nodes.map((node) => {
       if (node.node_kind === 'skill') {
         const typeBind = p.t(node.type_names);
@@ -156,10 +136,10 @@ const nodeTitleInfo = (node: (typeof nodes)[number]) => {
             <summary class="abyss-layer-summary">
               <span class="abyss-layer-title">
                 {node.icon && <img class="abyss-layer-icon" src={assetUrl(node.icon)!} alt="" loading="lazy" />}
-                <span {...typeBind.attrs}>{typeBind.text}</span>
+                #{node.node_id} <span {...typeBind.attrs}>{typeBind.text}</span>
               </span>
               <span class="abyss-layer-meta">
-                <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {node.unlock_level}–{node.max_level}
+                <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {node.init_level} → {node.init_level + node.max_level}
               </span>
             </summary>
             <div class="abyss-layer-content">
@@ -168,17 +148,18 @@ const nodeTitleInfo = (node: (typeof nodes)[number]) => {
                   <thead>
                     <tr>
                       <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
-                      <th data-i18n="breakthroughLabel">{ui.breakthroughLabel}</th>
+                      <th data-i18n="breakTierLabel">{ui.breakTierLabel}</th>
                       <th data-i18n="nodeConsumeLabel">{ui.nodeConsumeLabel}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {(node.levels ?? []).map((level) => (
+                    {node.levels.map((level) => (
                       <tr>
-                        <th>{level.level}</th>
-                        <td class="mono-num">{level.break_level}</td>
+                        <th>{node.init_level + level.level}</th>
+                        <td class="mono-num">{level.break_level ?? '—'}</td>
                         <td>
                           <div class="star-reward-items">
+                            {level.costs.money ? <ItemLink itemId={1} p={p} count={level.costs.money} /> : null}
                             {level.costs.items.map((item) => (
                               <ItemLink itemId={item.id} p={p} count={item.count} />
                             ))}
@@ -194,7 +175,7 @@ const nodeTitleInfo = (node: (typeof nodes)[number]) => {
         );
       }
       const nt = nodeTitleInfo(node);
-      const attrNameBind = p.t(node.attribute?.names);
+      const value = p.tf((l) => formatAttributeValue(node.attribute.key, node.attribute.value, l));
       return (
         <div class="card" id={`node-${node.node_id}`}>
           <div class="abyss-layer-title">
@@ -204,22 +185,25 @@ const nodeTitleInfo = (node: (typeof nodes)[number]) => {
                 <span data-i18n="talentsLabel">{ui.talentsLabel}</span> #{node.node_id}
               </p>
               <p style="margin: 0; font-weight: 600">
-                <span {...attrNameBind.attrs}>{attrNameBind.text}</span>
-                {node.attribute && (
-                  <span class="tag" style="margin-left: 8px">
-                    {formatAttributeValue(node.attribute.key, node.attribute.value, 'zh')}
+                <span {...nt.attrs}>{nt.text}</span>
+                <span class="tag" {...value.attrs}>{value.text}</span>
+              </p>
+              <p class="talent-requirements">
+                <span data-i18n="characterLevelLabel">{ui.characterLevelLabel}</span> {node.unlock_level}
+                {node.parent_ids.length > 0 && (
+                  <span> · <span data-i18n="preNodesLabel">{ui.preNodesLabel}</span>
+                    {node.parent_ids.map((parent) => <a href={`#node-${parent}`}> #{parent}</a>)}
                   </span>
                 )}
               </p>
             </div>
           </div>
-          {node.costs && (
-            <div class="star-reward-items" style="margin-top: 10px">
-              {node.costs.items.map((item) => (
-                <ItemLink itemId={item.id} p={p} count={item.count} />
-              ))}
-            </div>
-          )}
+          <div class="star-reward-items" style="margin-top: 10px">
+            {node.costs.money ? <ItemLink itemId={1} p={p} count={node.costs.money} /> : null}
+            {node.costs.items.map((item) => (
+              <ItemLink itemId={item.id} p={p} count={item.count} />
+            ))}
+          </div>
         </div>
       );
     })}
@@ -238,3 +222,18 @@ const nodeTitleInfo = (node: (typeof nodes)[number]) => {
     )}
   </nav>
 </Base>
+
+<script>
+  function revealSkill(hash: string) {
+    const target = document.getElementById(hash.slice(1));
+    if (target instanceof HTMLDetailsElement && target.closest('.talent-details')) {
+      target.open = true;
+    }
+  }
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.char-talent, .talent-requirements a')) {
+    link.addEventListener('click', () => revealSkill(link.hash));
+  }
+  window.addEventListener('hashchange', () => revealSkill(location.hash));
+  revealSkill(location.hash);
+</script>

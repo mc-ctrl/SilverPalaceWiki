@@ -173,6 +173,7 @@ export interface Strings {
   gemSection: string;
   blessingSection: string;
   relicSection: string;
+  characterLevelLabel: string;
   nodeConsumeLabel: string;
   qualityLabel: string;
   levelRangeLabel: string;
@@ -507,6 +508,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: '催化剂',
     blessingSection: '礼宾卡',
     relicSection: '纪念品',
+    characterLevelLabel: '角色等级',
     nodeConsumeLabel: '节点消耗',
     qualityLabel: '品质',
     levelRangeLabel: '等级范围',
@@ -799,6 +801,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: 'Catalyst',
     blessingSection: 'Privilege Card',
     relicSection: 'Memento',
+    characterLevelLabel: 'Character Level',
     nodeConsumeLabel: 'Node Cost',
     qualityLabel: 'Quality',
     levelRangeLabel: 'Level Range',
@@ -1091,6 +1094,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: '촉매제',
     blessingSection: '컨시어지 카드',
     relicSection: '기념품',
+    characterLevelLabel: '캐릭터 레벨',
     nodeConsumeLabel: '노드 소모',
     qualityLabel: '품질',
     levelRangeLabel: '레벨 범위',
@@ -1383,6 +1387,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: '催化劑',
     blessingSection: '禮賓卡',
     relicSection: '紀念品',
+    characterLevelLabel: '角色等級',
     nodeConsumeLabel: '節點消耗',
     qualityLabel: '品質',
     levelRangeLabel: '等級範圍',
@@ -1675,6 +1680,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: '触媒',
     blessingSection: 'VIPカード',
     relicSection: '記念品',
+    characterLevelLabel: 'キャラクターLv.',
     nodeConsumeLabel: 'ノード消費',
     qualityLabel: '品質',
     levelRangeLabel: 'レベル範囲',
@@ -1967,6 +1973,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: 'Katalysator',
     blessingSection: 'Privilegienkarte',
     relicSection: 'Andenken',
+    characterLevelLabel: 'Charakterstufe',
     nodeConsumeLabel: 'Knotenkosten',
     qualityLabel: 'Qualität',
     levelRangeLabel: 'Stufenbereich',
@@ -2259,6 +2266,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: 'Catalizador',
     blessingSection: 'Carta de privilegio',
     relicSection: 'Recuerdo',
+    characterLevelLabel: 'Nivel de personaje',
     nodeConsumeLabel: 'Coste de nodo',
     qualityLabel: 'Calidad',
     levelRangeLabel: 'Rango de nivel',
@@ -2551,6 +2559,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: 'Catalyseur',
     blessingSection: 'Carte de privilège',
     relicSection: 'Souvenir',
+    characterLevelLabel: 'Niveau du personnage',
     nodeConsumeLabel: 'Coût du nœud',
     qualityLabel: 'Qualité',
     levelRangeLabel: 'Plage de niveaux',
@@ -2843,6 +2852,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: 'Catalyst',
     blessingSection: 'Privilege Card',
     relicSection: 'Memento',
+    characterLevelLabel: 'Level Karakter',
     nodeConsumeLabel: 'Biaya Node',
     qualityLabel: 'Kualitas',
     levelRangeLabel: 'Rentang Level',
@@ -3135,6 +3145,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: 'Catalisador',
     blessingSection: 'Cartão de Privilégio',
     relicSection: 'Recordação',
+    characterLevelLabel: 'Nível do personagem',
     nodeConsumeLabel: 'Custo do Nó',
     qualityLabel: 'Qualidade',
     levelRangeLabel: 'Faixa de Nível',
@@ -3427,6 +3438,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: 'Катализатор',
     blessingSection: 'Карта привилегий',
     relicSection: 'Сувенир',
+    characterLevelLabel: 'Уровень персонажа',
     nodeConsumeLabel: 'Стоимость узла',
     qualityLabel: 'Качество',
     levelRangeLabel: 'Диапазон уровней',
@@ -3719,6 +3731,7 @@ export const UI: Record<Locale, Strings> = {
     gemSection: 'ตัวเร่งปฏิกิริยา',
     blessingSection: 'บัตรต้อนรับ',
     relicSection: 'ของที่ระลึก',
+    characterLevelLabel: 'เลเวลตัวละคร',
     nodeConsumeLabel: 'ค่าปลดล็อกโหนด',
     qualityLabel: 'คุณภาพ',
     levelRangeLabel: 'ช่วงเลเวล',
