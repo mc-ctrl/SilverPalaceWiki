@@ -7,6 +7,7 @@
 # CI 直接消费已提交的 WikiOutput/ 与 wiki/public/icons/
 /Pyscripts/
 /Docs/
+/Theorycrafting
 
 # ===== WikiOutput 中间/调试产物（站点不消费） =====
 WikiOutput/abyss_i18n.json
