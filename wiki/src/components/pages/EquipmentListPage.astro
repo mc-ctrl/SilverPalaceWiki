@@ -116,55 +116,33 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
     >
       <div class="arch-filter__top">
         <div class="field arch-filter__search">
-          <label for="eq-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+          <label for="eq-q" data-i18n="equipmentSearchPlaceholder">{ui.equipmentSearchPlaceholder}</label>
           <input
             id="eq-q"
             name="q"
             type="search"
-            placeholder={ui.searchPlaceholder}
-            data-i18n-attr="placeholder:searchPlaceholder"
+            placeholder={ui.equipmentSearchPlaceholder}
+            data-i18n-attr="placeholder:equipmentSearchPlaceholder"
             autocomplete="off"
           />
         </div>
-        <div class="field arch-filter__select">
-          <label for="eq-level" data-i18n="levelLabel">{ui.levelLabel}</label>
-          <select id="eq-level" name="level">
-            <option value="" data-i18n="allLevels">{ui.allLevels}</option>
-            {subLevels.map((level) => (
-              <option value={level}>{level}</option>
-            ))}
-          </select>
-        </div>
-        <div class="field arch-filter__select">
-          <label for="eq-attr" data-i18n="attrFilterLabel">{ui.attrFilterLabel}</label>
-          <select id="eq-attr" name="attr">
-            <option value="" data-i18n="allAttrsLabel">{ui.allAttrsLabel}</option>
-            {availableAttributes.map((attr) => (
-              <option value={attr}>{attr}</option>
-            ))}
-          </select>
-        </div>
-        <div class="field arch-filter__select">
-          <label for="eq-sort" data-i18n="sortLabel">{ui.sortLabel}</label>
-          <select id="eq-sort" name="sort">
-            <option value="id" data-i18n="sortId">{ui.sortId}</option>
-            <option value="name" data-i18n="sortName">{ui.sortName}</option>
-            <option value="rarity" data-i18n="sortRarity">{ui.sortRarity}</option>
-            <option value="level" data-i18n="sortLevel">{ui.sortLevel}</option>
-          </select>
-        </div>
-        <div class="field arch-filter__select" style="flex: 0 1 110px; min-width: 96px">
-          <label for="eq-per-page" data-i18n="perPageLabel">{ui.perPageLabel}</label>
-          <select id="eq-per-page" name="perPage">
-            <option value="50">50</option>
-            <option value="100" selected>100</option>
-            <option value="200">200</option>
-            <option value="500">500</option>
-          </select>
+        <div class="arch-filter__mobile-bar">
+          <button
+            type="button"
+            id="eq-more-toggle"
+            class="btn arch-filter__more-btn"
+            aria-expanded="false"
+            aria-controls="eq-more-filters"
+          >
+            <span data-i18n="moreFiltersLabel">{ui.moreFiltersLabel}</span>
+          </button>
+          <button type="button" id="eq-clear-mobile" class="filter-reset-btn" data-i18n="clearSelectedFiltersLabel" hidden>
+            {ui.clearSelectedFiltersLabel}
+          </button>
         </div>
       </div>
 
-      <div class="arch-filter__pills">
+      <div class="arch-filter__pills arch-filter__pills--primary">
         <FilterPills
           name="slot"
           label={ui.slotLabel}
@@ -173,18 +151,62 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
           allLabelI18n="allLabel"
           options={slotOptions}
         />
-        <FilterPills
-          name="rarity"
-          label={ui.rarityLabel}
-          labelI18n="rarityLabel"
-          allLabel={ui.allLabel}
-          allLabelI18n="allLabel"
-          options={rarityOptions}
-        />
+      </div>
+
+      <div id="eq-more-filters" class="arch-filter__advanced">
+        <div class="arch-filter__top arch-filter__advanced-row">
+          <div class="field arch-filter__select">
+            <label for="eq-level" data-i18n="levelLabel">{ui.levelLabel}</label>
+            <select id="eq-level" name="level">
+              <option value="" data-i18n="allLevels">{ui.allLevels}</option>
+              {subLevels.map((level) => (
+                <option value={level}>{level}</option>
+              ))}
+            </select>
+          </div>
+          <div class="field arch-filter__select">
+            <label for="eq-attr" data-i18n="attrFilterLabel">{ui.attrFilterLabel}</label>
+            <select id="eq-attr" name="attr">
+              <option value="" data-i18n="allAttrsLabel">{ui.allAttrsLabel}</option>
+              {availableAttributes.map((attr) => (
+                <option value={attr}>{attr}</option>
+              ))}
+            </select>
+          </div>
+          <div class="field arch-filter__select">
+            <label for="eq-sort" data-i18n="sortLabel">{ui.sortLabel}</label>
+            <select id="eq-sort" name="sort">
+              <option value="id" data-i18n="sortId">{ui.sortId}</option>
+              <option value="name" data-i18n="sortName">{ui.sortName}</option>
+              <option value="rarity" data-i18n="sortRarity">{ui.sortRarity}</option>
+              <option value="level" data-i18n="sortLevel">{ui.sortLevel}</option>
+            </select>
+          </div>
+          <div class="field arch-filter__select" style="flex: 0 1 110px; min-width: 96px">
+            <label for="eq-per-page" data-i18n="perPageLabel">{ui.perPageLabel}</label>
+            <select id="eq-per-page" name="perPage">
+              <option value="50">50</option>
+              <option value="100" selected>100</option>
+              <option value="200">200</option>
+              <option value="500">500</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="arch-filter__pills">
+          <FilterPills
+            name="rarity"
+            label={ui.rarityLabel}
+            labelI18n="rarityLabel"
+            allLabel={ui.allLabel}
+            allLabelI18n="allLabel"
+            options={rarityOptions}
+          />
+        </div>
       </div>
     </form>
 
-    <div class="filter-toolbar">
+    <div id="eq-toolbar" class="filter-toolbar" tabindex="-1">
       <div class="filter-toolbar__meta">
         <span id="eq-count-label">{fmt(ui.resultCount, { from: 1, to: firstTo, total: subTotal })}</span>
         <span id="eq-page-label" class="page-label">
@@ -198,6 +220,8 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
         <ViewToggle storageKey="equipment" targetId="eq-views" defaultView="gallery" />
       </div>
     </div>
+
+    <div id="eq-status" class="list-status-banner" role="alert" aria-live="polite" hidden></div>
 
     <div id="eq-views" data-view="gallery">
       <div id="eq-grid" class="item-grid">
@@ -213,7 +237,6 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
           />
         ))}
       </div>
-      <div id="eq-client-grid" class="item-grid" hidden></div>
     </div>
     <div id="eq-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
 
@@ -269,6 +292,11 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
 
   <script>
     import type { Locale } from '../../data/i18n';
+    import {
+      createListStatusBanner,
+      renderPageButtons,
+      scrollToListResults,
+    } from '../../scripts/list-controls';
 
     interface SubRow {
       id: number;
@@ -314,11 +342,15 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
 
     const form = document.getElementById('eq-filter-form') as HTMLFormElement | null;
     const grid = document.getElementById('eq-grid');
-    const clientGrid = document.getElementById('eq-client-grid');
+    const toolbar = document.getElementById('eq-toolbar');
+    const statusEl = document.getElementById('eq-status');
     const emptyEl = document.getElementById('eq-empty');
     const countLabel = document.getElementById('eq-count-label');
     const pageLabel = document.getElementById('eq-page-label');
     const resetBtn = document.getElementById('eq-reset') as HTMLButtonElement | null;
+    const mobileClearBtn = document.getElementById('eq-clear-mobile') as HTMLButtonElement | null;
+    const moreToggleBtn = document.getElementById('eq-more-toggle') as HTMLButtonElement | null;
+    const morePanel = document.getElementById('eq-more-filters');
     const prevBtn = document.getElementById('eq-prev') as HTMLButtonElement | null;
     const nextBtn = document.getElementById('eq-next') as HTMLButtonElement | null;
     const pageNums = document.getElementById('eq-pages');
@@ -331,7 +363,6 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
     if (
       form &&
       grid &&
-      clientGrid &&
       emptyEl &&
       countLabel &&
       pageLabel &&
@@ -350,6 +381,7 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
       const fallbackCountTpl = form.dataset.countTpl || '显示 {from}–{to} / 共 {total} 条';
       const fallbackPageTpl = form.dataset.pageTpl || '第 {page} / {pages} 页';
       const fallbackLevelLabel = form.dataset.levelLabel || '装备等级';
+      const banner = createListStatusBanner(statusEl);
 
       let all: SubRow[] | null = null;
       let loadedLang: Locale | null = null;
@@ -367,6 +399,33 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
 
       const pillVal = (name: string) =>
         form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
+
+      const syncMoreFilterBadge = () => {
+        const ui = window.__wikiI18n?.ui;
+        const slot = pillVal('slot');
+        const rarity = pillVal('rarity');
+        const level = levelSel.value;
+        const attr = attrSel ? attrSel.value : '';
+        const advCount =
+          Number(Boolean(level)) +
+          Number(Boolean(attr)) +
+          Number(Boolean(rarity)) +
+          Number(sortSel.value !== 'id') +
+          Number(perPageSel.value !== '100');
+        const anyActive = Boolean((q.value || '').trim() || slot || rarity || level || attr);
+        resetBtn.hidden = !anyActive;
+        if (mobileClearBtn) mobileClearBtn.hidden = !anyActive;
+        if (moreToggleBtn) {
+          const tpl = advCount > 0 ? (ui?.moreFiltersActiveLabel || '更多筛选（{n}）') : (ui?.moreFiltersLabel || '更多筛选');
+          moreToggleBtn.textContent = tpl.replace('{n}', String(advCount));
+        }
+      };
+
+      moreToggleBtn?.addEventListener('click', () => {
+        if (!morePanel) return;
+        const open = morePanel.classList.toggle('is-open');
+        moreToggleBtn.setAttribute('aria-expanded', String(open));
+      });
 
       const fillMeta = () => {
         const ui = window.__wikiI18n?.ui;
@@ -390,9 +449,10 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
         cap.className = `capsule cap-${Math.min(5, Math.max(1, item.rarity))}`;
         if (item.icon) {
           const img = document.createElement('img');
-          img.src = assetBase + item.icon.replace(/^\//, '');
-          img.alt = '';
           img.loading = 'lazy';
+          img.decoding = 'async';
+          img.alt = '';
+          img.src = assetBase + item.icon.replace(/^\//, '');
           cap.appendChild(img);
         } else {
           const drop = document.createElement('span');
@@ -463,7 +523,7 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
         const rarity = pillVal('rarity');
         const level = levelSel.value;
         const attr = attrSel ? attrSel.value : '';
-        resetBtn.hidden = !Boolean(query || slot || rarity || level || attr);
+        syncMoreFilterBadge();
         const list = all.filter((item) => {
           if (slot && String(item.slot) !== slot) return false;
           if (rarity && String(item.rarity) !== rarity) return false;
@@ -491,31 +551,13 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
 
       const renderPager = () => {
         const total = all ? state.results.length : state.totalCount;
-        const pages = Math.max(1, Math.ceil(total / state.perPage));
-        prevBtn.disabled = state.page <= 1;
-        nextBtn.disabled = state.page >= pages;
-        pageNums.textContent = '';
-        const wanted = [1, state.page - 1, state.page, state.page + 1, pages]
-          .filter((p) => p >= 1 && p <= pages)
-          .filter((p, i, arr) => arr.indexOf(p) === i);
-        let last = 0;
-        for (const page of wanted) {
-          if (page - last > 1) {
-            const ellipsis = document.createElement('span');
-            ellipsis.className = 'page-ellipsis';
-            ellipsis.textContent = '…';
-            pageNums.appendChild(ellipsis);
-          }
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'page-btn' + (page === state.page ? ' active' : '');
-          btn.textContent = String(page);
-          btn.addEventListener('click', () => {
-            void goPage(page);
-          });
-          pageNums.appendChild(btn);
-          last = page;
-        }
+        renderPageButtons(
+          { prevBtn, nextBtn, pageNums, scrollAnchor: toolbar },
+          state.page,
+          total,
+          state.perPage,
+          (page) => void goPage(page, true),
+        );
       };
 
       const apply = () => {
@@ -524,20 +566,24 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
         if (state.page > pages) state.page = pages;
         const start = (state.page - 1) * state.perPage;
         const slice = state.results.slice(start, start + state.perPage);
-        clientGrid.textContent = '';
-        for (const item of slice) clientGrid.appendChild(card(item));
-        grid.hidden = true;
-        clientGrid.hidden = false;
+        const frag = document.createDocumentFragment();
+        for (const item of slice) frag.appendChild(card(item));
+        grid.replaceChildren(frag);
+        grid.hidden = state.results.length === 0;
         emptyEl.hidden = state.results.length !== 0;
         fillMeta();
         renderPager();
       };
 
-      const ensureLoaded = async (lang: Locale): Promise<boolean> => {
-        if (all && loadedLang === lang) return true;
+      const ensureLoaded = async (lang: Locale, retryAction: () => void): Promise<boolean> => {
+        if (all && loadedLang === lang) {
+          banner.clear();
+          return true;
+        }
         const api = window.__wikiI18n;
         if (!api) return false;
         const seq = ++loadSeq;
+        banner.showLoading();
         try {
           const data = await api.fetchListData<EquipmentDataset>('equipment', lang);
           if (seq !== loadSeq) return false;
@@ -545,27 +591,43 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
           loadedLang = lang;
           state.totalCount = all.length;
           syncAttrOptions(data.attrs);
+          banner.clear();
           return true;
         } catch (err) {
           console.error('[equipment] failed to load list dataset:', err);
+          if (seq === loadSeq) {
+            banner.showError(retryAction);
+          }
           return false;
         }
       };
 
       const refresh = async (resetPage = true) => {
-        const ok = await ensureLoaded(currentLang());
+        syncMoreFilterBadge();
+        const ok = await ensureLoaded(currentLang(), () => void refresh(resetPage));
         if (!ok) return;
         state.results = filtered();
         if (resetPage) state.page = 1;
         apply();
       };
 
-      const goPage = async (page: number) => {
-        const ok = await ensureLoaded(currentLang());
+      const goPage = async (page: number, explicitNav = false) => {
+        const ok = await ensureLoaded(currentLang(), () => void goPage(page, explicitNav));
         if (!ok) return;
         if (state.results.length === 0 && all) state.results = filtered();
         state.page = page;
         apply();
+        if (explicitNav) {
+          scrollToListResults(toolbar);
+        }
+      };
+
+      const clearAllFilters = () => {
+        q.value = '';
+        levelSel.value = '';
+        if (attrSel) attrSel.value = '';
+        window.__wikiResetPillGroups?.(form);
+        void refresh(true);
       };
 
       form.addEventListener('submit', (e) => e.preventDefault());
@@ -578,24 +640,20 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
         state.perPage = parseInt(perPageSel.value, 10) || 100;
         void refresh(true);
       });
-      resetBtn.addEventListener('click', () => {
-        q.value = '';
-        levelSel.value = '';
-        if (attrSel) attrSel.value = '';
-        window.__wikiResetPillGroups?.(form);
-        void refresh(true);
-      });
+      resetBtn.addEventListener('click', clearAllFilters);
+      mobileClearBtn?.addEventListener('click', clearAllFilters);
       prevBtn.addEventListener('click', () => {
-        if (state.page > 1) void goPage(state.page - 1);
+        if (state.page > 1) void goPage(state.page - 1, true);
       });
       nextBtn.addEventListener('click', () => {
         const total = all ? state.results.length : state.totalCount;
         if (state.page < Math.ceil(total / state.perPage)) {
-          void goPage(state.page + 1);
+          void goPage(state.page + 1, true);
         }
       });
 
       window.addEventListener('wiki:langchange', () => {
+        syncMoreFilterBadge();
         const lang = currentLang();
         if (lang !== 'zh' || all !== null) {
           void refresh(false);
@@ -604,6 +662,7 @@ const firstPages = Math.max(1, Math.ceil(subTotal / defaultPerPage));
         }
       });
 
+      syncMoreFilterBadge();
       fillMeta();
       renderPager();
       if (currentLang() !== 'zh') {

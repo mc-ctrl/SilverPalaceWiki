@@ -52,6 +52,7 @@ declare global {
 }
 
 const uiCache = new Map<Locale, Partial<Strings>>();
+const uiInflight = new Map<Locale, Promise<Partial<Strings>>>();
 const listCache = new Map<string, Promise<unknown>>();
 
 const origText = new WeakMap<Element, string>();
@@ -60,6 +61,8 @@ const origAttrs = new WeakMap<Element, Map<string, string | null>>();
 let origDocTitle: string | null = null;
 let pagePayload: PageI18nPayload | null | undefined = undefined;
 let currentLang: Locale = 'zh';
+let targetLang: Locale = 'zh';
+let localeReqSeq = 0;
 let currentUi: Partial<Strings> = {};
 let hasMutated = false;
 
@@ -93,25 +96,47 @@ function getPagePayload(): PageI18nPayload | null {
 async function loadUiDict(lang: Locale): Promise<Partial<Strings>> {
   const cached = uiCache.get(lang);
   if (cached) return cached;
-  const url = ASSET_MANIFEST.i18n[lang];
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch UI dict: ${url}`);
-  const data = (await res.json()) as Partial<Strings>;
-  uiCache.set(lang, data);
-  return data;
+  let req = uiInflight.get(lang);
+  if (!req) {
+    const url = ASSET_MANIFEST.i18n[lang];
+    req = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Failed to fetch UI dict (${res.status}): ${url}`);
+        return res.json() as Promise<Partial<Strings>>;
+      })
+      .then((data) => {
+        uiCache.set(lang, data);
+        return data;
+      })
+      .finally(() => {
+        if (uiInflight.get(lang) === req) {
+          uiInflight.delete(lang);
+        }
+      });
+    uiInflight.set(lang, req);
+  }
+  return req;
 }
 
 export function fetchListData<T = unknown>(kind: ListDataKind, lang?: Locale): Promise<T> {
-  const targetLang = lang ?? currentLang;
-  const key = `${kind}:${targetLang}`;
+  const targetLangForFetch = lang ?? currentLang;
+  const key = `${kind}:${targetLangForFetch}`;
   let promise = listCache.get(key);
   if (!promise) {
-    const url = ASSET_MANIFEST.data[kind][targetLang];
-    promise = fetch(url).then((res) => {
-      if (!res.ok) throw new Error(`Failed to fetch list data: ${url}`);
-      return res.json();
-    });
-    listCache.set(key, promise);
+    const url = ASSET_MANIFEST.data[kind][targetLangForFetch];
+    const req = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Failed to fetch list data (${res.status}): ${url}`);
+        return res.json();
+      })
+      .catch((err) => {
+        if (listCache.get(key) === req) {
+          listCache.delete(key);
+        }
+        throw err;
+      });
+    listCache.set(key, req);
+    promise = req;
   }
   return promise as Promise<T>;
 }
@@ -287,7 +312,48 @@ export async function setLocale(lang: Locale, persist = false): Promise<void> {
     origDocTitle = document.title;
   }
 
+  const seq = ++localeReqSeq;
+  targetLang = lang;
   const root = document.documentElement;
+
+  let ui: Partial<Strings> = {};
+  let loadFailed = false;
+  if (lang !== 'zh' || hasMutated) {
+    try {
+      ui = await loadUiDict(lang);
+    } catch (err) {
+      console.warn('[wiki-i18n] UI dict load failed:', err);
+      loadFailed = true;
+    }
+  } else {
+    // Lazily warm zh UI cache in background for dynamic page scripts (filters/sliders/lightbox)
+    loadUiDict('zh')
+      .then((dict) => {
+        if (currentLang === 'zh' && seq === localeReqSeq) {
+          currentUi = dict;
+          if (window.__wikiI18n) window.__wikiI18n.ui = dict;
+        }
+      })
+      .catch(() => {});
+  }
+
+  // 丢弃过期请求：仅最后一次选择允许更新页面、根节点、标题、菜单与偏好
+  if (seq !== localeReqSeq) return;
+
+  // 若非中文词典加载失败，保持页面状态一致，不将 html[data-lang] 设为未生效的语言
+  if (loadFailed && lang !== 'zh') {
+    targetLang = currentLang;
+    root.dataset.lang = currentLang;
+    root.lang = LOCALE_HTML_LANG[currentLang];
+    syncLangSwitcherUi(currentLang);
+    delete root.dataset.i18nPending;
+    if (window.__wikiI18n) {
+      window.__wikiI18n.lang = currentLang;
+      window.__wikiI18n.htmlLang = LOCALE_HTML_LANG[currentLang];
+    }
+    return;
+  }
+
   root.dataset.lang = lang;
   root.lang = LOCALE_HTML_LANG[lang];
 
@@ -301,25 +367,6 @@ export async function setLocale(lang: Locale, persist = false): Promise<void> {
       url.searchParams.delete('lang');
       history.replaceState(null, '', url.pathname + url.search + url.hash);
     }
-  }
-
-  let ui: Partial<Strings> = {};
-  if (lang !== 'zh' || hasMutated) {
-    try {
-      ui = await loadUiDict(lang);
-    } catch (err) {
-      console.warn('[wiki-i18n] UI dict load failed:', err);
-    }
-  } else {
-    // Lazily warm zh UI cache in background for dynamic page scripts (filters/sliders/lightbox)
-    loadUiDict('zh')
-      .then((dict) => {
-        if (currentLang === 'zh') {
-          currentUi = dict;
-          if (window.__wikiI18n) window.__wikiI18n.ui = dict;
-        }
-      })
-      .catch(() => {});
   }
 
   currentLang = lang;
@@ -369,7 +416,8 @@ export function getCurrentUi(): Partial<Strings> {
 export function initI18n(): void {
   const initial = document.documentElement.dataset.lang;
   const detected: Locale = isLocale(initial) ? initial : 'zh';
-  currentLang = detected;
+  currentLang = 'zh';
+  targetLang = detected;
 
   window.__wikiI18n = {
     lang: detected,
@@ -391,8 +439,9 @@ export function initI18n(): void {
     e.preventDefault();
     const menu = btn.closest<HTMLDetailsElement>('details[data-lang-menu]');
     if (menu) menu.removeAttribute('open');
-    if (next !== currentLang) {
-      setLocale(next, true);
+    // 与 targetLang / currentLang 双重比较：允许在慢请求返回前切回原语言以取消旧请求
+    if (next !== targetLang || next !== currentLang) {
+      void setLocale(next, true);
     }
   });
 

@@ -291,9 +291,123 @@
   .item-link-count {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    color: var(--ink-muted);
-    font-size: 12px;
+    color: var(--ink-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
     white-space: nowrap;
+  }
+
+  /* Material conversion table: wrap long item names cleanly on 360px without pushing exp off-screen */
+  .material-conversion-table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .material-conversion-table th:last-child,
+  .material-conversion-table td:last-child {
+    width: 96px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .material-conversion-cell .item-link {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    max-width: 100%;
+  }
+
+  .material-conversion-cell .item-link-name {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .material-conversion-cell .item-link-count {
+    margin-left: auto;
+  }
+
+  /* Notice callouts (unverified effects, drop conflicts, ID-only item notices) */
+  .notice-callout {
+    padding: 12px 14px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .notice-callout--warn {
+    border-color: var(--line-brass);
+    background: var(--accent-brass-soft);
+  }
+
+  .notice-callout--info {
+    border-color: var(--line-strong);
+    background: var(--bg-sunken);
+    color: var(--ink-secondary);
+  }
+
+  .drop-conflict-list {
+    margin: 6px 0 0 18px;
+    padding: 0;
+    font-size: 13px;
+    color: var(--ink-secondary);
+  }
+
+  .drop-zero-details {
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    background: var(--bg-sunken);
+    padding: 10px 14px;
+  }
+
+  .drop-zero-details > summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+    list-style-position: inside;
+  }
+
+  .drop-zero-details > summary:hover {
+    color: var(--ink-primary);
+  }
+
+  /* List loading / error / retry status banners */
+  .list-status-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 10px 0 12px;
+    padding: 10px 14px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    font-size: 13px;
+  }
+
+  .list-status-banner--error {
+    border-color: var(--line-crimson);
+    background: var(--accent-crimson-soft);
+    color: var(--ink-primary);
+  }
+
+  .list-retry-btn,
+  .search-retry-btn {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    margin-left: 8px;
   }
 
   .star-reward-items {
@@ -1024,6 +1138,16 @@
 
     .attr-table tbody th {
       width: 116px;
+    }
+
+    .material-conversion-table th,
+    .material-conversion-table td {
+      padding: 8px 4px;
+    }
+
+    .material-conversion-table th:last-child,
+    .material-conversion-table td:last-child {
+      width: 78px;
     }
 
     .pager {

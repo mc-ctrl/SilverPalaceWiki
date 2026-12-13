@@ -6,16 +6,58 @@ import { enemies as enemyList } from './enemies';
 export { textOf };
 
 export interface DungeonRewardPreview {
+  Kind?: 'preview';
   ItemID: number;
   Count: number;
+  CountUnknown?: boolean;
+  DropID?: number | null;
+  SourceTable?: string;
+}
+
+export interface DungeonDropOutcome {
+  RowID?: number | null;
+  GroupID?: number | null;
+  ItemCount: number;
+  Weight: number;
 }
 
 export interface DungeonDropItem {
+  Kind?: 'fixed' | 'probability' | 'weighted' | 'zero_odds' | 'first_pass';
   ItemID: number;
   ItemCount: number;
+  CountUnknown?: boolean;
   Odds: number | null;
-  /** Weight 行（互斥备选）整合后的数量文本，如 "1–2"；Odds 行整合后为 null */
+  /** Weight 行（互斥备选）整合后的数量文本，如 "15–16"；Odds 行整合后为 null */
   CountText?: string | null;
+  DropID?: number | null;
+  GroupID?: number | null;
+  GroupIDs?: number[];
+  RowID?: number | null;
+  RowIDs?: number[];
+  MinCount?: number;
+  MaxCount?: number;
+  TotalWeight?: number;
+  Outcomes?: DungeonDropOutcome[];
+  SourceTable?: string;
+}
+
+export interface DungeonRewardConflict {
+  ItemID: number;
+  PreviewCount: number;
+  DropCount: number;
+  PreviewSource: string;
+  DropSource: string;
+}
+
+export interface DungeonRewards {
+  Preview: DungeonRewardPreview[];
+  Fixed: DungeonDropItem[];
+  Probability: DungeonDropItem[];
+  Weighted: DungeonDropItem[];
+  ZeroOdds: DungeonDropItem[];
+  FirstPass: DungeonDropItem[];
+  Conflicts: DungeonRewardConflict[];
+  RawDropRows?: Array<Record<string, unknown>>;
 }
 
 export interface DungeonEnemy {
@@ -67,9 +109,12 @@ export interface Dungeon {
   UnlockCondition: number;
   Background: string | null;
   RewardShow: DungeonRewardPreview[];
-  RewardDropID: number;
+  RewardDropID: number | number[];
+  RewardDropIDs?: number[];
+  FirstPassRewardDropIDs?: number[];
   RewardDrop: DungeonDropItem[];
   FirstPassRewards?: DungeonDropItem[];
+  Rewards?: DungeonRewards;
   BattleIDs: number[];
   Enemies: DungeonBattle[];
 }
@@ -95,6 +140,7 @@ export interface DungeonCategory {
 }
 
 export interface DungeonData {
+  _meta?: { schema_version: string; generated_at: string };
   display_name: LocalizedText;
   stats: Record<string, number>;
   Categories: DungeonCategory[];
@@ -148,13 +194,147 @@ export function battleUniqueEnemies(battle: DungeonBattle): DungeonEnemy[] {
   return result;
 }
 
+const dropNumFmt = new Intl.NumberFormat('zh-CN');
+
+export function formatDropCount(
+  count: number | null | undefined,
+  countText?: string | null,
+  countUnknown?: boolean,
+): string | undefined {
+  if (countText != null && countText !== '' && countText !== '0') {
+    return countText;
+  }
+  if (countUnknown || count == null || count <= 0) {
+    return undefined;
+  }
+  return dropNumFmt.format(count);
+}
+
+export function formatDropOdds(odds: number | null | undefined): string {
+  if (odds == null) return '';
+  return `${dropNumFmt.format(odds / 100)}%`;
+}
+
+export function formatWeightedDetail(drop: DungeonDropItem): string | null {
+  if (!drop.Outcomes?.length || !drop.TotalWeight) return null;
+  return drop.Outcomes.map((o) => {
+    const pct = dropNumFmt.format((o.Weight * 100) / drop.TotalWeight!);
+    return `×${dropNumFmt.format(o.ItemCount)} (${pct}%)`;
+  }).join(' / ');
+}
+
+export type DropDisplayKind = 'first_pass' | 'fixed' | 'probability' | 'weighted' | 'preview';
+
+export interface FormattedDropCondition {
+  kind: DropDisplayKind;
+  itemId: number;
+  countText: string | undefined;
+  odds: number | null;
+  oddsText: string | null;
+  weightDetail: string | null;
+  sourceTable?: string;
+}
+
+export interface DungeonRewardDisplay {
+  firstPass: FormattedDropCondition[];
+  preview: FormattedDropCondition[];
+  activeDrops: FormattedDropCondition[];
+  zeroOdds: FormattedDropCondition[];
+  conflicts: DungeonRewardConflict[];
+  conflictByItemId: Map<number, DungeonRewardConflict>;
+}
+
+/** 统一构造副本详情页与物品来源页共用的奖励展示结构 */
+export function getDungeonRewardDisplay(dungeon: Dungeon): DungeonRewardDisplay {
+  const rw = dungeon.Rewards;
+  const rawPreview = rw?.Preview ?? dungeon.RewardShow ?? [];
+  const rawFirstPass = rw?.FirstPass ?? dungeon.FirstPassRewards ?? [];
+  const rawFixed = rw?.Fixed ?? (dungeon.RewardDrop ?? []).filter((d) => d.Odds != null && d.Odds >= 10000);
+  const rawProb = rw?.Probability ?? (dungeon.RewardDrop ?? []).filter((d) => d.Odds != null && d.Odds > 0 && d.Odds < 10000);
+  const rawWeighted = rw?.Weighted ?? (dungeon.RewardDrop ?? []).filter((d) => d.Odds == null && (d.CountText || d.ItemCount > 0));
+  const rawZero = rw?.ZeroOdds ?? [];
+  const conflicts = rw?.Conflicts ?? [];
+  const conflictByItemId = new Map(conflicts.map((c) => [c.ItemID, c]));
+
+  const firstPass: FormattedDropCondition[] = rawFirstPass.map((d) => ({
+    kind: 'first_pass',
+    itemId: d.ItemID,
+    countText: formatDropCount(d.ItemCount, d.CountText, d.CountUnknown),
+    odds: d.Odds,
+    oddsText: null,
+    weightDetail: null,
+    sourceTable: d.SourceTable,
+  }));
+
+  const preview: FormattedDropCondition[] = rawPreview.map((p) => ({
+    kind: 'preview',
+    itemId: p.ItemID,
+    countText: formatDropCount(p.Count, null, p.CountUnknown),
+    odds: null,
+    oddsText: null,
+    weightDetail: null,
+    sourceTable: p.SourceTable,
+  }));
+
+  const activeDrops: FormattedDropCondition[] = [
+    ...rawFixed.map((d): FormattedDropCondition => ({
+      kind: 'fixed',
+      itemId: d.ItemID,
+      countText: formatDropCount(d.ItemCount, d.CountText, d.CountUnknown),
+      odds: d.Odds ?? 10000,
+      oddsText: formatDropOdds(d.Odds ?? 10000),
+      weightDetail: null,
+      sourceTable: d.SourceTable,
+    })),
+    ...rawProb.map((d): FormattedDropCondition => ({
+      kind: 'probability',
+      itemId: d.ItemID,
+      countText: formatDropCount(d.ItemCount, d.CountText, d.CountUnknown),
+      odds: d.Odds,
+      oddsText: formatDropOdds(d.Odds),
+      weightDetail: null,
+      sourceTable: d.SourceTable,
+    })),
+    ...rawWeighted.map((d): FormattedDropCondition => ({
+      kind: 'weighted',
+      itemId: d.ItemID,
+      countText: formatDropCount(d.ItemCount, d.CountText, d.CountUnknown),
+      odds: null,
+      oddsText: null,
+      weightDetail: formatWeightedDetail(d),
+      sourceTable: d.SourceTable,
+    })),
+  ];
+
+  const zeroOdds: FormattedDropCondition[] = rawZero.map((d) => ({
+    kind: 'probability',
+    itemId: d.ItemID,
+    countText: formatDropCount(d.ItemCount, d.CountText, d.CountUnknown),
+    odds: 0,
+    oddsText: '0%',
+    weightDetail: null,
+    sourceTable: d.SourceTable,
+  }));
+
+  return {
+    firstPass,
+    preview,
+    activeDrops,
+    zeroOdds,
+    conflicts,
+    conflictByItemId,
+  };
+}
+
 export interface ItemDungeonDropSource {
   dungeon: Dungeon;
   group: DungeonGroup;
   category: DungeonCategory;
-  countText: string | null;
-  odds: number | null;
-  isFirstReward: boolean;
+  /** 该副本对此物品的所有有效来源条件（保留多概率拆分、首通与冲突预览） */
+  conditions: FormattedDropCondition[];
+  /** 若该副本对本物品仅有 0% 掉落表条目，则单独收纳于此 */
+  zeroOddsConditions: FormattedDropCondition[];
+  conflict: DungeonRewardConflict | null;
 }
 
 const itemToDungeonsMap = new Map<number, ItemDungeonDropSource[]>();
@@ -162,30 +342,37 @@ const itemToDungeonsMap = new Map<number, ItemDungeonDropSource[]>();
 for (const cat of dungeonData.Categories) {
   for (const group of cat.Groups) {
     for (const dungeon of group.Dungeons) {
-      for (const drop of dungeon.RewardDrop ?? []) {
-        const list = itemToDungeonsMap.get(drop.ItemID) ?? [];
-        list.push({
-          dungeon,
-          group,
-          category: cat,
-          countText: drop.CountText ?? (drop.ItemCount > 1 ? String(drop.ItemCount) : null),
-          odds: drop.Odds,
-          isFirstReward: false,
-        });
-        itemToDungeonsMap.set(drop.ItemID, list);
-      }
-      for (const show of dungeon.RewardShow ?? []) {
-        const list = itemToDungeonsMap.get(show.ItemID) ?? [];
-        if (!list.some((s) => s.dungeon.ID === dungeon.ID)) {
+      const disp = getDungeonRewardDisplay(dungeon);
+      const itemIds = new Set<number>();
+      for (const c of disp.firstPass) itemIds.add(c.itemId);
+      for (const c of disp.preview) itemIds.add(c.itemId);
+      for (const c of disp.activeDrops) itemIds.add(c.itemId);
+      for (const c of disp.zeroOdds) itemIds.add(c.itemId);
+
+      for (const itemId of itemIds) {
+        const fp = disp.firstPass.filter((c) => c.itemId === itemId);
+        const active = disp.activeDrops.filter((c) => c.itemId === itemId);
+        const prev = disp.preview.filter((c) => c.itemId === itemId);
+        const zeros = disp.zeroOdds.filter((c) => c.itemId === itemId);
+        const conflict = disp.conflictByItemId.get(itemId) ?? null;
+
+        const conditions: FormattedDropCondition[] = [...fp, ...active];
+        // 仅出现在预览中，或预览与掉落表正数冲突时，保留预览条件以便玩家两端对照
+        if ((conditions.length === 0 || conflict != null) && prev.length > 0) {
+          conditions.push(...prev);
+        }
+
+        if (conditions.length > 0 || zeros.length > 0) {
+          const list = itemToDungeonsMap.get(itemId) ?? [];
           list.push({
             dungeon,
             group,
             category: cat,
-            countText: String(show.Count),
-            odds: null,
-            isFirstReward: true,
+            conditions,
+            zeroOddsConditions: zeros,
+            conflict,
           });
-          itemToDungeonsMap.set(show.ItemID, list);
+          itemToDungeonsMap.set(itemId, list);
         }
       }
     }

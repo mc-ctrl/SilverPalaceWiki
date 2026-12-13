@@ -1,10 +1,14 @@
-// Build-time CJK display heading font subsetter (2-tier unicode-range split):
-// - Tier 1 (core): UI labels (i18n.ts) + Characters / Motives / Abyss / Dungeon categories (~400 glyphs, fast first paint)
-// - Tier 2 (ext): Remaining entity titles across Items / Equipment / Enemies / Achievements / Hotel (fetched only when needed)
-// - Instantiates static wght=600 from local NotoSerifSC-VF.ttf via Python fontTools
-// - Emits 6 WOFF2 files under public/fonts/ + matching @font-face rules in src/styles/fonts-cjk.css
+// Build-time CJK display heading font subsetter (2-tier unicode-range split + content-hashed filenames):
+// - Tier 1 (core): UI labels (i18n.ts) + Homepage spotlight/mechanics (spotlight.ts) +
+//   Roman numerals & punctuation + top-level headings (Characters / Motives / Abyss / Dungeons / Achievement groups)
+// - Tier 2 (ext): Remaining entity titles across all WikiOutput JSONs (loaded strictly on demand)
+// - Emits content-hashed WOFF2 files `public/fonts/noto-serif-{lang}-{tier}.{hash8}.woff2`,
+//   prunes stale files, writes `public/fonts/manifest.json` + `src/styles/fonts-cjk.css`
+// - Uses real SHA-256 digest of all inputs (i18n.ts + spotlight.ts + all WikiOutput/*.json + this script)
+//   for reliable cache freshness detection
 // - In CI (without local Windows TTF), skips cleanly and uses committed public/fonts/*.woff2
-import { existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +17,10 @@ const wikiRoot = fileURLToPath(new URL('..', import.meta.url));
 const projectRoot = path.join(wikiRoot, '..');
 const outputDir = path.join(projectRoot, 'WikiOutput');
 const i18nFile = path.join(wikiRoot, 'src', 'data', 'i18n.ts');
+const spotlightFile = path.join(wikiRoot, 'src', 'data', 'spotlight.ts');
+const scriptFile = fileURLToPath(import.meta.url);
 const fontsOutDir = path.join(wikiRoot, 'public', 'fonts');
+const manifestFile = path.join(fontsOutDir, 'manifest.json');
 const cssOutFile = path.join(wikiRoot, 'src', 'styles', 'fonts-cjk.css');
 
 const FONT_CANDIDATES = [
@@ -27,50 +34,60 @@ if (!fontSource) {
   process.exit(0);
 }
 
-const force = process.argv.includes('--force');
-const expectedOutputs = [
-  'noto-serif-zh-core.woff2',
-  'noto-serif-zh-ext.woff2',
-  'noto-serif-zhtw-core.woff2',
-  'noto-serif-zhtw-ext.woff2',
-  'noto-serif-ja-core.woff2',
-  'noto-serif-ja-ext.woff2',
-].map((f) => path.join(fontsOutDir, f));
+function computeInputsDigest() {
+  const hash = createHash('sha256');
+  const feed = (filePath) => {
+    if (existsSync(filePath)) {
+      hash.update(path.basename(filePath));
+      hash.update(readFileSync(filePath));
+    }
+  };
+  feed(scriptFile);
+  feed(i18nFile);
+  feed(spotlightFile);
+  if (existsSync(outputDir)) {
+    const jsonFiles = readdirSync(outputDir)
+      .filter((f) => f.endsWith('.json'))
+      .sort();
+    for (const f of jsonFiles) {
+      feed(path.join(outputDir, f));
+    }
+  }
+  return hash.digest('hex');
+}
 
-if (!force && existsSync(cssOutFile) && expectedOutputs.every((f) => existsSync(f) && statSync(f).size > 0)) {
-  const newestInput = Math.max(
-    statSync(i18nFile).mtimeMs,
-    existsSync(path.join(outputDir, 'index.json')) ? statSync(path.join(outputDir, 'index.json')).mtimeMs : 0,
-  );
-  const oldestOutput = Math.min(...expectedOutputs.map((f) => statSync(f).mtimeMs), statSync(cssOutFile).mtimeMs);
-  if (oldestOutput >= newestInput) {
-    console.log('[build-cjk-fonts] all CJK heading WOFF2 subsets are fresh, skipping.');
-    process.exit(0);
+const force = process.argv.includes('--force');
+const inputDigest = computeInputsDigest();
+
+if (!force && existsSync(manifestFile) && existsSync(cssOutFile)) {
+  try {
+    const prev = JSON.parse(readFileSync(manifestFile, 'utf-8'));
+    const allFilesPresent =
+      prev.inputDigest === inputDigest &&
+      Array.isArray(prev.files) &&
+      prev.files.length === 6 &&
+      prev.files.every((fn) => existsSync(path.join(fontsOutDir, fn)));
+    if (allFilesPresent) {
+      console.log('[build-cjk-fonts] all hashed CJK heading WOFF2 subsets match input digest, skipping.');
+      process.exit(0);
+    }
+  } catch {
+    // Regenerate on corrupt manifest
   }
 }
 
 mkdirSync(fontsOutDir, { recursive: true });
-// Remove legacy single-file subsets if present
-for (const legacy of ['noto-serif-zh-600.woff2', 'noto-serif-zhtw-600.woff2', 'noto-serif-ja-600.woff2']) {
-  const p = path.join(fontsOutDir, legacy);
-  if (existsSync(p)) rmSync(p);
-}
 
 const PY_SUBSET_SCRIPT = `
-import glob, io, json, os, re, sys
+import glob, hashlib, io, json, os, re, sys
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.subset import Subsetter, Options
 
-font_path, output_dir, i18n_file, out_dir, css_out = sys.argv[1:6]
+font_path, output_dir, i18n_file, spotlight_file, out_dir, css_out = sys.argv[1:7]
 
 core = {'zh': set(), 'zhtw': set(), 'ja': set()}
 ext = {'zh': set(), 'zhtw': set(), 'ja': set()}
-
-# 1. Locale-scoped UI strings -> core
-i18n_src = open(i18n_file, encoding='utf-8').read()
-ui_idx = i18n_src.find('export const UI')
-ui_part = i18n_src[ui_idx:] if ui_idx >= 0 else i18n_src
 
 def extract_locale_block(src, lang_key):
     m = re.search(rf'\\b{lang_key}\\s*:\\s*\\{{', src)
@@ -88,15 +105,90 @@ def extract_locale_block(src, lang_key):
                 return src[start:i + 1]
     return ''
 
+def add_chars(bucket, lang, s):
+    if isinstance(s, str):
+        for ch in s:
+            if ord(ch) > 127:
+                bucket[lang].add(ch)
+
+# 1. Locale-scoped UI strings -> core
+i18n_src = open(i18n_file, encoding='utf-8').read()
+ui_idx = i18n_src.find('export const UI')
+ui_part = i18n_src[ui_idx:] if ui_idx >= 0 else i18n_src
 for lang in ('zh', 'zhtw', 'ja'):
     block = extract_locale_block(ui_part, lang)
     for lit in re.findall(r"'([^'\\\\]*(?:\\\\.[^'\\\\]*)*)'", block):
-        for ch in lit:
-            if ord(ch) > 127:
-                core[lang].add(ch)
+        add_chars(core, lang, lit)
 
-CORE_FILES = {'characters.json', 'motives.json', 'abyss_wiki_data.json', 'dungeons_wiki_data.json'}
+# 2. Homepage spotlight & mechanics titles -> core (prevents homepage from loading ext!)
+if os.path.exists(spotlight_file):
+    spot_src = open(spotlight_file, encoding='utf-8').read()
+    for lang in ('zh', 'zhtw', 'ja'):
+        for m in re.finditer(rf'\\b{lang}\\s*:\\s*\\'([^\\'\\\\]*(?:\\\\.[^\\'\\\\]*)*)\\'', spot_src):
+            add_chars(core, lang, m.group(1))
 
+# 3. High-priority display titles (only actual headings used on primary list/home pages) -> core
+def add_loc(bucket, obj):
+    if isinstance(obj, dict):
+        for lang in ('zh', 'zhtw', 'ja'):
+            v = obj.get(lang)
+            if isinstance(v, str) and len(v) <= 80:
+                add_chars(bucket, lang, v)
+
+def load_json_opt(name):
+    p = os.path.join(output_dir, name)
+    return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else None
+
+chars_doc = load_json_opt('characters.json')
+if chars_doc:
+    for c in chars_doc.get('characters', []):
+        add_loc(core, c.get('names'))
+        add_loc(core, c.get('title'))
+        for sk in c.get('skins') or []:
+            add_loc(core, sk.get('names'))
+        for sk_item in c.get('skills') or []:
+            add_loc(core, sk_item.get('name') or sk_item.get('names'))
+    for e in chars_doc.get('elements', []):
+        add_loc(core, e.get('names'))
+    for i in chars_doc.get('identities', []):
+        add_loc(core, i.get('names'))
+
+motives_doc = load_json_opt('motives.json')
+if motives_doc:
+    for m in motives_doc.get('motives', []):
+        add_loc(core, m.get('Name'))
+
+dungeons_doc = load_json_opt('dungeons_wiki_data.json')
+if dungeons_doc:
+    for cat in dungeons_doc.get('Categories', []):
+        add_loc(core, cat.get('TabName'))
+        for grp in cat.get('Groups', []):
+            add_loc(core, grp.get('GroupName'))
+            for dun in grp.get('Dungeons', []):
+                add_loc(core, dun.get('Name'))
+
+abyss_doc = load_json_opt('abyss_wiki_data.json')
+if abyss_doc:
+    for tab in abyss_doc.get('Tabs', []):
+        add_loc(core, tab.get('TabName'))
+        for ab in tab.get('Abysses', []):
+            add_loc(core, ab.get('Name'))
+
+ach_doc = load_json_opt('achievements.json')
+if ach_doc:
+    for cat in ach_doc.get('categories', []):
+        add_loc(core, cat.get('names'))
+    for grp in ach_doc.get('groups', []):
+        add_loc(core, grp.get('names'))
+
+equip_doc = load_json_opt('equipment.json')
+if equip_doc:
+    for v in (equip_doc.get('display_names') or {}).values():
+        add_loc(core, v)
+    for sl in equip_doc.get('Slots') or []:
+        add_loc(core, sl.get('Name'))
+
+# 4. All remaining entity titles across all JSONs -> ext
 def collect_titles(obj, target, key_hint=''):
     if isinstance(obj, dict):
         if set(obj.keys()) & {'zh', 'zhtw', 'ja'}:
@@ -106,12 +198,7 @@ def collect_titles(obj, target, key_hint=''):
                 or any(k in kh for k in ('name', 'title', 'label', 'type', 'group', 'cat', 'tab', 'subhead', 'area'))
             ) and 'desc' not in kh and 'intro' not in kh and 'story' not in kh and 'voice' not in kh
             if is_title_like:
-                for lang in ('zh', 'zhtw', 'ja'):
-                    v = obj.get(lang)
-                    if isinstance(v, str) and len(v) <= 80:
-                        for ch in v:
-                            if ord(ch) > 127:
-                                target[lang].add(ch)
+                add_loc(target, obj)
             return
         for k, v in obj.items():
             collect_titles(v, target, k)
@@ -120,14 +207,12 @@ def collect_titles(obj, target, key_hint=''):
             collect_titles(item, target, key_hint)
 
 for f in sorted(glob.glob(os.path.join(output_dir, '*.json'))):
-    bn = os.path.basename(f)
-    bucket = core if bn in CORE_FILES else ext
     with open(f, encoding='utf-8') as fp:
-        collect_titles(json.load(fp), bucket, '')
+        collect_titles(json.load(fp), ext, '')
 
-common_punct = '·—–…「」『』《》〈〉【】（）：“”‘’、，。！？；：'
+common_punct = '·—–…「」『』《》〈〉【】（）：“”‘’、，。！？；：ⅠⅡⅢⅣⅤⅥ★☆'
 for lang in ('zh', 'zhtw', 'ja'):
-    core[lang].update(common_punct)
+    add_chars(core, lang, common_punct)
     ext[lang] -= core[lang]
 
 base_font = TTFont(font_path)
@@ -152,7 +237,7 @@ def to_unicode_range(codes):
     ranges.append(f'U+{start:X}' if start == prev else f'U+{start:X}-{prev:X}')
     return ', '.join(ranges)
 
-def emit_subset(codes, dest):
+def emit_hashed_subset(codes, prefix):
     f_copy = TTFont(io.BytesIO(static_bytes))
     opts = Options()
     opts.flavor = 'woff2'
@@ -161,45 +246,69 @@ def emit_subset(codes, dest):
     subsetter = Subsetter(options=opts)
     subsetter.populate(unicodes=codes)
     subsetter.subset(f_copy)
-    f_copy.save(dest)
-    return round(os.path.getsize(dest) / 1024, 1)
+    out_buf = io.BytesIO()
+    f_copy.save(out_buf)
+    raw = out_buf.getvalue()
+    h = hashlib.sha256(raw).hexdigest()[:8]
+    filename = f'{prefix}.{h}.woff2'
+    dest = os.path.join(out_dir, filename)
+    with open(dest, 'wb') as wf:
+        wf.write(raw)
+    return filename, round(len(raw) / 1024, 1)
 
 FAMILY = {'zh': 'Noto Serif SC', 'zhtw': 'Noto Serif TC', 'ja': 'Noto Serif JP'}
 css_lines = [
     '/* Auto-generated by scripts/build-cjk-fonts.mjs — DO NOT hand-edit unicode-range lists. */',
-    '/* Two-tier WOFF2 heading subsets (wght=600): core loads fast on first paint; ext loads on demand. */',
+    '/* Two-tier content-hashed WOFF2 heading subsets (wght=600): core covers primary pages; ext loads on demand. */',
     '',
 ]
 report = {}
+emitted_files = []
 
 for lang in ('zh', 'zhtw', 'ja'):
     c_codes = sorted(ord(c) for c in core[lang] if ord(c) in cmap)
     e_codes = sorted(ord(c) for c in ext[lang] if ord(c) in cmap)
-    c_kb = emit_subset(c_codes, os.path.join(out_dir, f'noto-serif-{lang}-core.woff2'))
-    e_kb = emit_subset(e_codes, os.path.join(out_dir, f'noto-serif-{lang}-ext.woff2'))
-    report[lang] = {'core': [len(c_codes), c_kb], 'ext': [len(e_codes), e_kb]}
+    c_file, c_kb = emit_hashed_subset(c_codes, f'noto-serif-{lang}-core')
+    e_file, e_kb = emit_hashed_subset(e_codes, f'noto-serif-{lang}-ext')
+    emitted_files.extend([c_file, e_file])
+    report[lang] = {'core': [len(c_codes), c_kb, c_file], 'ext': [len(e_codes), e_kb, e_file]}
     fam = FAMILY[lang]
-    css_lines.append(f\"@font-face {{\\n  font-family: '{fam}';\\n  font-style: normal;\\n  font-weight: 600;\\n  font-display: swap;\\n  src: url('/fonts/noto-serif-{lang}-core.woff2') format('woff2');\\n  unicode-range: {to_unicode_range(c_codes)};\\n}}\")
+    css_lines.append(f"@font-face {{\\n  font-family: '{fam}';\\n  font-style: normal;\\n  font-weight: 600;\\n  font-display: swap;\\n  src: url('/fonts/{c_file}') format('woff2');\\n  unicode-range: {to_unicode_range(c_codes)};\\n}}")
     css_lines.append('')
-    css_lines.append(f\"@font-face {{\\n  font-family: '{fam}';\\n  font-style: normal;\\n  font-weight: 600;\\n  font-display: swap;\\n  src: url('/fonts/noto-serif-{lang}-ext.woff2') format('woff2');\\n  unicode-range: {to_unicode_range(e_codes)};\\n}}\")
+    css_lines.append(f"@font-face {{\\n  font-family: '{fam}';\\n  font-style: normal;\\n  font-weight: 600;\\n  font-display: swap;\\n  src: url('/fonts/{e_file}') format('woff2');\\n  unicode-range: {to_unicode_range(e_codes)};\\n}}")
     css_lines.append('')
 
 with open(css_out, 'w', encoding='utf-8') as f:
     f.write('\\n'.join(css_lines))
 
-print(json.dumps(report))
+print(json.dumps({'report': report, 'files': emitted_files}))
 `;
 
 try {
-  const raw = execFileSync('python', ['-c', PY_SUBSET_SCRIPT, fontSource, outputDir, i18nFile, fontsOutDir, cssOutFile], {
-    encoding: 'utf-8',
-    stdio: ['pipe', 'pipe', 'inherit'],
-  }).trim();
-  const report = JSON.parse(raw);
-  const summary = Object.entries(report)
+  const raw = execFileSync(
+    'python',
+    ['-c', PY_SUBSET_SCRIPT, fontSource, outputDir, i18nFile, spotlightFile, fontsOutDir, cssOutFile],
+    {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'inherit'],
+    },
+  ).trim();
+  const parsed = JSON.parse(raw);
+  const keep = new Set([...parsed.files, 'manifest.json']);
+  for (const entry of readdirSync(fontsOutDir)) {
+    if (entry.endsWith('.woff2') && !keep.has(entry)) {
+      rmSync(path.join(fontsOutDir, entry), { force: true });
+    }
+  }
+  writeFileSync(
+    manifestFile,
+    JSON.stringify({ inputDigest, files: parsed.files, report: parsed.report }, null, 2),
+    'utf-8',
+  );
+  const summary = Object.entries(parsed.report)
     .map(([k, v]) => `${k} core:${v.core[0]}g/${v.core[1]}KB + ext:${v.ext[0]}g/${v.ext[1]}KB`)
     .join(' | ');
-  console.log(`[build-cjk-fonts] generated 2-tier wght=600 subsets -> ${summary}`);
+  console.log(`[build-cjk-fonts] generated hashed 2-tier wght=600 subsets -> ${summary}`);
 } catch (err) {
   console.error(`[build-cjk-fonts] failed: ${err.message}`);
   process.exitCode = 1;

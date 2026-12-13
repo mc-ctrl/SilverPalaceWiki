@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-11T15:10:27+0800",
+    "generated_at": "2026-12-13T20:12:10+0800",
     "description": "Structured Equipment data for Release wiki consumption (12 languages, sub refine + enchant pools)",
     "source_files": [
       "Data/TableData/Binary/Client/p/subequipmenttable.json (P_SubEquipmentTable)",
@@ -165600,18 +165600,18 @@
         "th": "เงาขาวทะเลพิโรธ"
       },
       "Description": {
-        "zh": "释放绝技时，自身每15%的暴击率计算为50%攻击力提升，上限为1%，持续0.8%秒。",
-        "en": "Using an Ultimate increases the character's ATK by 50% for every 15% CRIT Rate, up to 1%. Effect lasts 0.8%s.",
-        "ko": "필살기 발동 시 자신의 치명타 확률 15%당 공격력이 50% 증가한다, 최대 1% 증가, 지속시간: 0.8%초.",
-        "zhtw": "施放絕技時，自身暴擊率每有15%便使攻擊力提升50%，上限為1%，持續0.8%秒。",
-        "ja": "必殺技を発動すると、自身の会心率15%につき、攻撃力が50%上昇する（最大1%、0.8%秒間持続）。",
-        "de": "Beim Einsatz einer Ultimate erhält der Charakter für je 15% % KT 0.8% s lang einen ANG-Bonus von 50% % (bis zu 1% %).",
-        "es": "Al usar una Definitiva, el ATQ del personaje aumenta en un 50% % por cada 15% % de Prob. CRIT, hasta un máximo del 1% %, durante 0.8% s.",
-        "fr": "Quand le personnage utilise une attaque ultime, son ATQ augmente de 50% % par tranche de 15% % de taux CRIT (jusqu'à un maximum de 1% %) pendant 0.8% s.",
-        "id": "Ketika melancarkan Ultimate, setiap 15% CRIT Rate karakter pengguna akan meningkatkan ATK sebesar 50%, maks. 1% dan berlangsung selama 0.8% dtk.",
-        "pt": "Usar uma Ultimate aumenta em 50% o ATQ do personagem a cada 15% de Taxa de Crítico, até 1%. O efeito dura 0.8%s.",
-        "ru": "При использовании сверхспособности повышает атаку персонажа на 50% за каждые 15% шанса крит. удара (максимальный бонус: 1%). Длительность: 0.8% сек.",
-        "th": "เมื่อใช้ไม้ตาย ทุก 15% ของ CRIT Rate จะคำนวณเป็น ATK เพิ่มขึ้น 50% สูงสุด 1% เป็นเวลา 0.8% วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "“那白鲸肯定就在附近，跟我们一样精疲力尽。”船长说，“明天，它还会再浮上来，我一定要看着它断气，我有这样的勇气，你们呢？”\n“我们都和您一样！谁也阻挡不了我们！”\n响应声此起彼伏。所有人都在期待着明天，期待着决战的来临。",
@@ -165734,7 +165734,45 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000001,
+        "ui_desc_id": 702000001,
+        "affix_desc_id": 702000001,
+        "raw_template": {
+          "zh": "释放绝技时，自身每{0}%的暴击率计算为{1}%攻击力提升，上限为{2}%，持续{3}秒。",
+          "en": "Using an Ultimate increases the character's ATK by {1}% for every {0}% CRIT Rate, up to {2}%. Effect lasts {3}s.",
+          "ko": "필살기 발동 시 자신의 치명타 확률 {0}%당 공격력이 {1}% 증가한다, 최대 {2}% 증가, 지속시간: {3}초.",
+          "zhtw": "施放絕技時，自身暴擊率每有{0}%便使攻擊力提升{1}%，上限為{2}%，持續{3}秒。",
+          "ja": "必殺技を発動すると、自身の会心率{0}%につき、攻撃力が{1}%上昇する（最大{2}%、{3}秒間持続）。",
+          "de": "Beim Einsatz einer Ultimate erhält der Charakter für je {0} % KT {3} s lang einen ANG-Bonus von {1} % (bis zu {2} %).",
+          "es": "Al usar una Definitiva, el ATQ del personaje aumenta en un {1} % por cada {0} % de Prob. CRIT, hasta un máximo del {2} %, durante {3} s.",
+          "fr": "Quand le personnage utilise une attaque ultime, son ATQ augmente de {1} % par tranche de {0} % de taux CRIT (jusqu'à un maximum de {2} %) pendant {3} s.",
+          "id": "Ketika melancarkan Ultimate, setiap {0}% CRIT Rate karakter pengguna akan meningkatkan ATK sebesar {1}%, maks. {2}% dan berlangsung selama {3} dtk.",
+          "pt": "Usar uma Ultimate aumenta em {1}% o ATQ do personagem a cada {0}% de Taxa de Crítico, até {2}%. O efeito dura {3}s.",
+          "ru": "При использовании сверхспособности повышает атаку персонажа на {1}% за каждые {0}% шанса крит. удара (максимальный бонус: {2}%). Длительность: {3} сек.",
+          "th": "เมื่อใช้ไม้ตาย ทุก {0}% ของ CRIT Rate จะคำนวณเป็น ATK เพิ่มขึ้น {1}% สูงสุด {2}% เป็นเวลา {3} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "15%",
+          "50%",
+          "1%",
+          "0.8%",
+          "40%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=4)",
+          "double_percent(idx=0)",
+          "double_percent(idx=1)",
+          "double_percent(idx=2)",
+          "percent_before_unit(idx=3)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72205025,
@@ -165754,18 +165792,18 @@
         "th": "สัตว์ประหลาดที่ฟื้นคืนชีพ"
       },
       "Description": {
-        "zh": "携带该启示的角色击破增势增加60点。当角色击破增势高于180点时，每超过1点的击破增势计算为1%暴击率增加，上限为0.3%。",
-        "en": "Increases the holder's Break Exploit by 60. When their Break Exploit exceeds 180, each point of Break Exploit over this threshold increases CRIT Rate by 1%, up to 0.3%.",
-        "ko": "해당 깨달음을 장착한 캐릭터의 격파 강화가 60pt 증가한다. 캐릭터의 격파 강화가 180pt보다 높을 경우 초과한 격파 강화 1pt당 치명타 확률이 1%씩 증가한다, 최대 0.3% 증가.",
-        "zhtw": "攜帶該啟示的角色擊破增勢增加60點。當角色擊破增勢高於180點時，擊破增勢每超過1點便使暴擊率提升1%，最多可提升0.3%。",
-        "ja": "装着者の撃破モメンタムが60pt増加する。装着者の撃破モメンタムが180ptを超えている場合、超過分の撃破モメンタム1ptにつき、会心率が1%上昇する（最大0.3%）。",
-        "de": "Erhöht den Schwächungsbonus des Trägers um 60 Punkte. Wenn sein Schwächungsbonus 180 Punkte übersteigt, gewährt je 1 Punkt des Schwächungsbonus über diesem Schwellenwert einen KT-Bonus von 1 % (bis zu einem Maximum von 0.3% %).",
-        "es": "Aumenta en 60 el Aprovechamiento de ruptura del portador. Cuando su Aprovechamiento de ruptura supera 180, cada punto por encima de ese umbral aumenta la Prob. CRIT un 1 %, hasta un máximo del 0.3% %.",
-        "fr": "Augmente l'exploitation de faiblesse du porteur de 60. Quand elle est supérieure à 180, chaque point d'exploitation de faiblesse supplémentaire octroie 1 % de taux CRIT, jusqu'à un maximum de 0.3% %.",
-        "id": "Break Exploit karakter yang menggunakan Epiphany ini bertambah 60 poin. Ketika Break Exploit melebihi 180 poin, maka setiap 1 poin kelebihannya akan menambah CRIT Rate sebesar 1%, maks. 0.3%.",
-        "pt": "Aumenta em 60 o Impulso de Quebra do portador. Quando seu Impulso de Quebra ultrapassa 180, cada ponto de Impulso de Quebra acima desse limite aumenta em 1% a Taxa de Crítico, até um máximo de 0.3%.",
-        "ru": "Повышает мастерство натиска экипированного персонажа на 60. Если у экипированного персонажа мастерство натиска превышает 180, каждое очко свыше этого значения повышает шанс крит. удара на 1%, вплоть до 0.3%.",
-        "th": "ตัวละครที่มีบันทึกคดีนี้ จะมีโบนัสทำลายจุดอ่อนเพิ่มขึ้น 60 หน่วย เมื่อโบนัสทำลายจุดอ่อนของตัวละครสูงกว่า 180 หน่วย โบนัสทำลายจุดอ่อนที่เกินมาทุก 1 หน่วย จะคำนวณเป็น CRIT Rate เพิ่มขึ้น 1% สูงสุด 0.3%"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "他将所有激活生命所需的仪器放在周围，准备完成最后的工作。当时已是凌晨，窗外大雨倾盆，蜡烛也即将燃尽。\n突然间——在火苗将息的微光中，那具拼接的尸体剧烈抽搐起来，缓缓睁开了浑浊的双眼……\n他所创造的怪物醒来了。",
@@ -165888,7 +165926,41 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000002,
+        "ui_desc_id": 702000002,
+        "affix_desc_id": 702000002,
+        "raw_template": {
+          "zh": "携带该启示的角色击破增势增加{0}点。当角色击破增势高于{1}点时，每超过1点的击破增势计算为{2}%暴击率增加，上限为{3}%。",
+          "en": "Increases the holder's Break Exploit by {0}. When their Break Exploit exceeds {1}, each point of Break Exploit over this threshold increases CRIT Rate by {2}%, up to {3}%.",
+          "ko": "해당 깨달음을 장착한 캐릭터의 격파 강화가 {0}pt 증가한다. 캐릭터의 격파 강화가 {1}pt보다 높을 경우 초과한 격파 강화 1pt당 치명타 확률이 {2}%씩 증가한다, 최대 {3}% 증가.",
+          "zhtw": "攜帶該啟示的角色擊破增勢增加{0}點。當角色擊破增勢高於{1}點時，擊破增勢每超過1點便使暴擊率提升{2}%，最多可提升{3}%。",
+          "ja": "装着者の撃破モメンタムが{0}pt増加する。装着者の撃破モメンタムが{1}ptを超えている場合、超過分の撃破モメンタム1ptにつき、会心率が{2}%上昇する（最大{3}%）。",
+          "de": "Erhöht den Schwächungsbonus des Trägers um {0} Punkte. Wenn sein Schwächungsbonus {1} Punkte übersteigt, gewährt je 1 Punkt des Schwächungsbonus über diesem Schwellenwert einen KT-Bonus von {2} % (bis zu einem Maximum von {3} %).",
+          "es": "Aumenta en {0} el Aprovechamiento de ruptura del portador. Cuando su Aprovechamiento de ruptura supera {1}, cada punto por encima de ese umbral aumenta la Prob. CRIT un {2} %, hasta un máximo del {3} %.",
+          "fr": "Augmente l'exploitation de faiblesse du porteur de {0}. Quand elle est supérieure à {1}, chaque point d'exploitation de faiblesse supplémentaire octroie {2} % de taux CRIT, jusqu'à un maximum de {3} %.",
+          "id": "Break Exploit karakter yang menggunakan Epiphany ini bertambah {0} poin. Ketika Break Exploit melebihi {1} poin, maka setiap 1 poin kelebihannya akan menambah CRIT Rate sebesar {2}%, maks. {3}%.",
+          "pt": "Aumenta em {0} o Impulso de Quebra do portador. Quando seu Impulso de Quebra ultrapassa {1}, cada ponto de Impulso de Quebra acima desse limite aumenta em {2}% a Taxa de Crítico, até um máximo de {3}%.",
+          "ru": "Повышает мастерство натиска экипированного персонажа на {0}. Если у экипированного персонажа мастерство натиска превышает {1}, каждое очко свыше этого значения повышает шанс крит. удара на {2}%, вплоть до {3}%.",
+          "th": "ตัวละครที่มีบันทึกคดีนี้ จะมีโบนัสทำลายจุดอ่อนเพิ่มขึ้น {0} หน่วย เมื่อโบนัสทำลายจุดอ่อนของตัวละครสูงกว่า {1} หน่วย โบนัสทำลายจุดอ่อนที่เกินมาทุก 1 หน่วย จะคำนวณเป็น CRIT Rate เพิ่มขึ้น {2}% สูงสุด {3}%"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "60",
+          "180",
+          "1",
+          "0.3%",
+          "60%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=4)",
+          "double_percent(idx=3)",
+          "double_percent_output(zh)"
+        ]
+      }
     },
     {
       "ID": 72205035,
@@ -165908,18 +165980,18 @@
         "th": "บาทหลวงกับโจรขโมยขนมปัง"
       },
       "Description": {
-        "zh": "全队与自身属性相同的角色的暴击伤害增加25%。",
-        "en": "Increases CRIT DMG for all characters in the team who share the holder's Reactor Attribute by 25%.",
-        "ko": "파티 내 자신과 속성이 같은 캐릭터의 치명타 피해가 25% 증가한다.",
-        "zhtw": "全隊與自身屬性相同的角色的暴擊傷害提升25%。",
-        "ja": "チーム内で装着者と同じ属性を持つキャラクターの会心ダメージが25%上昇する。",
-        "de": "Der Träger gewährt allen Charakteren im Team, die dasselbe Reaktorattribut besitzen, einen KSCH-Bonus von 25% %.",
-        "es": "El Daño CRIT de todos los personajes del equipo que comparten el Atributo del reactor del portador aumenta en un 25% %.",
-        "fr": "Octroie 25% % de DGT CRIT à tous les membres de l'équipe ayant le même attribut de réacteur que le porteur.",
-        "id": "CRIT DMG seluruh anggota tim dengan atribut yang sama dengan karakter pengguna bertambah 25%.",
-        "pt": "Aumenta em 25% o Dano Crítico de todos os personagens da equipe com o mesmo Atributo do Reator que o portador.",
-        "ru": "Повышает крит. урон всех членов команды с таким же атрибутом реактора, как у экипированного персонажа, на 25%.",
-        "th": "เพิ่ม CRIT DMG ให้ตัวละครทั้งทีมที่มีคุณสมบัติเดียวกับตนเอง 25%"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "因为偷走一块面包，他失去了十九年的人生。即使被刑满释放，他依然是社会唾弃的对象。\n一位老神父收留了他，他却恩将仇报偷走了所有的银器。当警察抓住他时，他已经准备好付出代价，却听见那位老神父说：“您回来得正好，先生，这对银烛台，我也送给您了。”",
@@ -166042,7 +166114,38 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000003,
+        "ui_desc_id": 702000003,
+        "affix_desc_id": 702000003,
+        "raw_template": {
+          "zh": "全队与自身属性相同的角色的暴击伤害增加{0}%。",
+          "en": "Increases CRIT DMG for all characters in the team who share the holder's Reactor Attribute by {0}%.",
+          "ko": "파티 내 자신과 속성이 같은 캐릭터의 치명타 피해가 {0}% 증가한다.",
+          "zhtw": "全隊與自身屬性相同的角色的暴擊傷害提升{0}%。",
+          "ja": "チーム内で装着者と同じ属性を持つキャラクターの会心ダメージが{0}%上昇する。",
+          "de": "Der Träger gewährt allen Charakteren im Team, die dasselbe Reaktorattribut besitzen, einen KSCH-Bonus von {0} %.",
+          "es": "El Daño CRIT de todos los personajes del equipo que comparten el Atributo del reactor del portador aumenta en un {0} %.",
+          "fr": "Octroie {0} % de DGT CRIT à tous les membres de l'équipe ayant le même attribut de réacteur que le porteur.",
+          "id": "CRIT DMG seluruh anggota tim dengan atribut yang sama dengan karakter pengguna bertambah {0}%.",
+          "pt": "Aumenta em {0}% o Dano Crítico de todos os personagens da equipe com o mesmo Atributo do Reator que o portador.",
+          "ru": "Повышает крит. урон всех членов команды с таким же атрибутом реактора, как у экипированного персонажа, на {0}%.",
+          "th": "เพิ่ม CRIT DMG ให้ตัวละครทั้งทีมที่มีคุณสมบัติเดียวกับตนเอง {0}%"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "25%",
+          "50%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=2,slots=1)",
+          "double_percent(idx=0)",
+          "double_percent_output(zh)"
+        ]
+      }
     },
     {
       "ID": 72205045,
@@ -166062,18 +166165,18 @@
         "th": "ค่าผ่านทาง"
       },
       "Description": {
-        "zh": "当角色绝技准备效率不低于20%时，提供治疗效果后，全队角色的暴击伤害增加140%，持续25%秒。",
-        "en": "When the holder's Ultimate Charge Efficiency is 20% or more, providing healing effects increases CRIT DMG for all characters in the team by 140% for 25%s.",
-        "ko": "캐릭터의 필살기 충전 효율이 20% 이상일 때 치료 효과를 제공하면 파티 내 모든 캐릭터의 치명타 피해가 140% 증가한다. 지속시간: 25%초.",
-        "zhtw": "當角色絕技準備效率達到20%時，提供治療效果後，全隊角色的暴擊傷害提升140%，持續25%秒。",
-        "ja": "装着者の必殺技エネルギーのチャージ効率が20%以上の場合、回復を行うと、チーム全員の会心ダメージが140%上昇する（25%秒間持続）。",
-        "de": "Wenn die Aufladeeffizienz der Ultimate des Trägers mindestens 20% % beträgt, gewährt das Bereitstellen von Heileffekten allen Charakteren im Team 25% s lang einen KSCH-Bonus von 140% %.",
-        "es": "Si la Eficiencia de carga de la Definitiva del portador es del 20% % o más, proporcionar efectos de curación aumenta un 140% % el Daño CRIT de todos los personajes del equipo durante 25% s.",
-        "fr": "Quand l'efficacité de la charge d'attaque ultime du porteur n'est pas inférieure à 20% %, les soins prodigués octroient 140% % de DGT CRIT à tous les membres de l'équipe pendant 25% s.",
-        "id": "Ketika Ultimate Charge Efficiency karakter pengguna tidak kurang dari 20%, setelah memberikan Healing, maka CRIT DMG semua karakter dalam tim akan bertambah 140% selama 25% dtk.",
-        "pt": "Com Eficiência de Carga da Ultimate de 20% ou mais, o portador aumenta em 140% o Dano Crítico de todos os personagens da equipe por 25%s ao fornecer cura.",
-        "ru": "Если у экипированного персонажа эффективность заряда сверхспособности составляет 20% или больше, при наложении эффектов исцеления крит. урон всех членов команды повышается на 140% на 25% сек.",
-        "th": "เมื่อประสิทธิภาพการชาร์จไม้ตายของตัวละครไม่ต่ำกว่า 20% หลังจากมอบเอฟเฟกต์รักษา CRIT DMG ของตัวละครทั้งทีมจะเพิ่มขึ้น 140% เป็นเวลา 25% วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "几位旅客为躲避战火同乘一辆马车逃难。路上，一名交际花慷慨地将自己的食物拿出来分享，使众人免于饥饿之苦，也让他们稍微接纳了这位在他们看来品性低贱的同伴。\n可惜融洽的氛围并未持续多久——一位敌国军官扣下了他们，若是想要通行，就必须让那位交际花陪他度过一夜。",
@@ -166196,7 +166299,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000004,
+        "ui_desc_id": 702000004,
+        "affix_desc_id": 702000004,
+        "raw_template": {
+          "zh": "当角色绝技准备效率不低于{0}%时，提供治疗效果后，全队角色的暴击伤害增加{1}%，持续{2}秒。",
+          "en": "When the holder's Ultimate Charge Efficiency is {0}% or more, providing healing effects increases CRIT DMG for all characters in the team by {1}% for {2}s.",
+          "ko": "캐릭터의 필살기 충전 효율이 {0}% 이상일 때 치료 효과를 제공하면 파티 내 모든 캐릭터의 치명타 피해가 {1}% 증가한다. 지속시간: {2}초.",
+          "zhtw": "當角色絕技準備效率達到{0}%時，提供治療效果後，全隊角色的暴擊傷害提升{1}%，持續{2}秒。",
+          "ja": "装着者の必殺技エネルギーのチャージ効率が{0}%以上の場合、回復を行うと、チーム全員の会心ダメージが{1}%上昇する（{2}秒間持続）。",
+          "de": "Wenn die Aufladeeffizienz der Ultimate des Trägers mindestens {0} % beträgt, gewährt das Bereitstellen von Heileffekten allen Charakteren im Team {2} s lang einen KSCH-Bonus von {1} %.",
+          "es": "Si la Eficiencia de carga de la Definitiva del portador es del {0} % o más, proporcionar efectos de curación aumenta un {1} % el Daño CRIT de todos los personajes del equipo durante {2} s.",
+          "fr": "Quand l'efficacité de la charge d'attaque ultime du porteur n'est pas inférieure à {0} %, les soins prodigués octroient {1} % de DGT CRIT à tous les membres de l'équipe pendant {2} s.",
+          "id": "Ketika Ultimate Charge Efficiency karakter pengguna tidak kurang dari {0}%, setelah memberikan Healing, maka CRIT DMG semua karakter dalam tim akan bertambah {1}% selama {2} dtk.",
+          "pt": "Com Eficiência de Carga da Ultimate de {0}% ou mais, o portador aumenta em {1}% o Dano Crítico de todos os personagens da equipe por {2}s ao fornecer cura.",
+          "ru": "Если у экипированного персонажа эффективность заряда сверхспособности составляет {0}% или больше, при наложении эффектов исцеления крит. урон всех членов команды повышается на {1}% на {2} сек.",
+          "th": "เมื่อประสิทธิภาพการชาร์จไม้ตายของตัวละครไม่ต่ำกว่า {0}% หลังจากมอบเอฟเฟกต์รักษา CRIT DMG ของตัวละครทั้งทีมจะเพิ่มขึ้น {1}% เป็นเวลา {2} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "20%",
+          "140%",
+          "25%",
+          "30"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=4,slots=3)",
+          "double_percent(idx=0)",
+          "double_percent(idx=1)",
+          "percent_before_unit(idx=2)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72405055,
@@ -166216,18 +166355,18 @@
         "th": "บันทึกบุญแค้นแห่งถ้ำ"
       },
       "Description": {
-        "zh": "释放奇袭技后，增加自身15%谐振暴击，持续50%秒。",
-        "en": "Using a Tactical Assault increases Resonance CRIT by 15% for the next 50%s.",
-        "ko": "기습기 발동 시 자신의 공명 치명타 확률이 15% 증가한다, 지속시간: 50%초.",
-        "zhtw": "施放奇襲技後，提升自身15%諧振暴擊，持續50%秒。",
-        "ja": "奇襲の発動後、自身の共振会心が15%上昇する（50%秒間持続）。",
-        "de": "Nach dem Einsatz eines taktischen Angriffs erhält der Charakter 50% s lang einen Resonanz-KT-Bonus von 15% %.",
-        "es": "Usar un Asalto táctico aumenta un 15% % el CRIT de resonancia durante los siguientes 50% s.",
-        "fr": "Après un assaut tactique, octroie 15% % de taux CRIT de résonance pendant 50% s.",
-        "id": "Setelah melancarkan Tactical Assault, Resonance CRIT karakter pengguna akan bertambah 15% selama 50% dtk.",
-        "pt": "Ao usar um Ataque Tático, aumenta em 15% o Crítico de Ressonância pelos próximos 50%s.",
-        "ru": "При использовании тактической атаки крит. удар резонанса персонажа повышается на 15% на 50% сек.",
-        "th": "หลังใช้สกิลจู่โจม เพิ่ม CRIT สั่นพ้องของตนเอง 15% เป็นเวลา 50% วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "这位年轻水手的人生正值春风得意之时，不仅即将成为新任船长，还将与心爱的姑娘喜结良缘。\n然而，一次精心谋划的诬告使他的人生跌入谷底——只因一封信，他被指控为先王复辟的残党，在大婚之日被投入暗无天日的孤岛监牢，就此失去了十四年的人生……",
@@ -166350,7 +166489,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000005,
+        "ui_desc_id": 702000005,
+        "affix_desc_id": 702000005,
+        "raw_template": {
+          "zh": "释放奇袭技后，增加自身{0}%谐振暴击，持续{1}秒。",
+          "en": "Using a Tactical Assault increases Resonance CRIT by {0}% for the next {1}s.",
+          "ko": "기습기 발동 시 자신의 공명 치명타 확률이 {0}% 증가한다, 지속시간: {1}초.",
+          "zhtw": "施放奇襲技後，提升自身{0}%諧振暴擊，持續{1}秒。",
+          "ja": "奇襲の発動後、自身の共振会心が{0}%上昇する（{1}秒間持続）。",
+          "de": "Nach dem Einsatz eines taktischen Angriffs erhält der Charakter {1} s lang einen Resonanz-KT-Bonus von {0} %.",
+          "es": "Usar un Asalto táctico aumenta un {0} % el CRIT de resonancia durante los siguientes {1} s.",
+          "fr": "Après un assaut tactique, octroie {0} % de taux CRIT de résonance pendant {1} s.",
+          "id": "Setelah melancarkan Tactical Assault, Resonance CRIT karakter pengguna akan bertambah {0}% selama {1} dtk.",
+          "pt": "Ao usar um Ataque Tático, aumenta em {0}% o Crítico de Ressonância pelos próximos {1}s.",
+          "ru": "При использовании тактической атаки крит. удар резонанса персонажа повышается на {0}% на {1} сек.",
+          "th": "หลังใช้สกิลจู่โจม เพิ่ม CRIT สั่นพ้องของตนเอง {0}% เป็นเวลา {1} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "15%",
+          "50%",
+          "1%",
+          "0.8%",
+          "40%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=2)",
+          "double_percent(idx=0)",
+          "percent_before_unit(idx=1)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72405065,
@@ -166370,18 +166545,18 @@
         "th": "แค้นเลือดฝังลึก"
       },
       "Description": {
-        "zh": "携带该启示的角色击破增势增加60点。当角色击破增势高于180点时，每超过1点的击破增势计算为0.2%谐振暴击倍率提升，上限为40%。",
-        "en": "Increases the holder's Break Exploit by 60. When their Break Exploit exceeds 180, every 1 points of Break Exploit over this threshold increase the Resonance CRIT by 0.2%, up to 40%.",
-        "ko": "해당 깨달음을 장착한 캐릭터의 격파 강화가 60pt 증가한다. 캐릭터의 격파 강화가 180pt보다 높을 경우 초과한 격파 강화 1pt당 공명 치명타 배율이 0.2%씩 증가한다, 최대 40% 증가.",
-        "zhtw": "攜帶該啟示的角色擊破增勢增加60點。當角色擊破增勢高於180點時，擊破增勢每超過1點便使諧振暴擊倍率提升0.2%，上限為40%。",
-        "ja": "装着者の撃破モメンタムが60pt増加する。装着者の撃破モメンタムが180ptを超えている場合、超過分の撃破モメンタム1ptにつき、共振会心倍率が0.2%上昇する（最大40%）。",
-        "de": "Erhöht den Schwächungsbonus des Trägers um 60 Punkt. Übersteigt sein Schwächungsbonus 180 Punkte, erhöht sich sein Resonanz-Krit-Multiplikator für jeweils 1 Punkte über diesem Schwellenwert um 0.2% %, bis zu einem Maximum von 40% %.",
-        "es": "Aumenta en 60 el Aprovechamiento de ruptura del portador. Cuando su Aprovechamiento de ruptura supera 180, cada 1 puntos de Aprovechamiento de ruptura por encima de ese umbral aumentan un 0.2% % el CRIT de resonancia, hasta un máximo del 40% %.",
-        "fr": "Augmente l'exploitation de faiblesse du porteur de 60. Quand elle est supérieure à 180, le CRIT de résonance augmente de 0.2% % par tranche de 1 points d'exploitation de faiblesse supplémentaires, jusqu'à un maximum de 40% %.",
-        "id": "Break Exploit karakter yang menggunakan Epiphany ini meningkat 60 poin. Ketika Break Exploit melebihi 180 poin, maka setiap 1 poin kelebihannya akan meningkatkan CRIT Rate sebesar 0.2%, maks. 40%.",
-        "pt": "Aumenta em 60 o Impulso de Quebra do portador. Quando sua Potência de Quebra180, cada 1 pontos de Potência de Quebra acima desse limite aumentam em 0.2% o Crítico de Ressonância, até um máximo de 40%.",
-        "ru": "Повышает мастерство натиска экипированного персонажа на 60. Если у экипированного персонажа мастерство натиска превышает 180, каждые 1 оч. свыше этого значения повышают множитель крит. урона резонанса на 0.2%, вплоть до 40%.",
-        "th": "ตัวละครที่มีบันทึกคดีนี้ จะมีโบนัสทำลายจุดอ่อนเพิ่มขึ้น 60 หน่วย เมื่อโบนัสทำลายจุดอ่อนของตัวละครสูงกว่า 180 หน่วย โบนัสทำลายจุดอ่อนที่เกินมาทุก 1 หน่วย จะคำนวณเป็นตัวคูณ CRIT สั่นพ้องเพิ่มขึ้น 0.2% สูงสุด 40%"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "某一天，在外游历的年轻王子突然接到了父亲的死讯。当他赶回白银宫时，却得知母亲即将嫁给他的叔父，这一连串的巨变令他惊疑不定。就在他困顿之际，一名自称是他父亲的幽灵找上了他，并吐露了真相——毒死他的不是别人，正是当今国王，王子的叔父！",
@@ -166504,7 +166679,41 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000006,
+        "ui_desc_id": 702000006,
+        "affix_desc_id": 702000006,
+        "raw_template": {
+          "zh": "携带该启示的角色击破增势增加{0}点。当角色击破增势高于{1}点时，每超过{2}点的击破增势计算为{3}%谐振暴击倍率提升，上限为{4}%。",
+          "en": "Increases the holder's Break Exploit by {0}. When their Break Exploit exceeds {1}, every {2} points of Break Exploit over this threshold increase the Resonance CRIT by {3}%, up to {4}%.",
+          "ko": "해당 깨달음을 장착한 캐릭터의 격파 강화가 {0}pt 증가한다. 캐릭터의 격파 강화가 {1}pt보다 높을 경우 초과한 격파 강화 {2}pt당 공명 치명타 배율이 {3}%씩 증가한다, 최대 {4}% 증가.",
+          "zhtw": "攜帶該啟示的角色擊破增勢增加{0}點。當角色擊破增勢高於{1}點時，擊破增勢每超過{2}點便使諧振暴擊倍率提升{3}%，上限為{4}%。",
+          "ja": "装着者の撃破モメンタムが{0}pt増加する。装着者の撃破モメンタムが{1}ptを超えている場合、超過分の撃破モメンタム{2}ptにつき、共振会心倍率が{3}%上昇する（最大{4}%）。",
+          "de": "Erhöht den Schwächungsbonus des Trägers um {0} Punkt. Übersteigt sein Schwächungsbonus {1} Punkte, erhöht sich sein Resonanz-Krit-Multiplikator für jeweils {2} Punkte über diesem Schwellenwert um {3} %, bis zu einem Maximum von {4} %.",
+          "es": "Aumenta en {0} el Aprovechamiento de ruptura del portador. Cuando su Aprovechamiento de ruptura supera {1}, cada {2} puntos de Aprovechamiento de ruptura por encima de ese umbral aumentan un {3} % el CRIT de resonancia, hasta un máximo del {4} %.",
+          "fr": "Augmente l'exploitation de faiblesse du porteur de {0}. Quand elle est supérieure à {1}, le CRIT de résonance augmente de {3} % par tranche de {2} points d'exploitation de faiblesse supplémentaires, jusqu'à un maximum de {4} %.",
+          "id": "Break Exploit karakter yang menggunakan Epiphany ini meningkat {0} poin. Ketika Break Exploit melebihi {1} poin, maka setiap {2} poin kelebihannya akan meningkatkan CRIT Rate sebesar {3}%, maks. {4}%.",
+          "pt": "Aumenta em {0} o Impulso de Quebra do portador. Quando sua Potência de Quebra{1}, cada {2} pontos de Potência de Quebra acima desse limite aumentam em {3}% o Crítico de Ressonância, até um máximo de {4}%.",
+          "ru": "Повышает мастерство натиска экипированного персонажа на {0}. Если у экипированного персонажа мастерство натиска превышает {1}, каждые {2} оч. свыше этого значения повышают множитель крит. урона резонанса на {3}%, вплоть до {4}%.",
+          "th": "ตัวละครที่มีบันทึกคดีนี้ จะมีโบนัสทำลายจุดอ่อนเพิ่มขึ้น {0} หน่วย เมื่อโบนัสทำลายจุดอ่อนของตัวละครสูงกว่า {1} หน่วย โบนัสทำลายจุดอ่อนที่เกินมาทุก {2} หน่วย จะคำนวณเป็นตัวคูณ CRIT สั่นพ้องเพิ่มขึ้น {3}% สูงสุด {4}%"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "60",
+          "180",
+          "1",
+          "0.2%",
+          "40%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "double_percent(idx=3)",
+          "double_percent(idx=4)",
+          "double_percent_output(zh)"
+        ]
+      }
     },
     {
       "ID": 72405075,
@@ -166524,18 +166733,18 @@
         "th": "โศกนาฏกรรมโลกมนุษย์"
       },
       "Description": {
-        "zh": "全队与自身属性相同的角色的谐振暴击倍率增加25%。",
-        "en": "Increases the Resonance CRIT Multiplier of all characters in the team who share the holder's Reactor Attribute by 25%.",
-        "ko": "파티 내 자신과 속성이 같은 캐릭터의 공명 치명타 배율이 25% 증가한다.",
-        "zhtw": "全隊與自身屬性相同的角色的諧振暴擊倍率增加25%。",
-        "ja": "チーム内で装着者と同じ属性のキャラクター全員の共振会心倍率が25%上昇する。",
-        "de": "Erhöht den Resonanz-Krit-Multiplikator aller Charaktere im Team, die dasselbe Reaktorattribut wie der Träger besitzen, um 25% %.",
-        "es": "El Multiplicador CRIT de resonancia de todos los personajes del equipo que comparten el Atributo del reactor del portador aumenta en un 25% %.",
-        "fr": "Augmente de 25% % le multiplicateur de CRIT de résonance de tous les membres de l'équipe ayant le même attribut de réacteur que le porteur.",
-        "id": "Resonance CRIT Multiplier seluruh karakter dalam tim dengan atribut yang sama dengan karakter pengguna bertambah 25%.",
-        "pt": "Aumenta em 25% o Multiplicador de Crítico de Ressonância de todos os personagens da equipe com o mesmo Atributo do Reator que o portador.",
-        "ru": "Повышает множитель крит. урона резонанса всех членов команды с таким же атрибутом реактора, как у экипированного персонажа, на 25%.",
-        "th": "เพิ่มตัวคูณ CRIT สั่นพ้องให้ตัวละครทั้งทีมที่มีคุณสมบัติเดียวกับตนเอง 25%"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "为了供养两名女儿，老人卖掉了自己的面粉铺，卖掉了手头的公债、金条和银餐具，从最好的房间搬进了简陋的阁楼……\n如今他卧病在床，自知时日无多，心中只剩下一个微小的愿望：“若是能再见我的女儿一面，我便是死也无憾了。”",
@@ -166658,7 +166867,38 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000007,
+        "ui_desc_id": 702000007,
+        "affix_desc_id": 702000007,
+        "raw_template": {
+          "zh": "全队与自身属性相同的角色的谐振暴击倍率增加{0}%。",
+          "en": "Increases the Resonance CRIT Multiplier of all characters in the team who share the holder's Reactor Attribute by {0}%.",
+          "ko": "파티 내 자신과 속성이 같은 캐릭터의 공명 치명타 배율이 {0}% 증가한다.",
+          "zhtw": "全隊與自身屬性相同的角色的諧振暴擊倍率增加{0}%。",
+          "ja": "チーム内で装着者と同じ属性のキャラクター全員の共振会心倍率が{0}%上昇する。",
+          "de": "Erhöht den Resonanz-Krit-Multiplikator aller Charaktere im Team, die dasselbe Reaktorattribut wie der Träger besitzen, um {0} %.",
+          "es": "El Multiplicador CRIT de resonancia de todos los personajes del equipo que comparten el Atributo del reactor del portador aumenta en un {0} %.",
+          "fr": "Augmente de {0} % le multiplicateur de CRIT de résonance de tous les membres de l'équipe ayant le même attribut de réacteur que le porteur.",
+          "id": "Resonance CRIT Multiplier seluruh karakter dalam tim dengan atribut yang sama dengan karakter pengguna bertambah {0}%.",
+          "pt": "Aumenta em {0}% o Multiplicador de Crítico de Ressonância de todos os personagens da equipe com o mesmo Atributo do Reator que o portador.",
+          "ru": "Повышает множитель крит. урона резонанса всех членов команды с таким же атрибутом реактора, как у экипированного персонажа, на {0}%.",
+          "th": "เพิ่มตัวคูณ CRIT สั่นพ้องให้ตัวละครทั้งทีมที่มีคุณสมบัติเดียวกับตนเอง {0}%"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "25%",
+          "50%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=2,slots=1)",
+          "double_percent(idx=0)",
+          "double_percent_output(zh)"
+        ]
+      }
     },
     {
       "ID": 72405085,
@@ -166678,18 +166918,18 @@
         "th": "หัวไหล่มรณะ"
       },
       "Description": {
-        "zh": "当角色绝技准备效率不低于20%时，提供治疗效果后，全队角色的谐振暴击倍率增加140%，持续25%秒。",
-        "en": "When the holder's Ultimate Charge Efficiency is 20% or more, providing healing effects increases the Resonance CRIT Multiplier of all characters in the team by 140% for the next 25%s.",
-        "ko": "캐릭터의 필살기 충전 효율이 20% 이상일 때 치료 효과를 제공하면 파티 내 모든 캐릭터의 공명 치명타 배율이 140% 증가한다. 지속시간: 25%초.",
-        "zhtw": "當角色絕技準備效率達到20%時，提供治療效果後，全隊角色的諧振暴擊倍率提升140%，持續25%秒。",
-        "ja": "装着者の必殺技エネルギーのチャージ効率が20%以上の時、装着者が回復を行うと、チーム全員の共振会心倍率が140%上昇する（25%秒間持続）。",
-        "de": "Wenn die Aufladeeffizienz der Ultimate des Trägers mindestens 20% % beträgt und er Heilung gewährt, erhöht sich der Resonanz-Krit-Multiplikator aller Charaktere im Team 25% s lang um 140% %.",
-        "es": "Cuando la Eficiencia de carga de la Definitiva del portador es de al menos el 20% %, proporcionar Curación aumenta el Multiplicador CRIT de resonancia de todos los personajes del equipo en un 140% % durante 25% s.",
-        "fr": "Quand l'efficacité de la charge d'attaque ultime du porteur est d'au moins 20% %, les soins prodigués augmentent le multiplicateur de CRIT de résonance de tous les membres de l'équipe de 140% % pendant 25% s.",
-        "id": "Ketika Ultimate Charge Efficiency karakter pengguna tidak kurang dari 20%, setelah memberikan Healing, maka Resonance CRIT Multiplier semua karakter dalam tim akan bertambah 140% selama 25% dtk.",
-        "pt": "Quando a Eficiência de Carga da Ultimate do portador é de 20% ou mais, conceder efeitos de cura aumenta em 140% o Multiplicador de Crítico de Ressonância de todos os personagens da equipe por 25%s.",
-        "ru": "Если у экипированного персонажа эффективность заряда сверхспособности составляет 20% или больше, при наложении эффектов исцеления множитель крит. урона резонанса всех членов команды повышается на 140% на 25% сек.",
-        "th": "เมื่อประสิทธิภาพการชาร์จไม้ตายของตัวละครไม่ต่ำกว่า 20% หลังจากมอบเอฟเฟกต์รักษา ตัวคูณ CRIT สั่นพ้องของตัวละครทั้งทีมจะเพิ่มขึ้น 140% เป็นเวลา 25% วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "英勇的战士成功杀死了为祸人间的恶龙。他将身体沐浴在龙血中，从此任何刀枪都伤害不了他的身体。然而在沐浴龙血之时，刚好有一片椴树叶落在他的肩头，这也让这位勇敢卓绝的大英雄，留下了一处致命的弱点。",
@@ -166812,7 +167052,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000008,
+        "ui_desc_id": 702000008,
+        "affix_desc_id": 702000008,
+        "raw_template": {
+          "zh": "当角色绝技准备效率不低于{0}%时，提供治疗效果后，全队角色的谐振暴击倍率增加{1}%，持续{2}秒。",
+          "en": "When the holder's Ultimate Charge Efficiency is {0}% or more, providing healing effects increases the Resonance CRIT Multiplier of all characters in the team by {1}% for the next {2}s.",
+          "ko": "캐릭터의 필살기 충전 효율이 {0}% 이상일 때 치료 효과를 제공하면 파티 내 모든 캐릭터의 공명 치명타 배율이 {1}% 증가한다. 지속시간: {2}초.",
+          "zhtw": "當角色絕技準備效率達到{0}%時，提供治療效果後，全隊角色的諧振暴擊倍率提升{1}%，持續{2}秒。",
+          "ja": "装着者の必殺技エネルギーのチャージ効率が{0}%以上の時、装着者が回復を行うと、チーム全員の共振会心倍率が{1}%上昇する（{2}秒間持続）。",
+          "de": "Wenn die Aufladeeffizienz der Ultimate des Trägers mindestens {0} % beträgt und er Heilung gewährt, erhöht sich der Resonanz-Krit-Multiplikator aller Charaktere im Team {2} s lang um {1} %.",
+          "es": "Cuando la Eficiencia de carga de la Definitiva del portador es de al menos el {0} %, proporcionar Curación aumenta el Multiplicador CRIT de resonancia de todos los personajes del equipo en un {1} % durante {2} s.",
+          "fr": "Quand l'efficacité de la charge d'attaque ultime du porteur est d'au moins {0} %, les soins prodigués augmentent le multiplicateur de CRIT de résonance de tous les membres de l'équipe de {1} % pendant {2} s.",
+          "id": "Ketika Ultimate Charge Efficiency karakter pengguna tidak kurang dari {0}%, setelah memberikan Healing, maka Resonance CRIT Multiplier semua karakter dalam tim akan bertambah {1}% selama {2} dtk.",
+          "pt": "Quando a Eficiência de Carga da Ultimate do portador é de {0}% ou mais, conceder efeitos de cura aumenta em {1}% o Multiplicador de Crítico de Ressonância de todos os personagens da equipe por {2}s.",
+          "ru": "Если у экипированного персонажа эффективность заряда сверхспособности составляет {0}% или больше, при наложении эффектов исцеления множитель крит. урона резонанса всех членов команды повышается на {1}% на {2} сек.",
+          "th": "เมื่อประสิทธิภาพการชาร์จไม้ตายของตัวละครไม่ต่ำกว่า {0}% หลังจากมอบเอฟเฟกต์รักษา ตัวคูณ CRIT สั่นพ้องของตัวละครทั้งทีมจะเพิ่มขึ้น {1}% เป็นเวลา {2} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "20%",
+          "140%",
+          "25%",
+          "30"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=4,slots=3)",
+          "double_percent(idx=0)",
+          "double_percent(idx=1)",
+          "percent_before_unit(idx=2)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72605095,
@@ -166832,18 +167108,18 @@
         "th": "ใบไม้สุดท้าย"
       },
       "Description": {
-        "zh": "角色释放技能命中敌人时会对目标施加【悲观】，持续15%秒。对施加有【悲观】的敌人造成的暴击伤害增加50%，当自身未登场且造成伤害时可刷新【悲观】的持续时间。",
-        "en": "When a character's Skill hits an enemy, it applies Pessimism to the target for 15%s. Increases CRIT DMG dealt to enemies affected by Pessimism by 50%. When the holder deals DMG while outside the battlefield, the duration of Pessimism is refreshed.",
-        "ko": "캐릭터의 스킬이 적에게 적중하면 대상에게 [비관]을 부여한다, 지속시간: 15%초. [비관]이 부여된 적에게 주는 치명타 피해가 50% 증가한다.",
-        "zhtw": "角色施放技能命中敵人時會對目標施加【悲觀】，持續15%秒。對具有【悲觀】的敵人造成的暴擊傷害增加50%，當自身未登場且造成傷害時可重置【悲觀】的持續時間。",
-        "ja": "スキルが命中すると、その敵に【ネガティブ】を付与する（15%秒間持続）。【ネガティブ】が付与された敵に与える会心ダメージが50%上昇する。装着者がフィールドにいない状態でダメージを与えると、【ネガティブ】の持続時間がリセットされる。",
-        "de": "Trifft ein Charakter einen Feind mit einer Fähigkeit, fügt er ihm für 15% s „Pessimismus“ zu. Gegen Feinde, die von „Pessimismus“ betroffen sind, erhöht sich der verursachte KSCH um 50% %. Verursacht der ausgerüstete Charakter Schaden, während er sich nicht auf dem Schlachtfeld befindet, wird die Wirkungsdauer von „Pessimismus“ erneuert.",
-        "es": "Cuando la Habilidad de un personaje alcanza a un enemigo, aplica Pesimismo al objetivo durante 15% s. El Daño CRIT infligido a los enemigos afectados por Pesimismo aumenta un 50% %. Cuando el portador inflige daño fuera del campo de batalla, la duración de Pesimismo se renueva.",
-        "fr": "Quand un personnage touche un ennemi avec une compétence, il lui inflige également Pessimisme pendant 15% s. Les DGT CRIT infligés aux cibles sous l'effet de Pessimisme augmentent de 50%.",
-        "id": "Ketika Skill karakter pengguna mengenai musuh, target akan terkena [Pessimism] selama 15% dtk. CRIT DMG yang diakibatkan pada musuh yang terkena [Pessimism] akan bertambah 50%. Ketika pengguna mengakibatkan DMG dari luar medan tempur, dapat mereset durasi [Pessimism].",
-        "pt": "Quando a Habilidade de um personagem atinge um inimigo, aplica Pessimismo ao alvo por 15%s. Aumenta em 50% o Dano Crítico causado a inimigos afetados por Pessimismo. Quando o portador causa dano fora do campo de batalha, a duração de Pessimismo é renovada.",
-        "ru": "При попадании навыком по врагу на цель накладывается «Пессимизм» на 15% сек. Критический урон по врагам с этим эффектом повышается на 50%. Когда экипированный персонаж наносит урон, находясь вне поля боя, длительность «Пессимизма» обновляется.",
-        "th": "เมื่อสกิลของตัวละครโจมตีโดนศัตรู จะติดสถานะ [มองโลกแง่ร้าย] แก่เป้าหมายเป็นเวลา 15% วินาที สร้าง CRIT DMG ต่อศัตรูที่ติดสถานะนี้เพิ่มขึ้น 50% เมื่อตัวละครไม่ได้อยู่ในการต่อสู้และสร้าง DMG จะสามารถรีเฟรชระยะเวลาของ [มองโลกแง่ร้าย] ได้"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "“十二。”病床上的女人低声喃喃，“十一、十、九……八七……六……现在只剩五片了。”\n“亲爱的，你在数什么呢？”\n“常春藤叶。”她说，“等最后一片叶子落下来时，我也该离开人世了。”",
@@ -166966,7 +167242,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000009,
+        "ui_desc_id": 702000009,
+        "affix_desc_id": 702000009,
+        "raw_template": {
+          "zh": "角色释放技能命中敌人时会对目标施加【悲观】，持续{0}秒。对施加有【悲观】的敌人造成的暴击伤害增加{1}%，当自身未登场且造成伤害时可刷新【悲观】的持续时间。",
+          "en": "When a character's Skill hits an enemy, it applies Pessimism to the target for {0}s. Increases CRIT DMG dealt to enemies affected by Pessimism by {1}%. When the holder deals DMG while outside the battlefield, the duration of Pessimism is refreshed.",
+          "ko": "캐릭터의 스킬이 적에게 적중하면 대상에게 [비관]을 부여한다, 지속시간: {0}초. [비관]이 부여된 적에게 주는 치명타 피해가 {1}% 증가한다.",
+          "zhtw": "角色施放技能命中敵人時會對目標施加【悲觀】，持續{0}秒。對具有【悲觀】的敵人造成的暴擊傷害增加{1}%，當自身未登場且造成傷害時可重置【悲觀】的持續時間。",
+          "ja": "スキルが命中すると、その敵に【ネガティブ】を付与する（{0}秒間持続）。【ネガティブ】が付与された敵に与える会心ダメージが{1}%上昇する。装着者がフィールドにいない状態でダメージを与えると、【ネガティブ】の持続時間がリセットされる。",
+          "de": "Trifft ein Charakter einen Feind mit einer Fähigkeit, fügt er ihm für {0} s „Pessimismus“ zu. Gegen Feinde, die von „Pessimismus“ betroffen sind, erhöht sich der verursachte KSCH um {1} %. Verursacht der ausgerüstete Charakter Schaden, während er sich nicht auf dem Schlachtfeld befindet, wird die Wirkungsdauer von „Pessimismus“ erneuert.",
+          "es": "Cuando la Habilidad de un personaje alcanza a un enemigo, aplica Pesimismo al objetivo durante {0} s. El Daño CRIT infligido a los enemigos afectados por Pesimismo aumenta un {1} %. Cuando el portador inflige daño fuera del campo de batalla, la duración de Pesimismo se renueva.",
+          "fr": "Quand un personnage touche un ennemi avec une compétence, il lui inflige également Pessimisme pendant {0} s. Les DGT CRIT infligés aux cibles sous l'effet de Pessimisme augmentent de {1}.",
+          "id": "Ketika Skill karakter pengguna mengenai musuh, target akan terkena [Pessimism] selama {0} dtk. CRIT DMG yang diakibatkan pada musuh yang terkena [Pessimism] akan bertambah {1}%. Ketika pengguna mengakibatkan DMG dari luar medan tempur, dapat mereset durasi [Pessimism].",
+          "pt": "Quando a Habilidade de um personagem atinge um inimigo, aplica Pessimismo ao alvo por {0}s. Aumenta em {1}% o Dano Crítico causado a inimigos afetados por Pessimismo. Quando o portador causa dano fora do campo de batalha, a duração de Pessimismo é renovada.",
+          "ru": "При попадании навыком по врагу на цель накладывается «Пессимизм» на {0} сек. Критический урон по врагам с этим эффектом повышается на {1}%. Когда экипированный персонаж наносит урон, находясь вне поля боя, длительность «Пессимизма» обновляется.",
+          "th": "เมื่อสกิลของตัวละครโจมตีโดนศัตรู จะติดสถานะ [มองโลกแง่ร้าย] แก่เป้าหมายเป็นเวลา {0} วินาที สร้าง CRIT DMG ต่อศัตรูที่ติดสถานะนี้เพิ่มขึ้น {1}% เมื่อตัวละครไม่ได้อยู่ในการต่อสู้และสร้าง DMG จะสามารถรีเฟรชระยะเวลาของ [มองโลกแง่ร้าย] ได้"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "15%",
+          "50%",
+          "1%",
+          "2.5%",
+          "125%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=2)",
+          "percent_before_unit(idx=0)",
+          "double_percent(idx=1)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72605105,
@@ -166986,18 +167298,18 @@
         "th": "เรือนผุพังถล่ม"
       },
       "Description": {
-        "zh": "每当绝技造成腐化属性伤害时，全队角色攻击力提升60%，持续180秒，上限1层。",
-        "en": "Increases the ATK of all characters in the team by 60% ATK for 180s each time Ferrugo DMG is dealt with an Ultimate. Effect stacks up to 1 times.",
-        "ko": "필살기가 부식 속성 피해를 줄 때마다 파티 내 모든 캐릭터의 공격력이 60% 증가한다, 최대 1스택 중첩, 지속시간: 180초.",
-        "zhtw": "每當絕技造成腐化屬性傷害時，全隊角色攻擊力提升60%，持續180秒，上限1層。",
-        "ja": "必殺技で腐食ダメージを与えるたび、チーム全員の攻撃力が60%上昇する（180秒間持続、最大1スタック）。",
-        "de": "Jedes Mal, wenn eine Ultimate Ferrugo-SCH verursacht, erhalten alle Charaktere im Team 180 s lang einen ANG-Bonus von 60 %, bis zu 1-mal stapelbar.",
-        "es": "Cada vez que una Definitiva inflige Daño Ferrugio, todos los personajes del equipo obtienen un 60 % de ATQ durante 180 s. Se acumula hasta 1 veces.",
-        "fr": "Chaque fois qu'une attaque ultime inflige des DGT de Ferrugo, l'ATQ de tous les membres de l'équipe augmente de 60 % pendant 180 s (cumulable 1 fois).",
-        "id": "Setiap kali Ultimate mengakibatkan Ferrugo DMG, ATK semua karakter dalam tim akan meningkat 60% selama 180 dtk, maks. 1 lapis.",
-        "pt": "Sempre que causa Dano de Ferrugo com uma Ultimate, aumenta em 60% o ATQ de todos os personagens da equipe por 180s. O efeito acumula até 1 vezes.",
-        "ru": "Каждый раз, когда сверхспособность наносит урон от Ферруго, атака всех членов команды повышается на 60% на 180 сек. Суммируется до 1 р.",
-        "th": "ทุกครั้งที่ไม้ตายสร้าง DMG กัดกร่อน จะเพิ่ม ATK ให้ตัวละครทั้งทีม 60% เป็นเวลา 180 วินาที สูงสุด 1 ชั้น"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "我的好友突然开始浑身战栗，嘴唇急促地颤动：“我听见了，很久以前就听见了！隐士洞门的破裂？盾牌落地的铿锵？不如说是棺材的碎裂声，是铰链的摩擦声！我们把她活埋了，可是我不敢说！可怜的人哟，我告诉你，她如今就在门外！”",
@@ -167120,7 +167432,39 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000010,
+        "ui_desc_id": 702000010,
+        "affix_desc_id": 702000010,
+        "raw_template": {
+          "zh": "每当绝技造成腐化属性伤害时，全队角色攻击力提升{0}%，持续{1}秒，上限{2}层。",
+          "en": "Increases the ATK of all characters in the team by {0}% ATK for {1}s each time Ferrugo DMG is dealt with an Ultimate. Effect stacks up to {2} times.",
+          "ko": "필살기가 부식 속성 피해를 줄 때마다 파티 내 모든 캐릭터의 공격력이 {0}% 증가한다, 최대 {2}스택 중첩, 지속시간: {1}초.",
+          "zhtw": "每當絕技造成腐化屬性傷害時，全隊角色攻擊力提升{0}%，持續{1}秒，上限{2}層。",
+          "ja": "必殺技で腐食ダメージを与えるたび、チーム全員の攻撃力が{0}%上昇する（{1}秒間持続、最大{2}スタック）。",
+          "de": "Jedes Mal, wenn eine Ultimate Ferrugo-SCH verursacht, erhalten alle Charaktere im Team {1} s lang einen ANG-Bonus von {0} %, bis zu {2}-mal stapelbar.",
+          "es": "Cada vez que una Definitiva inflige Daño Ferrugio, todos los personajes del equipo obtienen un {0} % de ATQ durante {1} s. Se acumula hasta {2} veces.",
+          "fr": "Chaque fois qu'une attaque ultime inflige des DGT de Ferrugo, l'ATQ de tous les membres de l'équipe augmente de {0} % pendant {1} s (cumulable {2} fois).",
+          "id": "Setiap kali Ultimate mengakibatkan Ferrugo DMG, ATK semua karakter dalam tim akan meningkat {0}% selama {1} dtk, maks. {2} lapis.",
+          "pt": "Sempre que causa Dano de Ferrugo com uma Ultimate, aumenta em {0}% o ATQ de todos os personagens da equipe por {1}s. O efeito acumula até {2} vezes.",
+          "ru": "Каждый раз, когда сверхспособность наносит урон от Ферруго, атака всех членов команды повышается на {0}% на {1} сек. Суммируется до {2} р.",
+          "th": "ทุกครั้งที่ไม้ตายสร้าง DMG กัดกร่อน จะเพิ่ม ATK ให้ตัวละครทั้งทีม {0}% เป็นเวลา {1} วินาที สูงสุด {2} ชั้น"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "60",
+          "180",
+          "1",
+          "0.15%",
+          "30%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=3)"
+        ]
+      }
     },
     {
       "ID": 72605115,
@@ -167140,18 +167484,18 @@
         "th": "ความกลุ้มใจของวัยรุ่น"
       },
       "Description": {
-        "zh": "携带该启示的角色攻击力每增加25%点，全队重力属性角色的重力属性伤害增加25%，最多可增加5%。",
-        "en": "Increases Gravitas DMG dealt by all Gravitas characters in the team by 25% with every 25% ATK gained by the holder, up to a maximum of 5%.",
-        "ko": "해당 깨달음을 장착한 캐릭터의 공격력이 25%pt 증가할 때마다 파티 내 중력 속성 캐릭터의 중력 속성 피해가 25% 증가한다, 최대 5%.",
-        "zhtw": "攜帶該啟示的角色攻擊力每增加25%點，全隊重力屬性角色的重力屬性傷害便提升25%，最多可提升5%。",
-        "ja": "装着者の攻撃力が25%pt増加するごとに、重力属性のチームメンバーが与える重力ダメージが25%上昇する（最大5%）。",
-        "de": "Für je 25% zusätzliche ANG-Punkte des Trägers verursachen alle Gravitas-Charaktere im Team 25% % mehr Gravitas-SCH (bis zu einem Maximum von 5% %).",
-        "es": "Aumenta un 25% % el Daño Gravitio que infligen todos los personajes Gravitio del equipo por cada 25% de ATQ que obtiene el portador, hasta un máximo del 5% %.",
-        "fr": "Le porteur augmente les DGT de Gravitas de tous les personnages Gravitas de l'équipe de 25% % par tranche de 25% points d'ATQ, jusqu'à un maximum de 5% %.",
-        "id": "Setiap kali ATK dari karakter yang menggunakan Epiphany ini bertambah 25% poin, Gravitas DMG semua karakter dengan atribut Gravitas dalam tim bertambah 25%, maks. 5%.",
-        "pt": "A cada 25% de ATQ obtidos pelo portador, aumenta em 25% o Dano de Gravitas causado por todos os personagens de Gravitas da equipe, até o máximo de 5%.",
-        "ru": "За каждые 25% ед., на которые повышается атака экипированного персонажа, урон от Гравитас всех членов команды с атрибутом Гравитас повышается на 25%, вплоть до 5%.",
-        "th": "ATK ที่เพิ่มขึ้นทุก ๆ 25% หน่วยของตัวละครที่มีบันทึกคดีนี้ จะเพิ่ม DMG แรงโน้มถ่วงให้ตัวละครแรงโน้มถ่วงทั้งทีม 25% สูงสุด 5%"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "在那场乡间舞会上，他对当地法官的女儿一见倾心。他们一同跳舞，一同欢笑，一同在暴雨下朗诵他们最爱的诗歌……他坚信，这世上再没有比他们更契合的灵魂了。\n然而，仍有一个残忍的事实摆在他眼前——那位姑娘已经订婚了。",
@@ -167274,7 +167618,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000011,
+        "ui_desc_id": 702000011,
+        "affix_desc_id": 702000011,
+        "raw_template": {
+          "zh": "携带该启示的角色攻击力每增加{0}点，全队重力属性角色的重力属性伤害增加{1}%，最多可增加{2}%。",
+          "en": "Increases Gravitas DMG dealt by all Gravitas characters in the team by {1}% with every {0} ATK gained by the holder, up to a maximum of {2}%.",
+          "ko": "해당 깨달음을 장착한 캐릭터의 공격력이 {0}pt 증가할 때마다 파티 내 중력 속성 캐릭터의 중력 속성 피해가 {1}% 증가한다, 최대 {2}%.",
+          "zhtw": "攜帶該啟示的角色攻擊力每增加{0}點，全隊重力屬性角色的重力屬性傷害便提升{1}%，最多可提升{2}%。",
+          "ja": "装着者の攻撃力が{0}pt増加するごとに、重力属性のチームメンバーが与える重力ダメージが{1}%上昇する（最大{2}%）。",
+          "de": "Für je {0} zusätzliche ANG-Punkte des Trägers verursachen alle Gravitas-Charaktere im Team {1} % mehr Gravitas-SCH (bis zu einem Maximum von {2} %).",
+          "es": "Aumenta un {1} % el Daño Gravitio que infligen todos los personajes Gravitio del equipo por cada {0} de ATQ que obtiene el portador, hasta un máximo del {2} %.",
+          "fr": "Le porteur augmente les DGT de Gravitas de tous les personnages Gravitas de l'équipe de {1} % par tranche de {0} points d'ATQ, jusqu'à un maximum de {2} %.",
+          "id": "Setiap kali ATK dari karakter yang menggunakan Epiphany ini bertambah {0} poin, Gravitas DMG semua karakter dengan atribut Gravitas dalam tim bertambah {1}%, maks. {2}%.",
+          "pt": "A cada {0} de ATQ obtidos pelo portador, aumenta em {1}% o Dano de Gravitas causado por todos os personagens de Gravitas da equipe, até o máximo de {2}%.",
+          "ru": "За каждые {0} ед., на которые повышается атака экипированного персонажа, урон от Гравитас всех членов команды с атрибутом Гравитас повышается на {1}%, вплоть до {2}%.",
+          "th": "ATK ที่เพิ่มขึ้นทุก ๆ {0} หน่วยของตัวละครที่มีบันทึกคดีนี้ จะเพิ่ม DMG แรงโน้มถ่วงให้ตัวละครแรงโน้มถ่วงทั้งทีม {1}% สูงสุด {2}%"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "25%",
+          "25%",
+          "5%",
+          "10%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=4,slots=3)",
+          "percent_before_unit(idx=0)",
+          "double_percent(idx=1)",
+          "double_percent(idx=2)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72605125,
@@ -167294,18 +167674,18 @@
         "th": "สร้อยคอเพชร"
       },
       "Description": {
-        "zh": "释放奇袭技后，全队的绝技准备效率增加16%，持续30秒。自身在前场为队友添加护盾时，全队的攻击力提升6%，持续16%秒。",
-        "en": "Using a Tactical Assault increases the Ultimate Charge Efficiency of all characters in the team by 16% for 30s. When the holder grants a shield to a teammate while on the battlefield, grants all characters in the team an additional 6% ATK for 16%s.",
-        "ko": "기습기 발동 시 파티 내 모든 캐릭터의 필살기 충전 효율이 16% 증가한다, 지속시간: 30초. 자신이 필드에 있을 때 파티원에게 보호막을 부여하면 파티 내 모든 캐릭터의 공격력이 6% 증가한다, 지속시간: 16%초.",
-        "zhtw": "施放奇襲技後，全隊的絕技準備效率增加16%，持續30秒。自身在前場為隊友附加護盾時，全隊的攻擊力提升6%，持續16%秒。",
-        "ja": "奇襲の発動後、チーム全員の必殺技エネルギーのチャージ効率が16%上昇する（30秒間持続）。操作キャラクターとしてチームメンバーにシールドを付与すると、チーム全員の攻撃力が6%上昇する（16%秒間持続）。",
-        "de": "Nach dem Einsatz eines taktischen Angriffs erhöht sich die Aufladeeffizienz der Ultimate aller Charaktere im Team 30 s lang um 16% %. Wenn der Träger auf dem Schlachtfeld einem Teammitglied einen Schild gewährt, erhalten alle Charaktere im Team 16% s lang einen zusätzlichen ANG-Bonus von 6% %.",
-        "es": "Tras usar un Asalto táctico, aumenta la Eficiencia de carga de la Definitiva de todo el equipo en un 16% % durante 30 s. Cuando el portador otorga un escudo a un compañero mientras está en el campo, el ATQ de todos los personajes del equipo aumenta en un 6% % adicional durante 16% s.",
-        "fr": "Après un assaut tactique, l'efficacité de la charge d'attaque ultime de toute l'équipe augmente de 16% % pendant 30 s. Quand le porteur confère un bouclier à un équipier lorsqu'il est sur le terrain, l'ATQ de tous les membres de l'équipe augmente de 6% % supplémentaires pendant 16% s.",
-        "id": "Setelah melancarkan Tactical Assault, Ultimate Charge Efficiency seluruh tim bertambah 16% selama 30 dtk. Ketika pengguna berada di medan tempur dan memberikan Perisai pada rekan tim, ATK seluruh tim akan bertambah 6% selama 16% dtk.",
-        "pt": "Ao usar um Ataque Tático, aumenta em 16% a Eficiência de Carga da Ultimate de todos os personagens da equipe por 30s. Quando o portador concede um escudo a um aliado enquanto está em campo, concede mais 6% de ATQ a todos os personagens da equipe por 16%s.",
-        "ru": "При использовании тактической атаки эффективность заряда сверхспособности всех членов команды повышается на 16% на 30 сек. Когда экипированный персонаж, находясь на поле боя, накладывает щит на союзника, все члены команды дополнительно получают +6% к атаке на 16% сек.",
-        "th": "หลังใช้สกิลจู่โจม ทั้งทีมจะเพิ่มประสิทธิภาพการชาร์จไม้ตาย 16% เป็นเวลา 30 วินาที เมื่อตนอยู่ในสนามและมอบโล่ให้เพื่อนร่วมทีม ทั้งทีมจะเพิ่ม ATK 6% เป็นเวลา 16% วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "她沉醉在舞会的欢乐中，直至凌晨才依依不舍地离开。当丈夫为她披上家里带来的简朴衣裳时，她心中窘迫至极，近乎落荒而逃般地离开了。\n回到家后，她满心惆怅地来到镜子前，却忍不住发出惊叫——那条借来的钻石项链不见了！",
@@ -167428,7 +167808,44 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000012,
+        "ui_desc_id": 702000012,
+        "affix_desc_id": 702000012,
+        "raw_template": {
+          "zh": "释放奇袭技后，全队的绝技准备效率增加{0}%，持续{1}秒。自身在前场为队友添加护盾时，全队的攻击力提升{2}%，持续{3}秒。",
+          "en": "Using a Tactical Assault increases the Ultimate Charge Efficiency of all characters in the team by {0}% for {1}s. When the holder grants a shield to a teammate while on the battlefield, grants all characters in the team an additional {2}% ATK for {3}s.",
+          "ko": "기습기 발동 시 파티 내 모든 캐릭터의 필살기 충전 효율이 {0}% 증가한다, 지속시간: {1}초. 자신이 필드에 있을 때 파티원에게 보호막을 부여하면 파티 내 모든 캐릭터의 공격력이 {2}% 증가한다, 지속시간: {3}초.",
+          "zhtw": "施放奇襲技後，全隊的絕技準備效率增加{0}%，持續{1}秒。自身在前場為隊友附加護盾時，全隊的攻擊力提升{2}%，持續{3}秒。",
+          "ja": "奇襲の発動後、チーム全員の必殺技エネルギーのチャージ効率が{0}%上昇する（{1}秒間持続）。操作キャラクターとしてチームメンバーにシールドを付与すると、チーム全員の攻撃力が{2}%上昇する（{3}秒間持続）。",
+          "de": "Nach dem Einsatz eines taktischen Angriffs erhöht sich die Aufladeeffizienz der Ultimate aller Charaktere im Team {1} s lang um {0} %. Wenn der Träger auf dem Schlachtfeld einem Teammitglied einen Schild gewährt, erhalten alle Charaktere im Team {3} s lang einen zusätzlichen ANG-Bonus von {2} %.",
+          "es": "Tras usar un Asalto táctico, aumenta la Eficiencia de carga de la Definitiva de todo el equipo en un {0} % durante {1} s. Cuando el portador otorga un escudo a un compañero mientras está en el campo, el ATQ de todos los personajes del equipo aumenta en un {2} % adicional durante {3} s.",
+          "fr": "Après un assaut tactique, l'efficacité de la charge d'attaque ultime de toute l'équipe augmente de {0} % pendant {1} s. Quand le porteur confère un bouclier à un équipier lorsqu'il est sur le terrain, l'ATQ de tous les membres de l'équipe augmente de {2} % supplémentaires pendant {3} s.",
+          "id": "Setelah melancarkan Tactical Assault, Ultimate Charge Efficiency seluruh tim bertambah {0}% selama {1} dtk. Ketika pengguna berada di medan tempur dan memberikan Perisai pada rekan tim, ATK seluruh tim akan bertambah {2}% selama {3} dtk.",
+          "pt": "Ao usar um Ataque Tático, aumenta em {0}% a Eficiência de Carga da Ultimate de todos os personagens da equipe por {1}s. Quando o portador concede um escudo a um aliado enquanto está em campo, concede mais {2} de ATQ a todos os personagens da equipe por {3}s.",
+          "ru": "При использовании тактической атаки эффективность заряда сверхспособности всех членов команды повышается на {0}% на {1} сек. Когда экипированный персонаж, находясь на поле боя, накладывает щит на союзника, все члены команды дополнительно получают +{2}% к атаке на {3} сек.",
+          "th": "หลังใช้สกิลจู่โจม ทั้งทีมจะเพิ่มประสิทธิภาพการชาร์จไม้ตาย {0}% เป็นเวลา {1} วินาที เมื่อตนอยู่ในสนามและมอบโล่ให้เพื่อนร่วมทีม ทั้งทีมจะเพิ่ม ATK {2}% เป็นเวลา {3} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "16%",
+          "30",
+          "6%",
+          "16%",
+          "42%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=4)",
+          "double_percent(idx=0)",
+          "double_percent(idx=2)",
+          "percent_before_unit(idx=3)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72705135,
@@ -167448,18 +167865,18 @@
         "th": "คำประจบกับใจจริง"
       },
       "Description": {
-        "zh": "消耗体力后，会令自身燃烧属性伤害增加15%，持续50%秒。",
-        "en": "Expending Stamina increases the holder's Ignis DMG dealt by 15% for the next 50%s.",
-        "ko": "스태미나 소모 후 자신의 연소 속성 피해가 15% 증가한다, 지속시간: 50%초.",
-        "zhtw": "消耗體力後，會令自身燃燒屬性傷害提升15%，持續50%秒。",
-        "ja": "スタミナ消費後、自身の燃焼ダメージが15%上昇する（50%秒間持続）。",
-        "de": "Nach dem Verbrauch von Ausdauer verursacht der Träger 50% s lang 15% % mehr Ignis-SCH.",
-        "es": "Al consumir Energía, el Daño Ignio que inflige el portador aumenta un 15% % durante los siguientes 50% s.",
-        "fr": "Après avoir consommé de l'endurance, le porteur inflige 15% % de DGT d'Ignis supplémentaires pendant 50% s.",
-        "id": "Setelah mengonsumsi Stamina, Ignis DMG karakter pengguna akan bertambah 15% selama 50% dtk.",
-        "pt": "Consumir Vigor aumenta em 15% o Dano de Ignis causado pelo portador pelos próximos 50%s.",
-        "ru": "После расходования выносливости урон от Игнис экипированного персонажа повышается на 15% на 50% с.",
-        "th": "หลังใช้พลังกาย จะเพิ่ม DMG เผาไหม้ของตนเอง 15% เป็นเวลา 50% วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "老国王自知年迈体衰，是时候放下世俗的牵萦，将责任托付给那些年轻人了。于是他决定将王国划为三块，分给自己的三名女儿管理。其中哪个女儿最有孝心，最具贤德，他就会给予她最大的恩惠，将最大的领土留给她。",
@@ -167582,7 +167999,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000013,
+        "ui_desc_id": 702000013,
+        "affix_desc_id": 702000013,
+        "raw_template": {
+          "zh": "消耗体力后，会令自身燃烧属性伤害增加{0}%，持续{1}秒。",
+          "en": "Expending Stamina increases the holder's Ignis DMG dealt by {0}% for the next {1}s.",
+          "ko": "스태미나 소모 후 자신의 연소 속성 피해가 {0}% 증가한다, 지속시간: {1}초.",
+          "zhtw": "消耗體力後，會令自身燃燒屬性傷害提升{0}%，持續{1}秒。",
+          "ja": "スタミナ消費後、自身の燃焼ダメージが{0}%上昇する（{1}秒間持続）。",
+          "de": "Nach dem Verbrauch von Ausdauer verursacht der Träger {1} s lang {0} % mehr Ignis-SCH.",
+          "es": "Al consumir Energía, el Daño Ignio que inflige el portador aumenta un {0} % durante los siguientes {1} s.",
+          "fr": "Après avoir consommé de l'endurance, le porteur inflige {0} % de DGT d'Ignis supplémentaires pendant {1} s.",
+          "id": "Setelah mengonsumsi Stamina, Ignis DMG karakter pengguna akan bertambah {0}% selama {1} dtk.",
+          "pt": "Consumir Vigor aumenta em {0}% o Dano de Ignis causado pelo portador pelos próximos {1}s.",
+          "ru": "После расходования выносливости урон от Игнис экипированного персонажа повышается на {0}% на {1} с.",
+          "th": "หลังใช้พลังกาย จะเพิ่ม DMG เผาไหม้ของตนเอง {0}% เป็นเวลา {1} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "15%",
+          "50%",
+          "1%",
+          "2.5%",
+          "125%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=2)",
+          "double_percent(idx=0)",
+          "percent_before_unit(idx=1)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72705145,
@@ -167602,18 +168055,18 @@
         "th": "บทเพลงแห่งอัศวินศักดิ์สิทธิ์"
       },
       "Description": {
-        "zh": "蓄力攻击命中时，为目标添加【预期破绽】，持续25%秒。每次技能命中带有【预期破绽】的目标时，纯化伤害增加100%，持续1%秒，可叠加0.64%次。",
-        "en": "Charged Attack hits apply Anticipated Weakness to the target for 25%s. Every skill hit landed on a target with Anticipated Weakness increases Alba DMG by 100% for 1%s, stacking up to 0.64% times.",
-        "ko": "차지 공격이 적중하면 대상에게 [예견된 허점]을 부여한다, 지속시간: 25%초. 스킬이 [예견된 허점]이 부여된 대상에게 적중할 때마다 정화 속성 피해가 100% 증가한다, 최대 0.64%스택 중첩, 지속시간: 1%초.",
-        "zhtw": "蓄力攻擊命中時，向目標施加【預期破綻】，持續25%秒。每次技能攻擊命中帶有【預期破綻】的目標時，純化傷害增加100%，持續1%秒，可疊加0.64%次。",
-        "ja": "チャージ攻撃が命中すると、その敵に【想定内の弱点】を付与する（25%秒間持続）。【想定内の弱点】が付与された敵にスキルが命中するたびに、純化ダメージが100%上昇する（1%秒間持続、最大0.64%スタック）。",
-        "de": "Wenn ein aufgeladener Angriff ein Ziel trifft, belegt er es für 25% s mit dem Effekt „Erwartete Schwachstelle“. Jedes Mal, wenn eine Fähigkeit ein Ziel mit dem Effekt „Erwartete Schwachstelle“ trifft, erhöht sich der verursachte Alba-SCH 1% s lang um 100% %, bis zu 0.64%-mal stapelbar.",
-        "es": "Al acertar un Ataque cargado, aplica Debilidad prevista al objetivo durante 25% s. Cada vez que una Habilidad acierta a un objetivo con Debilidad prevista, el Daño Albio aumenta en un 100% % durante 1% s. Se acumula hasta 0.64% veces.",
-        "fr": "Quand une attaque chargée touche une cible, elle lui applique Faiblesse anticipée pendant 25% s. Chaque fois qu'une compétence touche une cible sous l'effet de Faiblesse anticipée, les DGT d'Alba augmentent de 100% % pendant 1% s (cumulable 0.64% fois).",
-        "id": "Ketika Charged Attack mengenai target, target akan terkena [Anticipated Weakness] selama 25% dtk. Setiap kali Skill mengenai target yang terkena [Anticipated Weakness], Alba DMG akan bertambah 100% selama 1% dtk, maks. 0.64% kali.",
-        "pt": "Acertos de Ataque Carregado aplicam Fraqueza Antecipada ao alvo por 25%s. Cada acerto de Habilidade em um alvo afetado por Fraqueza Antecipada aumenta em 100% o Dano de Alba por 1%s, acumulando até 0.64% vezes.",
-        "ru": "При попадании заряженной атакой на цель накладывается «Ожидаемая слабость» на 25% сек. При каждом попадании навыком по врагу под действием «Ожидаемой слабости» урон от Альба повышается на 100% на 1% сек. Суммируется до 0.64% раз.",
-        "th": "เมื่อโจมตีชาร์จพลังโดนเป้าหมาย จะติดสถานะ [ช่องโหว่ที่คาดไว้] แก่เป้าหมายเป็นเวลา 25% วินาที ทุกครั้งที่สกิลโจมตีโดนเป้าหมายที่ติดสถานะนี้ จะเพิ่ม DMG ชำระล้าง 100% เป็นเวลา 1% วินาที สามารถซ้อนทับได้ 0.64% ครั้ง"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "骑士想要毁掉自己的佩剑，不让它落入敌人手中，\n但此剑为神圣之物，再坚固的岩石都无法使其摧折。\n见剑始终未断，他不禁为之哀叹：\n“你我曾一同在辽阔的疆土上征战，\n勇敢的剑啊，你是何其不幸！”",
@@ -167736,7 +168189,45 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000014,
+        "ui_desc_id": 702000014,
+        "affix_desc_id": 702000014,
+        "raw_template": {
+          "zh": "蓄力攻击命中时，为目标添加【预期破绽】，持续{0}秒。每次技能命中带有【预期破绽】的目标时，纯化伤害增加{1}%，持续{2}秒，可叠加{3}次。",
+          "en": "Charged Attack hits apply Anticipated Weakness to the target for {0}s. Every skill hit landed on a target with Anticipated Weakness increases Alba DMG by {1}% for {2}s, stacking up to {3} times.",
+          "ko": "차지 공격이 적중하면 대상에게 [예견된 허점]을 부여한다, 지속시간: {0}초. 스킬이 [예견된 허점]이 부여된 대상에게 적중할 때마다 정화 속성 피해가 {1}% 증가한다, 최대 {3}스택 중첩, 지속시간: {2}초.",
+          "zhtw": "蓄力攻擊命中時，向目標施加【預期破綻】，持續{0}秒。每次技能攻擊命中帶有【預期破綻】的目標時，純化傷害增加{1}%，持續{2}秒，可疊加{3}次。",
+          "ja": "チャージ攻撃が命中すると、その敵に【想定内の弱点】を付与する（{0}秒間持続）。【想定内の弱点】が付与された敵にスキルが命中するたびに、純化ダメージが{1}%上昇する（{2}秒間持続、最大{3}スタック）。",
+          "de": "Wenn ein aufgeladener Angriff ein Ziel trifft, belegt er es für {0} s mit dem Effekt „Erwartete Schwachstelle“. Jedes Mal, wenn eine Fähigkeit ein Ziel mit dem Effekt „Erwartete Schwachstelle“ trifft, erhöht sich der verursachte Alba-SCH {2} s lang um {1} %, bis zu {3}-mal stapelbar.",
+          "es": "Al acertar un Ataque cargado, aplica Debilidad prevista al objetivo durante {0} s. Cada vez que una Habilidad acierta a un objetivo con Debilidad prevista, el Daño Albio aumenta en un {1} % durante {2} s. Se acumula hasta {3} veces.",
+          "fr": "Quand une attaque chargée touche une cible, elle lui applique Faiblesse anticipée pendant {0} s. Chaque fois qu'une compétence touche une cible sous l'effet de Faiblesse anticipée, les DGT d'Alba augmentent de {1} % pendant {2} s (cumulable {3} fois).",
+          "id": "Ketika Charged Attack mengenai target, target akan terkena [Anticipated Weakness] selama {0} dtk. Setiap kali Skill mengenai target yang terkena [Anticipated Weakness], Alba DMG akan bertambah {1}% selama {2} dtk, maks. {3} kali.",
+          "pt": "Acertos de Ataque Carregado aplicam Fraqueza Antecipada ao alvo por {0}s. Cada acerto de Habilidade em um alvo afetado por Fraqueza Antecipada aumenta em {1}% o Dano de Alba por {2}s, acumulando até {3} vezes.",
+          "ru": "При попадании заряженной атакой на цель накладывается «Ожидаемая слабость» на {0} сек. При каждом попадании навыком по врагу под действием «Ожидаемой слабости» урон от Альба повышается на {1}% на {2} сек. Суммируется до {3} раз.",
+          "th": "เมื่อโจมตีชาร์จพลังโดนเป้าหมาย จะติดสถานะ [ช่องโหว่ที่คาดไว้] แก่เป้าหมายเป็นเวลา {0} วินาที ทุกครั้งที่สกิลโจมตีโดนเป้าหมายที่ติดสถานะนี้ จะเพิ่ม DMG ชำระล้าง {1}% เป็นเวลา {2} วินาที สามารถซ้อนทับได้ {3} ครั้ง"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "25%",
+          "100%",
+          "1%",
+          "0.64%",
+          "36%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=4)",
+          "percent_before_unit(idx=0)",
+          "double_percent(idx=1)",
+          "percent_before_unit(idx=2)",
+          "percent_before_unit(idx=3)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72705155,
@@ -167756,18 +168247,18 @@
         "th": "มงกุฎผู้ต่ำช้า"
       },
       "Description": {
-        "zh": "队伍中每有一位辐射角色，队伍中辐射角色增加25%的辐射伤害。",
-        "en": "Every Radiatio character present in the team increases Radiatio DMG dealt by Radiatio characters by 25%.",
-        "ko": "파티 내 방사 캐릭터 1명당 파티 내 방사 캐릭터의 방사 속성 피해가 25% 증가한다.",
-        "zhtw": "隊伍中每有一位輻射角色，隊伍中輻射角色便增加25%的輻射傷害。",
-        "ja": "チームに輝核属性のキャラクターが1人いるごとに、チーム内の輝核属性キャラクターの輝核ダメージが25%上昇する。",
-        "de": "Für jeden Radiatio-Charakter im Team verursachen alle Radiatio-Charaktere im Team 25% % mehr Radiatio-SCH.",
-        "es": "Por cada personaje Radiatio en el equipo, aumenta el Daño Radiatio de los personajes Radiatio en un 25% %.",
-        "fr": "Les DGT de Radiatio des personnages Radiatio augmentent de 25% % par personnage de ce type dans l'équipe.",
-        "id": "Setiap ada 1 karakter beratribut Radiatio di dalam tim, Radiatio DMG semua karakter beratribut Radiatio dalam tim akan bertambah 25%.",
-        "pt": "Cada personagem de Radiatio presente na equipe aumenta em 25% o Dano de Radiatio causado por personagens de Radiatio.",
-        "ru": "За каждого персонажа с атрибутом Радиацио в команде наносимый такими персонажами урон от Радиацио повышается на 25%.",
-        "th": "ตัวละครรังสีในทีมทุก ๆ 1 คน จะช่วยเพิ่ม DMG รังสีให้ตัวละครรังสีในทีม 25%"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "篡位的暴君再次前往荒原，从先知口中得到了三个预言。\n其一，留心那位忠于先王的勋爵。\n其二，任何反抗都无需放在心上。只要是妇人所生的人，都无法伤他分毫。\n其三，除非森林向高山移动，否则他就不会落败。",
@@ -167890,7 +168381,40 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000015,
+        "ui_desc_id": 702000015,
+        "affix_desc_id": 702000015,
+        "raw_template": {
+          "zh": "队伍中每有一位辐射角色，队伍中辐射角色增加{0}%的辐射伤害。",
+          "en": "Every Radiatio character present in the team increases Radiatio DMG dealt by Radiatio characters by {0}%.",
+          "ko": "파티 내 방사 캐릭터 1명당 파티 내 방사 캐릭터의 방사 속성 피해가 {0}% 증가한다.",
+          "zhtw": "隊伍中每有一位輻射角色，隊伍中輻射角色便增加{0}%的輻射傷害。",
+          "ja": "チームに輝核属性のキャラクターが1人いるごとに、チーム内の輝核属性キャラクターの輝核ダメージが{0}%上昇する。",
+          "de": "Für jeden Radiatio-Charakter im Team verursachen alle Radiatio-Charaktere im Team {0} % mehr Radiatio-SCH.",
+          "es": "Por cada personaje Radiatio en el equipo, aumenta el Daño Radiatio de los personajes Radiatio en un {0} %.",
+          "fr": "Les DGT de Radiatio des personnages Radiatio augmentent de {0} % par personnage de ce type dans l'équipe.",
+          "id": "Setiap ada 1 karakter beratribut Radiatio di dalam tim, Radiatio DMG semua karakter beratribut Radiatio dalam tim akan bertambah {0}%.",
+          "pt": "Cada personagem de Radiatio presente na equipe aumenta em {0}% o Dano de Radiatio causado por personagens de Radiatio.",
+          "ru": "За каждого персонажа с атрибутом Радиацио в команде наносимый такими персонажами урон от Радиацио повышается на {0}%.",
+          "th": "ตัวละครรังสีในทีมทุก ๆ 1 คน จะช่วยเพิ่ม DMG รังสีให้ตัวละครรังสีในทีม {0}%"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "25%",
+          "100",
+          "1%",
+          "30%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=4,slots=1)",
+          "double_percent(idx=0)",
+          "double_percent_output(zh)"
+        ]
+      }
     },
     {
       "ID": 72705165,
@@ -167910,18 +168434,18 @@
         "th": "บันทึกเอาชีวิตรอดบนเกาะร้าง"
       },
       "Description": {
-        "zh": "携带该启示的角色治疗加成提升16%。角色提供治疗效果后，除自身以外的全队角色谐振暴击倍率提升，持续30秒，提升数值为（携带该启示角色的谐振暴击倍率*6%+16%），最多可提升42%谐振暴击倍率。",
-        "en": "Increases the holder's Healing Bonus by 16%. After the holder provides healing, increases the Resonance CRIT Multiplier of all other characters in the team by (holder's Resonance CRIT Multiplier ×6% + 16%) for the next 30s, up to a maximum of 42%.",
-        "ko": "해당 깨달음을 장착한 캐릭터의 치료 보너스가 16% 증가한다. 캐릭터가 치료 효과를 제공하면 자신을 제외한 파티 내 모든 캐릭터의 공명 치명타 배율이 (해당 깨달음을 장착한 캐릭터의 공명 치명타 배율*6%+16%)만큼 증가한다, 최대 42%, 지속시간: 30초.",
-        "zhtw": "攜帶該啟示的角色治療加成提升16%。角色提供治療效果後，全隊角色除自身以外諧振暴擊倍率提升，持續30秒，提升數值為（攜帶該啟示角色的諧振暴擊倍率×6%+16%），最多可提升42%諧振暴擊倍率。",
-        "ja": "装着者の与える回復量が16%上昇する。装着者が回復を行うと、自身を除くチーム全員の共振会心倍率が（装着者の共振会心倍率×6%+16%）分上昇する（30秒間持続、最大42%）。",
-        "de": "Erhöht den Heilungsbonus des Trägers um 16%. Nachdem der Träger Heilung bereitgestellt hat, erhöht sich der Resonanz-Krit-Multiplikator aller anderen Charaktere im Team 30 s lang um (Resonanz-Krit-Multiplikator des Trägers ×6% + 16%). Die Erhöhung beträgt höchstens 42%.",
-        "es": "Aumenta la Bonif. de curación del portador en 16%. Tras proporcionar curación, todos los demás personajes del equipo obtienen un aumento del Multiplicador CRIT de resonancia (equivalente al Multiplicador CRIT de resonancia del portador ×6% + 16%) durante 30 s, hasta un máximo de 42%.",
-        "fr": "Augmente le bonus de soins du porteur de 16%. Quand le porteur prodigue des soins, tous les autres membres de l'équipe gagnent un multiplicateur de CRIT de résonance égal à (multiplicateur de CRIT de résonance du porteur ×6% + 16%) pendant 30 s, jusqu'à un maximum de 42%.",
-        "id": "Bonus Healing karakter yang menggunakan Epiphany ini meningkat 16%. Setelah karakter tersebut memberikan Healing, Resonance CRIT Multiplier semua karakter lainnya dalam tim meningkat sebesar (Resonance CRIT Multiplier karakter pengguna × 6% + 16%) selama 30 dtk, maks. 42%.",
-        "pt": "Aumenta em 16% o Bônus de Cura do portador. Após o portador fornecer cura, aumenta em (Multiplicador de Crítico de Ressonância do portador ×6% + 16%) o Multiplicador de Crítico de Ressonância de todos os outros personagens da equipe pelos próximos 30s, até um máximo de 42%.",
-        "ru": "Повышает бонус к исцелению экипированного персонажа на 16%. При исцелении экипированным персонажем множитель крит. урона резонанса всех остальных членов команды повышается на значение, равное множителю крит. урона резонанса экипированного персонажа × 6% + 16%, на 30 сек., вплоть до 42%.",
-        "th": "ตัวละครที่มีบันทึกคดีนี้ จะมีโบนัสรักษาเพิ่มขึ้น 16% หลังจากตัวละครมอบเอฟเฟกต์รักษา ตัวคูณ CRIT สั่นพ้องของตัวละครทั้งทีม (ยกเว้นตนเอง) จะเพิ่มขึ้น เป็นเวลา 30 วินาที ค่าที่เพิ่มขึ้นเท่ากับ (ตัวคูณ CRIT สั่นพ้องของตัวละครที่มีบันทึกคดีนี้ x 6%+16%) โดยสามารถเพิ่มตัวคูณ CRIT สั่นพ้องได้สูงสุด 42%"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "眼下，我对自己的处境多了一丝宽慰。船上的其他人皆葬身鱼腹，唯有我一人活了下来。既然上天已经救了我一命，必定也会帮助我脱离如今的困境。这虽是一座荒岛，却也暗藏生机，只要我坚持下去，总有一天会等到返乡的机会。",
@@ -168044,7 +168568,38 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000016,
+        "ui_desc_id": 702000016,
+        "affix_desc_id": 702000016,
+        "raw_template": {
+          "zh": "携带该启示的角色治疗加成提升{0}。角色提供治疗效果后，除自身以外的全队角色谐振暴击倍率提升，持续{1}秒，提升数值为（携带该启示角色的谐振暴击倍率*{2}+{3}），最多可提升{4}谐振暴击倍率。",
+          "en": "Increases the holder's Healing Bonus by {0}. After the holder provides healing, increases the Resonance CRIT Multiplier of all other characters in the team by (holder's Resonance CRIT Multiplier ×{2} + {3}) for the next {1}s, up to a maximum of {4}.",
+          "ko": "해당 깨달음을 장착한 캐릭터의 치료 보너스가 {0} 증가한다. 캐릭터가 치료 효과를 제공하면 자신을 제외한 파티 내 모든 캐릭터의 공명 치명타 배율이 (해당 깨달음을 장착한 캐릭터의 공명 치명타 배율*{2}+{3})만큼 증가한다, 최대 {4}, 지속시간: {1}초.",
+          "zhtw": "攜帶該啟示的角色治療加成提升{0}。角色提供治療效果後，全隊角色除自身以外諧振暴擊倍率提升，持續{1}秒，提升數值為（攜帶該啟示角色的諧振暴擊倍率×{2}+{3}），最多可提升{4}諧振暴擊倍率。",
+          "ja": "装着者の与える回復量が{0}上昇する。装着者が回復を行うと、自身を除くチーム全員の共振会心倍率が（装着者の共振会心倍率×{2}+{3}）分上昇する（{1}秒間持続、最大{4}）。",
+          "de": "Erhöht den Heilungsbonus des Trägers um {0}. Nachdem der Träger Heilung bereitgestellt hat, erhöht sich der Resonanz-Krit-Multiplikator aller anderen Charaktere im Team {1} s lang um (Resonanz-Krit-Multiplikator des Trägers ×{2} + {3}). Die Erhöhung beträgt höchstens {4}.",
+          "es": "Aumenta la Bonif. de curación del portador en {0}. Tras proporcionar curación, todos los demás personajes del equipo obtienen un aumento del Multiplicador CRIT de resonancia (equivalente al Multiplicador CRIT de resonancia del portador ×{2} + {3}) durante {1} s, hasta un máximo de {4}.",
+          "fr": "Augmente le bonus de soins du porteur de {0}. Quand le porteur prodigue des soins, tous les autres membres de l'équipe gagnent un multiplicateur de CRIT de résonance égal à (multiplicateur de CRIT de résonance du porteur ×{2} + {3}) pendant {1} s, jusqu'à un maximum de {4}.",
+          "id": "Bonus Healing karakter yang menggunakan Epiphany ini meningkat {0}. Setelah karakter tersebut memberikan Healing, Resonance CRIT Multiplier semua karakter lainnya dalam tim meningkat sebesar (Resonance CRIT Multiplier karakter pengguna × {2} + {3}) selama {1} dtk, maks. {4}.",
+          "pt": "Aumenta em {0} o Bônus de Cura do portador. Após o portador fornecer cura, aumenta em (Multiplicador de Crítico de Ressonância do portador ×{2} + {3}) o Multiplicador de Crítico de Ressonância de todos os outros personagens da equipe pelos próximos {1}s, até um máximo de {4}.",
+          "ru": "Повышает бонус к исцелению экипированного персонажа на {0}. При исцелении экипированным персонажем множитель крит. урона резонанса всех остальных членов команды повышается на значение, равное множителю крит. урона резонанса экипированного персонажа × {2} + {3}, на {1} сек., вплоть до {4}.",
+          "th": "ตัวละครที่มีบันทึกคดีนี้ จะมีโบนัสรักษาเพิ่มขึ้น {0} หลังจากตัวละครมอบเอฟเฟกต์รักษา ตัวคูณ CRIT สั่นพ้องของตัวละครทั้งทีม (ยกเว้นตนเอง) จะเพิ่มขึ้น เป็นเวลา {1} วินาที ค่าที่เพิ่มขึ้นเท่ากับ (ตัวคูณ CRIT สั่นพ้องของตัวละครที่มีบันทึกคดีนี้ x {2}+{3}) โดยสามารถเพิ่มตัวคูณ CRIT สั่นพ้องได้สูงสุด {4}"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "16%",
+          "30",
+          "6%",
+          "16%",
+          "42%"
+        ],
+        "issues": [
+          "missing_item_ui_params"
+        ]
+      }
     },
     {
       "ID": 72805175,
@@ -168064,18 +168619,18 @@
         "th": "ซินเดอเรลลา"
       },
       "Description": {
-        "zh": "绝技伤害命中时会对目标施加【奇迹消散】效果，持续80%秒。对施加有【奇迹消散】的敌人造成暴击时，燃烧伤害增加100%。",
-        "en": "Ultimate DMG dealt to an enemy applies Miracle Fade to the target for 80%s. CRITs landed on enemies affected by Miracle Fade increase Ignis DMG by 100%.",
-        "ko": "필살기 피해가 적중하면 대상에게 [사라진 기적] 효과를 부여한다, 지속시간: 80%초. [사라진 기적]이 부여된 적에게 치명타를 가하면 연소 속성 피해가 100% 증가한다.",
-        "zhtw": "絕技傷害命中時會對目標施加【奇跡消散】效果，持續80%秒。對施加有【奇跡消散】的敵人造成暴擊時，燃燒傷害增加100%。",
-        "ja": "必殺技が命中すると、その敵に【消え去る奇跡】を付与する（80%秒間持続）。【消え去る奇跡】が付与された敵に会心攻撃を与えると、燃焼ダメージが100%上昇する。",
-        "de": "Wenn Ultimate-SCH einen Feind trifft, belegt er das Ziel für 80% s mit dem Effekt „Wunderschwund“. Kritische Treffer gegen Feinde, die von „Wunderschwund“ betroffen sind, erhöhen den verursachten Ignis-SCH um 100% %.",
-        "es": "Cuando el Daño de la Definitiva alcanza a un enemigo, aplica Desvanecimiento milagroso al objetivo durante 80% s. Los golpes críticos contra enemigos con Desvanecimiento milagroso aumentan el Daño Ignio en un 100% %.",
-        "fr": "Quand un ennemi est touché par des DGT d'attaque ultime, il reçoit Dissipation du miracle pendant 80% s. Les coups critiques touchant les ennemis sous l'effet de Dissipation du miracle augmentent les DGT d'Ignis de 100% %.",
-        "id": "Ketika Ultimate DMG mengenai musuh, target akan terkena [Miracle Fade] selama 80% dtk. Ketika mengakibatkan CRIT pada musuh yang terkena [Miracle Fade], Ignis DMG akan bertambah 100%.",
-        "pt": "Ao causar Dano da Ultimate a um inimigo, aplica Dissipação do Milagre ao alvo por 80%s. Acertos Críticos em inimigos afetados por Dissipação do Milagre aumentam em 100% o Dano de Ignis.",
-        "ru": "При попадании сверхспособностью по врагу на него накладывается «Чудесное рассеивание» на 80% сек. Критические удары по врагам под действием «Чудесного рассеивания» дополнительно повышают урон от Игнис на 100%.",
-        "th": "เมื่อไม้ตายโจมตีโดนเป้าหมาย จะติดสถานะ [ปาฏิหาริย์เลือนสลาย] เป็นเวลา 80% วินาที เมื่อทำ CRIT ใส่ศัตรูที่ติดสถานะ [ปาฏิหาริย์เลือนสลาย] จะเพิ่ม DMG เผาไหม้อีก 100%"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "仙女教母用魔杖轻轻一点，南瓜变成了马车，老鼠变成了骏马，粗布裙变成了华美的礼服。\n“现在你有办法参加舞会了。”教母叮嘱道，“勿要忘记，无论如何都不要在午夜之后逗留。十二点的钟声响起时，魔法就会失效。”",
@@ -168198,7 +168753,44 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000017,
+        "ui_desc_id": 702000017,
+        "affix_desc_id": 702000017,
+        "raw_template": {
+          "zh": "绝技伤害命中时会对目标施加【奇迹消散】效果，持续{0}秒。对施加有【奇迹消散】的敌人造成暴击时，燃烧伤害增加{1}%。",
+          "en": "Ultimate DMG dealt to an enemy applies Miracle Fade to the target for {0}s. CRITs landed on enemies affected by Miracle Fade increase Ignis DMG by {1}%.",
+          "ko": "필살기 피해가 적중하면 대상에게 [사라진 기적] 효과를 부여한다, 지속시간: {0}초. [사라진 기적]이 부여된 적에게 치명타를 가하면 연소 속성 피해가 {1}% 증가한다.",
+          "zhtw": "絕技傷害命中時會對目標施加【奇跡消散】效果，持續{0}秒。對施加有【奇跡消散】的敵人造成暴擊時，燃燒傷害增加{1}%。",
+          "ja": "必殺技が命中すると、その敵に【消え去る奇跡】を付与する（{0}秒間持続）。【消え去る奇跡】が付与された敵に会心攻撃を与えると、燃焼ダメージが{1}%上昇する。",
+          "de": "Wenn Ultimate-SCH einen Feind trifft, belegt er das Ziel für {0} s mit dem Effekt „Wunderschwund“. Kritische Treffer gegen Feinde, die von „Wunderschwund“ betroffen sind, erhöhen den verursachten Ignis-SCH um {1} %.",
+          "es": "Cuando el Daño de la Definitiva alcanza a un enemigo, aplica Desvanecimiento milagroso al objetivo durante {0} s. Los golpes críticos contra enemigos con Desvanecimiento milagroso aumentan el Daño Ignio en un {1} %.",
+          "fr": "Quand un ennemi est touché par des DGT d'attaque ultime, il reçoit Dissipation du miracle pendant {0} s. Les coups critiques touchant les ennemis sous l'effet de Dissipation du miracle augmentent les DGT d'Ignis de {1} %.",
+          "id": "Ketika Ultimate DMG mengenai musuh, target akan terkena [Miracle Fade] selama {0} dtk. Ketika mengakibatkan CRIT pada musuh yang terkena [Miracle Fade], Ignis DMG akan bertambah {1}%.",
+          "pt": "Ao causar Dano da Ultimate a um inimigo, aplica Dissipação do Milagre ao alvo por {0}s. Acertos Críticos em inimigos afetados por Dissipação do Milagre aumentam em {1}% o Dano de Ignis.",
+          "ru": "При попадании сверхспособностью по врагу на него накладывается «Чудесное рассеивание» на {0} сек. Критические удары по врагам под действием «Чудесного рассеивания» дополнительно повышают урон от Игнис на {1}%.",
+          "th": "เมื่อไม้ตายโจมตีโดนเป้าหมาย จะติดสถานะ [ปาฏิหาริย์เลือนสลาย] เป็นเวลา {0} วินาที เมื่อทำ CRIT ใส่ศัตรูที่ติดสถานะ [ปาฏิหาริย์เลือนสลาย] จะเพิ่ม DMG เผาไหม้อีก {1}%"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "80%",
+          "100%",
+          "1%",
+          "0.8%",
+          "40%",
+          "4"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=6,slots=2)",
+          "percent_before_unit(idx=0)",
+          "double_percent(idx=1)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805185,
@@ -168218,18 +168810,18 @@
         "th": "จนกว่าความตายจะพรากเราจากกัน"
       },
       "Description": {
-        "zh": "每释放1次技能，燃烧伤害增加10%，持续30%秒，最多可叠加{2}层。",
-        "en": "Each Skill use by the holder increases their Ignis DMG by 10% for 30%s. Effect stacks up to {2} times.",
-        "ko": "스킬을 1회 발동할 때마다 연소 속성 피해가 10% 증가한다, 최대 {2}스택 중첩, 지속시간: 30%초.",
-        "zhtw": "每施放1次技能，燃燒傷害便提升10%，持續30%秒，最多可疊加{2}層。",
-        "ja": "スキルを1回発動するたびに、燃焼ダメージが10%上昇する（30%秒間持続、最大{2}スタック）。",
-        "de": "Beim Einsatz einer Fähigkeit verursacht der Träger 30% s lang 10% % mehr Ignis-SCH (bis zu {2}-mal stapelbar).",
-        "es": "Cada vez que el portador usa una Habilidad, su Daño Ignio aumenta en un 10% % durante 30% s. Se acumula hasta {2} veces.",
-        "fr": "Chaque fois que le porteur utilise une compétence, ses DGT d'Ignis augmentent de 10% % pendant 30% s (cumulable {2} fois).",
-        "id": "Setiap kali melancarkan Skill, Ignis DMG akan bertambah 10% selama 30% dtk, maks. {2} lapis.",
-        "pt": "Cada uso de Habilidade pelo portador aumenta em 10% seu Dano de Ignis por 30%s. O efeito acumula até {2} vezes.",
-        "ru": "При каждом использовании навыка урон от Игнис экипированного персонажа повышается на 10% на 30% сек. Суммируется до {2} раз.",
-        "th": "ทุกครั้งที่ใช้สกิล จะเพิ่ม DMG เผาไหม้ 10% เป็นเวลา 30% วินาที ซ้อนทับได้สูงสุด {2} ชั้น"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "两个世代对立的家族，一对相见倾心的男女。一次月下私会，一场秘密婚礼……然而，两颗彼此吸引的心灵，终究无法敌过家人的反对——一纸婚约从天而降，残酷的现实逼迫他们直面自己的命运……",
@@ -168352,7 +168944,42 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000018,
+        "ui_desc_id": 702000018,
+        "affix_desc_id": 702000018,
+        "raw_template": {
+          "zh": "每释放1次技能，燃烧伤害增加{0}%，持续{1}秒，最多可叠加{2}层。",
+          "en": "Each Skill use by the holder increases their Ignis DMG by {0}% for {1}s. Effect stacks up to {2} times.",
+          "ko": "스킬을 1회 발동할 때마다 연소 속성 피해가 {0}% 증가한다, 최대 {2}스택 중첩, 지속시간: {1}초.",
+          "zhtw": "每施放1次技能，燃燒傷害便提升{0}%，持續{1}秒，最多可疊加{2}層。",
+          "ja": "スキルを1回発動するたびに、燃焼ダメージが{0}%上昇する（{1}秒間持続、最大{2}スタック）。",
+          "de": "Beim Einsatz einer Fähigkeit verursacht der Träger {1} s lang {0} % mehr Ignis-SCH (bis zu {2}-mal stapelbar).",
+          "es": "Cada vez que el portador usa una Habilidad, su Daño Ignio aumenta en un {0} % durante {1} s. Se acumula hasta {2} veces.",
+          "fr": "Chaque fois que le porteur utilise une compétence, ses DGT d'Ignis augmentent de {0} % pendant {1} s (cumulable {2} fois).",
+          "id": "Setiap kali melancarkan Skill, Ignis DMG akan bertambah {0}% selama {1} dtk, maks. {2} lapis.",
+          "pt": "Cada uso de Habilidade pelo portador aumenta em {0}% seu Dano de Ignis por {1}s. O efeito acumula até {2} vezes.",
+          "ru": "При каждом использовании навыка урон от Игнис экипированного персонажа повышается на {0}% на {1} сек. Суммируется до {2} раз.",
+          "th": "ทุกครั้งที่ใช้สกิล จะเพิ่ม DMG เผาไหม้ {0}% เป็นเวลา {1} วินาที ซ้อนทับได้สูงสุด {2} ชั้น"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "10%",
+          "30%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "placeholder_out_of_range(max=2,len=2)",
+          "param_count_mismatch(params=2,slots=3)",
+          "double_percent(idx=0)",
+          "percent_before_unit(idx=1)",
+          "unresolved_placeholder(zh)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805195,
@@ -168372,18 +168999,18 @@
         "th": "คดีสังหารหมู่ย่านถนน Morgue"
       },
       "Description": {
-        "zh": "角色释放奇袭技可获得【黑猫咪】效果，使自身的重力属性伤害增加15%，持续13%秒；角色每释放16次技能可获得3层【红面具】，使自身技能伤害增加1%，持续16秒，最多可叠加2层；角色释放绝技时，每层【黑猫咪】和【红面具】可使绝技伤害增加8%，上限为24%，持续{9}秒。",
-        "en": "Grants the holder Black Cat when they use their Tactical Assault, which increases their Gravitas DMG by 15% for 13%s. Every 16 Skill uses grant 3 3|plural(one=stack,other=stacks) of Crimson Mask, increasing their Skill DMG by 1% for 16s. Effect stacks up to 2 times. When the holder unleashes their Ultimate, each stack of Black Cat and Crimson Mask increases their Ultimate DMG by 8%, up to 24%. Effect lasts {9}s.",
-        "ko": "캐릭터가 기습기를 발동하면 [검은 고양이] 효과를 획득하여 자신의 중력 속성 피해가 15% 증가한다, 지속시간: 13%초. 캐릭터가 스킬을 16회 발동할 때마다 [붉은 가면] 3스택을 획득하여 자신의 스킬 피해가 1% 증가한다, 최대 2스택 중첩, 지속시간: 16초. 캐릭터가 필살기를 발동하면 [검은 고양이]와 [붉은 가면] 1스택당 필살기 피해가 8% 증가한다, 최대 24%, 지속시간: {9}초.",
-        "zhtw": "角色施放奇襲技可獲得【黑貓咪】效果，使自身的重力屬性傷害提升15%，持續13%秒。角色每施放16次技能便可獲得3層【紅面具】，使自身技能傷害增加1%，持續16秒，最多可疊加2層。角色施放絕技時，每層【黑貓咪】和【紅面具】可使絕技傷害提升8%，上限為24%，持續{9}秒。",
-        "ja": "装着者が奇襲を発動すると、【黒いネコ】効果を獲得する。【黒いネコ】は、自身の重力ダメージを15%上昇させる（13%秒間持続）。装着者がスキルを16回発動するたびに、【赤いマスク】を3スタック獲得し、自身のスキルダメージが1%上昇する（16秒間持続、最大2スタック）。装着者が必殺技を発動すると、【黒いネコ】と【赤いマスク】の合計1スタックにつき、必殺技ダメージが8%上昇する（最大24%、{9}秒間持続）。",
-        "de": "Beim Einsatz seines taktischen Angriffs erhält der Träger den Effekt „Schwarze Katze“ und verursacht 13% s lang 15% % mehr Gravitas-SCH. Für je 16 eingesetzte Fähigkeiten erhält er 3 3|plural(one=Stapel,other=Stapel) des Effekts „Karmesinrote Maske“, der seinen Fähigkeits-SCH 16 s lang um 1 % erhöht und bis zu 2-mal stapelbar ist. Beim Einsatz seiner Ultimate erhöht jeder Stapel der Effekte „Schwarze Katze“ und „Karmesinrote Maske“ den Schaden der Ultimate für {9} s um 8% %, höchstens jedoch um 24% %.",
-        "es": "Otorga Gato negro al portador cuando usa su Asalto táctico, lo que aumenta su Daño Gravitio un 15% % durante 13% s. Cada 16 usos de habilidad otorgan 3 3|plural(one=acumulación, other=acumulaciones) de Máscara carmesí, lo que aumenta el Daño de habilidad un 1 % durante 16 s. El efecto se acumula hasta 2 veces. Cuando el portador usa su Definitiva, cada acumulación de Gato negro y Máscara carmesí aumenta el Daño de su Definitiva un 8% %, hasta un máximo del 24% %. El efecto dura {9} s.",
-        "fr": "Quand le porteur utilise son assaut tactique, il gagne Chat noir, qui augmente ses DGT de Gravitas de 15% % pendant 13% s. Toutes les 16 compétences utilisées, il gagne 3 cumuls de Masque écarlate, qui augmente ses DGT de compétence de 1 % pendant 16 s (cumulable 2 fois). Quand le porteur utilise son attaque ultime, chaque cumul de Chat noir et de Masque écarlate augmente ses DGT d'attaque ultime de 8% % (jusqu'à un maximum de 24% %) pendant {9} s.",
-        "id": "Karakter akan memperoleh efek Black Cat saat melancarkan Tactical Assault, yang menambah Gravitas DMG diri sendiri sebesar 15% selama 13% dtk. Setiap melancarkan Skill 16 sebanyak kali, karakter akan memperoleh 3 lapis Crimson Mask yang menambah Skill DMG diri sendiri sebesar 1% selama 16 dtk, maks. 2 lapis. Ketika karakter melancarkan Ultimate, setiap lapis Black Cat dan Crimson Mask akan menambah Ultimate DMG sebesar 8%, maks. 24%, berlangsung selama {9} dtk.",
-        "pt": "Ao usar seu Ataque Tático, o portador recebe Gato Preto, aumentando em 15% seu Dano de Gravitas por 13%s. A cada 16 Habilidades usadas, recebe 3 3|plural(one=acúmulo,other=acúmulos) de Máscara Carmesim, com aumento de 1% no seu Dano de Habilidade por 16s. O efeito acumula até 2 vezes. Quando o portador usa a Ultimate, cada acúmulo de Gato Preto e Máscara Carmesim aumenta em 8% o Dano da Ultimate, até o máximo de 24%. O efeito dura {9}s.",
-        "ru": "При использовании тактической атаки накладывается эффект «Черный кот», который повышает урон от Гравитас экипированного персонажа на 15% на 13% сек. При каждом 16-м использовании навыка накладывается 3 ур. эффекта «Багровая маска», который повышает урон навыка на 1% на 16 сек. и суммируется до 2 раз. При использовании экипированным персонажем сверхспособности за каждый ур. «Черного кота» и «Багровой маски» наносимый ею урон повышается на 8%, вплоть до 24%. Эффект длится {9} сек.",
-        "th": "เมื่อใช้สกิลจู่โจม จะได้รับเอฟเฟกต์ [แมวดำ] เพิ่ม DMG แรงโน้มถ่วงของตนเอง 15% เป็นเวลา 13% วินาที ทุกครั้งที่ใช้สกิลครบ 16 ครั้ง จะได้รับ [หน้ากากสีชาด] 3 ชั้น เพิ่ม DMG สกิลของตนเอง 1% เป็นเวลา 16 วินาที สามารถซ้อนทับได้สูงสุด 2 ชั้น เมื่อใช้ไม้ตาย แต่ละชั้นของ [แมวดำ] และ [หน้ากากสีชาด] จะเพิ่ม DMG ไม้ตาย 8% สูงสุด 24% เป็นเวลา {9} วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "深夜，一阵刺耳的叫声打破了莫戈街的宁静。环河警队虽已尽快赶到，却未能阻止惨剧的发生——案发公寓里一片狼藉，到处都是被暴力破坏的痕迹，死者的尸体最终在烟囱里被发现，却没有任何贵重物品被偷走。\n如此残忍的手段，却不是为了谋财，案件的真相愈发扑朔迷离……",
@@ -168506,7 +169133,51 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000019,
+        "ui_desc_id": 702000019,
+        "affix_desc_id": 702000019,
+        "raw_template": {
+          "zh": "角色释放奇袭技可获得【黑猫咪】效果，使自身的重力属性伤害增加{0}%，持续{1}秒；角色每释放{2}次技能可获得{3}层【红面具】，使自身技能伤害增加{4}%，持续{5}秒，最多可叠加{6}层；角色释放绝技时，每层【黑猫咪】和【红面具】可使绝技伤害增加{7}%，上限为{8}%，持续{9}秒。",
+          "en": "Grants the holder Black Cat when they use their Tactical Assault, which increases their Gravitas DMG by {0}% for {1}s. Every {2} Skill uses grant {3} {3}|plural(one=stack,other=stacks) of Crimson Mask, increasing their Skill DMG by {4}% for {5}s. Effect stacks up to {6} times. When the holder unleashes their Ultimate, each stack of Black Cat and Crimson Mask increases their Ultimate DMG by {7}%, up to {8}%. Effect lasts {9}s.",
+          "ko": "캐릭터가 기습기를 발동하면 [검은 고양이] 효과를 획득하여 자신의 중력 속성 피해가 {0}% 증가한다, 지속시간: {1}초. 캐릭터가 스킬을 {2}회 발동할 때마다 [붉은 가면] {3}스택을 획득하여 자신의 스킬 피해가 {4}% 증가한다, 최대 {6}스택 중첩, 지속시간: {5}초. 캐릭터가 필살기를 발동하면 [검은 고양이]와 [붉은 가면] 1스택당 필살기 피해가 {7}% 증가한다, 최대 {8}%, 지속시간: {9}초.",
+          "zhtw": "角色施放奇襲技可獲得【黑貓咪】效果，使自身的重力屬性傷害提升{0}%，持續{1}秒。角色每施放{2}次技能便可獲得{3}層【紅面具】，使自身技能傷害增加{4}%，持續{5}秒，最多可疊加{6}層。角色施放絕技時，每層【黑貓咪】和【紅面具】可使絕技傷害提升{7}%，上限為{8}%，持續{9}秒。",
+          "ja": "装着者が奇襲を発動すると、【黒いネコ】効果を獲得する。【黒いネコ】は、自身の重力ダメージを{0}%上昇させる（{1}秒間持続）。装着者がスキルを{2}回発動するたびに、【赤いマスク】を{3}スタック獲得し、自身のスキルダメージが{4}%上昇する（{5}秒間持続、最大{6}スタック）。装着者が必殺技を発動すると、【黒いネコ】と【赤いマスク】の合計1スタックにつき、必殺技ダメージが{7}%上昇する（最大{8}%、{9}秒間持続）。",
+          "de": "Beim Einsatz seines taktischen Angriffs erhält der Träger den Effekt „Schwarze Katze“ und verursacht {1} s lang {0} % mehr Gravitas-SCH. Für je {2} eingesetzte Fähigkeiten erhält er {3} {3}|plural(one=Stapel,other=Stapel) des Effekts „Karmesinrote Maske“, der seinen Fähigkeits-SCH {5} s lang um {4} % erhöht und bis zu {6}-mal stapelbar ist. Beim Einsatz seiner Ultimate erhöht jeder Stapel der Effekte „Schwarze Katze“ und „Karmesinrote Maske“ den Schaden der Ultimate für {9} s um {7} %, höchstens jedoch um {8} %.",
+          "es": "Otorga Gato negro al portador cuando usa su Asalto táctico, lo que aumenta su Daño Gravitio un {0} % durante {1} s. Cada {2} usos de habilidad otorgan {3} {3}|plural(one=acumulación, other=acumulaciones) de Máscara carmesí, lo que aumenta el Daño de habilidad un {4} % durante {5} s. El efecto se acumula hasta {6} veces. Cuando el portador usa su Definitiva, cada acumulación de Gato negro y Máscara carmesí aumenta el Daño de su Definitiva un {7} %, hasta un máximo del {8} %. El efecto dura {9} s.",
+          "fr": "Quand le porteur utilise son assaut tactique, il gagne Chat noir, qui augmente ses DGT de Gravitas de {0} % pendant {1} s. Toutes les {2} compétences utilisées, il gagne {3} cumuls de Masque écarlate, qui augmente ses DGT de compétence de {4} % pendant {5} s (cumulable {6} fois). Quand le porteur utilise son attaque ultime, chaque cumul de Chat noir et de Masque écarlate augmente ses DGT d'attaque ultime de {7} % (jusqu'à un maximum de {8} %) pendant {9} s.",
+          "id": "Karakter akan memperoleh efek Black Cat saat melancarkan Tactical Assault, yang menambah Gravitas DMG diri sendiri sebesar {0}% selama {1} dtk. Setiap melancarkan Skill {2} sebanyak kali, karakter akan memperoleh {3} lapis Crimson Mask yang menambah Skill DMG diri sendiri sebesar {4}% selama {5} dtk, maks. {6} lapis. Ketika karakter melancarkan Ultimate, setiap lapis Black Cat dan Crimson Mask akan menambah Ultimate DMG sebesar {7}%, maks. {8}%, berlangsung selama {9} dtk.",
+          "pt": "Ao usar seu Ataque Tático, o portador recebe Gato Preto, aumentando em {0}% seu Dano de Gravitas por {1}s. A cada {2} Habilidades usadas, recebe {3} {3}|plural(one=acúmulo,other=acúmulos) de Máscara Carmesim, com aumento de {4}% no seu Dano de Habilidade por {5}s. O efeito acumula até {6} vezes. Quando o portador usa a Ultimate, cada acúmulo de Gato Preto e Máscara Carmesim aumenta em {7}% o Dano da Ultimate, até o máximo de {8}%. O efeito dura {9}s.",
+          "ru": "При использовании тактической атаки накладывается эффект «Черный кот», который повышает урон от Гравитас экипированного персонажа на {0}% на {1} сек. При каждом {2}-м использовании навыка накладывается {3} ур. эффекта «Багровая маска», который повышает урон навыка на {4}% на {5} сек. и суммируется до {6} раз. При использовании экипированным персонажем сверхспособности за каждый ур. «Черного кота» и «Багровой маски» наносимый ею урон повышается на {7}%, вплоть до {8}%. Эффект длится {9} сек.",
+          "th": "เมื่อใช้สกิลจู่โจม จะได้รับเอฟเฟกต์ [แมวดำ] เพิ่ม DMG แรงโน้มถ่วงของตนเอง {0}% เป็นเวลา {1} วินาที ทุกครั้งที่ใช้สกิลครบ {2} ครั้ง จะได้รับ [หน้ากากสีชาด] {3} ชั้น เพิ่ม DMG สกิลของตนเอง {4}% เป็นเวลา {5} วินาที สามารถซ้อนทับได้สูงสุด {6} ชั้น เมื่อใช้ไม้ตาย แต่ละชั้นของ [แมวดำ] และ [หน้ากากสีชาด] จะเพิ่ม DMG ไม้ตาย {7}% สูงสุด {8}% เป็นเวลา {9} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "15%",
+          "13%",
+          "16",
+          "3",
+          "1",
+          "16",
+          "2",
+          "8%",
+          "24%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "placeholder_out_of_range(max=9,len=9)",
+          "param_count_mismatch(params=9,slots=10)",
+          "double_percent(idx=0)",
+          "percent_before_unit(idx=1)",
+          "double_percent(idx=7)",
+          "double_percent(idx=8)",
+          "unresolved_placeholder(zh)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805205,
@@ -168526,18 +169197,18 @@
         "th": "บันทึกเอาชีวิตรอดบนเกาะร้าง"
       },
       "Description": {
-        "zh": "奇袭技对命中目标添加【死亡之影】，持续10%秒。每次蓄力攻击命中带有【死亡之影】的目标时，辐射伤害增加1%，持续25%秒，可叠加10次。",
-        "en": "Tactical Assault hits landed on targets apply Fatal Shadow for 10%s. Each time a Charged Attack hits a target with Fatal Shadow, Radiatio DMG increases by 1% for 25%s, stacking up to 10 times.",
-        "ko": "기습기가 적중한 대상에게 [죽음의 그림자]를 부여한다, 지속시간: 10%초. 차지 공격이 [죽음의 그림자]가 부여된 대상에게 적중할 때마다 방사 속성 피해가 1% 증가한다, 최대 10스택 중첩, 지속시간: 25%초.",
-        "zhtw": "奇襲技對命中的目標施加【死亡之影】，持續10%秒。每次蓄力攻擊命中帶有【死亡之影】的目標時，輻射傷害增加1%，持續25%秒，可疊加10次。",
-        "ja": "奇襲が命中すると、その敵に【死の影】を付与する（10%秒間持続）。【死の影】が付与された敵にチャージ攻撃が命中するたびに、輝核ダメージが1%上昇する（25%秒間持続、最大10スタック）。",
-        "de": "Wenn ein taktischer Angriff ein Ziel trifft, belegt er es für 10% s mit dem Effekt „Fataler Schatten“. Jedes Mal, wenn ein aufgeladener Angriff ein Ziel mit dem Effekt „Fataler Schatten“ trifft, verursacht der Träger 25% s lang 1 % mehr Radiatio-SCH (bis zu 10-mal stapelbar).",
-        "es": "Al acertar un Asalto táctico a un objetivo, aplica Sombra fatal durante 10% s. Cada vez que un Ataque cargado acierta a un objetivo con Sombra fatal, el Daño Radiatio aumenta en un 1 % durante 25% s. Se acumula hasta 10 veces.",
-        "fr": "Quand un assaut tactique touche une cible, il lui applique Ombre fatale pendant 10% s. Chaque fois qu'une attaque chargée touche une cible sous l'effet d'Ombre fatale, les DGT de Radiatio augmentent de 1 % pendant 25% s (cumulable 10 fois).",
-        "id": "Ketika Tactical Assault mengenai target, target akan terkena [Fatal Shadow] selama 10% dtk. Setiap kali Charged Attack mengenai target yang terkena [Fatal Shadow], Radiatio DMG akan bertambah 1% selama 25% dtk, maks. ditumpuk 10 kali.",
-        "pt": "Acertos de Ataque Tático aplicam Sombra Fatal aos alvos por 10%s. Cada vez que um Ataque Carregado atinge um alvo afetado por Sombra Fatal, aumenta em 1% o Dano de Radiatio por 25%s, acumulando até 10 vezes.",
-        "ru": "При попадании тактической атакой по цели на нее накладывается «Тень смерти» на 10% сек. Каждый раз, когда заряженная атака поражает цель под действием «Тени смерти», урон от Радиацио повышается на 1% на 25% сек. Суммируется до 10 раз.",
-        "th": "เมื่อใช้สกิลจู่โจมโดนเป้าหมาย จะติดสถานะ [เงามรณะ] เป็นเวลา 10% วินาที ทุกครั้งที่โจมตีชาร์จพลังโดนเป้าหมายที่ติดสถานะ [เงามรณะ] DMG รังสี จะเพิ่มขึ้น 1% เป็นเวลา 25% วินาที สามารถซ้อนทับได้ 10 ครั้ง"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "眼下，我对自己的处境多了一丝宽慰。船上的其他人皆葬身鱼腹，唯有我一人活了下来。既然上天已经救了我一命，必定也会帮助我脱离如今的困境。这虽是一座荒岛，却也暗藏生机，只要我坚持下去，总有一天会等到返乡的机会。",
@@ -168660,7 +169331,42 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000020,
+        "ui_desc_id": 702000020,
+        "affix_desc_id": 702000020,
+        "raw_template": {
+          "zh": "奇袭技对命中目标添加【死亡之影】，持续{0}秒。每次蓄力攻击命中带有【死亡之影】的目标时，辐射伤害增加{1}%，持续{2}秒，可叠加{3}次。",
+          "en": "Tactical Assault hits landed on targets apply Fatal Shadow for {0}s. Each time a Charged Attack hits a target with Fatal Shadow, Radiatio DMG increases by {1}% for {2}s, stacking up to {3} times.",
+          "ko": "기습기가 적중한 대상에게 [죽음의 그림자]를 부여한다, 지속시간: {0}초. 차지 공격이 [죽음의 그림자]가 부여된 대상에게 적중할 때마다 방사 속성 피해가 {1}% 증가한다, 최대 {3}스택 중첩, 지속시간: {2}초.",
+          "zhtw": "奇襲技對命中的目標施加【死亡之影】，持續{0}秒。每次蓄力攻擊命中帶有【死亡之影】的目標時，輻射傷害增加{1}%，持續{2}秒，可疊加{3}次。",
+          "ja": "奇襲が命中すると、その敵に【死の影】を付与する（{0}秒間持続）。【死の影】が付与された敵にチャージ攻撃が命中するたびに、輝核ダメージが{1}%上昇する（{2}秒間持続、最大{3}スタック）。",
+          "de": "Wenn ein taktischer Angriff ein Ziel trifft, belegt er es für {0} s mit dem Effekt „Fataler Schatten“. Jedes Mal, wenn ein aufgeladener Angriff ein Ziel mit dem Effekt „Fataler Schatten“ trifft, verursacht der Träger {2} s lang {1} % mehr Radiatio-SCH (bis zu {3}-mal stapelbar).",
+          "es": "Al acertar un Asalto táctico a un objetivo, aplica Sombra fatal durante {0} s. Cada vez que un Ataque cargado acierta a un objetivo con Sombra fatal, el Daño Radiatio aumenta en un {1} % durante {2} s. Se acumula hasta {3} veces.",
+          "fr": "Quand un assaut tactique touche une cible, il lui applique Ombre fatale pendant {0} s. Chaque fois qu'une attaque chargée touche une cible sous l'effet d'Ombre fatale, les DGT de Radiatio augmentent de {1} % pendant {2} s (cumulable {3} fois).",
+          "id": "Ketika Tactical Assault mengenai target, target akan terkena [Fatal Shadow] selama {0} dtk. Setiap kali Charged Attack mengenai target yang terkena [Fatal Shadow], Radiatio DMG akan bertambah {1}% selama {2} dtk, maks. ditumpuk {3} kali.",
+          "pt": "Acertos de Ataque Tático aplicam Sombra Fatal aos alvos por {0}s. Cada vez que um Ataque Carregado atinge um alvo afetado por Sombra Fatal, aumenta em {1}% o Dano de Radiatio por {2}s, acumulando até {3} vezes.",
+          "ru": "При попадании тактической атакой по цели на нее накладывается «Тень смерти» на {0} сек. Каждый раз, когда заряженная атака поражает цель под действием «Тени смерти», урон от Радиацио повышается на {1}% на {2} сек. Суммируется до {3} раз.",
+          "th": "เมื่อใช้สกิลจู่โจมโดนเป้าหมาย จะติดสถานะ [เงามรณะ] เป็นเวลา {0} วินาที ทุกครั้งที่โจมตีชาร์จพลังโดนเป้าหมายที่ติดสถานะ [เงามรณะ] DMG รังสี จะเพิ่มขึ้น {1}% เป็นเวลา {2} วินาที สามารถซ้อนทับได้ {3} ครั้ง"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "10%",
+          "1",
+          "25%",
+          "10",
+          "5"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=4)",
+          "percent_before_unit(idx=0)",
+          "percent_before_unit(idx=2)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805215,
@@ -168680,18 +169386,18 @@
         "th": "คำสาปสุนัขปีศาจ"
       },
       "Description": {
-        "zh": "携带该启示的角色攻击力提升24%，且获得【雷鸣】效果。【雷鸣】可使角色自身的伤害增加：生命值每损失10点，伤害增加0.022%，最多增加22%；当角色处于【雷霆之怒】状态时，【雷鸣】按照生命值上限计算增加，最多增加22%。",
-        "en": "Increases the holder's ATK by 24% and grants Thunderclap. Thunderclap increases their DMG as follows: for every 10 HP lost, DMG is increased by 0.022% up to 22%; during Thunderous Fury, Thunderclap's DMG increase is calculated based on Max HP, up to 22%.",
-        "ko": "해당 깨달음을 장착한 캐릭터의 공격력이 24% 증가하며 [천둥의 울림] 효과를 획득한다. [천둥의 울림]은 캐릭터 자신의 피해를 증가시킨다: 잃은 HP 10pt당 피해가 0.022% 증가한다, 최대 22%. 캐릭터가 [천둥의 분노] 상태일 때 [천둥의 울림]은 최대 HP를 기준으로 증가량을 계산한다, 최대 22%.",
-        "zhtw": "攜帶該啟示的角色攻擊力提升24%，且獲得【雷鳴】效果。【雷鳴】可使角色自身的傷害提升：生命值每損失10點，傷害便提升0.022%，最多提升22%。當角色處於【雷霆之怒】狀態時，【雷鳴】按照生命值上限計算提升，最多提升22%。",
-        "ja": "装着者の攻撃力が24%上昇し、【雷鳴】を獲得する。【雷鳴】がある間、失ったHP10ptにつき、装着者の与ダメージが0.022%上昇する（最大22%）。装着者が【雷霆の怒り】状態の場合、【雷鳴】による上昇量は最大HPを基準に算出される（最大22%）。",
-        "de": "Erhöht den ANG des Trägers um 24% % und gewährt ihm Donnerschlag. Für je 10 verlorene LP erhöht Donnerschlag den verursachten Schaden um 0.022% %, höchstens jedoch um 22% %. Während des Effekts Donnernder Zorn wird die Erhöhung anhand der max. LP berechnet und beträgt höchstens 22% %.",
-        "es": "Aumenta el ATQ del portador en un 24% % y le otorga Estallido atronador. Este efecto aumenta su Daño de la siguiente manera: por cada 10 PV perdidos, el Daño aumenta en un 0.022% %, hasta un máximo del 22% %. Durante Furia atronadora, el aumento de Daño de Estallido atronador se calcula en función de los PV máx., hasta un máximo del 22% %.",
-        "fr": "Augmente l'ATQ du porteur de 24% % et octroie Coup de tonnerre. Coup de tonnerre augmente les DGT comme suit : tous les 10 PV perdus, les DGT augmentent de 0.022% % jusqu'à un maximum de 22% %. Lors de Fureur foudroyante, l'augmentation des DGT de Coup de tonnerre est calculée en fonction des PV max, jusqu'à un maximum de 22% %.",
-        "id": "ATK karakter yang mengenakan Epiphany ini meningkat 24% dan mendapatkan efek Thunderclap. Untuk setiap 10 poin HP yang hilang, Thunderclap menambah DMG diri sendiri sebesar 0.022%, maks. 22%. Saat karakter berada dalam status Thunderous Fury, penambahan Thunderclap dihitung berdasarkan Max HP, maks. 22%.",
-        "pt": "Aumenta em 24% o ATQ do portador e concede Estrondo de Trovão. Estrondo de Trovão aumenta o Dano: para cada 10 PV perdidos, o Dano é aumentado em 0.022%, até o máximo de 22%; durante a Fúria Trovejante, o aumento de Dano de Estrondo de Trovão é calculado com base no PV Máx., até o máximo de 22%.",
-        "ru": "Повышает атаку экипированного персонажа на 24%. На экипированного персонажа накладывается эффект «Раскат грома»: за каждые 10 потерянных ОЗ урон повышается на 0.022%, вплоть до 22%; во время действия «Громовой ярости» повышение урона от «Раската грома» рассчитывается на основе максимального здоровья, вплоть до 22%.",
-        "th": "ตัวละครที่มีบันทึกคดีนี้ จะมี ATK เพิ่มขึ้น 24% และได้รับเอฟเฟกต์ [อัสนีกัมปนาท] โดย [อสนีกัมปนาท] จะทำให้ DMG ของตัวละครเพิ่มขึ้น ทุกครั้งที่สูญเสีย HP 10 หน่วย DMG จะเพิ่มขึ้น 0.022% สูงสุด 22% เมื่อตัวละครอยู่ในสถานะ [อสนีพิโรธ] จะคำนวณการเพิ่มขึ้นของ [อัสนีกัมปนาท] ตาม Max HP โดยเพิ่มได้สูงสุด 22%"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "我的老友侦探，最近又接到了一起奇案。据说附近的小镇上有一个古老的家族，世世代代都被一只魔犬纠缠，现任管理者亦在不久前死亡。\n究竟是诅咒的影响，还是有人故布疑云？随着线索越来越多，真相也逐渐浮出水面……",
@@ -168814,7 +169520,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000021,
+        "ui_desc_id": 702000021,
+        "affix_desc_id": 702000021,
+        "raw_template": {
+          "zh": "携带该启示的角色攻击力提升{0}%，且获得【雷鸣】效果。【雷鸣】可使角色自身的伤害增加：生命值每损失{1}点，伤害增加{2}%，最多增加{3}%；当角色处于【雷霆之怒】状态时，【雷鸣】按照生命值上限计算增加，最多增加{4}%。",
+          "en": "Increases the holder's ATK by {0}% and grants Thunderclap. Thunderclap increases their DMG as follows: for every {1} HP lost, DMG is increased by {2}% up to {3}%; during Thunderous Fury, Thunderclap's DMG increase is calculated based on Max HP, up to {4}%.",
+          "ko": "해당 깨달음을 장착한 캐릭터의 공격력이 {0}% 증가하며 [천둥의 울림] 효과를 획득한다. [천둥의 울림]은 캐릭터 자신의 피해를 증가시킨다: 잃은 HP {1}pt당 피해가 {2}% 증가한다, 최대 {3}%. 캐릭터가 [천둥의 분노] 상태일 때 [천둥의 울림]은 최대 HP를 기준으로 증가량을 계산한다, 최대 {4}%.",
+          "zhtw": "攜帶該啟示的角色攻擊力提升{0}%，且獲得【雷鳴】效果。【雷鳴】可使角色自身的傷害提升：生命值每損失{1}點，傷害便提升{2}%，最多提升{3}%。當角色處於【雷霆之怒】狀態時，【雷鳴】按照生命值上限計算提升，最多提升{4}%。",
+          "ja": "装着者の攻撃力が{0}%上昇し、【雷鳴】を獲得する。【雷鳴】がある間、失ったHP{1}ptにつき、装着者の与ダメージが{2}%上昇する（最大{3}%）。装着者が【雷霆の怒り】状態の場合、【雷鳴】による上昇量は最大HPを基準に算出される（最大{4}%）。",
+          "de": "Erhöht den ANG des Trägers um {0} % und gewährt ihm Donnerschlag. Für je {1} verlorene LP erhöht Donnerschlag den verursachten Schaden um {2} %, höchstens jedoch um {3} %. Während des Effekts Donnernder Zorn wird die Erhöhung anhand der max. LP berechnet und beträgt höchstens {4} %.",
+          "es": "Aumenta el ATQ del portador en un {0} % y le otorga Estallido atronador. Este efecto aumenta su Daño de la siguiente manera: por cada {1} PV perdidos, el Daño aumenta en un {2} %, hasta un máximo del {3} %. Durante Furia atronadora, el aumento de Daño de Estallido atronador se calcula en función de los PV máx., hasta un máximo del {4} %.",
+          "fr": "Augmente l'ATQ du porteur de {0} % et octroie Coup de tonnerre. Coup de tonnerre augmente les DGT comme suit : tous les {1} PV perdus, les DGT augmentent de {2} % jusqu'à un maximum de {3} %. Lors de Fureur foudroyante, l'augmentation des DGT de Coup de tonnerre est calculée en fonction des PV max, jusqu'à un maximum de {4} %.",
+          "id": "ATK karakter yang mengenakan Epiphany ini meningkat {0}% dan mendapatkan efek Thunderclap. Untuk setiap {1} poin HP yang hilang, Thunderclap menambah DMG diri sendiri sebesar {2}%, maks. {3}%. Saat karakter berada dalam status Thunderous Fury, penambahan Thunderclap dihitung berdasarkan Max HP, maks. {4}%.",
+          "pt": "Aumenta em {0}% o ATQ do portador e concede Estrondo de Trovão. Estrondo de Trovão aumenta o Dano: para cada {1} PV perdidos, o Dano é aumentado em {2}%, até o máximo de {3}%; durante a Fúria Trovejante, o aumento de Dano de Estrondo de Trovão é calculado com base no PV Máx., até o máximo de {4}%.",
+          "ru": "Повышает атаку экипированного персонажа на {0}%. На экипированного персонажа накладывается эффект «Раскат грома»: за каждые {1} потерянных ОЗ урон повышается на {2}%, вплоть до {3}%; во время действия «Громовой ярости» повышение урона от «Раската грома» рассчитывается на основе максимального здоровья, вплоть до {4}%.",
+          "th": "ตัวละครที่มีบันทึกคดีนี้ จะมี ATK เพิ่มขึ้น {0}% และได้รับเอฟเฟกต์ [อัสนีกัมปนาท] โดย [อสนีกัมปนาท] จะทำให้ DMG ของตัวละครเพิ่มขึ้น ทุกครั้งที่สูญเสีย HP {1} หน่วย DMG จะเพิ่มขึ้น {2}% สูงสุด {3}% เมื่อตัวละครอยู่ในสถานะ [อสนีพิโรธ] จะคำนวณการเพิ่มขึ้นของ [อัสนีกัมปนาท] ตาม Max HP โดยเพิ่มได้สูงสุด {4}%"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "24%",
+          "10",
+          "0.022%",
+          "22%",
+          "22%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "double_percent(idx=0)",
+          "double_percent(idx=2)",
+          "double_percent(idx=3)",
+          "double_percent(idx=4)",
+          "double_percent_output(zh)"
+        ]
+      }
     },
     {
       "ID": 72805225,
@@ -168834,18 +169576,18 @@
         "th": "พิฆาตอัสนี"
       },
       "Description": {
-        "zh": "普通攻击命中时获得100层【骑士梦】，累积获得1层时触发【无畏之剑】，电激伤害增加5%，持续50%秒。成功闪避/化解时，立即获得8层【骑士梦】。",
-        "en": "Basic Attack hits grant 100 100|plural(one=stack,other=stacks) of Chivalrous Dream. Upon accumulating 1 stacks, triggers Fearless Blade and increases Fulmen DMG by 5% for 50%s. A successful Dodge or Parry immediately grants 8 8|plural(one=stack,other=stacks) of Chivalrous Dream.",
-        "ko": "일반 공격 적중 시 [기사의 꿈] 100스택을 획득한다. 누적 1스택 획득 시 [용사의 검]이 발동해 전격 속성 피해가 5% 증가한다, 지속시간: 50%초. 회피/패링 성공 시 [기사의 꿈] 8스택을 즉시 획득한다.",
-        "zhtw": "普通攻擊命中時獲得100層【騎士夢】，累積獲得1層時觸發【無畏之劍】，電激傷害增加5%，持續50%秒。成功閃避/化解時，立即獲得8層【騎士夢】。",
-        "ja": "通常攻撃が命中すると、【騎士の夢】を100スタック獲得する。1スタックに達すると、【恐れなき剣】が発動し、電撃ダメージが5%上昇する（50%秒間持続）。回避やパリィに成功すると、すぐに【騎士の夢】を8スタック獲得する。",
-        "de": "Treffer mit Grundangriffen gewähren 100 100|plural(one=Stapel,other=Stapel) des Effekts „Ritterlicher Traum“. Beim Erreichen von 1 Stapeln wird „Furchtlose Klinge“ ausgelöst und der verursachte Fulmen-SCH für 50% s um 5 % erhöht. Erfolgreiches Ausweichen oder Parieren gewährt sofort 8 8|plural(one=Stapel,other=Stapel) des Effekts „Ritterlicher Traum“.",
-        "es": "Acertar un Ataque básico otorga 100 100|plural(one=acumulación,other=acumulaciones) de Sueño caballeresco. Al alcanzar 1 acumulaciones, se activa Hoja intrépida y el Daño Fulmio aumenta en un 5 % durante 50% s. Esquivar o Desviar con éxito otorga 8 8|plural(one=acumulación,other=acumulaciones) de Sueño caballeresco de inmediato.",
-        "fr": "Les attaques basiques réussies octroient 100 100|plural(one=cumul, other=cumuls) de Rêve chevaleresque. À 1 cumuls, déclenche Lame intrépide et augmente les DGT de Fulmen de 5 % pendant 50% s. Toute esquive ou parade réussie octroie immédiatement 8 8|plural(one=cumul, other=cumuls) de Rêve chevaleresque.",
-        "id": "Ketika Basic Attack mengenai musuh, akan memperoleh 100 lapis [Chivalrous Dream]. Setelah mengumpulkan 1 lapis, akan memicu [Fearless Blade] yang menambah Fulmen DMG sebesar 5% selama 50% dtk. Ketika berhasil melakukan Dodge/Parry, akan langsung memperoleh 8 lapis [Chivalrous Dream].",
-        "pt": "Acertos com Ataque Básico concedem 100 100|plural(one=acúmulo,other=acúmulos) de Sonho Cavaleiresco. Ao acumular 1 acúmulos de Sonho Cavaleiresco, aciona Lâmina Destemida e aumenta em 5% o Dano de Fulmen por 50%s. Ao se esquivar ou aparar com sucesso, o portador recebe imediatamente 8 8|plural(one=acúmulo,other=acúmulos) de Sonho Cavaleiresco.",
-        "ru": "При попадании базовой атакой по цели дается 100 ур. «Рыцарской мечты». При накоплении 1 ур. активируется «Бесстрашный клинок», а урон от Фульмен повышается на 5% на 50% сек. При успешном уклонении или парировании мгновенно дается 8 ур. «Рыцарской мечты».",
-        "th": "เมื่อโจมตีปกติโดนเป้าหมาย จะได้รับ [ฝันแห่งอัศวิน] 100 ชั้น เมื่อสะสมครบ 1 ชั้น จะเรียกใช้ [ดาบอาจหาญ] และเพิ่ม DMG ไฟฟ้า 5% เป็นเวลา 50% วินาที เมื่อหลบหลีกหรือปัดป้องสำเร็จ จะได้รับ [ฝันแห่งอัศวิน] 8 ชั้นทันที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "大地之母的最后一子是条百头巨蟒，怒目而视时，每个脑袋都会喷射出火焰。\n为了杀死这可怖的怪物，众神之王掷出了沉重有力的雷霆，一时间，火光与电光在天地间交织。诸神皆不敢插手这场战斗，只好心惊胆战地等待着结果……",
@@ -168968,7 +169710,42 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000022,
+        "ui_desc_id": 702000022,
+        "affix_desc_id": 702000022,
+        "raw_template": {
+          "zh": "普通攻击命中时获得{0}层【骑士梦】，累积获得{1}层时触发【无畏之剑】，电激伤害增加{2}%，持续{3}秒。成功闪避/化解时，立即获得{4}层【骑士梦】。",
+          "en": "Basic Attack hits grant {0} {0}|plural(one=stack,other=stacks) of Chivalrous Dream. Upon accumulating {1} stacks, triggers Fearless Blade and increases Fulmen DMG by {2}% for {3}s. A successful Dodge or Parry immediately grants {4} {4}|plural(one=stack,other=stacks) of Chivalrous Dream.",
+          "ko": "일반 공격 적중 시 [기사의 꿈] {0}스택을 획득한다. 누적 {1}스택 획득 시 [용사의 검]이 발동해 전격 속성 피해가 {2}% 증가한다, 지속시간: {3}초. 회피/패링 성공 시 [기사의 꿈] {4}스택을 즉시 획득한다.",
+          "zhtw": "普通攻擊命中時獲得{0}層【騎士夢】，累積獲得{1}層時觸發【無畏之劍】，電激傷害增加{2}%，持續{3}秒。成功閃避/化解時，立即獲得{4}層【騎士夢】。",
+          "ja": "通常攻撃が命中すると、【騎士の夢】を{0}スタック獲得する。{1}スタックに達すると、【恐れなき剣】が発動し、電撃ダメージが{2}%上昇する（{3}秒間持続）。回避やパリィに成功すると、すぐに【騎士の夢】を{4}スタック獲得する。",
+          "de": "Treffer mit Grundangriffen gewähren {0} {0}|plural(one=Stapel,other=Stapel) des Effekts „Ritterlicher Traum“. Beim Erreichen von {1} Stapeln wird „Furchtlose Klinge“ ausgelöst und der verursachte Fulmen-SCH für {3} s um {2} % erhöht. Erfolgreiches Ausweichen oder Parieren gewährt sofort {4} {4}|plural(one=Stapel,other=Stapel) des Effekts „Ritterlicher Traum“.",
+          "es": "Acertar un Ataque básico otorga {0} {0}|plural(one=acumulación,other=acumulaciones) de Sueño caballeresco. Al alcanzar {1} acumulaciones, se activa Hoja intrépida y el Daño Fulmio aumenta en un {2} % durante {3} s. Esquivar o Desviar con éxito otorga {4} {4}|plural(one=acumulación,other=acumulaciones) de Sueño caballeresco de inmediato.",
+          "fr": "Les attaques basiques réussies octroient {0} {0}|plural(one=cumul, other=cumuls) de Rêve chevaleresque. À {1} cumuls, déclenche Lame intrépide et augmente les DGT de Fulmen de {2} % pendant {3} s. Toute esquive ou parade réussie octroie immédiatement {4} {4}|plural(one=cumul, other=cumuls) de Rêve chevaleresque.",
+          "id": "Ketika Basic Attack mengenai musuh, akan memperoleh {0} lapis [Chivalrous Dream]. Setelah mengumpulkan {1} lapis, akan memicu [Fearless Blade] yang menambah Fulmen DMG sebesar {2}% selama {3} dtk. Ketika berhasil melakukan Dodge/Parry, akan langsung memperoleh {4} lapis [Chivalrous Dream].",
+          "pt": "Acertos com Ataque Básico concedem {0} {0}|plural(one=acúmulo,other=acúmulos) de Sonho Cavaleiresco. Ao acumular {1} acúmulos de Sonho Cavaleiresco, aciona Lâmina Destemida e aumenta em {2}% o Dano de Fulmen por {3}s. Ao se esquivar ou aparar com sucesso, o portador recebe imediatamente {4} {4}|plural(one=acúmulo,other=acúmulos) de Sonho Cavaleiresco.",
+          "ru": "При попадании базовой атакой по цели дается {0} ур. «Рыцарской мечты». При накоплении {1} ур. активируется «Бесстрашный клинок», а урон от Фульмен повышается на {2}% на {3} сек. При успешном уклонении или парировании мгновенно дается {4} ур. «Рыцарской мечты».",
+          "th": "เมื่อโจมตีปกติโดนเป้าหมาย จะได้รับ [ฝันแห่งอัศวิน] {0} ชั้น เมื่อสะสมครบ {1} ชั้น จะเรียกใช้ [ดาบอาจหาญ] และเพิ่ม DMG ไฟฟ้า {2}% เป็นเวลา {3} วินาที เมื่อหลบหลีกหรือปัดป้องสำเร็จ จะได้รับ [ฝันแห่งอัศวิน] {4} ชั้นทันที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "100",
+          "1",
+          "5",
+          "50%",
+          "8",
+          "5"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=6,slots=5)",
+          "percent_before_unit(idx=3)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805235,
@@ -168988,18 +169765,18 @@
         "th": "สังหารผู้เป็นที่รัก"
       },
       "Description": {
-        "zh": "当角色释放普攻或技能时获得10%层【纱舞】，每层【纱舞】可使自身的凝结属性伤害额外增加1%，持续1.5%秒，最多可叠加16层；【纱舞】每叠加至10层时获得【石榴之吻】，使自身伤害增加10%，持续1秒。",
-        "en": "Grants 10% 10%|plural(one=stack,other=stacks) of Veil Dance whenever the holder unleashes a Basic Attack or Skill. Each stack increases their Glacies DMG dealt by 1% for 1.5%s, stacking up to 16 times. Each time Veil Dance reaches 10 stacks, the holder gains Pomegranate Kiss, increasing their DMG dealt by 10% for 1s.",
-        "ko": "캐릭터가 일반 공격 또는 스킬을 발동하면 [베일의 춤] 10%스택을 획득한다. [베일의 춤] 1스택당 자신의 응결 속성 피해가 1% 추가로 증가한다, 최대 16스택 중첩, 지속시간: 1.5%초. [베일의 춤]이 10스택 중첩될 때마다 [석류의 입맞춤]을 획득하여 자신의 피해가 10% 증가한다, 지속시간: 1초.",
-        "zhtw": "當角色發動普通攻擊或施放技能時獲得10%層【紗舞】，每層【紗舞】可使自身的凝結屬性傷害額外提升1%，持續1.5%秒，最多可疊加16層。【紗舞】每疊加至10層時便獲得【石榴之吻】，使自身傷害增加10%，持續1秒。",
-        "ja": "装着者が通常攻撃またはスキルを発動すると、【ヴェールの踊り】を10%スタック獲得する。【ヴェールの踊り】1スタックにつき、自身の凍結ダメージが追加で1%上昇する（1.5%秒間持続、最大16スタック）。【ヴェールの踊り】が10スタックに達するたび、【ザクロの口づけ】を獲得し、自身が与えるダメージが10%上昇する（1秒間持続）。",
-        "de": "Gewährt 10% 10%|plural(one=Stapel,other=Stapel) des Effekts Schleiertanz, wann immer der Träger einen Grundangriff oder eine Fähigkeit einsetzt. Jeder Stapel erhöht den verursachten Glacies-SCH für 1.5% s um 1 % (bis zu 16-mal stapelbar). Jedes Mal, wenn Schleiertanz 10 Stapel erreicht, erhält der Träger Granatapfelkuss, was den verursachten Schaden für 1 s um 10 % erhöht.",
-        "es": "Cada vez que el portador usa un Ataque básico o una Habilidad, obtiene 10% 10%|plural(one=acumulación,other=acumulaciones) de Danza del velo. Cada acumulación aumenta su Daño Glacio en un 1 % durante 1.5% s. Se acumula hasta 16 veces. Cada vez que Danza del velo alcanza 10 acumulaciones, el portador obtiene Beso de granada, lo que aumenta su Daño en un 10 % durante 1 s.",
-        "fr": "Octroie 10% 10%|plural(one=cumul,other=cumuls) de Danse des voiles chaque fois que le porteur utilise une attaque basique ou une compétence. Chaque cumul augmente ses DGT de Glacies de 1 % pendant 1.5% s (cumulable 16 fois). Chaque fois que le seuil de Danse des voiles atteint 10 cumuls, le porteur gagne Baiser de grenade, qui augmente ses DGT de 10 % pendant 1 s.",
-        "id": "Ketika melancarkan Basic Attack atau Skill, karakter akan memperoleh 10% lapis Weave Dance. Setiap lapis Weave Dance akan menambah Glacies DMG karakter pengguna sebesar 1% selama 1.5% dtk, maks. 16 lapis. Setiap kali Weave Dance mencapai 10 lapis, akan memperoleh [Pomegranate Kiss] yang meningkatkan DMG karakter pengguna sebesar 10% selama 1 dtk.",
-        "pt": "Sempre que usa um Ataque Básico ou uma Habilidade, recebe 10% 10%|plural(one=acúmulo,other=acúmulos) de Dança do Véu. Cada acúmulo aumenta em 1% o Dano de Glacies causado por 1.5%s, até 16 acúmulos. Sempre que Dança do Véu atinge 10 acúmulos, recebe Beijo de Romã, aumentando em 10% o dano causado por 1s.",
-        "ru": "При каждой базовой атаке или использовании навыка экипированный персонаж получает 10% ур. «Танца покрывал». Каждый уровень повышает урон от Гляцио на 1% на 1.5% сек. Суммируется до 16 раз. Каждый раз, когда количество уровней «Танца покрывал» достигает 10, экипированный персонаж получает эффект «Гранатовый поцелуй», повышающий урон на 10% на 1 сек.",
-        "th": "เมื่อใช้โจมตีปกติหรือสกิล จะได้รับ [ระบำผ้าแพร] 10% ชั้น แต่ละชั้นเพิ่ม DMG เยือกแข็งของตนเองอีก 1% เป็นเวลา 1.5% วินาที สามารถซ้อนทับได้สูงสุด 16 ชั้น เมื่อสะสม [ระบำผ้าแพร] ครบทุก 10 ชั้น จะได้รับ [จุมพิตทับทิม] เพิ่ม DMG ของตนเอง 10% เป็นเวลา 1 วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "七层薄纱自公主身上缓缓落下，她动人的舞姿使国王欢欣不已。先知则闭上了双眼，不愿去看这充满罪恶的一幕。\n国王说：“到我跟前来，孩子，我要重重地赏赐你，我会给你任何想要的东西！”\n公主说：“我想要一个银制的盘子，里面装着……一个男人的头。”",
@@ -169122,7 +169899,46 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000023,
+        "ui_desc_id": 702000023,
+        "affix_desc_id": 702000023,
+        "raw_template": {
+          "zh": "当角色释放普攻或技能时获得{0}层【纱舞】，每层【纱舞】可使自身的凝结属性伤害额外增加{1}%，持续{2}秒，最多可叠加{3}层；【纱舞】每叠加至{4}层时获得【石榴之吻】，使自身伤害增加{5}%，持续{6}秒。",
+          "en": "Grants {0} {0}|plural(one=stack,other=stacks) of Veil Dance whenever the holder unleashes a Basic Attack or Skill. Each stack increases their Glacies DMG dealt by {1}% for {2}s, stacking up to {3} times. Each time Veil Dance reaches {4} stacks, the holder gains Pomegranate Kiss, increasing their DMG dealt by {5}% for {6}s.",
+          "ko": "캐릭터가 일반 공격 또는 스킬을 발동하면 [베일의 춤] {0}스택을 획득한다. [베일의 춤] 1스택당 자신의 응결 속성 피해가 {1}% 추가로 증가한다, 최대 {3}스택 중첩, 지속시간: {2}초. [베일의 춤]이 {4}스택 중첩될 때마다 [석류의 입맞춤]을 획득하여 자신의 피해가 {5}% 증가한다, 지속시간: {6}초.",
+          "zhtw": "當角色發動普通攻擊或施放技能時獲得{0}層【紗舞】，每層【紗舞】可使自身的凝結屬性傷害額外提升{1}%，持續{2}秒，最多可疊加{3}層。【紗舞】每疊加至{4}層時便獲得【石榴之吻】，使自身傷害增加{5}%，持續{6}秒。",
+          "ja": "装着者が通常攻撃またはスキルを発動すると、【ヴェールの踊り】を{0}スタック獲得する。【ヴェールの踊り】1スタックにつき、自身の凍結ダメージが追加で{1}%上昇する（{2}秒間持続、最大{3}スタック）。【ヴェールの踊り】が{4}スタックに達するたび、【ザクロの口づけ】を獲得し、自身が与えるダメージが{5}%上昇する（{6}秒間持続）。",
+          "de": "Gewährt {0} {0}|plural(one=Stapel,other=Stapel) des Effekts Schleiertanz, wann immer der Träger einen Grundangriff oder eine Fähigkeit einsetzt. Jeder Stapel erhöht den verursachten Glacies-SCH für {2} s um {1} % (bis zu {3}-mal stapelbar). Jedes Mal, wenn Schleiertanz {4} Stapel erreicht, erhält der Träger Granatapfelkuss, was den verursachten Schaden für {6} s um {5} % erhöht.",
+          "es": "Cada vez que el portador usa un Ataque básico o una Habilidad, obtiene {0} {0}|plural(one=acumulación,other=acumulaciones) de Danza del velo. Cada acumulación aumenta su Daño Glacio en un {1} % durante {2} s. Se acumula hasta {3} veces. Cada vez que Danza del velo alcanza {4} acumulaciones, el portador obtiene Beso de granada, lo que aumenta su Daño en un {5} % durante {6} s.",
+          "fr": "Octroie {0} {0}|plural(one=cumul,other=cumuls) de Danse des voiles chaque fois que le porteur utilise une attaque basique ou une compétence. Chaque cumul augmente ses DGT de Glacies de {1} % pendant {2} s (cumulable {3} fois). Chaque fois que le seuil de Danse des voiles atteint {4} cumuls, le porteur gagne Baiser de grenade, qui augmente ses DGT de {5} % pendant {6} s.",
+          "id": "Ketika melancarkan Basic Attack atau Skill, karakter akan memperoleh {0} lapis Weave Dance. Setiap lapis Weave Dance akan menambah Glacies DMG karakter pengguna sebesar {1}% selama {2} dtk, maks. {3} lapis. Setiap kali Weave Dance mencapai {4} lapis, akan memperoleh [Pomegranate Kiss] yang meningkatkan DMG karakter pengguna sebesar {5}% selama {6} dtk.",
+          "pt": "Sempre que usa um Ataque Básico ou uma Habilidade, recebe {0} {0}|plural(one=acúmulo,other=acúmulos) de Dança do Véu. Cada acúmulo aumenta em {1}% o Dano de Glacies causado por {2}s, até {3} acúmulos. Sempre que Dança do Véu atinge {4} acúmulos, recebe Beijo de Romã, aumentando em {5}% o dano causado por {6}s.",
+          "ru": "При каждой базовой атаке или использовании навыка экипированный персонаж получает {0} ур. «Танца покрывал». Каждый уровень повышает урон от Гляцио на {1}% на {2} сек. Суммируется до {3} раз. Каждый раз, когда количество уровней «Танца покрывал» достигает {4}, экипированный персонаж получает эффект «Гранатовый поцелуй», повышающий урон на {5}% на {6} сек.",
+          "th": "เมื่อใช้โจมตีปกติหรือสกิล จะได้รับ [ระบำผ้าแพร] {0} ชั้น แต่ละชั้นเพิ่ม DMG เยือกแข็งของตนเองอีก {1}% เป็นเวลา {2} วินาที สามารถซ้อนทับได้สูงสุด {3} ชั้น เมื่อสะสม [ระบำผ้าแพร] ครบทุก {4} ชั้น จะได้รับ [จุมพิตทับทิม] เพิ่ม DMG ของตนเอง {5}% เป็นเวลา {6} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "10%",
+          "1",
+          "1.5%",
+          "16",
+          "10",
+          "10",
+          "1",
+          "1",
+          "100"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=9,slots=7)",
+          "percent_before_unit(idx=0)",
+          "percent_before_unit(idx=2)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805245,
@@ -169142,18 +169958,18 @@
         "th": "ลาก่อน ยุคแห่งอัศวิน"
       },
       "Description": {
-        "zh": "自身提供护盾时，使全队角色攻击力提升20%，持续20%秒；获得护盾的角色可额外获得【鸢盾】效果，持有【鸢盾】的角色释放绝技时消耗该效果，回复4点绝技能量。",
-        "en": "When the holder provides a shield, increases the ATK of all characters in the team by 20% for 20%s. Characters who receive the shield also gain the Kite Shield effect. When a character with Kite Shield unleashes an Ultimate, the effect is expended, restoring 4 Ultimate Energy.",
-        "ko": "자신이 보호막을 제공하면 파티 내 모든 캐릭터의 공격력이 20% 증가한다, 지속시간: 20%초. 보호막을 획득한 캐릭터는 [카이트 실드] 효과를 추가로 획득하며, [카이트 실드]를 보유한 캐릭터가 필살기를 발동하면 해당 효과를 소모하여 필살기 에너지를 4pt 회복한다.",
-        "zhtw": "自身提供護盾時，使全隊角色攻擊力提升20%，持續20%秒；獲得護盾的角色可額外獲得【鳶盾】效果，持有【鳶盾】的角色施放絕技時消耗該效果，恢復4點絕技能量。",
-        "ja": "自身がシールドを付与すると、チーム全員の攻撃力が20%上昇する（20%秒間持続）。シールドを付与されたキャラクターは、追加で【カイトシールド】効果を獲得する。【カイトシールド】効果を持つ場合、必殺技発動時にこの効果を消費する代わりに、必殺技エネルギーを4pt回復する。",
-        "de": "Wenn der Träger einen Schild gewährt, erhalten alle Teammitglieder für 20% s einen ANG-Bonus von 20% %. Charaktere, die den Schild erhalten, erhalten zudem den Effekt „Milan-Schild“. Wenn ein Charakter mit „Milan-Schild“ eine Ultimate einsetzt, wird der Effekt verbraucht und 4 Pkt. Ultimate-Energie wiederhergestellt.",
-        "es": "Cuando el portador otorga un escudo, aumenta el ATQ de todos los miembros del equipo en un 20% % durante 20% s. Quienes reciben el escudo también obtienen el efecto Escudo cometa. Cuando un personaje con Escudo cometa usa una Definitiva, se consume el efecto y recupera 4 de Energía de la Definitiva.",
-        "fr": "Quand le porteur octroie un bouclier, l'ATQ de tous les membres de l'équipe augmente de 20% % pendant 20% s. Les personnages qui reçoivent le bouclier obtiennent aussi l'effet Long écu. Quand un personnage doté de cet effet utilise une attaque ultime, celui-ci est consommé pour restaurer 4 points d'énergie ultime.",
-        "id": "Ketika karakter pengguna memberikan Perisai, ATK semua karakter dalam tim akan meningkat 20% selama 20% dtk. Karakter yang menerima Perisai juga akan memperoleh efek Kite Shield. Ketika karakter yang memiliki Kite Shield melancarkan Ultimate, efek tersebut akan dikonsumsi untuk memulihkan 4 poin Ultimate Energy.",
-        "pt": "Quando o portador concede um escudo, aumenta em 20% o ATQ de todos os personagens da equipe por 20%s. Os personagens que recebem o escudo também recebem o efeito Escudo-Pipa. Quando um personagem com Escudo de Pipa usa uma Ultimate, o efeito é consumido, restaurando 4 de Energia da Ultimate.",
-        "ru": "Когда экипированный персонаж накладывает щит, атака всех членов команды повышается на 20% на 20% сек. Персонажи со щитом также получают эффект «Каплевидный щит». Когда персонаж с «Каплевидным щитом» использует сверхспособность, эффект снимается и восстанавливается 4 ед. энергии сверхспособности.",
-        "th": "เมื่อมอบโล่ จะเพิ่ม ATK ให้ตัวละครทั้งทีม 20% เป็นเวลา 20% วินาที ตัวละครที่ได้รับโล่จะได้รับ [โล่เหยี่ยว] เพิ่มเติม เมื่อใช้ไม้ตายขณะที่มี [โล่เหยี่ยว] จะใช้เอฟเฟกต์นี้เพื่อฟื้นฟูพลังงานไม้ตาย 4 หน่วย"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "老骑士对他的侍从说：“看啊，朋友，命运的安排可比咱们想的还要好。我要去和那边的巨人交手，消灭这种坏东西，可谓是再正义不过了。”\n说罢，他便踢着坐骑，向最近的那座风车冲了过去。",
@@ -169276,7 +170092,40 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000024,
+        "ui_desc_id": 702000024,
+        "affix_desc_id": 702000024,
+        "raw_template": {
+          "zh": "自身提供护盾时，使全队角色攻击力提升{0}%，持续{1}秒；获得护盾的角色可额外获得【鸢盾】效果，持有【鸢盾】的角色释放绝技时消耗该效果，回复{2}点绝技能量。",
+          "en": "When the holder provides a shield, increases the ATK of all characters in the team by {0}% for {1}s. Characters who receive the shield also gain the Kite Shield effect. When a character with Kite Shield unleashes an Ultimate, the effect is expended, restoring {2} Ultimate Energy.",
+          "ko": "자신이 보호막을 제공하면 파티 내 모든 캐릭터의 공격력이 {0}% 증가한다, 지속시간: {1}초. 보호막을 획득한 캐릭터는 [카이트 실드] 효과를 추가로 획득하며, [카이트 실드]를 보유한 캐릭터가 필살기를 발동하면 해당 효과를 소모하여 필살기 에너지를 {2}pt 회복한다.",
+          "zhtw": "自身提供護盾時，使全隊角色攻擊力提升{0}%，持續{1}秒；獲得護盾的角色可額外獲得【鳶盾】效果，持有【鳶盾】的角色施放絕技時消耗該效果，恢復{2}點絕技能量。",
+          "ja": "自身がシールドを付与すると、チーム全員の攻撃力が{0}%上昇する（{1}秒間持続）。シールドを付与されたキャラクターは、追加で【カイトシールド】効果を獲得する。【カイトシールド】効果を持つ場合、必殺技発動時にこの効果を消費する代わりに、必殺技エネルギーを{2}pt回復する。",
+          "de": "Wenn der Träger einen Schild gewährt, erhalten alle Teammitglieder für {1} s einen ANG-Bonus von {0} %. Charaktere, die den Schild erhalten, erhalten zudem den Effekt „Milan-Schild“. Wenn ein Charakter mit „Milan-Schild“ eine Ultimate einsetzt, wird der Effekt verbraucht und {2} Pkt. Ultimate-Energie wiederhergestellt.",
+          "es": "Cuando el portador otorga un escudo, aumenta el ATQ de todos los miembros del equipo en un {0} % durante {1} s. Quienes reciben el escudo también obtienen el efecto Escudo cometa. Cuando un personaje con Escudo cometa usa una Definitiva, se consume el efecto y recupera {2} de Energía de la Definitiva.",
+          "fr": "Quand le porteur octroie un bouclier, l'ATQ de tous les membres de l'équipe augmente de {0} % pendant {1} s. Les personnages qui reçoivent le bouclier obtiennent aussi l'effet Long écu. Quand un personnage doté de cet effet utilise une attaque ultime, celui-ci est consommé pour restaurer {2} points d'énergie ultime.",
+          "id": "Ketika karakter pengguna memberikan Perisai, ATK semua karakter dalam tim akan meningkat {0}% selama {1} dtk. Karakter yang menerima Perisai juga akan memperoleh efek Kite Shield. Ketika karakter yang memiliki Kite Shield melancarkan Ultimate, efek tersebut akan dikonsumsi untuk memulihkan {2} poin Ultimate Energy.",
+          "pt": "Quando o portador concede um escudo, aumenta em {0}% o ATQ de todos os personagens da equipe por {1}s. Os personagens que recebem o escudo também recebem o efeito Escudo-Pipa. Quando um personagem com Escudo de Pipa usa uma Ultimate, o efeito é consumido, restaurando {2} de Energia da Ultimate.",
+          "ru": "Когда экипированный персонаж накладывает щит, атака всех членов команды повышается на {0}% на {1} сек. Персонажи со щитом также получают эффект «Каплевидный щит». Когда персонаж с «Каплевидным щитом» использует сверхспособность, эффект снимается и восстанавливается {2} ед. энергии сверхспособности.",
+          "th": "เมื่อมอบโล่ จะเพิ่ม ATK ให้ตัวละครทั้งทีม {0}% เป็นเวลา {1} วินาที ตัวละครที่ได้รับโล่จะได้รับ [โล่เหยี่ยว] เพิ่มเติม เมื่อใช้ไม้ตายขณะที่มี [โล่เหยี่ยว] จะใช้เอฟเฟกต์นี้เพื่อฟื้นฟูพลังงานไม้ตาย {2} หน่วย"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "20%",
+          "20%",
+          "4"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "double_percent(idx=0)",
+          "percent_before_unit(idx=1)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805255,
@@ -169296,18 +170145,18 @@
         "th": "รองเท้าเต้นรำสีแดง"
       },
       "Description": {
-        "zh": "角色通过绝技对敌人造成燃烧属性伤害时，全队角色获得1层【猩红舞步】，每层【猩红舞步】可使角色的燃烧属性伤害增加20%，持续1秒，最多可叠加14%层。",
-        "en": "Grants all characters in the team gain 1 Sanguine Step when the holder deals Ultimate Ignis DMG to an enemy. Each stack of Sanguine Step increases Ignis DMG by 20% for 1s, and stacks up to 14% times.",
-        "ko": "캐릭터가 필살기로 적에게 연소 속성 피해를 주면 파티 내 모든 캐릭터가 [레드 스텝] 1스택을 획득한다. [레드 스텝] 1스택당 캐릭터의 연소 속성 피해가 20% 증가한다, 최대 14%스택 중첩, 지속시간: 1초.",
-        "zhtw": "角色透過絕技對敵人造成燃燒屬性傷害時，全隊角色獲得1層【猩紅舞步】，每層【猩紅舞步】可使角色的燃燒屬性傷害提升20%，持續1秒，最多可疊加14%層。",
-        "ja": "装着者が必殺技で敵に燃焼ダメージを与えると、チーム全員が【レッドステップ】を1スタック獲得する。【レッドステップ】1スタックにつき、燃焼ダメージが20%上昇する（1秒間持続、最大14%スタック）。",
-        "de": "Wenn der Träger einem Feind mit seiner Ultimate Ignis-SCH zufügt, erhalten alle Charaktere im Team einen Stapel des Effekts „Sanguinischer Schritt“. Jeder Stapel des Effekts „Sanguinischer Schritt“ erhöht den verursachten Ignis-SCH für 1 s um 20% % (bis zu 14%-mal stapelbar).",
-        "es": "Cuando el portador inflige Daño Ignio con su Definitiva a un enemigo, todos los personajes del equipo obtienen una acumulación de Paso sanguíneo. Cada acumulación aumenta su Daño Ignio en un 20% % durante 1 s. Se acumula hasta 14% veces.",
-        "fr": "Quand le porteur inflige des DGT d'Ignis à un ennemi avec son attaque ultime, tous les membres de l'équipe gagnent un cumul de Pas rouge sang. Chaque cumul augmente les DGT d'Ignis de 20% % pendant 1 s (cumulable 14% fois).",
-        "id": "Ketika karakter mengakibatkan Ignis DMG kepada musuh melalui Ultimate, semua karakter dalam tim akan memperoleh 1 lapis [Sanguine Step]. Setiap lapis [Sanguine Step] menambah Ignis DMG karakter sebesar 20% selama 1 dtk, maks. 14% lapis.",
-        "pt": "Quando o portador causa Dano de Ignis da Ultimate a um inimigo, concede 1 acúmulo de Passo Sanguíneo a todos os personagens da equipe. Cada acúmulo de Passo Sanguíneo aumenta em 20% o Dano de Ignis por 1s. O efeito acumula até 14% vezes.",
-        "ru": "Когда экипированный персонаж наносит врагу урон от Игнис сверхспособностью, все члены команды получают уровень «Кровавого шага». Каждый уровень «Кровавого шага» повышает урон от Игнис на 20% на 1 сек. Суммируется до 14% раз.",
-        "th": "เมื่อตัวละครสร้าง DMG เผาไหม้ต่อศัตรูด้วยไม้ตาย ตัวละครทั้งทีมจะได้รับ [ย่างก้าวสีชาด] 1 ชั้น โดย [ย่างก้าวสีชาด] แต่ละชั้นจะทำให้ DMG เผาไหม้ของตัวละครเพิ่มขึ้น 20% เป็นเวลา 1 วินาที โดยสามารถซ้อนทับได้สูงสุด 14% ชั้น"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "她一穿上那双红舞鞋，就不由自主地跳起了舞。这双鞋子总是与她的念头相反，她想往左，鞋子就往右，她想往上，鞋子就往下。\n就这样，鞋子带着她跳出了舞厅，跳出了大街，一路跳进了阴暗的森林深处……",
@@ -169430,7 +170279,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000025,
+        "ui_desc_id": 702000025,
+        "affix_desc_id": 702000025,
+        "raw_template": {
+          "zh": "角色通过绝技对敌人造成燃烧属性伤害时，全队角色获得1层【猩红舞步】，每层【猩红舞步】可使角色的燃烧属性伤害增加{0}%，持续{1}秒，最多可叠加{2}层。",
+          "en": "Grants all characters in the team gain 1 Sanguine Step when the holder deals Ultimate Ignis DMG to an enemy. Each stack of Sanguine Step increases Ignis DMG by {0}% for {1}s, and stacks up to {2} times.",
+          "ko": "캐릭터가 필살기로 적에게 연소 속성 피해를 주면 파티 내 모든 캐릭터가 [레드 스텝] 1스택을 획득한다. [레드 스텝] 1스택당 캐릭터의 연소 속성 피해가 {0}% 증가한다, 최대 {2}스택 중첩, 지속시간: {1}초.",
+          "zhtw": "角色透過絕技對敵人造成燃燒屬性傷害時，全隊角色獲得1層【猩紅舞步】，每層【猩紅舞步】可使角色的燃燒屬性傷害提升{0}%，持續{1}秒，最多可疊加{2}層。",
+          "ja": "装着者が必殺技で敵に燃焼ダメージを与えると、チーム全員が【レッドステップ】を1スタック獲得する。【レッドステップ】1スタックにつき、燃焼ダメージが{0}%上昇する（{1}秒間持続、最大{2}スタック）。",
+          "de": "Wenn der Träger einem Feind mit seiner Ultimate Ignis-SCH zufügt, erhalten alle Charaktere im Team einen Stapel des Effekts „Sanguinischer Schritt“. Jeder Stapel des Effekts „Sanguinischer Schritt“ erhöht den verursachten Ignis-SCH für {1} s um {0} % (bis zu {2}-mal stapelbar).",
+          "es": "Cuando el portador inflige Daño Ignio con su Definitiva a un enemigo, todos los personajes del equipo obtienen una acumulación de Paso sanguíneo. Cada acumulación aumenta su Daño Ignio en un {0} % durante {1} s. Se acumula hasta {2} veces.",
+          "fr": "Quand le porteur inflige des DGT d'Ignis à un ennemi avec son attaque ultime, tous les membres de l'équipe gagnent un cumul de Pas rouge sang. Chaque cumul augmente les DGT d'Ignis de {0} % pendant {1} s (cumulable {2} fois).",
+          "id": "Ketika karakter mengakibatkan Ignis DMG kepada musuh melalui Ultimate, semua karakter dalam tim akan memperoleh 1 lapis [Sanguine Step]. Setiap lapis [Sanguine Step] menambah Ignis DMG karakter sebesar {0}% selama {1} dtk, maks. {2} lapis.",
+          "pt": "Quando o portador causa Dano de Ignis da Ultimate a um inimigo, concede 1 acúmulo de Passo Sanguíneo a todos os personagens da equipe. Cada acúmulo de Passo Sanguíneo aumenta em {0}% o Dano de Ignis por {1}s. O efeito acumula até {2} vezes.",
+          "ru": "Когда экипированный персонаж наносит врагу урон от Игнис сверхспособностью, все члены команды получают уровень «Кровавого шага». Каждый уровень «Кровавого шага» повышает урон от Игнис на {0}% на {1} сек. Суммируется до {2} раз.",
+          "th": "เมื่อตัวละครสร้าง DMG เผาไหม้ต่อศัตรูด้วยไม้ตาย ตัวละครทั้งทีมจะได้รับ [ย่างก้าวสีชาด] 1 ชั้น โดย [ย่างก้าวสีชาด] แต่ละชั้นจะทำให้ DMG เผาไหม้ของตัวละครเพิ่มขึ้น {0}% เป็นเวลา {1} วินาที โดยสามารถซ้อนทับได้สูงสุด {2} ชั้น"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "20%",
+          "1",
+          "14%",
+          "40",
+          "3"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=3)",
+          "double_percent(idx=0)",
+          "percent_before_unit(idx=2)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805265,
@@ -169450,18 +170335,18 @@
         "th": "ดาบแห่ง Silvernia"
       },
       "Description": {
-        "zh": "通过绝技对敌人造成纯化属性伤害时，全队纯化属性伤害增加20%，持续1%秒。",
-        "en": "Increases Alba DMG dealt by all characters in the team by 20% for 1%s when the holder deals Alba DMG to the enemy.",
-        "ko": "필살기로 적에게 정화 속성 피해를 주면 파티 내 모든 캐릭터의 정화 속성 피해가 20% 증가한다, 지속시간: 1%초.",
-        "zhtw": "透過絕技對敵人造成純化屬性傷害時，全隊純化屬性傷害增加20%，持續1%秒。",
-        "ja": "必殺技で敵に純化ダメージを与えると、チーム全員の純化ダメージが20%上昇する（1%秒間持続）。",
-        "de": "Wenn der Träger einem Feind Alba-SCH zufügt, erhöht sich der von allen Charakteren im Team verursachte Alba-SCH für 1% s um 20% %.",
-        "es": "Cuando el portador inflige Daño Albio a un enemigo, el Daño Albio de todos los personajes del equipo aumenta en un 20% % durante 1% s.",
-        "fr": "Quand le porteur inflige des DGT d'Alba, les DGT d'Alba infligés par tous les membres de l'équipe augmentent de 20% % pendant 1% s.",
-        "id": "Ketika mengakibatkan Alba DMG terhadap musuh dengan melancarkan Ultimate, Alba DMG seluruh anggota tim akan bertambah 20% selama 1% dtk.",
-        "pt": "Quando o portador causa Dano de Alba ao inimigo, aumenta em 20% o Dano de Alba causado por todos os personagens da equipe por 1%s.",
-        "ru": "При нанесении врагу урона от Альба экипированным персонажем урон от Альба всех членов команды повышается на 20% на 1% сек.",
-        "th": "เมื่อใช้ไม้ตายสร้าง DMG ชำระล้างต่อศัตรู จะเพิ่ม DMG ชำระล้างของทั้งทีม 20% เป็นเวลา 1% วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "祭典当日，贵族们发现白银宫的庭院中忽然出现了一块方形巨石。石头上立着一块铁砧，上面插着一把华丽的宝剑。再细细一看，剑身上刻着两行金字：能拔出此剑者，即为白银城的命定之王。",
@@ -169584,7 +170469,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000026,
+        "ui_desc_id": 702000026,
+        "affix_desc_id": 702000026,
+        "raw_template": {
+          "zh": "通过绝技对敌人造成纯化属性伤害时，全队纯化属性伤害增加{0}%，持续{1}秒。",
+          "en": "Increases Alba DMG dealt by all characters in the team by {0}% for {1}s when the holder deals Alba DMG to the enemy.",
+          "ko": "필살기로 적에게 정화 속성 피해를 주면 파티 내 모든 캐릭터의 정화 속성 피해가 {0}% 증가한다, 지속시간: {1}초.",
+          "zhtw": "透過絕技對敵人造成純化屬性傷害時，全隊純化屬性傷害增加{0}%，持續{1}秒。",
+          "ja": "必殺技で敵に純化ダメージを与えると、チーム全員の純化ダメージが{0}%上昇する（{1}秒間持続）。",
+          "de": "Wenn der Träger einem Feind Alba-SCH zufügt, erhöht sich der von allen Charakteren im Team verursachte Alba-SCH für {1} s um {0} %.",
+          "es": "Cuando el portador inflige Daño Albio a un enemigo, el Daño Albio de todos los personajes del equipo aumenta en un {0} % durante {1} s.",
+          "fr": "Quand le porteur inflige des DGT d'Alba, les DGT d'Alba infligés par tous les membres de l'équipe augmentent de {0} % pendant {1} s.",
+          "id": "Ketika mengakibatkan Alba DMG terhadap musuh dengan melancarkan Ultimate, Alba DMG seluruh anggota tim akan bertambah {0}% selama {1} dtk.",
+          "pt": "Quando o portador causa Dano de Alba ao inimigo, aumenta em {0}% o Dano de Alba causado por todos os personagens da equipe por {1}s.",
+          "ru": "При нанесении врагу урона от Альба экипированным персонажем урон от Альба всех членов команды повышается на {0}% на {1} сек.",
+          "th": "เมื่อใช้ไม้ตายสร้าง DMG ชำระล้างต่อศัตรู จะเพิ่ม DMG ชำระล้างของทั้งทีม {0}% เป็นเวลา {1} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "20%",
+          "1%",
+          "0.1%",
+          "40",
+          "10%"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=2)",
+          "double_percent(idx=0)",
+          "percent_before_unit(idx=1)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805275,
@@ -169604,18 +170525,18 @@
         "th": "การตายของเสมียนชั้นผู้น้อย"
       },
       "Description": {
-        "zh": "角色释放绝技造成电激伤害后，全队角色的攻击力提升20%，持续10%秒。",
-        "en": "Increases the ATK of all characters in the team by 20% for the next 10%s when the holder deals Ultimate Fulmen DMG.",
-        "ko": "캐릭터가 필살기를 발동해 전격 속성 피해를 주면 파티 내 모든 캐릭터의 공격력이 20% 증가한다, 지속시간: 10%초.",
-        "zhtw": "角色施放絕技造成電激傷害後，全隊角色的攻擊力提升20%，持續10%秒。",
-        "ja": "装着者が必殺技を発動して電撃ダメージを与えた後、チーム全員の攻撃力が20%上昇する（10%秒間持続）。",
-        "de": "Nachdem der Träger mit seiner Ultimate Fulmen-SCH verursacht hat, erhalten alle Charaktere im Team für 10% s einen ANG-Bonus von 20% %.",
-        "es": "Cuando el portador inflige Daño Fulmio de la Definitiva, el ATQ de todos los personajes del equipo aumenta en un 20% % durante 10% s.",
-        "fr": "Quand le porteur inflige des DGT de Fulmen avec son attaque ultime, l'ATQ de tous les membres de l'équipe augmente de 20% % pendant 10% s.",
-        "id": "Setelah karakter mengakibatkan Fulmen DMG dengan melancarkan Ultimate, ATK semua karakter dalam tim akan bertambah 20% selama 10% dtk.",
-        "pt": "Quando o portador causa Dano de Fulmen com a Ultimate, aumenta em 20% o ATQ de todos os personagens da equipe por 10%s.",
-        "ru": "После того как экипированный персонаж наносит урон сверхспособности от Фульмен, атака всех членов команды повышается на 20% на 10% сек.",
-        "th": "หลังตัวละครใช้ไม้ตายสร้าง DMG ไฟฟ้า ตัวละครทั้งทีมจะเพิ่ม ATK 20% เป็นเวลา 10% วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "傍晚，一名小办事员正在剧院欣赏他最喜爱的剧目，可是突然间，他感觉鼻尖泛痒，忍不住打了一个喷嚏。而这个小小的喷嚏，却是一个巨大噩梦的开始——他发现自己刚才的喷嚏，竟不小心溅到了一位坐在前排的大贵族头上。\n天呐，他得立刻去道歉才行……",
@@ -169738,7 +170659,41 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000027,
+        "ui_desc_id": 702000027,
+        "affix_desc_id": 702000027,
+        "raw_template": {
+          "zh": "角色释放绝技造成电激伤害后，全队角色的攻击力提升{0}%，持续{1}秒。",
+          "en": "Increases the ATK of all characters in the team by {0}% for the next {1}s when the holder deals Ultimate Fulmen DMG.",
+          "ko": "캐릭터가 필살기를 발동해 전격 속성 피해를 주면 파티 내 모든 캐릭터의 공격력이 {0}% 증가한다, 지속시간: {1}초.",
+          "zhtw": "角色施放絕技造成電激傷害後，全隊角色的攻擊力提升{0}%，持續{1}秒。",
+          "ja": "装着者が必殺技を発動して電撃ダメージを与えた後、チーム全員の攻撃力が{0}%上昇する（{1}秒間持続）。",
+          "de": "Nachdem der Träger mit seiner Ultimate Fulmen-SCH verursacht hat, erhalten alle Charaktere im Team für {1} s einen ANG-Bonus von {0} %.",
+          "es": "Cuando el portador inflige Daño Fulmio de la Definitiva, el ATQ de todos los personajes del equipo aumenta en un {0} % durante {1} s.",
+          "fr": "Quand le porteur inflige des DGT de Fulmen avec son attaque ultime, l'ATQ de tous les membres de l'équipe augmente de {0} % pendant {1} s.",
+          "id": "Setelah karakter mengakibatkan Fulmen DMG dengan melancarkan Ultimate, ATK semua karakter dalam tim akan bertambah {0}% selama {1} dtk.",
+          "pt": "Quando o portador causa Dano de Fulmen com a Ultimate, aumenta em {0}% o ATQ de todos os personagens da equipe por {1}s.",
+          "ru": "После того как экипированный персонаж наносит урон сверхспособности от Фульмен, атака всех членов команды повышается на {0}% на {1} сек.",
+          "th": "หลังตัวละครใช้ไม้ตายสร้าง DMG ไฟฟ้า ตัวละครทั้งทีมจะเพิ่ม ATK {0}% เป็นเวลา {1} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "20%",
+          "10%",
+          "40"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=3,slots=2)",
+          "double_percent(idx=0)",
+          "percent_before_unit(idx=1)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805285,
@@ -169758,18 +170713,18 @@
         "th": "หนทางหวนกลับของผู้วายชนม์"
       },
       "Description": {
-        "zh": "角色释放奇袭技时，全队的绝技准备效率增加20%，持续10%秒。角色提供治疗效果时，额外为受治疗的角色提供6层【故爱挽歌】，每层【故爱挽歌】可使角色的攻击力提升1%，持续2%秒，最多可叠加36层。",
-        "en": "Increases the Ultimate Charge Efficiency of all characters in the team by 20% for 10%s when the holder uses their Tactical Assault. Also grants the recipient of any healing from the holder 6 6|plural(one=stack,other=stacks) of Heartfelt Elegy. Each stack increases the recipient's ATK by 1% for 2%s, stacking up to 36 times.",
-        "ko": "캐릭터가 기습기를 발동하면 파티 내 모든 캐릭터의 필살기 충전 효율이 20% 증가한다, 지속시간: 10%초. 캐릭터가 치료 효과를 제공하면 치료받은 캐릭터에게 [옛사랑의 만가] 6스택을 추가로 부여한다. [옛사랑의 만가] 1스택당 캐릭터의 공격력이 1% 증가한다, 최대 36스택 중첩, 지속시간: 2%초.",
-        "zhtw": "角色施放奇襲技時，全隊的絕技準備效率增加20%，持續10%秒。角色提供治療效果時，額外為受治療的角色提供6層【故愛輓歌】，每層【故愛輓歌】可使角色的攻擊力提升1%，持續2%秒，最多可疊加36層。",
-        "ja": "装着者が奇襲を発動すると、チーム全員の必殺技エネルギーのチャージ効率が20%上昇する（10%秒間持続）。装着者が回復を行うと、追加で【亡き愛の挽歌】を6スタック付与する。【亡き愛の挽歌】1スタックにつき、攻撃力が1%上昇する（2%秒間持続、最大36スタック）。",
-        "de": "Wenn der Träger seinen taktischen Angriff einsetzt, erhöht sich die Aufladeeffizienz der Ultimate aller Teammitglieder für 10% s um 20% %. Wenn der Träger Heilung gewährt, erhält der Geheilte zudem 6 6|plural(one=Stapel,other=Stapel) „Elegie vergangener Liebe“. Jeder Stapel gewährt dem Geheilten für 2% s einen ANG-Bonus von 1 % (bis zu 36-mal stapelbar).",
-        "es": "Cuando el portador usa su Asalto táctico, la Eficiencia de carga de la Definitiva de todos los personajes del equipo aumenta un 20% % durante 10% s. Además, otorga 6 6|plural(one=acumulación, other=acumulaciones) de Elegía sincera a quien reciba su curación. Cada acumulación aumenta el ATQ de quien la recibe un 1 % durante 2% s, hasta un máximo de 36 acumulaciones.",
-        "fr": "Quand le porteur utilise son assaut tactique, l'efficacité de la charge d'attaque ultime de tous les membres de l'équipe augmente de 20% % pendant 10% s. Quand il prodigue des soins, il octroie aussi 6 cumuls d'Élégie sincère à la cible. Chaque cumul augmente l'ATQ de 1 % pendant 2% s (cumulable 36 fois).",
-        "id": "Ketika karakter pengguna melancarkan Tactical Assault, Ultimate Charge Efficiency seluruh anggota tim akan meningkat 20% selama 10% dtk. Ketika karakter pengguna memberikan Healing, karakter yang menerima efek Healing akan memperoleh 6 lapis Heartfelt Elegy. Setiap lapis Heartfelt Elegy akan meningkatkan ATK sebesar 1% selama 2% dtk, dan dapat ditumpuk maks. 36 lapis.",
-        "pt": "Quando o portador usa seu Ataque Tático, a Eficiência de Carga da Ultimate de toda a equipe aumenta em 20% por 10%s. Ao fornecer cura, o portador concede ao alvo 6 6|plural(one=acúmulo,other=acúmulos) de Elegia Sincera. Cada acúmulo aumenta em 1% o ATQ do alvo por 2%s, acumulando até 36 vezes.",
-        "ru": "При использовании экипированным персонажем тактической атаки эффективность заряда сверхспособности всех членов команды повышается на 20% на 10% сек. При исцелении экипированным персонажем цель получает 6 ур. «Трогательной элегии». Каждый уровень повышает атаку цели на 1% на 2% сек. Суммируется до 36 раз.",
-        "th": "เมื่อตัวละครใช้สกิลจู่โจม จะเพิ่มประสิทธิภาพการชาร์จไม้ตายให้ทั้งทีม 20% เป็นเวลา 10% วินาที เมื่อตัวละครมอบเอฟเฟกต์รักษา จะมอบ [บทอาลัยแด่รักเก่า] 6 ชั้นให้กับตัวละครที่รับการรักษาเพิ่มเติม โดย [บทอาลัยแด่รักเก่า] แต่ละชั้นจะทำให้ ATK ของตัวละครเพิ่มขึ้น 1% เป็นเวลา 2% วินาที โดยสามารถซ้อนทับได้สูงสุด 36 ชั้น"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "诗人的歌声如泣如诉，就连那些无血无肉的鬼魂听了也潸然落泪，统治冥界的王与王后亦不忍拒绝他的请求，唤来他的妻子，允许他将她带回人间。\n“但有一个条件。”冥后说，“在离开死亡之谷前，你决不能回头看她。”",
@@ -169892,7 +170847,46 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000028,
+        "ui_desc_id": 702000028,
+        "affix_desc_id": 702000028,
+        "raw_template": {
+          "zh": "角色释放奇袭技时，全队的绝技准备效率增加{0}%，持续{1}秒。角色提供治疗效果时，额外为受治疗的角色提供{2}层【故爱挽歌】，每层【故爱挽歌】可使角色的攻击力提升{3}%，持续{4}秒，最多可叠加{5}层。",
+          "en": "Increases the Ultimate Charge Efficiency of all characters in the team by {0}% for {1}s when the holder uses their Tactical Assault. Also grants the recipient of any healing from the holder {2} {2}|plural(one=stack,other=stacks) of Heartfelt Elegy. Each stack increases the recipient's ATK by {3}% for {4}s, stacking up to {5} times.",
+          "ko": "캐릭터가 기습기를 발동하면 파티 내 모든 캐릭터의 필살기 충전 효율이 {0}% 증가한다, 지속시간: {1}초. 캐릭터가 치료 효과를 제공하면 치료받은 캐릭터에게 [옛사랑의 만가] {2}스택을 추가로 부여한다. [옛사랑의 만가] 1스택당 캐릭터의 공격력이 {3}% 증가한다, 최대 {5}스택 중첩, 지속시간: {4}초.",
+          "zhtw": "角色施放奇襲技時，全隊的絕技準備效率增加{0}%，持續{1}秒。角色提供治療效果時，額外為受治療的角色提供{2}層【故愛輓歌】，每層【故愛輓歌】可使角色的攻擊力提升{3}%，持續{4}秒，最多可疊加{5}層。",
+          "ja": "装着者が奇襲を発動すると、チーム全員の必殺技エネルギーのチャージ効率が{0}%上昇する（{1}秒間持続）。装着者が回復を行うと、追加で【亡き愛の挽歌】を{2}スタック付与する。【亡き愛の挽歌】1スタックにつき、攻撃力が{3}%上昇する（{4}秒間持続、最大{5}スタック）。",
+          "de": "Wenn der Träger seinen taktischen Angriff einsetzt, erhöht sich die Aufladeeffizienz der Ultimate aller Teammitglieder für {1} s um {0} %. Wenn der Träger Heilung gewährt, erhält der Geheilte zudem {2} {2}|plural(one=Stapel,other=Stapel) „Elegie vergangener Liebe“. Jeder Stapel gewährt dem Geheilten für {4} s einen ANG-Bonus von {3} % (bis zu {5}-mal stapelbar).",
+          "es": "Cuando el portador usa su Asalto táctico, la Eficiencia de carga de la Definitiva de todos los personajes del equipo aumenta un {0} % durante {1} s. Además, otorga {2} {2}|plural(one=acumulación, other=acumulaciones) de Elegía sincera a quien reciba su curación. Cada acumulación aumenta el ATQ de quien la recibe un {3} % durante {4} s, hasta un máximo de {5} acumulaciones.",
+          "fr": "Quand le porteur utilise son assaut tactique, l'efficacité de la charge d'attaque ultime de tous les membres de l'équipe augmente de {0} % pendant {1} s. Quand il prodigue des soins, il octroie aussi {2} cumuls d'Élégie sincère à la cible. Chaque cumul augmente l'ATQ de {3} % pendant {4} s (cumulable {5} fois).",
+          "id": "Ketika karakter pengguna melancarkan Tactical Assault, Ultimate Charge Efficiency seluruh anggota tim akan meningkat {0}% selama {1} dtk. Ketika karakter pengguna memberikan Healing, karakter yang menerima efek Healing akan memperoleh {2} lapis Heartfelt Elegy. Setiap lapis Heartfelt Elegy akan meningkatkan ATK sebesar {3}% selama {4} dtk, dan dapat ditumpuk maks. {5} lapis.",
+          "pt": "Quando o portador usa seu Ataque Tático, a Eficiência de Carga da Ultimate de toda a equipe aumenta em {0}% por {1}s. Ao fornecer cura, o portador concede ao alvo {2} {2}|plural(one=acúmulo,other=acúmulos) de Elegia Sincera. Cada acúmulo aumenta em {3}% o ATQ do alvo por {4}s, acumulando até {5} vezes.",
+          "ru": "При использовании экипированным персонажем тактической атаки эффективность заряда сверхспособности всех членов команды повышается на {0}% на {1} сек. При исцелении экипированным персонажем цель получает {2} ур. «Трогательной элегии». Каждый уровень повышает атаку цели на {3}% на {4} сек. Суммируется до {5} раз.",
+          "th": "เมื่อตัวละครใช้สกิลจู่โจม จะเพิ่มประสิทธิภาพการชาร์จไม้ตายให้ทั้งทีม {0}% เป็นเวลา {1} วินาที เมื่อตัวละครมอบเอฟเฟกต์รักษา จะมอบ [บทอาลัยแด่รักเก่า] {2} ชั้นให้กับตัวละครที่รับการรักษาเพิ่มเติม โดย [บทอาลัยแด่รักเก่า] แต่ละชั้นจะทำให้ ATK ของตัวละครเพิ่มขึ้น {3}% เป็นเวลา {4} วินาที โดยสามารถซ้อนทับได้สูงสุด {5} ชั้น"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "20%",
+          "10%",
+          "6",
+          "1",
+          "2%",
+          "36",
+          "6"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=7,slots=6)",
+          "double_percent(idx=0)",
+          "percent_before_unit(idx=1)",
+          "percent_before_unit(idx=4)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805295,
@@ -169912,18 +170906,18 @@
         "th": "บันทึกกลายเป็นแมลง"
       },
       "Description": {
-        "zh": "角色释放技能、奇袭技和绝技时，自身获得20%层【实验记录】，持续1秒，最多可叠加40层；造成纯化伤害时，消耗所有【实验记录】，每层【实验记录】使全队攻击力提升3%，持续1秒。",
-        "en": "Using a Skill, Tactical Assault, or Ultimate grants the holder 20% Testing Records 20%|plural(one=stack,other=stacks) which 20%|plural(one=lasts,other=last) 1s and 20%|plural(one=stacks,other=stack) up to 40 times. Dealing Alba DMG expends all existing stacks of Testing Records, with each stack increasing the ATK of all characters in the team by 3% for 1s.",
-        "ko": "캐릭터가 스킬, 기습기, 필살기를 발동하면 자신이 [실험 기록] 20%스택을 획득한다, 최대 40스택 중첩, 지속시간: 1초. 정화 속성 피해를 주면 모든 [실험 기록]을 소모하며, [실험 기록] 1스택당 파티 내 모든 캐릭터의 공격력이 3% 증가한다, 지속시간: 1초.",
-        "zhtw": "角色施放技能、奇襲技和絕技時，自身獲得20%層【實驗紀錄】，持續1秒，最多可疊加40層；造成純化傷害時，消耗所有【實驗紀錄】，每層【實驗紀錄】使全隊攻擊力提升3%，持續1秒。",
-        "ja": "装着者がスキル、奇襲、必殺技のいずれかを発動すると、【実験記録】を20%スタック獲得する（1秒間持続、最大40スタック）。純化ダメージを与えると、【実験記録】をすべて消費し、消費した【実験記録】1スタックにつき、チーム全員の攻撃力を3%上昇させる（1秒間持続）。",
-        "de": "Beim Einsatz einer Fähigkeit, eines taktischen Angriffs oder einer Ultimate erhält der ausgerüstete Charakter 20% 20%|plural(one=Stapel,other=Stapel) „Testaufzeichnungen“. Der Effekt hält 1 s an und ist bis zu 40-mal stapelbar. Verursacht der Charakter Alba-SCH, werden alle Stapel verbraucht. Jeder verbrauchte Stapel gewährt allen Charakteren im Team für 1 s einen ANG-Bonus von 3 %.",
-        "es": "Al usar una habilidad, un Asalto táctico o una Definitiva, el portador obtiene 20% 20%|plural(one=acumulación, other=acumulaciones) de Registros de pruebas que 20%|plural(one=dura, other=duran) 1 s y 20%|plural(one=se acumula, other=se acumulan) hasta 40 veces. Al infligir Daño Albio, se consumen todas las acumulaciones de Registros de pruebas. Cada acumulación aumenta el ATQ de todos los personajes del equipo un 3 % durante 1 s.",
-        "fr": "Quand le porteur utilise sa compétence, son assaut tactique ou son attaque ultime, il gagne 20% cumuls de Notes d'expérience pendant 1 s (cumulable 40 fois). S'il inflige des DGT d'Alba, tous ces cumuls sont consommés. Chaque cumul consommé augmente l'ATQ de tous les membres de l'équipe de 3 % pendant 1 s.",
-        "id": "Ketika karakter melancarkan Skill, Tactical Assault, atau Ultimate, akan memperoleh 20% lapis [Testing Record] selama 1 dtk, maks. 40 lapis. Ketika mengakibatkan Alba DMG, akan mengonsumsi semua [Testing Record]. Setiap lapis [Testing Record] akan meningkatkan ATK seluruh tim sebesar 3% selama 1 dtk.",
-        "pt": "Usar uma Habilidade, Ataque Tático ou Ultimate concede ao portador 20% 20%|plural(one=acúmulo,other=acúmulos) de Registros de Experimentos, que 20%|plural(one=dura,other=duram) 1s e 20%|plural(one=acumula,other=acumulam) até 40 vezes. Causar Dano de Alba consome todos os acúmulos de Registros de Experimentos. Cada acúmulo aumenta em 3% o ATQ de todos os personagens da equipe por 1s.",
-        "ru": "При использовании навыка, тактической атаки или сверхспособности экипированный персонаж получает 20% ур. «Журнала экспериментов», который длится 1 сек. и суммируется до 40 раз. Когда экипированный персонаж наносит урон от Альба, все уровни «Журнала экспериментов» расходуются и каждый из них повышает атаку всех членов команды на 3% на 1 сек.",
-        "th": "เมื่อใช้สกิล สกิลจู่โจม หรือไม้ตาย จะได้รับ [บันทึกการทดลอง] 20% ชั้น เป็นเวลา 1 วินาที สามารถซ้อนทับได้สูงสุด 40 ชั้น เมื่อสร้าง DMG ชำระล้าง จะหักใช้ [บันทึกการทดลอง] ทั้งหมด โดยแต่ละชั้นจะเพิ่ม ATK ให้ทั้งทีม 3% เป็นเวลา 1 วินาที"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "一天早晨，他从梦中醒来，发现自己变成了一只巨大的甲虫，被子几乎盖不住他拱形的棕色肚皮，那些单薄、细小的腿在空中无力地颤动着。\n就在这时，他听见门外传来母亲的声音：“孩子，你怎么还没出发去上班？”",
@@ -170046,7 +171040,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000029,
+        "ui_desc_id": 702000029,
+        "affix_desc_id": 702000029,
+        "raw_template": {
+          "zh": "角色释放技能、奇袭技和绝技时，自身获得{0}层【实验记录】，持续{1}秒，最多可叠加{2}层；造成纯化伤害时，消耗所有【实验记录】，每层【实验记录】使全队攻击力提升{3}%，持续{4}秒。",
+          "en": "Using a Skill, Tactical Assault, or Ultimate grants the holder {0} Testing Records {0}|plural(one=stack,other=stacks) which {0}|plural(one=lasts,other=last) {1}s and {0}|plural(one=stacks,other=stack) up to {2} times. Dealing Alba DMG expends all existing stacks of Testing Records, with each stack increasing the ATK of all characters in the team by {3}% for {4}s.",
+          "ko": "캐릭터가 스킬, 기습기, 필살기를 발동하면 자신이 [실험 기록] {0}스택을 획득한다, 최대 {2}스택 중첩, 지속시간: {1}초. 정화 속성 피해를 주면 모든 [실험 기록]을 소모하며, [실험 기록] 1스택당 파티 내 모든 캐릭터의 공격력이 {3}% 증가한다, 지속시간: {4}초.",
+          "zhtw": "角色施放技能、奇襲技和絕技時，自身獲得{0}層【實驗紀錄】，持續{1}秒，最多可疊加{2}層；造成純化傷害時，消耗所有【實驗紀錄】，每層【實驗紀錄】使全隊攻擊力提升{3}%，持續{4}秒。",
+          "ja": "装着者がスキル、奇襲、必殺技のいずれかを発動すると、【実験記録】を{0}スタック獲得する（{1}秒間持続、最大{2}スタック）。純化ダメージを与えると、【実験記録】をすべて消費し、消費した【実験記録】1スタックにつき、チーム全員の攻撃力を{3}%上昇させる（{4}秒間持続）。",
+          "de": "Beim Einsatz einer Fähigkeit, eines taktischen Angriffs oder einer Ultimate erhält der ausgerüstete Charakter {0} {0}|plural(one=Stapel,other=Stapel) „Testaufzeichnungen“. Der Effekt hält {1} s an und ist bis zu {2}-mal stapelbar. Verursacht der Charakter Alba-SCH, werden alle Stapel verbraucht. Jeder verbrauchte Stapel gewährt allen Charakteren im Team für {4} s einen ANG-Bonus von {3} %.",
+          "es": "Al usar una habilidad, un Asalto táctico o una Definitiva, el portador obtiene {0} {0}|plural(one=acumulación, other=acumulaciones) de Registros de pruebas que {0}|plural(one=dura, other=duran) {1} s y {0}|plural(one=se acumula, other=se acumulan) hasta {2} veces. Al infligir Daño Albio, se consumen todas las acumulaciones de Registros de pruebas. Cada acumulación aumenta el ATQ de todos los personajes del equipo un {3} % durante {4} s.",
+          "fr": "Quand le porteur utilise sa compétence, son assaut tactique ou son attaque ultime, il gagne {0} cumuls de Notes d'expérience pendant {1} s (cumulable {2} fois). S'il inflige des DGT d'Alba, tous ces cumuls sont consommés. Chaque cumul consommé augmente l'ATQ de tous les membres de l'équipe de {3} % pendant {4} s.",
+          "id": "Ketika karakter melancarkan Skill, Tactical Assault, atau Ultimate, akan memperoleh {0} lapis [Testing Record] selama {1} dtk, maks. {2} lapis. Ketika mengakibatkan Alba DMG, akan mengonsumsi semua [Testing Record]. Setiap lapis [Testing Record] akan meningkatkan ATK seluruh tim sebesar {3}% selama {4} dtk.",
+          "pt": "Usar uma Habilidade, Ataque Tático ou Ultimate concede ao portador {0} {0}|plural(one=acúmulo,other=acúmulos) de Registros de Experimentos, que {0}|plural(one=dura,other=duram) {1}s e {0}|plural(one=acumula,other=acumulam) até {2} vezes. Causar Dano de Alba consome todos os acúmulos de Registros de Experimentos. Cada acúmulo aumenta em {3}% o ATQ de todos os personagens da equipe por {4}s.",
+          "ru": "При использовании навыка, тактической атаки или сверхспособности экипированный персонаж получает {0} ур. «Журнала экспериментов», который длится {1} сек. и суммируется до {2} раз. Когда экипированный персонаж наносит урон от Альба, все уровни «Журнала экспериментов» расходуются и каждый из них повышает атаку всех членов команды на {3}% на {4} сек.",
+          "th": "เมื่อใช้สกิล สกิลจู่โจม หรือไม้ตาย จะได้รับ [บันทึกการทดลอง] {0} ชั้น เป็นเวลา {1} วินาที สามารถซ้อนทับได้สูงสุด {2} ชั้น เมื่อสร้าง DMG ชำระล้าง จะหักใช้ [บันทึกการทดลอง] ทั้งหมด โดยแต่ละชั้นจะเพิ่ม ATK ให้ทั้งทีม {3}% เป็นเวลา {4} วินาที"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "20%",
+          "1",
+          "40",
+          "3",
+          "1",
+          "41.5%",
+          "16"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=7,slots=5)",
+          "percent_before_unit(idx=0)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72805305,
@@ -170066,18 +171096,18 @@
         "th": "ช่างตัดผมโซน Meadow"
       },
       "Description": {
-        "zh": "当自身未登场且造成凝结属性伤害时，全队角色获得1层【咏叹调】，每层【咏叹调】可使角色的攻击力提升20%，持续1秒，最多可叠加2%层。",
-        "en": "Grants all characters in the team 1 Aria when the holder deals Glacies DMG while outside the battlefield. Each stack of Aria increases ATK by 20% for 1s, and stacks up to 2% times.",
-        "ko": "자신이 출전하지 않은 상태에서 응결 속성 피해를 주면 파티 내 모든 캐릭터가 [아리아] 1스택을 획득한다. [아리아] 1스택당 캐릭터의 공격력이 20% 증가한다, 최대 2%스택 중첩, 지속시간: 1초.",
-        "zhtw": "當自身未登場且造成凝結屬性傷害時，全隊角色獲得1層【詠嘆調】，每層【詠嘆調】可使角色的攻擊力提升20%，持續1秒，最多可疊加2%層。",
-        "ja": "装着者が待機中に凍結ダメージを与えた場合、チーム全員が【アリア】を1スタック獲得する。【アリア】1スタックにつき、攻撃力が20%上昇する（1秒間持続、最大2%スタック）。",
-        "de": "Wenn der Träger Glacies-SCH verursacht, während er sich außerhalb des Schlachtfelds befindet, erhalten alle Charaktere im Team einen Stapel „Arie“. Jeder Stapel „Arie“ gewährt für 1 s einen ANG-Bonus von 20% % (bis zu 2%-mal stapelbar).",
-        "es": "Cuando el portador inflige Daño Glacio fuera del campo, todos los personajes del equipo obtienen una acumulación de Aria. Cada acumulación aumenta su ATQ en un 20% % durante 1 s. Se acumula hasta 2% veces.",
-        "fr": "Quand le porteur inflige des DGT de Glacies tout en étant en dehors du champ de bataille, tous les membres de l'équipe gagnent un cumul d'Aria. Chaque cumul augmente l'ATQ de 20% % pendant 1 s (cumulable 2% fois).",
-        "id": "Ketika pengguna mengakibatkan Glacies DMG dari luar medan tempur, semua karakter dalam tim akan memperoleh 1 lapis Aria. Setiap lapis Aria akan meningkatkan ATK karakter sebesar 20% selama 1 dtk, maks. 2% lapis.",
-        "pt": "Quando o portador causa Dano de Glacies fora de campo, concede 1 acúmulo de Ária a todos os personagens da equipe. Cada acúmulo de Ária aumenta em 20% o ATQ por 1s. O efeito acumula até 2% vezes.",
-        "ru": "Когда экипированный персонаж наносит урон от Гляцио вне поля боя, все члены команды получают уровень «Арии». Каждый уровень «Арии» повышает атаку на 20% на 1 сек. Суммируется до 2% раз.",
-        "th": "เมื่อสร้าง DMG เยือกแข็งโดยที่ตนเองยังไม่ได้เข้าสู่การต่อสู้ ตัวละครทั้งทีมจะได้รับ [บทขับขานอาเรีย] 1 ชั้น โดย [บทขับขานอาเรีย] แต่ละชั้นจะทำให้ ATK ของตัวละครเพิ่มขึ้น 20% เป็นเวลา 1 วินาที โดยสามารถซ้อนทับได้สูงสุด 2% ชั้น"
+        "zh": "效果数值待核实",
+        "en": "Effect values pending verification",
+        "ko": "효과 수치 확인 필요",
+        "zhtw": "效果數值待核實",
+        "ja": "効果数値は確認待ち",
+        "de": "Effektwerte werden überprüft",
+        "es": "Valores de efecto pendientes de verificación",
+        "fr": "Valeurs d'effet en attente de vérification",
+        "id": "Nilai efek menunggu verifikasi",
+        "pt": "Valores de efeito pendentes de verificação",
+        "ru": "Значения эффекта ожидают проверки",
+        "th": "รอตรวจสอบค่าผลลัพธ์"
       },
       "Backstory": {
         "zh": "丰草区最忙碌的理发师，丰草区最乐于助人的理发师。老人和孩子，姑娘和小伙，谁都欢迎他，谁都需要他。\n这次需要帮助的人是谁？原来是陷入苦恋的伯爵先生：“我爱上了一位姑娘，她的监护人是位医生。他将她关在家里，使我们无法见面……”",
@@ -170200,7 +171230,43 @@
       ],
       "DecomposeItems": [
         "13000005=10"
-      ]
+      ],
+      "DescriptionUnverified": true,
+      "DescriptionAudit": {
+        "desc_id": 702000030,
+        "ui_desc_id": 702000030,
+        "affix_desc_id": 702000030,
+        "raw_template": {
+          "zh": "当自身未登场且造成凝结属性伤害时，全队角色获得1层【咏叹调】，每层【咏叹调】可使角色的攻击力提升{0}%，持续{1}秒，最多可叠加{2}层。",
+          "en": "Grants all characters in the team 1 Aria when the holder deals Glacies DMG while outside the battlefield. Each stack of Aria increases ATK by {0}% for {1}s, and stacks up to {2} times.",
+          "ko": "자신이 출전하지 않은 상태에서 응결 속성 피해를 주면 파티 내 모든 캐릭터가 [아리아] 1스택을 획득한다. [아리아] 1스택당 캐릭터의 공격력이 {0}% 증가한다, 최대 {2}스택 중첩, 지속시간: {1}초.",
+          "zhtw": "當自身未登場且造成凝結屬性傷害時，全隊角色獲得1層【詠嘆調】，每層【詠嘆調】可使角色的攻擊力提升{0}%，持續{1}秒，最多可疊加{2}層。",
+          "ja": "装着者が待機中に凍結ダメージを与えた場合、チーム全員が【アリア】を1スタック獲得する。【アリア】1スタックにつき、攻撃力が{0}%上昇する（{1}秒間持続、最大{2}スタック）。",
+          "de": "Wenn der Träger Glacies-SCH verursacht, während er sich außerhalb des Schlachtfelds befindet, erhalten alle Charaktere im Team einen Stapel „Arie“. Jeder Stapel „Arie“ gewährt für {1} s einen ANG-Bonus von {0} % (bis zu {2}-mal stapelbar).",
+          "es": "Cuando el portador inflige Daño Glacio fuera del campo, todos los personajes del equipo obtienen una acumulación de Aria. Cada acumulación aumenta su ATQ en un {0} % durante {1} s. Se acumula hasta {2} veces.",
+          "fr": "Quand le porteur inflige des DGT de Glacies tout en étant en dehors du champ de bataille, tous les membres de l'équipe gagnent un cumul d'Aria. Chaque cumul augmente l'ATQ de {0} % pendant {1} s (cumulable {2} fois).",
+          "id": "Ketika pengguna mengakibatkan Glacies DMG dari luar medan tempur, semua karakter dalam tim akan memperoleh 1 lapis Aria. Setiap lapis Aria akan meningkatkan ATK karakter sebesar {0}% selama {1} dtk, maks. {2} lapis.",
+          "pt": "Quando o portador causa Dano de Glacies fora de campo, concede 1 acúmulo de Ária a todos os personagens da equipe. Cada acúmulo de Ária aumenta em {0}% o ATQ por {1}s. O efeito acumula até {2} vezes.",
+          "ru": "Когда экипированный персонаж наносит урон от Гляцио вне поля боя, все члены команды получают уровень «Арии». Каждый уровень «Арии» повышает атаку на {0}% на {1} сек. Суммируется до {2} раз.",
+          "th": "เมื่อสร้าง DMG เยือกแข็งโดยที่ตนเองยังไม่ได้เข้าสู่การต่อสู้ ตัวละครทั้งทีมจะได้รับ [บทขับขานอาเรีย] 1 ชั้น โดย [บทขับขานอาเรีย] แต่ละชั้นจะทำให้ ATK ของตัวละครเพิ่มขึ้น {0}% เป็นเวลา {1} วินาที โดยสามารถซ้อนทับได้สูงสุด {2} ชั้น"
+        },
+        "ui_params": [],
+        "affix_params": [
+          "20%",
+          "1",
+          "2%",
+          "40",
+          "5"
+        ],
+        "issues": [
+          "missing_item_ui_params",
+          "param_count_mismatch(params=5,slots=3)",
+          "double_percent(idx=0)",
+          "percent_before_unit(idx=2)",
+          "double_percent_output(zh)",
+          "bad_percent_unit(zh)"
+        ]
+      }
     },
     {
       "ID": 72100001,

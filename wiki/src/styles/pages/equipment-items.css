@@ -62,7 +62,7 @@
      ======================================================================== */
   .item-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(264px, 100%), 1fr));
     gap: 10px;
     margin-top: 12px;
   }
@@ -71,6 +71,8 @@
     display: flex;
     align-items: center;
     gap: 13px;
+    min-width: 0;
+    max-width: 100%;
     padding: 10px 13px;
     border-radius: var(--radius-m);
     border: 1px solid var(--line-subtle);
@@ -154,11 +156,13 @@
     font-size: 11px;
     font-variant-numeric: tabular-nums;
     color: var(--ink-muted);
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 
   /* Compact Dual-View Mode (works across both SSR first screen & client-paginated grids) */
   [data-view='compact'] .item-grid {
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
     gap: 6px;
   }
 
@@ -246,7 +250,7 @@
      ======================================================================== */
   .item-dungeon-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
     gap: 12px;
   }
 
@@ -340,10 +344,29 @@
     color: var(--accent-brass);
   }
 
-  .item-dungeon-reward-tag {
+  .item-dungeon-reward-tag,
+  .item-dungeon-preview-tag {
     color: var(--r3);
     border-color: color-mix(in srgb, var(--r3) 38%, transparent);
     font-weight: 500;
+  }
+
+  .item-dungeon-conflict {
+    color: var(--accent-crimson-hi);
+    border-color: var(--line-crimson);
+    background: var(--accent-crimson-soft);
+    font-weight: 600;
+  }
+
+  .item-dungeon-cond-count {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  .item-dungeon-card--zero {
+    opacity: 0.78;
   }
 
   .item-dungeon-count {
@@ -354,7 +377,7 @@
   @media (max-width: 640px) {
     .item-grid,
     [data-view='compact'] .item-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 }

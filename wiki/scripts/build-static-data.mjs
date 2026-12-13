@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
+import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 import { buildSearchIndexes } from './build-search-index.mjs';
 
 const wikiRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -71,10 +72,10 @@ pruneStale(publicI18nDir, keepI18n);
 
 // ---- 2. Shared raw datasets matching src/data/*.ts filters ----
 const rawItems = readJson('items.json');
-const items = rawItems.items
-  .filter((item) => item.names?.zh?.trim() !== '作废')
-  .sort((a, b) => a.id - b.id);
-const itemRarityById = new Map(items.map((item) => [item.id, item.rarity]));
+const sortedRawItems = [...rawItems.items].sort((a, b) => a.id - b.id);
+const itemVis = summarizeItemVisibility(sortedRawItems);
+const items = itemVis.publicItems;
+const itemRarityById = new Map(itemVis.routableItems.map((item) => [item.id, item.rarity]));
 
 const rawEquip = readJson('equipment.json');
 const subEquip = [...rawEquip.SubEquipment].sort((a, b) => a.ID - b.ID);
@@ -111,10 +112,21 @@ function formatAttr(type, value, lang, extraDecimals = 0) {
 const rawGems = readJson('wpgem.json');
 const gems = [...rawGems.mode_groups.flatMap((g) => g.items)].sort((a, b) => a.id - b.id);
 
+const rawDungeons = readJson('dungeons_wiki_data.json');
+const rawAchievements = readJson('achievements.json');
+const itemByIdAll = new Map(itemVis.routableItems.map((item) => [item.id, item]));
+const ACHIEVEMENT_RARITY_NAMES = {
+  1: { zh: '铜', en: 'Bronze', ko: '동', zhtw: '銅', ja: '銅', de: 'Bronze', es: 'Bronce', fr: 'Bronze', id: 'Perunggu', pt: 'Bronze', ru: 'Бронза', th: 'ทองแดง' },
+  2: { zh: '银', en: 'Silver', ko: '은', zhtw: '銀', ja: '銀', de: 'Silber', es: 'Plata', fr: 'Argent', id: 'Perak', pt: 'Prata', ru: 'Серебро', th: 'เงิน' },
+  3: { zh: '金', en: 'Gold', ko: '금', zhtw: '金', ja: '金', de: 'Gold', es: 'Oro', fr: 'Or', id: 'Emas', pt: 'Ouro', ru: 'Золото', th: 'ทอง' },
+};
+
 const keepData = new Set();
 const itemsManifest = {};
 const equipManifest = {};
 const catalystsManifest = {};
+const dungeonsManifest = {};
+const achievementsManifest = {};
 
 // Build item categories once
 const itemCategoriesMap = new Map();
@@ -206,10 +218,106 @@ for (const lang of LOCALES) {
   }));
   const catFile = writeHashed(publicDataDir, `catalysts-${lang}`, { items: catRows }, keepData);
   catalystsManifest[lang] = `/data/${catFile}`;
+
+  // Dungeons list localization & search bundle (offloads ~780 KiB from dungeons/index.html)
+  const uiLang = UI[lang];
+  const fmtDuration = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return s === 0
+      ? `${m}${uiLang.minutesLabel}`
+      : `${m}${uiLang.minutesLabel} ${s}${uiLang.secondsLabel}`;
+  };
+  const dunCats = {};
+  const dunGroups = {};
+  const dunEntries = {};
+  const dunRewardItems = {};
+  for (const cat of rawDungeons.Categories ?? []) {
+    dunCats[cat.CatID] = {
+      name: textOf(cat.TabName, lang) || `Category ${cat.CatID}`,
+      desc: textOf(cat.TabDesc, lang),
+    };
+    for (const grp of cat.Groups ?? []) {
+      dunGroups[grp.GroupID] = {
+        name: textOf(grp.GroupName, lang) || `Group ${grp.GroupID}`,
+        desc: textOf(grp.GroupDesc, lang),
+      };
+      for (const dun of grp.Dungeons ?? []) {
+        const dName = textOf(dun.Name, lang) || `Dungeon ${dun.ID}`;
+        const dDesc = textOf(dun.Description, lang);
+        dunEntries[dun.ID] = {
+          name: dName,
+          dur: fmtDuration(dun.DungeonTimeSec || 0),
+          search: `${dName} ${dDesc}`.toLowerCase(),
+        };
+        for (const rw of (dun.RewardShow ?? []).slice(0, 5)) {
+          if (!(rw.ItemID in dunRewardItems)) {
+            const it = itemByIdAll.get(rw.ItemID);
+            dunRewardItems[rw.ItemID] = textOf(it?.names, lang) || `Item ${rw.ItemID}`;
+          }
+        }
+      }
+    }
+  }
+  const dunFile = writeHashed(
+    publicDataDir,
+    `dungeons-${lang}`,
+    {
+      categories: dunCats,
+      groups: dunGroups,
+      dungeons: dunEntries,
+      items: dunRewardItems,
+    },
+    keepData,
+  );
+  dungeonsManifest[lang] = `/data/${dunFile}`;
+
+  // Achievements list localization & search bundle (offloads ~510 KiB from achievements/index.html)
+  const achCats = {};
+  for (const cat of rawAchievements.categories ?? []) {
+    achCats[cat.id] = textOf(cat.names, lang) || `Category ${cat.id}`;
+  }
+  const achGroups = {};
+  for (const grp of rawAchievements.groups ?? []) {
+    achGroups[grp.id] = textOf(grp.names, lang) || `Group ${grp.id}`;
+  }
+  const achRarities = {};
+  for (const r of [1, 2, 3]) {
+    achRarities[r] = textOf(ACHIEVEMENT_RARITY_NAMES[r], lang) || String(r);
+  }
+  const achRows = {};
+  for (const ach of rawAchievements.achievements ?? []) {
+    const aName = textOf(ach.names, lang) || `Achievement ${ach.id}`;
+    const fullContent = textOf(ach.contents, lang);
+    const firstLine = fullContent.split('\n')[0] || '';
+    const shortContent = firstLine.length > 46 ? `${firstLine.slice(0, 46)}…` : firstLine;
+    const firstReward = ach.rewards?.items?.[0];
+    const rewardItem = firstReward ? itemByIdAll.get(firstReward.id) : null;
+    const rewardName = firstReward ? (textOf(rewardItem?.names, lang) || `Item ${firstReward.id}`) : '';
+    achRows[ach.id] = {
+      name: aName,
+      content: shortContent,
+      rarity: achRarities[ach.rarity] || String(ach.rarity),
+      reward: rewardName,
+      search: `${aName} ${fullContent}`.toLowerCase(),
+    };
+  }
+  const achFile = writeHashed(
+    publicDataDir,
+    `achievements-${lang}`,
+    {
+      categories: achCats,
+      groups: achGroups,
+      rarities: achRarities,
+      achievements: achRows,
+    },
+    keepData,
+  );
+  achievementsManifest[lang] = `/data/${achFile}`;
 }
 pruneStale(publicDataDir, keepData);
 
-// ---- 3. Search indexes (5 files) ----
+// ---- 3. Search indexes (12 files) ----
 const { manifest: searchManifest, count: searchCount } = buildSearchIndexes();
 
 // ---- 4. Write src/generated/asset-manifest.ts ----
@@ -217,7 +325,7 @@ mkdirSync(generatedDir, { recursive: true });
 const manifestSrc = `// Auto-generated by scripts/build-static-data.mjs — DO NOT hand-edit.
 import type { Locale } from '../data/i18n';
 
-export type ListDataKind = 'items' | 'equipment' | 'catalysts';
+export type ListDataKind = 'items' | 'equipment' | 'catalysts' | 'dungeons' | 'achievements';
 
 export const ASSET_MANIFEST: {
   i18n: Record<Locale, string>;
@@ -230,6 +338,8 @@ export const ASSET_MANIFEST: {
       items: itemsManifest,
       equipment: equipManifest,
       catalysts: catalystsManifest,
+      dungeons: dungeonsManifest,
+      achievements: achievementsManifest,
     },
     search: searchManifest,
   },
@@ -244,6 +354,9 @@ if (prevManifest !== manifestSrc) {
   writeFileSync(manifestPath, manifestSrc, 'utf-8');
 }
 
+console.log(
+  `[build-static-data] items visibility: raw=${itemVis.summary.raw}, public=${itemVis.summary.public}, id_only=${itemVis.summary.idOnly}, needs_review=${itemVis.summary.needsReview}, excluded=${itemVis.summary.excluded} (${JSON.stringify(itemVis.summary.reasons)})`,
+);
 console.log(
   `[build-static-data] emitted ${keepI18n.size} UI dicts + ${keepData.size} list datasets + ${searchCount} search indexes -> src/generated/asset-manifest.ts`,
 );

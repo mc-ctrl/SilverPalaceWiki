@@ -1,0 +1,41 @@
+import { loadWikiJson } from './shared';
+
+interface MetaDoc {
+  _meta?: { generated_at?: string };
+}
+
+function readGeneratedAt(filename: string): string {
+  const doc = loadWikiJson<MetaDoc>(filename);
+  return doc._meta?.generated_at ?? '';
+}
+
+function maxIso(values: string[]): string {
+  return values.filter(Boolean).sort().at(-1) ?? '';
+}
+
+export const MODULE_GENERATED_AT: Record<string, string> = {
+  characters: readGeneratedAt('characters.json'),
+  motives: readGeneratedAt('motives.json'),
+  equipment: readGeneratedAt('equipment.json'),
+  items: readGeneratedAt('items.json'),
+  enemies: readGeneratedAt('enemies.json'),
+  dungeons: readGeneratedAt('dungeons_wiki_data.json'),
+  abyss: readGeneratedAt('abyss_wiki_data.json'),
+  hotel: maxIso([
+    readGeneratedAt('hotel.json'),
+    readGeneratedAt('wpgem.json'),
+    readGeneratedAt('wantedposterbless.json'),
+    readGeneratedAt('wantedposterrelic.json'),
+  ]),
+  achievements: readGeneratedAt('achievements.json'),
+  commissions: readGeneratedAt('commissions.json'),
+};
+
+export const LATEST_DATA_GENERATED_AT: string = maxIso(Object.values(MODULE_GENERATED_AT));
+
+export function moduleGeneratedAt(activeNav?: string): string {
+  if (activeNav && MODULE_GENERATED_AT[activeNav]) {
+    return MODULE_GENERATED_AT[activeNav];
+  }
+  return LATEST_DATA_GENERATED_AT;
+}

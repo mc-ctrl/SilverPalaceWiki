@@ -3,7 +3,6 @@ import Base from '../../layouts/Base.astro';
 import FilterPills from '../FilterPills.astro';
 import ItemLink from '../ItemLink.astro';
 import { UI, fmt, type Locale } from '../../data/i18n';
-import { PageI18nCollector } from '../../data/pageI18n';
 import {
   dungeonData,
   dungeonList,
@@ -20,9 +19,8 @@ interface Props {
 
 const { path } = Astro.props;
 const ui = UI.zh;
-const p = new PageI18nCollector();
-const stats = dungeonData.stats;
 const titleIcon = moduleIcon('dungeons');
+const stats = dungeonData.stats;
 const subtitleVars = {
   n: stats.dungeon_count,
   cat: stats.category_count,
@@ -44,7 +42,6 @@ const totalDungeons = dungeonList.length;
 const categoryOptions = dungeonData.Categories.map((cat) => ({
   value: String(cat.CatID),
   label: categoryName(cat, 'zh'),
-  tKey: p.keyFn((l) => categoryName(cat, l)),
 }));
 ---
 <Base
@@ -53,7 +50,6 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
   description={subtitle}
   path={path}
   activeNav="dungeons"
-  i18n={p}
   breadcrumbs={[{ label: ui.dungeonsTitle, i18n: 'dungeonsTitle' }]}
 >
   <div class="page-heading">
@@ -90,10 +86,11 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
         <select id="dun-grp" name="group">
           <option value="" data-i18n="allGroups">{ui.allGroups}</option>
           {dungeonData.Categories.flatMap((cat) =>
-            cat.Groups.map((g) => {
-              const gb = p.tf((l) => groupName(g, l));
-              return <option value={g.GroupID} data-cat={cat.CatID} {...gb.attrs}>{gb.text}</option>;
-            }),
+            cat.Groups.map((g) => (
+              <option value={g.GroupID} data-cat={cat.CatID} data-dun-grp-opt={g.GroupID}>
+                {groupName(g, 'zh')}
+              </option>
+            )),
           )}
         </select>
       </div>
@@ -110,10 +107,9 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
         <label for="dun-level" data-i18n="recommendLevelLabel">{ui.recommendLevelLabel}</label>
         <select id="dun-level" name="level">
           <option value="" data-i18n="allLevels">{ui.allLevels}</option>
-          {levelValues.map((lv) => {
-            const lb = p.tf((l) => `${UI[l].recommendLevelLabel} ${lv}`);
-            return <option value={lv} {...lb.attrs}>{lb.text}</option>;
-          })}
+          {levelValues.map((lv) => (
+            <option value={lv} data-dun-lv-opt={lv}>{`${ui.recommendLevelLabel} ${lv}`}</option>
+          ))}
         </select>
       </div>
     </div>
@@ -140,15 +136,16 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
       </button>
     </div>
   </div>
+  <div id="dun-status" class="list-status-banner" role="alert" aria-live="polite" hidden></div>
   <div id="dun-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
 
   {dungeonData.Categories.map((cat) => {
     const catDungeons = cat.Groups.reduce((sum, g) => sum + g.Dungeons.length, 0);
     const catIconUrl = assetUrl(cat.TabIcon);
-    const catNameBind = p.tf((l) => categoryName(cat, l));
-    const catDescBind = textOf(cat.TabDesc, 'zh') ? p.t(cat.TabDesc) : null;
+    const catNameZh = categoryName(cat, 'zh');
+    const catDescZh = textOf(cat.TabDesc, 'zh');
     return (
-      <section class="dungeon-category">
+      <section class="dungeon-category" data-cat-id={cat.CatID}>
         <div class="dungeon-category-head">
           {catIconUrl && (
             <span
@@ -158,27 +155,27 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
             />
           )}
           <div class="dungeon-category-titles">
-            <h2 {...catNameBind.attrs}>{catNameBind.text}</h2>
+            <h2 data-dun-cat-name={cat.CatID}>{catNameZh}</h2>
             <p class="dungeon-category-meta">
               {cat.Groups.length} <span data-i18n="groupLabel">{ui.groupLabel}</span> · {catDungeons}{' '}
               <span data-i18n="dungeonsTitle">{ui.dungeonsTitle}</span>
             </p>
           </div>
         </div>
-        {catDescBind && (
-          <p class="dungeon-category-desc" {...catDescBind.attrs}>{catDescBind.text}</p>
+        {catDescZh && (
+          <p class="dungeon-category-desc" data-dun-cat-desc={cat.CatID}>{catDescZh}</p>
         )}
 
         {cat.Groups.map((group) => {
           const bustOpt = optArtUrl(group.ListIcon);
           const bustOrig = fullArtUrl(group.ListIcon);
-          const grpNameBind = p.tf((l) => groupName(group, l));
-          const grpDescBind = textOf(group.GroupDesc, 'zh') ? p.t(group.GroupDesc) : null;
+          const grpNameZh = groupName(group, 'zh');
+          const grpDescZh = textOf(group.GroupDesc, 'zh');
           return (
-            <div class="dungeon-group">
+            <div class="dungeon-group" data-grp-id={group.GroupID}>
               <div class="dungeon-group-head">
                 <div class="dungeon-group-title">
-                  <h3 {...grpNameBind.attrs}>{grpNameBind.text}</h3>
+                  <h3 data-dun-grp-name={group.GroupID}>{grpNameZh}</h3>
                   <span class="dungeon-group-count">{group.Dungeons.length}</span>
                 </div>
                 {bustOpt && (
@@ -186,22 +183,22 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
                     class="dungeon-group-portrait"
                     src={bustOpt}
                     loading="lazy"
+                    alt={grpNameZh}
                     data-lightbox-src={bustOpt}
                     data-lightbox-original={bustOrig ?? bustOpt}
-                    {...p.bindAttrs({
-                      alt: (l) => groupName(group, l),
-                      'data-lightbox-caption': (l) => groupName(group, l),
-                    })}
+                    data-lightbox-caption={grpNameZh}
+                    data-dun-grp-art={group.GroupID}
                   />
                 )}
               </div>
-              {grpDescBind && (
-                <p class="dungeon-group-desc" {...grpDescBind.attrs}>{grpDescBind.text}</p>
+              {grpDescZh && (
+                <p class="dungeon-group-desc" data-dun-grp-desc={group.GroupID}>{grpDescZh}</p>
               )}
               <div class="dungeon-grid">
                 {group.Dungeons.map((dun) => {
-                  const dunNameBind = p.tf((l) => dungeonName(dun, l));
-                  const durBind = p.tf((l) => fmtDuration(dun.DungeonTimeSec, l));
+                  const dunNameZh = dungeonName(dun, 'zh');
+                  const durZh = fmtDuration(dun.DungeonTimeSec, 'zh');
+                  const searchZh = `${dunNameZh} ${textOf(dun.Description, 'zh')}`.toLowerCase();
                   return (
                     <div
                       class="dungeon-card"
@@ -210,9 +207,7 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
                       data-group={group.GroupID}
                       data-difficulty={dun.Difficult}
                       data-level={dun.RecommendLevel}
-                      {...p.bindAttrs({
-                        'data-search': (l) => `${dungeonName(dun, l)} ${textOf(dun.Description, l)}`.toLowerCase(),
-                      })}
+                      data-search={searchZh}
                     >
                       <a class="dungeon-card-main" href={dungeonHref(dun.ID)}>
                         <div class="dungeon-card-top">
@@ -221,21 +216,23 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
                             <span data-i18n="monsterLevelLabel">{ui.monsterLevelLabel}</span> {dun.MonsterLevel}
                           </span>
                         </div>
-                        <h4 class="dungeon-card-name" {...dunNameBind.attrs}>{dunNameBind.text}</h4>
+                        <h4 class="dungeon-card-name" data-dun-name={dun.ID}>{dunNameZh}</h4>
                         <div class="dungeon-card-tags">
                           <span class="tag">
                             <span data-i18n="recommendLevelLabel">{ui.recommendLevelLabel}</span> {dun.RecommendLevel}
                           </span>
                           <span class="tag">
                             <span data-i18n="dungeonTimeLabel">{ui.dungeonTimeLabel}</span>{' '}
-                            <span {...durBind.attrs}>{durBind.text}</span>
+                            <span data-dun-dur={dun.ID}>{durZh}</span>
                           </span>
                         </div>
                       </a>
                       {dun.RewardShow.length > 0 && (
                         <div class="dungeon-card-rewards">
                           {dun.RewardShow.slice(0, 5).map((rw) => (
-                            <ItemLink itemId={rw.ItemID} p={p} />
+                            <span class="dun-reward-wrap" data-dun-item-id={rw.ItemID}>
+                              <ItemLink itemId={rw.ItemID} />
+                            </span>
                           ))}
                         </div>
                       )}
@@ -251,6 +248,16 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
   })}
 
   <script>
+    import type { Locale } from '../../data/i18n';
+    import { createListStatusBanner } from '../../scripts/list-controls';
+
+    interface DungeonsI18nBundle {
+      categories: Record<string, { name: string; desc: string }>;
+      groups: Record<string, { name: string; desc: string }>;
+      dungeons: Record<string, { name: string; dur: string; search: string }>;
+      items: Record<string, string>;
+    }
+
     const form = document.getElementById('dun-filter-form') as HTMLFormElement | null;
     const cards = Array.from(document.querySelectorAll<HTMLElement>('.dungeon-card'));
     const groups = Array.from(document.querySelectorAll<HTMLElement>('.dungeon-group'));
@@ -260,14 +267,109 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
     const diffSel = document.getElementById('dun-diff') as HTMLSelectElement | null;
     const levelSel = document.getElementById('dun-level') as HTMLSelectElement | null;
     const countEl = document.getElementById('dun-count');
+    const statusEl = document.getElementById('dun-status');
     const resetBtn = document.getElementById('dun-reset') as HTMLButtonElement | null;
     const emptyEl = document.getElementById('dun-empty');
 
     if (form && q && grpSel && diffSel && levelSel && countEl && resetBtn && emptyEl) {
       const fallbackCountTpl = countEl.dataset.countTpl || '{from}–{to} / {total}';
       const total = cards.length;
+      const banner = createListStatusBanner(statusEl);
+      let loadedLang: Locale = 'zh';
+      let loadSeq = 0;
+
+      const currentLang = (): Locale =>
+        (window.__wikiI18n?.lang || (document.documentElement.dataset.lang as Locale) || 'zh');
+
       const pillVal = (name: string) =>
         form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
+
+      const applyBundle = (bundle: DungeonsI18nBundle) => {
+        const lvPrefix = window.__wikiI18n?.ui?.recommendLevelLabel || '推荐等级';
+        levelSel.querySelectorAll<HTMLOptionElement>('option[data-dun-lv-opt]').forEach((opt) => {
+          opt.textContent = `${lvPrefix} ${opt.dataset.dunLvOpt}`;
+        });
+        grpSel.querySelectorAll<HTMLOptionElement>('option[data-dun-grp-opt]').forEach((opt) => {
+          const g = bundle.groups[opt.dataset.dunGrpOpt || ''];
+          if (g) opt.textContent = g.name;
+        });
+        form.querySelectorAll<HTMLButtonElement>('[data-pill-group="category"] .filter-pill').forEach((btn) => {
+          const val = btn.dataset.pillValue || '';
+          if (!val) return;
+          const c = bundle.categories[val];
+          if (c) {
+            const labelSpan = btn.querySelector('span');
+            if (labelSpan) labelSpan.textContent = c.name;
+            else btn.textContent = c.name;
+          }
+        });
+        document.querySelectorAll<HTMLElement>('[data-dun-cat-name]').forEach((el) => {
+          const c = bundle.categories[el.dataset.dunCatName || ''];
+          if (c) el.textContent = c.name;
+        });
+        document.querySelectorAll<HTMLElement>('[data-dun-cat-desc]').forEach((el) => {
+          const c = bundle.categories[el.dataset.dunCatDesc || ''];
+          if (c) el.textContent = c.desc;
+        });
+        document.querySelectorAll<HTMLElement>('[data-dun-grp-name]').forEach((el) => {
+          const g = bundle.groups[el.dataset.dunGrpName || ''];
+          if (g) el.textContent = g.name;
+        });
+        document.querySelectorAll<HTMLElement>('[data-dun-grp-desc]').forEach((el) => {
+          const g = bundle.groups[el.dataset.dunGrpDesc || ''];
+          if (g) el.textContent = g.desc;
+        });
+        document.querySelectorAll<HTMLImageElement>('[data-dun-grp-art]').forEach((img) => {
+          const g = bundle.groups[img.dataset.dunGrpArt || ''];
+          if (g) {
+            img.alt = g.name;
+            img.dataset.lightboxCaption = g.name;
+          }
+        });
+        for (const card of cards) {
+          const id = card.dataset.id || '';
+          const d = bundle.dungeons[id];
+          if (!d) continue;
+          card.dataset.search = d.search;
+          const nameEl = card.querySelector<HTMLElement>('[data-dun-name]');
+          if (nameEl) nameEl.textContent = d.name;
+          const durEl = card.querySelector<HTMLElement>('[data-dun-dur]');
+          if (durEl) durEl.textContent = d.dur;
+        }
+        document.querySelectorAll<HTMLElement>('[data-dun-item-id]').forEach((wrap) => {
+          const name = bundle.items[wrap.dataset.dunItemId || ''];
+          if (!name) return;
+          const nameSpan = wrap.querySelector<HTMLElement>('.item-link-name');
+          if (nameSpan) nameSpan.textContent = name;
+          const img = wrap.querySelector<HTMLImageElement>('img');
+          if (img) img.alt = name;
+        });
+      };
+
+      const syncLocaleData = async (lang: Locale) => {
+        if (lang === loadedLang) {
+          banner.clear();
+          apply();
+          return;
+        }
+        const api = window.__wikiI18n;
+        if (!api) return;
+        const seq = ++loadSeq;
+        banner.showLoading();
+        try {
+          const bundle = await api.fetchListData<DungeonsI18nBundle>('dungeons', lang);
+          if (seq !== loadSeq) return;
+          applyBundle(bundle);
+          loadedLang = lang;
+          banner.clear();
+          apply();
+        } catch (err) {
+          console.error('[dungeons] failed to load locale bundle:', err);
+          if (seq === loadSeq) {
+            banner.showError(() => void syncLocaleData(lang));
+          }
+        }
+      };
 
       const syncGroupOptions = () => {
         const cat = pillVal('category');
@@ -337,7 +439,13 @@ const categoryOptions = dungeonData.Categories.map((cat) => ({
         syncGroupOptions();
         apply();
       });
-      window.addEventListener('wiki:langchange', apply);
+      window.addEventListener('wiki:langchange', () => {
+        void syncLocaleData(currentLang());
+      });
+
+      if (currentLang() !== 'zh') {
+        void syncLocaleData(currentLang());
+      }
     }
   </script>
 </Base>

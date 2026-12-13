@@ -64,13 +64,13 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
   >
     <div class="arch-filter__top">
       <div class="field arch-filter__search">
-        <label for="cat-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+        <label for="cat-q" data-i18n="itemsSearchPlaceholder">{ui.itemsSearchPlaceholder}</label>
         <input
           id="cat-q"
           name="q"
           type="search"
-          placeholder={ui.searchPlaceholder}
-          data-i18n-attr="placeholder:searchPlaceholder"
+          placeholder={ui.itemsSearchPlaceholder}
+          data-i18n-attr="placeholder:itemsSearchPlaceholder"
           autocomplete="off"
         />
       </div>
@@ -122,7 +122,7 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
     </div>
   </form>
 
-  <div class="filter-summary">
+  <div id="cat-toolbar" class="filter-summary" tabindex="-1">
     <span id="cat-count">
       {fmt(ui.resultCount, { from: 1, to: firstTo, total })}
     </span>
@@ -130,6 +130,8 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
       {fmt(ui.pageIndicator, { page: 1, pages: firstPages })}
     </span>
   </div>
+
+  <div id="cat-status" class="list-status-banner" role="alert" aria-live="polite" hidden></div>
 
   <div id="cat-grid" class="item-grid">
     {gems.slice(0, defaultPerPage).map((gem) => (
@@ -143,7 +145,6 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
       />
     ))}
   </div>
-  <div id="cat-client-grid" class="item-grid" hidden></div>
   <div id="cat-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
 
   <nav class="pager-pages" aria-label={ui.paginationLabel} data-i18n-attr="aria-label:paginationLabel">
@@ -160,6 +161,11 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
 
   <script>
     import type { Locale } from '../../data/i18n';
+    import {
+      createListStatusBanner,
+      renderPageButtons,
+      scrollToListResults,
+    } from '../../scripts/list-controls';
 
     interface CatalystRow {
       id: number;
@@ -179,7 +185,8 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
 
     const form = document.getElementById('cat-filter-form') as HTMLFormElement | null;
     const grid = document.getElementById('cat-grid');
-    const clientGrid = document.getElementById('cat-client-grid');
+    const toolbar = document.getElementById('cat-toolbar');
+    const statusEl = document.getElementById('cat-status');
     const emptyEl = document.getElementById('cat-empty');
     const countLabel = document.getElementById('cat-count');
     const pageLabel = document.getElementById('cat-page-label');
@@ -196,7 +203,6 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
     if (
       form &&
       grid &&
-      clientGrid &&
       emptyEl &&
       countLabel &&
       pageLabel &&
@@ -215,6 +221,7 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
       const assetBase = form.dataset.base || '/';
       const fallbackCountTpl = form.dataset.countTpl || '显示 {from}–{to} / 共 {total} 条';
       const fallbackPageTpl = form.dataset.pageTpl || '第 {page} / {pages} 页';
+      const banner = createListStatusBanner(statusEl);
 
       let all: CatalystRow[] | null = null;
       let loadedLang: Locale | null = null;
@@ -252,9 +259,10 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
         cap.className = 'capsule cap-4 no-rarity-bg';
         if (item.icon) {
           const img = document.createElement('img');
-          img.src = assetBase + item.icon.replace(/^\//, '');
-          img.alt = '';
           img.loading = 'lazy';
+          img.decoding = 'async';
+          img.alt = '';
+          img.src = assetBase + item.icon.replace(/^\//, '');
           cap.appendChild(img);
         } else {
           const drop = document.createElement('span');
@@ -315,31 +323,13 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
 
       const renderPager = () => {
         const total = all ? state.results.length : state.totalCount;
-        const pages = Math.max(1, Math.ceil(total / state.perPage));
-        prevBtn.disabled = state.page <= 1;
-        nextBtn.disabled = state.page >= pages;
-        pageNums.textContent = '';
-        const wanted = [1, state.page - 1, state.page, state.page + 1, pages]
-          .filter((p) => p >= 1 && p <= pages)
-          .filter((p, i, arr) => arr.indexOf(p) === i);
-        let last = 0;
-        for (const page of wanted) {
-          if (page - last > 1) {
-            const ellipsis = document.createElement('span');
-            ellipsis.className = 'page-ellipsis';
-            ellipsis.textContent = '…';
-            pageNums.appendChild(ellipsis);
-          }
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'page-btn' + (page === state.page ? ' active' : '');
-          btn.textContent = String(page);
-          btn.addEventListener('click', () => {
-            void goPage(page);
-          });
-          pageNums.appendChild(btn);
-          last = page;
-        }
+        renderPageButtons(
+          { prevBtn, nextBtn, pageNums, scrollAnchor: toolbar },
+          state.page,
+          total,
+          state.perPage,
+          (page) => void goPage(page, true),
+        );
       };
 
       const apply = () => {
@@ -348,47 +338,58 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
         if (state.page > pages) state.page = pages;
         const start = (state.page - 1) * state.perPage;
         const slice = state.results.slice(start, start + state.perPage);
-        clientGrid.textContent = '';
-        for (const item of slice) clientGrid.appendChild(card(item));
-        grid.hidden = true;
-        clientGrid.hidden = false;
+        const frag = document.createDocumentFragment();
+        for (const item of slice) frag.appendChild(card(item));
+        grid.replaceChildren(frag);
+        grid.hidden = state.results.length === 0;
         emptyEl.hidden = state.results.length !== 0;
         fillMeta();
         renderPager();
       };
 
-      const ensureLoaded = async (lang: Locale): Promise<boolean> => {
-        if (all && loadedLang === lang) return true;
+      const ensureLoaded = async (lang: Locale, retryAction: () => void): Promise<boolean> => {
+        if (all && loadedLang === lang) {
+          banner.clear();
+          return true;
+        }
         const api = window.__wikiI18n;
         if (!api) return false;
         const seq = ++loadSeq;
+        banner.showLoading();
         try {
           const data = await api.fetchListData<CatalystsDataset>('catalysts', lang);
           if (seq !== loadSeq) return false;
           all = data.items;
           loadedLang = lang;
           state.totalCount = all.length;
+          banner.clear();
           return true;
         } catch (err) {
           console.error('[catalysts] failed to load list dataset:', err);
+          if (seq === loadSeq) {
+            banner.showError(retryAction);
+          }
           return false;
         }
       };
 
       const refresh = async (resetPage = true) => {
-        const ok = await ensureLoaded(currentLang());
+        const ok = await ensureLoaded(currentLang(), () => void refresh(resetPage));
         if (!ok) return;
         state.results = filtered();
         if (resetPage) state.page = 1;
         apply();
       };
 
-      const goPage = async (page: number) => {
-        const ok = await ensureLoaded(currentLang());
+      const goPage = async (page: number, explicitNav = false) => {
+        const ok = await ensureLoaded(currentLang(), () => void goPage(page, explicitNav));
         if (!ok) return;
         if (state.results.length === 0 && all) state.results = filtered();
         state.page = page;
         apply();
+        if (explicitNav) {
+          scrollToListResults(toolbar);
+        }
       };
 
       form.addEventListener('submit', (e) => e.preventDefault());
@@ -402,12 +403,12 @@ const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
         void refresh(true);
       });
       prevBtn.addEventListener('click', () => {
-        if (state.page > 1) void goPage(state.page - 1);
+        if (state.page > 1) void goPage(state.page - 1, true);
       });
       nextBtn.addEventListener('click', () => {
         const total = all ? state.results.length : state.totalCount;
         if (state.page < Math.ceil(total / state.perPage)) {
-          void goPage(state.page + 1);
+          void goPage(state.page + 1, true);
         }
       });
 

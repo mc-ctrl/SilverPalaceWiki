@@ -69,12 +69,18 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
     </div>
   </div>
 
-  {descBind && (
+  {(descBind || equip.DescriptionUnverified) && (
     <section>
       <div class="section-title">
         <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
       </div>
-      <p class="prose" {...descBind.attrs}>{descBind.text}</p>
+      {equip.DescriptionUnverified ? (
+        <p class="notice-callout notice-callout--warn" data-i18n="effectValuesPendingVerification">
+          {ui.effectValuesPendingVerification}
+        </p>
+      ) : (
+        descBind && <p class="prose" {...descBind.attrs}>{descBind.text}</p>
+      )}
     </section>
   )}
 

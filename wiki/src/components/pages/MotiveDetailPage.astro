@@ -520,7 +520,7 @@ const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
             <p class="eyebrow" style="margin: 14px 0 8px" data-i18n="materialConversionLabel">
               {ui.materialConversionLabel}
             </p>
-            <table class="attr-table refine-table">
+            <table class="attr-table refine-table material-conversion-table">
               <thead>
                 <tr>
                   <th data-i18n="materialLabel">{ui.materialLabel}</th>
@@ -530,10 +530,10 @@ const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
               <tbody>
                 {expParts.map((part) => (
                   <tr>
-                    <td>
+                    <td class="material-conversion-cell">
                       <ItemLink itemId={part.item.ID} p={p} count={part.count} />
                     </td>
-                    <td class="mono-num">{numFmt.format(part.count * part.item.Exp)}</td>
+                    <td class="mono-num material-conversion-exp">{numFmt.format(part.count * part.item.Exp)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -558,7 +558,7 @@ const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
             <span class="growth-toggle-text" data-i18n="expandLabel">{ui.expandLabel}</span>
           </button>
         </div>
-        <div id="lv-cost-wrap" class="growth-table-wrap growth-collapsed">
+        <div id="lv-cost-wrap" class="growth-table-wrap growth-collapsed table-scroll">
           <table class="attr-table refine-table">
             <thead>
               <tr>

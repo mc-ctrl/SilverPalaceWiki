@@ -2,7 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import { UI, fmt, type Strings } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
-import { itemsData } from '../../data/items';
+import { publicItems } from '../../data/items';
+import { LATEST_DATA_GENERATED_AT } from '../../data/timestamps';
 import { characters, characterName, identityName } from '../../data/characters';
 import { motives } from '../../data/motives';
 import { subEquipment, mainEquipment, suits } from '../../data/equipment';
@@ -57,14 +58,14 @@ const totalEntries =
   characters.length +
   motives.length +
   equipmentTotal +
-  itemsData.items.length +
+  publicItems.length +
   enemies.length +
   dungeonTotal +
   abyssTotal +
   hotelTotal +
   achievementTotal;
 
-const syncDate = itemsData._meta.generated_at.slice(0, 10);
+const syncDate = LATEST_DATA_GENERATED_AT.slice(0, 10);
 
 // Sort characters: 5★ first, then 4★, preserving canonical ID order
 const showcaseCharacters = [...characters].sort(
@@ -156,7 +157,7 @@ interface ArchiveModule {
 }
 
 const archiveModules: ArchiveModule[] = [
-  { key: 'items', labelKey: 'navItems', descKey: 'itemsModuleDesc', count: itemsData.items.length },
+  { key: 'items', labelKey: 'navItems', descKey: 'itemsModuleDesc', count: publicItems.length },
   {
     key: 'enemies',
     labelKey: 'navEnemies',
@@ -204,6 +205,8 @@ const archiveModules: ArchiveModule[] = [
   activeNav="home"
   description={ui.heroDesc}
   layoutMode="editorial"
+  dataGeneratedAt={LATEST_DATA_GENERATED_AT}
+  dataDateLabelKey="footerLatestDataAt"
   i18n={p}
 >
   <!-- 1. Cinematic Archival Hero + 2. Launch Ledger Ribbon -->
@@ -341,11 +344,12 @@ const archiveModules: ArchiveModule[] = [
     </div>
 
     <div id="home-roster-track" class="roster-track">
-      {showcaseCharacters.map((c) => {
+      {showcaseCharacters.map((c, idx) => {
         const nameBind = p.tf((l) => characterName(c, l));
         const identBind = p.tf((l) => identityName(c.identity_id, l));
         const elem = elementByIdNum(c.element_id);
         const art = optArtUrl(c.icons?.portrait) ?? optArtUrl(c.icons?.character_img) ?? assetUrl(c.icons?.head);
+        const eagerWindow = idx < 6;
         return (
           <a
             class:list={['roster-card', c.rarity >= 5 ? 'roster-card--r5' : 'roster-card--r4']}
@@ -354,8 +358,10 @@ const archiveModules: ArchiveModule[] = [
             {art && (
               <img
                 class="roster-card__img"
-                src={art}
-                loading="lazy"
+                src={eagerWindow ? art : undefined}
+                data-src={!eagerWindow ? art : undefined}
+                loading={idx < 4 ? 'eager' : 'lazy'}
+                decoding="async"
                 {...p.bindAttrs({ alt: (l) => characterName(c, l) })}
               />
             )}
@@ -531,9 +537,41 @@ const archiveModules: ArchiveModule[] = [
     const prev = document.getElementById('roster-prev');
     const next = document.getElementById('roster-next');
     if (track && prev && next) {
+      const hydrateImg = (img: HTMLImageElement) => {
+        if (!img.getAttribute('src') && img.dataset.src) {
+          img.src = img.dataset.src;
+          img.removeAttribute('data-src');
+        }
+      };
+
+      const deferredImgs = Array.from(track.querySelectorAll<HTMLImageElement>('img[data-src]'));
+      if ('IntersectionObserver' in window && deferredImgs.length > 0) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              hydrateImg(entry.target as HTMLImageElement);
+              io.unobserve(entry.target);
+            }
+          },
+          { root: track, rootMargin: '0px 420px 0px 420px' },
+        );
+        deferredImgs.forEach((img) => io.observe(img));
+      } else {
+        deferredImgs.forEach(hydrateImg);
+      }
+
       const step = () => Math.max(220, Math.floor(track.clientWidth * 0.72));
       prev.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
-      next.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+      next.addEventListener('click', () => {
+        // 预取下一屏未加载卡片，确保滚动到位时立绘即刻呈现
+        track
+          .querySelectorAll<HTMLImageElement>('img[data-src]')
+          .forEach((img, idx) => {
+            if (idx < 6) hydrateImg(img);
+          });
+        track.scrollBy({ left: step(), behavior: 'smooth' });
+      });
     }
   </script>
 </Base>

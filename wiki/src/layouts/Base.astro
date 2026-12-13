@@ -2,7 +2,7 @@
 import '../styles/fonts';
 import '../styles/main.css';
 import { UI, type Strings } from '../data/i18n';
-import { itemsData } from '../data/items';
+import { moduleGeneratedAt } from '../data/timestamps';
 import { SITE_VERSION } from '../data/version';
 import { artUrl, brandUrl, siteHref, withBase } from '../data/paths';
 import { PageI18nCollector } from '../data/pageI18n';
@@ -23,6 +23,12 @@ interface Props {
   layoutMode?: 'editorial' | 'wiki';
   ogImage?: string | null;
   i18n?: PageI18nCollector;
+  /** 可选：该模块自身数据更新时间（ISO 字符串），缺省时按 activeNav 自动取模块时间或全站最新数据时间 */
+  dataGeneratedAt?: string;
+  /** 可选：页脚时间标签键，默认 footerGeneratedAt（首页可传 footerLatestDataAt） */
+  dataDateLabelKey?: keyof Strings;
+  /** 可选：非公开直达页（如仅 ID 可达或待核查物品）禁止搜索引擎索引 */
+  noindex?: boolean;
 }
 
 const {
@@ -35,6 +41,9 @@ const {
   layoutMode = 'wiki',
   ogImage,
   i18n,
+  dataGeneratedAt,
+  dataDateLabelKey = 'footerGeneratedAt',
+  noindex = false,
 } = Astro.props;
 
 const ui = UI.zh;
@@ -47,8 +56,10 @@ const pageTitle = title === ui.siteTitle ? ui.siteTitle : `${title} · ${ui.site
 const pageDesc = description ?? ui.siteTagline;
 const canonical = new URL(withBase(path), Astro.site).href;
 const ogImageHref = new URL(ogImage || artUrl('hero-clocktower-1920.webp'), Astro.site).href;
-const generatedAt = itemsData._meta.generated_at;
+const generatedAt = dataGeneratedAt || moduleGeneratedAt(activeNav);
 const isEditorial = layoutMode === 'editorial';
+// 先完整渲染默认插槽，确保所有子组件（如 ItemLink）均在序列化之前注册完页内翻译键
+const slotHtml = await Astro.slots.render('default');
 const serializedI18n = collector.serialize();
 ---
 <!doctype html>
@@ -58,6 +69,7 @@ const serializedI18n = collector.serialize();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={pageDesc} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
     <link rel="icon" type="image/png" href={brandUrl('favicon.png')} />
     <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
@@ -161,7 +173,7 @@ const serializedI18n = collector.serialize();
     {isEditorial ? (
       <div class="wrap wrap--editorial layout--editorial">
         <main class="main-content">
-          <slot />
+          <Fragment set:html={slotHtml} />
         </main>
       </div>
     ) : (
@@ -171,7 +183,7 @@ const serializedI18n = collector.serialize();
         </aside>
         <main class="main-content">
           {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
-          <slot />
+          <Fragment set:html={slotHtml} />
         </main>
       </div>
     )}
@@ -185,7 +197,7 @@ const serializedI18n = collector.serialize();
           </span>
         </span>
         <span class="ver">
-          <span data-i18n="footerDataVersion">{ui.footerDataVersion}</span> v{SITE_VERSION} · <span data-i18n="footerGeneratedAt">{ui.footerGeneratedAt}</span> {generatedAt}
+          <span data-i18n="footerDataVersion">{ui.footerDataVersion}</span> v{SITE_VERSION} · <span data-i18n={dataDateLabelKey}>{ui[dataDateLabelKey]}</span> {generatedAt}
         </span>
       </div>
     </footer>

@@ -447,16 +447,38 @@
   }
 
   .dungeon-drop-item {
-    display: flex;
-    align-items: baseline;
+    display: inline-flex;
+    align-items: center;
     gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .dungeon-drop-item--conflict {
+    padding: 3px 6px;
+    border-radius: var(--radius-xs);
+    border: 1px dashed var(--line-brass);
+    background: var(--accent-brass-soft);
+  }
+
+  .dungeon-drop-item--zero {
+    opacity: 0.78;
   }
 
   .dungeon-drop-odds {
     font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-secondary);
     white-space: nowrap;
+  }
+
+  .dungeon-drop-odds--guaranteed {
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .dungeon-drop-odds--guaranteed {
+    color: var(--accent-brass);
   }
 
   .abyss-grid {

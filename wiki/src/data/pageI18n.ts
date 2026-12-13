@@ -52,8 +52,12 @@ export class PageI18nCollector {
   private readonly dedup = new Map<string, number>();
   private count = 0;
   private titles: Partial<Record<OtherLocale, string>> | null = null;
+  private frozen = false;
 
   private register(zh: string, others: Record<OtherLocale, string>): number | undefined {
+    if (this.frozen) {
+      throw new Error('PageI18nCollector: cannot register translation keys after serialize()');
+    }
     const diffs: Array<string | 0> = [];
     let anyDiff = false;
     for (const lang of OTHER_LOCALES) {
@@ -183,6 +187,9 @@ export class PageI18nCollector {
 
   /** 记录当前页 `<title>` 的多语言文本。 */
   setTitle(getter: (lang: Locale) => string): string {
+    if (this.frozen) {
+      throw new Error('PageI18nCollector: cannot setTitle() after serialize()');
+    }
     const zh = getter('zh');
     const map: Partial<Record<OtherLocale, string>> = {};
     let hasDiff = false;
@@ -197,8 +204,9 @@ export class PageI18nCollector {
     return zh;
   }
 
-  /** 序列化为紧凑 JSON（若无任何差量则返回 null，不输出 `<script id="page-i18n">`）。 */
+  /** 序列化为紧凑 JSON（若无任何差量则返回 null，不输出 `<script id="page-i18n">`）。序列化后禁止继续注册新键。 */
   serialize(): string | null {
+    this.frozen = true;
     if (this.count === 0 && !this.titles) return null;
     const payload: Record<string, unknown> = {};
     for (const lang of OTHER_LOCALES) {

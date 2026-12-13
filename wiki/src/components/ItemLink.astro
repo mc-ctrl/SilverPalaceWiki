@@ -17,16 +17,17 @@ const fallback = `Item ${itemId}`;
 const name = textOf(item?.names, 'zh') || fallback;
 const nameKey = p ? p.key(item?.names, fallback) : undefined;
 const rarity = item?.rarity ?? 1;
+const showCount = count != null && count !== '' && count !== 0 && count !== '0';
 ---
 {item ? (
   <a class="item-link" href={itemHref(itemId)}>
     {icon && <ItemIcon icon={icon} name={name} nameKey={nameKey} rarity={rarity} size={48} />}
     <span class="item-link-name" data-t={nameKey !== undefined ? String(nameKey) : undefined}>{name}</span>
-    {count != null && <span class="item-link-count">× {count}</span>}
+    {showCount && <span class="item-link-count">× {count}</span>}
   </a>
 ) : (
   <span class="item-link">
     <span class="item-link-name">{name}</span>
-    {count != null && <span class="item-link-count">× {count}</span>}
+    {showCount && <span class="item-link-count">× {count}</span>}
   </span>
 )}

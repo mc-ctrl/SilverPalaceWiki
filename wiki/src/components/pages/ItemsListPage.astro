@@ -5,10 +5,9 @@ import FilterPills from '../FilterPills.astro';
 import ViewToggle from '../ViewToggle.astro';
 import { UI, fmt } from '../../data/i18n';
 import {
-  itemsData,
+  publicItems,
   buildCategories,
   toSummary,
-  compareItems,
   textOf,
   RARITY_MAX,
   type ItemSummary,
@@ -23,7 +22,7 @@ const { path } = Astro.props;
 const ui = UI.zh;
 const titleIcon = moduleIcon('items');
 
-const items = [...itemsData.items].sort(compareItems);
+const items = publicItems;
 const categories = buildCategories(items);
 const summaries: ItemSummary[] = items.map((item) => toSummary(item, 'zh'));
 const total = summaries.length;
@@ -74,13 +73,13 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
   >
     <div class="arch-filter__top">
       <div class="field arch-filter__search">
-        <label for="q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+        <label for="q" data-i18n="itemsSearchPlaceholder">{ui.itemsSearchPlaceholder}</label>
         <input
           id="q"
           name="q"
           type="search"
-          placeholder={ui.searchPlaceholder}
-          data-i18n-attr="placeholder:searchPlaceholder"
+          placeholder={ui.itemsSearchPlaceholder}
+          data-i18n-attr="placeholder:itemsSearchPlaceholder"
           autocomplete="off"
         />
       </div>
@@ -93,38 +92,57 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
           ))}
         </select>
       </div>
-      <div class="field arch-filter__select">
-        <label for="sort" data-i18n="sortLabel">{ui.sortLabel}</label>
-        <select id="sort" name="sort">
-          <option value="id" data-i18n="sortId">{ui.sortId}</option>
-          <option value="name" data-i18n="sortName">{ui.sortName}</option>
-          <option value="rarity" data-i18n="sortRarity">{ui.sortRarity}</option>
-        </select>
-      </div>
-      <div class="field arch-filter__select" style="flex: 0 1 110px; min-width: 96px">
-        <label for="per-page" data-i18n="perPageLabel">{ui.perPageLabel}</label>
-        <select id="per-page" name="perPage">
-          <option value="50">50</option>
-          <option value="100" selected>100</option>
-          <option value="200">200</option>
-          <option value="500">500</option>
-        </select>
+      <div class="arch-filter__mobile-bar">
+        <button
+          type="button"
+          id="items-more-toggle"
+          class="btn arch-filter__more-btn"
+          aria-expanded="false"
+          aria-controls="items-more-filters"
+        >
+          <span data-i18n="moreFiltersLabel">{ui.moreFiltersLabel}</span>
+        </button>
+        <button type="button" id="items-clear-mobile" class="filter-reset-btn" data-i18n="clearSelectedFiltersLabel" hidden>
+          {ui.clearSelectedFiltersLabel}
+        </button>
       </div>
     </div>
 
-    <div class="arch-filter__pills">
-      <FilterPills
-        name="rarity"
-        label={ui.rarityLabel}
-        labelI18n="rarityLabel"
-        allLabel={ui.allLabel}
-        allLabelI18n="allLabel"
-        options={rarityOptions}
-      />
+    <div id="items-more-filters" class="arch-filter__advanced">
+      <div class="arch-filter__top arch-filter__advanced-row">
+        <div class="field arch-filter__select">
+          <label for="sort" data-i18n="sortLabel">{ui.sortLabel}</label>
+          <select id="sort" name="sort">
+            <option value="id" data-i18n="sortId">{ui.sortId}</option>
+            <option value="name" data-i18n="sortName">{ui.sortName}</option>
+            <option value="rarity" data-i18n="sortRarity">{ui.sortRarity}</option>
+          </select>
+        </div>
+        <div class="field arch-filter__select" style="flex: 0 1 110px; min-width: 96px">
+          <label for="per-page" data-i18n="perPageLabel">{ui.perPageLabel}</label>
+          <select id="per-page" name="perPage">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="arch-filter__pills">
+        <FilterPills
+          name="rarity"
+          label={ui.rarityLabel}
+          labelI18n="rarityLabel"
+          allLabel={ui.allLabel}
+          allLabelI18n="allLabel"
+          options={rarityOptions}
+        />
+      </div>
     </div>
   </form>
 
-  <div class="filter-toolbar">
+  <div id="items-toolbar" class="filter-toolbar" tabindex="-1">
     <div class="filter-toolbar__meta">
       <span id="count-label">{fmt(ui.resultCount, { from: 1, to: firstTo, total })}</span>
       <span id="page-label" class="page-label">
@@ -139,13 +157,14 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
     </div>
   </div>
 
+  <div id="items-status" class="list-status-banner" role="alert" aria-live="polite" hidden></div>
+
   <div id="items-views" data-view="gallery">
     <div id="items-grid" class="item-grid">
       {summaries.slice(0, defaultPerPage).map((summary) => (
         <ItemCard summary={summary} href={itemHref(summary.id)} />
       ))}
     </div>
-    <div id="client-grid" class="item-grid" hidden></div>
   </div>
 
   <div id="empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
@@ -164,6 +183,11 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
 
   <script>
     import type { Locale } from '../../data/i18n';
+    import {
+      createListStatusBanner,
+      renderPageButtons,
+      scrollToListResults,
+    } from '../../scripts/list-controls';
 
     interface ItemRow {
       id: number;
@@ -181,11 +205,15 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
 
     const form = document.getElementById('items-filter-form') as HTMLFormElement | null;
     const grid = document.getElementById('items-grid');
-    const clientGrid = document.getElementById('client-grid');
+    const toolbar = document.getElementById('items-toolbar');
+    const statusEl = document.getElementById('items-status');
     const emptyEl = document.getElementById('empty');
     const countLabel = document.getElementById('count-label');
     const pageLabel = document.getElementById('page-label');
     const resetBtn = document.getElementById('items-reset') as HTMLButtonElement | null;
+    const mobileClearBtn = document.getElementById('items-clear-mobile') as HTMLButtonElement | null;
+    const moreToggleBtn = document.getElementById('items-more-toggle') as HTMLButtonElement | null;
+    const morePanel = document.getElementById('items-more-filters');
     const prevBtn = document.getElementById('prev-btn') as HTMLButtonElement | null;
     const nextBtn = document.getElementById('next-btn') as HTMLButtonElement | null;
     const pageNums = document.getElementById('page-nums');
@@ -197,7 +225,6 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
     if (
       form &&
       grid &&
-      clientGrid &&
       emptyEl &&
       countLabel &&
       pageLabel &&
@@ -215,6 +242,7 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
       const assetBase = form.dataset.base || '/';
       const fallbackCountTpl = form.dataset.countTpl || '显示 {from}–{to} / 共 {total} 条';
       const fallbackPageTpl = form.dataset.pageTpl || '第 {page} / {pages} 页';
+      const banner = createListStatusBanner(statusEl);
 
       let all: ItemRow[] | null = null;
       let loadedLang: Locale | null = null;
@@ -232,6 +260,27 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
 
       const pillVal = (name: string) =>
         form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
+
+      const syncMoreFilterBadge = () => {
+        const ui = window.__wikiI18n?.ui;
+        const rarity = pillVal('rarity');
+        const sortChanged = sortSel.value !== 'id';
+        const perPageChanged = perPageSel.value !== '100';
+        const advCount = Number(Boolean(rarity)) + Number(sortChanged) + Number(perPageChanged);
+        const anyActive = Boolean((q.value || '').trim() || typeSel.value || rarity);
+        resetBtn.hidden = !anyActive;
+        if (mobileClearBtn) mobileClearBtn.hidden = !anyActive;
+        if (moreToggleBtn) {
+          const tpl = advCount > 0 ? (ui?.moreFiltersActiveLabel || '更多筛选（{n}）') : (ui?.moreFiltersLabel || '更多筛选');
+          moreToggleBtn.textContent = tpl.replace('{n}', String(advCount));
+        }
+      };
+
+      moreToggleBtn?.addEventListener('click', () => {
+        if (!morePanel) return;
+        const open = morePanel.classList.toggle('is-open');
+        moreToggleBtn.setAttribute('aria-expanded', String(open));
+      });
 
       const fillMeta = () => {
         const ui = window.__wikiI18n?.ui;
@@ -255,9 +304,10 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
         cap.className = `capsule cap-${Math.min(5, Math.max(1, item.rarity))}`;
         if (item.icon) {
           const img = document.createElement('img');
-          img.src = assetBase + item.icon.replace(/^\//, '');
-          img.alt = '';
           img.loading = 'lazy';
+          img.decoding = 'async';
+          img.alt = '';
+          img.src = assetBase + item.icon.replace(/^\//, '');
           cap.appendChild(img);
         } else {
           const drop = document.createElement('span');
@@ -311,7 +361,7 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
         const query = (q.value || '').trim().toLowerCase();
         const typeKey = typeSel.value;
         const rarity = pillVal('rarity');
-        resetBtn.hidden = !Boolean(query || typeKey || rarity);
+        syncMoreFilterBadge();
         const list = all.filter((item) => {
           if (typeKey && item.typeKey !== typeKey) return false;
           if (rarity && String(item.rarity) !== rarity) return false;
@@ -335,31 +385,13 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
 
       const renderPager = () => {
         const total = all ? state.results.length : state.totalCount;
-        const pages = Math.max(1, Math.ceil(total / state.perPage));
-        prevBtn.disabled = state.page <= 1;
-        nextBtn.disabled = state.page >= pages;
-        pageNums.textContent = '';
-        const wanted = [1, state.page - 1, state.page, state.page + 1, pages]
-          .filter((p) => p >= 1 && p <= pages)
-          .filter((p, i, arr) => arr.indexOf(p) === i);
-        let last = 0;
-        for (const page of wanted) {
-          if (page - last > 1) {
-            const ellipsis = document.createElement('span');
-            ellipsis.className = 'page-ellipsis';
-            ellipsis.textContent = '…';
-            pageNums.appendChild(ellipsis);
-          }
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'page-btn' + (page === state.page ? ' active' : '');
-          btn.textContent = String(page);
-          btn.addEventListener('click', () => {
-            void goPage(page);
-          });
-          pageNums.appendChild(btn);
-          last = page;
-        }
+        renderPageButtons(
+          { prevBtn, nextBtn, pageNums, scrollAnchor: toolbar },
+          state.page,
+          total,
+          state.perPage,
+          (page) => void goPage(page, true),
+        );
       };
 
       const apply = () => {
@@ -368,20 +400,24 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
         if (state.page > pages) state.page = pages;
         const start = (state.page - 1) * state.perPage;
         const slice = state.results.slice(start, start + state.perPage);
-        clientGrid.textContent = '';
-        for (const item of slice) clientGrid.appendChild(card(item));
-        grid.hidden = true;
-        clientGrid.hidden = false;
+        const frag = document.createDocumentFragment();
+        for (const item of slice) frag.appendChild(card(item));
+        grid.replaceChildren(frag);
+        grid.hidden = state.results.length === 0;
         emptyEl.hidden = state.results.length !== 0;
         fillMeta();
         renderPager();
       };
 
-      const ensureLoaded = async (lang: Locale): Promise<boolean> => {
-        if (all && loadedLang === lang) return true;
+      const ensureLoaded = async (lang: Locale, retryAction: () => void): Promise<boolean> => {
+        if (all && loadedLang === lang) {
+          banner.clear();
+          return true;
+        }
         const api = window.__wikiI18n;
         if (!api) return false;
         const seq = ++loadSeq;
+        banner.showLoading();
         try {
           const data = await api.fetchListData<ItemsDataset>('items', lang);
           if (seq !== loadSeq) return false;
@@ -389,27 +425,42 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
           loadedLang = lang;
           state.totalCount = all.length;
           syncCategoryOptions(data.categories);
+          banner.clear();
           return true;
         } catch (err) {
           console.error('[items] failed to load list dataset:', err);
+          if (seq === loadSeq) {
+            banner.showError(retryAction);
+          }
           return false;
         }
       };
 
       const refresh = async (resetPage = true) => {
-        const ok = await ensureLoaded(currentLang());
+        syncMoreFilterBadge();
+        const ok = await ensureLoaded(currentLang(), () => void refresh(resetPage));
         if (!ok) return;
         state.results = filtered();
         if (resetPage) state.page = 1;
         apply();
       };
 
-      const goPage = async (page: number) => {
-        const ok = await ensureLoaded(currentLang());
+      const goPage = async (page: number, explicitNav = false) => {
+        const ok = await ensureLoaded(currentLang(), () => void goPage(page, explicitNav));
         if (!ok) return;
         if (state.results.length === 0 && all) state.results = filtered();
         state.page = page;
         apply();
+        if (explicitNav) {
+          scrollToListResults(toolbar);
+        }
+      };
+
+      const clearAllFilters = () => {
+        q.value = '';
+        typeSel.value = '';
+        window.__wikiResetPillGroups?.(form);
+        void refresh(true);
       };
 
       form.addEventListener('submit', (e) => e.preventDefault());
@@ -421,23 +472,20 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
         state.perPage = parseInt(perPageSel.value, 10) || 100;
         void refresh(true);
       });
-      resetBtn.addEventListener('click', () => {
-        q.value = '';
-        typeSel.value = '';
-        window.__wikiResetPillGroups?.(form);
-        void refresh(true);
-      });
+      resetBtn.addEventListener('click', clearAllFilters);
+      mobileClearBtn?.addEventListener('click', clearAllFilters);
       prevBtn.addEventListener('click', () => {
-        if (state.page > 1) void goPage(state.page - 1);
+        if (state.page > 1) void goPage(state.page - 1, true);
       });
       nextBtn.addEventListener('click', () => {
         const total = all ? state.results.length : state.totalCount;
         if (state.page < Math.ceil(total / state.perPage)) {
-          void goPage(state.page + 1);
+          void goPage(state.page + 1, true);
         }
       });
 
       window.addEventListener('wiki:langchange', () => {
+        syncMoreFilterBadge();
         const lang = currentLang();
         if (lang !== 'zh' || all !== null) {
           void refresh(false);
@@ -447,6 +495,7 @@ const rarityOptions = Array.from({ length: RARITY_MAX }, (_, i) => RARITY_MAX - 
       });
 
       // Initial state: keep SSR first screen for zh; hydrate immediately for non-zh
+      syncMoreFilterBadge();
       fillMeta();
       renderPager();
       if (currentLang() !== 'zh') {

@@ -125,7 +125,7 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
     </div>
   </form>
 
-  <div class="filter-toolbar">
+  <div id="rel-toolbar" class="filter-toolbar" tabindex="-1">
     <div class="filter-toolbar__meta">
       <span id="rel-count">
         {fmt(ui.resultCount, { from: 1, to: firstTo, total })}
@@ -152,7 +152,6 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
       />
     ))}
   </div>
-  <div id="rel-client-grid" class="item-grid" hidden></div>
   <div id="rel-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
 
   <nav class="pager-pages" aria-label={ui.paginationLabel} data-i18n-attr="aria-label:paginationLabel">
@@ -171,6 +170,7 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
 
   <script>
     import type { Locale } from '../../data/i18n';
+    import { renderPageButtons, scrollToListResults } from '../../scripts/list-controls';
 
     interface RelicRow {
       id: number;
@@ -183,7 +183,7 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
     const form = document.getElementById('rel-filter-form') as HTMLFormElement | null;
     const dataEl = document.getElementById('rel-data');
     const grid = document.getElementById('rel-grid');
-    const clientGrid = document.getElementById('rel-client-grid');
+    const toolbar = document.getElementById('rel-toolbar');
     const emptyEl = document.getElementById('rel-empty');
     const countLabel = document.getElementById('rel-count');
     const pageLabel = document.getElementById('rel-page-label');
@@ -199,7 +199,6 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
       form &&
       dataEl &&
       grid &&
-      clientGrid &&
       emptyEl &&
       countLabel &&
       pageLabel &&
@@ -254,9 +253,10 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
         cap.className = `capsule cap-4 relic-q-${item.quality}`;
         if (item.icon) {
           const img = document.createElement('img');
-          img.src = assetBase + item.icon.replace(/^\//, '');
-          img.alt = '';
           img.loading = 'lazy';
+          img.decoding = 'async';
+          img.alt = '';
+          img.src = assetBase + item.icon.replace(/^\//, '');
           cap.appendChild(img);
         } else {
           const drop = document.createElement('span');
@@ -314,32 +314,17 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
       };
 
       const renderPager = () => {
-        const pages = Math.max(1, Math.ceil(state.results.length / state.perPage));
-        prevBtn.disabled = state.page <= 1;
-        nextBtn.disabled = state.page >= pages;
-        pageNums.textContent = '';
-        const wanted = [1, state.page - 1, state.page, state.page + 1, pages]
-          .filter((p) => p >= 1 && p <= pages)
-          .filter((p, i, arr) => arr.indexOf(p) === i);
-        let last = 0;
-        for (const page of wanted) {
-          if (page - last > 1) {
-            const ellipsis = document.createElement('span');
-            ellipsis.className = 'page-ellipsis';
-            ellipsis.textContent = '…';
-            pageNums.appendChild(ellipsis);
-          }
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'page-btn' + (page === state.page ? ' active' : '');
-          btn.textContent = String(page);
-          btn.addEventListener('click', () => {
+        renderPageButtons(
+          { prevBtn, nextBtn, pageNums, scrollAnchor: toolbar },
+          state.page,
+          state.results.length,
+          state.perPage,
+          (page) => {
             state.page = page;
             apply();
-          });
-          pageNums.appendChild(btn);
-          last = page;
-        }
+            scrollToListResults(toolbar);
+          },
+        );
       };
 
       const apply = () => {
@@ -347,16 +332,18 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
         if (state.page > pages) state.page = pages;
         const start = (state.page - 1) * state.perPage;
         const slice = state.results.slice(start, start + state.perPage);
-        clientGrid.textContent = '';
-        for (const item of slice) clientGrid.appendChild(card(item));
-        grid.hidden = true;
-        clientGrid.hidden = false;
+        const frag = document.createDocumentFragment();
+        for (const item of slice) frag.appendChild(card(item));
+        grid.replaceChildren(frag);
+        grid.hidden = state.results.length === 0;
         emptyEl.hidden = state.results.length !== 0;
         fillMeta();
         renderPager();
       };
 
+      let hasClientRendered = false;
       const refresh = () => {
+        hasClientRendered = true;
         state.results = filtered();
         state.page = 1;
         apply();
@@ -377,19 +364,23 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
       });
       prevBtn.addEventListener('click', () => {
         if (state.page > 1) {
+          hasClientRendered = true;
           state.page -= 1;
           apply();
+          scrollToListResults(toolbar);
         }
       });
       nextBtn.addEventListener('click', () => {
         if (state.page < Math.ceil(state.results.length / state.perPage)) {
+          hasClientRendered = true;
           state.page += 1;
           apply();
+          scrollToListResults(toolbar);
         }
       });
       window.addEventListener('wiki:langchange', () => {
         state.results = filtered();
-        if (!clientGrid.hidden) {
+        if (hasClientRendered) {
           apply();
         } else {
           fillMeta();

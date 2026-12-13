@@ -116,9 +116,9 @@ function loadIndex(lang: Locale): Promise<LoadedIndex> {
   let promise = indexCache.get(lang);
   if (!promise) {
     const url = ASSET_MANIFEST.search[lang];
-    promise = fetch(url)
+    const req = fetch(url)
       .then((res) => {
-        if (!res.ok) throw new Error(`Failed to fetch search index: ${url}`);
+        if (!res.ok) throw new Error(`Failed to fetch search index (${res.status}): ${url}`);
         return res.json() as Promise<RawSearchPayload>;
       })
       .then((payload) => {
@@ -147,8 +147,15 @@ function loadIndex(lang: Locale): Promise<LoadedIndex> {
           };
         });
         return { modules, entries };
+      })
+      .catch((err) => {
+        if (indexCache.get(lang) === req) {
+          indexCache.delete(lang);
+        }
+        throw err;
       });
-    indexCache.set(lang, promise);
+    indexCache.set(lang, req);
+    promise = req;
   }
   return promise;
 }
@@ -439,20 +446,36 @@ async function ensureLanguageLoaded(lang: Locale): Promise<void> {
   if (!statusEl || !dialogEl) return;
   if (activeIndex && activeLang === lang) {
     statusEl.hidden = true;
+    statusEl.textContent = '';
     return;
   }
   const seq = ++loadSeq;
+  const ui = getUi();
+  statusEl.textContent = ui.loadingDataLabel || '正在加载数据…';
+  statusEl.hidden = false;
   try {
     const idx = await loadIndex(lang);
     if (seq !== loadSeq) return;
     activeIndex = idx;
     activeLang = lang;
     statusEl.hidden = true;
+    statusEl.textContent = '';
     renderResults(false);
   } catch (err) {
     console.warn('[wiki-search] failed to load search index:', err);
     if (seq !== loadSeq) return;
-    statusEl.textContent = getUi().searchUnavailable || dialogEl.dataset.unavailable || 'Search unavailable';
+    const retryUi = getUi();
+    statusEl.textContent = '';
+    const msg = document.createElement('span');
+    msg.textContent = retryUi.searchLoadErrorNotice || '搜索索引加载失败，请重试';
+    const retryBtn = document.createElement('button');
+    retryBtn.type = 'button';
+    retryBtn.className = 'btn search-retry-btn';
+    retryBtn.textContent = retryUi.retryLabel || '重试';
+    retryBtn.addEventListener('click', () => {
+      void ensureLanguageLoaded(lang);
+    });
+    statusEl.append(msg, retryBtn);
     statusEl.hidden = false;
   }
 }
@@ -491,8 +514,17 @@ function mountSearchDom(): void {
 
   syncInputPlaceholder();
 
-  inputEl?.addEventListener('input', () => {
+  let isComposing = false;
+  inputEl?.addEventListener('compositionstart', () => {
+    isComposing = true;
+  });
+  inputEl?.addEventListener('compositionend', () => {
+    isComposing = false;
     renderResults(true);
+  });
+
+  inputEl?.addEventListener('input', () => {
+    if (!isComposing) renderResults(true);
   });
 
   clearBtnEl?.addEventListener('click', () => {
@@ -509,7 +541,8 @@ function mountSearchDom(): void {
     const mod = btn.dataset.mod ?? '';
     activeModule = activeModule === mod && mod !== '' ? '' : mod;
     renderResults(true);
-    inputEl?.focus();
+    // 仅鼠标点击时回到输入框；键盘回车/空格激活时保持按钮可达性或返回输入框
+    if (e.detail > 0) inputEl?.focus();
   });
 
   moreBtnEl?.addEventListener('click', () => {
@@ -518,23 +551,33 @@ function mountSearchDom(): void {
   });
 
   dialogEl.addEventListener('keydown', (e) => {
-    if (!listEl) return;
+    if (!listEl || !inputEl) return;
+    // 输入法组字期间跳过结果快捷键
+    if (isComposing || e.isComposing || e.key === 'Process') return;
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return;
+
+    const active = document.activeElement;
+    // 仅在搜索输入框内拦截 Enter 与方向键快捷导航，保留按钮/链接的原生激活行为
+    if (e.key === 'Enter') {
+      if (active !== inputEl) return;
+      const items = Array.from(listEl.querySelectorAll<HTMLAnchorElement>('.search-result'));
+      if (items.length === 0 || focusIndex < 0 || !items[focusIndex]) return;
+      e.preventDefault();
+      items[focusIndex].click();
+      return;
+    }
+
+    if (active !== inputEl && !listEl.contains(active)) return;
     const items = Array.from(listEl.querySelectorAll<HTMLAnchorElement>('.search-result'));
     if (items.length === 0) return;
 
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (e.key === 'ArrowDown') {
-        focusIndex = (focusIndex + 1) % items.length;
-      } else {
-        focusIndex = focusIndex <= 0 ? items.length - 1 : focusIndex - 1;
-      }
-      syncFocusClass();
-    } else if (e.key === 'Enter' && focusIndex >= 0 && items[focusIndex]) {
-      e.preventDefault();
-      items[focusIndex].click();
+    e.preventDefault();
+    if (e.key === 'ArrowDown') {
+      focusIndex = (focusIndex + 1) % items.length;
+    } else {
+      focusIndex = focusIndex <= 0 ? items.length - 1 : focusIndex - 1;
     }
+    syncFocusClass();
   });
 
   window.addEventListener('wiki:langchange', () => {

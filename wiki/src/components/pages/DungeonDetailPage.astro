@@ -12,6 +12,8 @@ import {
   battleEnemyName,
   battleUniqueEnemies,
   dungeonEnemyIcon,
+  getDungeonRewardDisplay,
+  rewardItemName,
 } from '../../data/dungeons';
 import { enemies, enemyIds, enemyRarity, enemyStatIcon, resistanceName } from '../../data/enemies';
 import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
@@ -38,10 +40,12 @@ const descBind = descZh ? p.t(dun.Description) : null;
 const numFmt = new Intl.NumberFormat('zh-CN');
 const enemyById = new Map(enemies.map((enemy) => [enemy.id, enemy]));
 const bgUrl = assetUrl(dun.Background);
-const showOdds = (odds: number | null | undefined): boolean =>
-  odds != null && odds < 10000;
-const oddsLabel = (odds: number | null | undefined): string =>
-  odds != null ? `${numFmt.format(odds / 100)}%` : '';
+const rewardDisplay = getDungeonRewardDisplay(dun);
+const hasAnyRewards =
+  rewardDisplay.firstPass.length > 0 ||
+  rewardDisplay.preview.length > 0 ||
+  rewardDisplay.activeDrops.length > 0 ||
+  rewardDisplay.zeroOdds.length > 0;
 const fmtDuration = (sec: number, l: Locale): string => {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
@@ -106,45 +110,85 @@ p.setTitle((l) => `${dungeonName(dun, l)} · ${UI[l].dungeonsTitle} · ${UI[l].s
     </section>
   )}
 
-  {(dun.RewardShow.length > 0 || dun.RewardDrop.length > 0 || (dun.FirstPassRewards?.length ?? 0) > 0) && (
+  {hasAnyRewards && (
     <section>
       <div class="section-title">
         <h2 data-i18n="rewardPreviewLabel">{ui.rewardPreviewLabel}</h2>
       </div>
-      {(dun.FirstPassRewards?.length ?? 0) > 0 && (
+      {rewardDisplay.conflicts.length > 0 && (
+        <div class="notice-callout notice-callout--warn" style="margin-bottom: 12px">
+          <strong data-i18n="dropConflictNotice">{ui.dropConflictNotice}</strong>
+          <ul class="drop-conflict-list">
+            {rewardDisplay.conflicts.map((cf) => {
+              const cfName = p.tf((l) => rewardItemName(cf.ItemID, l));
+              return (
+                <li>
+                  <span {...cfName.attrs}>{cfName.text}</span>：
+                  <span data-i18n="dropSourcePreview">{ui.dropSourcePreview}</span> ×{numFmt.format(cf.PreviewCount)} /{' '}
+                  <span data-i18n="dropSourceDropTable">{ui.dropSourceDropTable}</span> ×{numFmt.format(cf.DropCount)}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {rewardDisplay.firstPass.length > 0 && (
         <div class="card" style="margin-bottom: 12px">
           <p class="eyebrow" style="margin-bottom: 10px" data-i18n="firstPassRewardLabel">{ui.firstPassRewardLabel}</p>
           <div class="star-reward-items">
-            {dun.FirstPassRewards!.map((dr) => (
-              <ItemLink itemId={dr.ItemID} p={p} count={dr.CountText ?? dr.ItemCount} />
+            {rewardDisplay.firstPass.map((dr) => (
+              <ItemLink itemId={dr.itemId} p={p} count={dr.countText} />
             ))}
           </div>
         </div>
       )}
-      {dun.RewardShow.length > 0 && (
+      {rewardDisplay.preview.length > 0 && (
         <div class="card">
           <p class="eyebrow" style="margin-bottom: 10px" data-i18n="rewardPreviewLabel">{ui.rewardPreviewLabel}</p>
           <div class="star-reward-items">
-            {dun.RewardShow.map((rw) => (
-              <ItemLink itemId={rw.ItemID} p={p} count={rw.Count > 0 ? rw.Count : undefined} />
+            {rewardDisplay.preview.map((rw) => (
+              <div class:list={['dungeon-drop-item', rewardDisplay.conflictByItemId.has(rw.itemId) && 'dungeon-drop-item--conflict']}>
+                <ItemLink itemId={rw.itemId} p={p} count={rw.countText} />
+              </div>
             ))}
           </div>
         </div>
       )}
-      {dun.RewardDrop.length > 0 && (
+      {rewardDisplay.activeDrops.length > 0 && (
         <div class="card" style="margin-top: 12px">
           <p class="eyebrow" style="margin-bottom: 10px" data-i18n="clearRewardLabel">{ui.clearRewardLabel}</p>
           <div class="star-reward-items">
-            {dun.RewardDrop.map((dr) => (
-              <div class="dungeon-drop-item">
-                <ItemLink itemId={dr.ItemID} p={p} count={dr.CountText ?? dr.ItemCount} />
-                {showOdds(dr.Odds) && (
-                  <span class="dungeon-drop-odds">{oddsLabel(dr.Odds)}</span>
+            {rewardDisplay.activeDrops.map((dr) => (
+              <div class:list={['dungeon-drop-item', rewardDisplay.conflictByItemId.has(dr.itemId) && 'dungeon-drop-item--conflict']}>
+                <ItemLink itemId={dr.itemId} p={p} count={dr.countText} />
+                {dr.oddsText && (
+                  <span class:list={['dungeon-drop-odds', dr.kind === 'fixed' && 'dungeon-drop-odds--guaranteed']}>{dr.oddsText}</span>
+                )}
+                {dr.kind === 'weighted' && (
+                  <span class="dungeon-drop-odds" title={dr.weightDetail ?? undefined} data-i18n="dropWeightedLabel">
+                    {ui.dropWeightedLabel}
+                  </span>
                 )}
               </div>
             ))}
           </div>
         </div>
+      )}
+      {rewardDisplay.zeroOdds.length > 0 && (
+        <details class="drop-zero-details" style="margin-top: 12px">
+          <summary>
+            <span data-i18n="dropZeroOddsLabel">{ui.dropZeroOddsLabel}</span>
+            <span class="mono-num"> ({rewardDisplay.zeroOdds.length})</span>
+          </summary>
+          <div class="star-reward-items" style="margin-top: 10px">
+            {rewardDisplay.zeroOdds.map((dr) => (
+              <div class="dungeon-drop-item dungeon-drop-item--zero">
+                <ItemLink itemId={dr.itemId} p={p} count={dr.countText} />
+                <span class="dungeon-drop-odds">0%</span>
+              </div>
+            ))}
+          </div>
+        </details>
       )}
     </section>
   )}

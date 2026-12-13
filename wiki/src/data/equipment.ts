@@ -97,6 +97,8 @@ export interface MainEquipment {
   };
   EnchantPoolIDs?: number[];
   DecomposeItems: string[];
+  DescriptionUnverified?: boolean;
+  DescriptionAudit?: Record<string, unknown>;
 }
 
 export interface Suit {

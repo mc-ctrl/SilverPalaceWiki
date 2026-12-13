@@ -2,13 +2,18 @@
 // 1. HTML href / src / data-lightbox-src / data-lightbox-original / srcset / CSS url(...)
 // 2. Same-origin og:image & twitter:image meta URLs
 // 3. ASSET_MANIFEST JSON payloads (/i18n/*, /data/*, /search/*) + dynamic icons & search URLs
-// 4. Cloudflare Pages / Vercel deployment ceilings (<= 18,000 files, <= 20 MB per file)
+// 4. Page-i18n index bounds check across ALL HTML files (0 out-of-bounds data-t / data-th / data-ta)
+// 5. Public item ID set consistency across items.json, /data/items-*.json, /search/index-*.json, and sitemap
+// 6. Semantic regression checks (201011, 204012/81403001, 204011/72010013, 201016, 72205015, 1501)
+// 7. Cloudflare Pages deployment ceilings (<= 18,000 files, <= 20 MB per file)
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSET_MANIFEST } from '../src/generated/asset-manifest.ts';
+import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 
 const distRoot = fileURLToPath(new URL('../dist', import.meta.url));
+const outputDir = fileURLToPath(new URL('../../WikiOutput', import.meta.url));
 const SITE_ORIGIN = 'https://sp.csxylic.com';
 const BASE = '';
 
@@ -35,7 +40,7 @@ const exactDistFiles = new Set(
   allFiles.map((full) => path.relative(distRoot, full).replace(/\\/g, '/')),
 );
 
-const hrefPattern = /\b(?:href|src|data-lightbox-src|data-lightbox-original)="([^"]+)"/g;
+const hrefPattern = /\b(?:href|src|data-src|data-lightbox-src|data-lightbox-original)="([^"]+)"/g;
 const srcsetPattern = /\bsrcset="([^"]+)"/g;
 const cssUrlPattern = /url\(['"]?(\/[^'")\s]+)['"]?\)/g;
 const metaImgPattern = /<meta\s+[^>]*?(?:property="og:image"|name="twitter:image")[^>]*?content="([^"]+)"/gi;
@@ -71,7 +76,15 @@ function checkTarget(file, href) {
   }
 }
 
-// 1. Scan all HTML files
+// 1. Scan all HTML files (links + page-i18n bounds)
+const pageI18nScriptPattern = /<script[^>]*\bid="page-i18n"[^>]*>([\s\S]*?)<\/script>/;
+const dataTextIdxPattern = /\bdata-th?="([0-9]+)"/g;
+const dataAttrIdxPattern = /\bdata-ta="([^"]+)"/g;
+let i18nOobPages = 0;
+let i18nOobTexts = 0;
+let i18nOobAttrs = 0;
+const i18nOobSamples = [];
+
 for (const file of htmlFiles) {
   const content = readFileSync(file, 'utf-8');
   let match;
@@ -103,6 +116,49 @@ for (const file of htmlFiles) {
       checkRootTarget(path.relative(distRoot, file) + ' [meta]', url);
     }
   }
+
+  // Check page-i18n reference bounds (data-t, data-th, data-ta)
+  const block = pageI18nScriptPattern.exec(content);
+  let limit = 0;
+  if (block && block[1]) {
+    try {
+      const payload = JSON.parse(block[1]);
+      for (const [k, v] of Object.entries(payload)) {
+        if (k !== 'T' && Array.isArray(v) && v.length > limit) {
+          limit = v.length;
+        }
+      }
+    } catch (err) {
+      i18nOobPages += 1;
+      if (i18nOobSamples.length < 20) {
+        i18nOobSamples.push(`${path.relative(distRoot, file)}: invalid page-i18n JSON (${err.message})`);
+      }
+      continue;
+    }
+  }
+  let pageT = 0;
+  let pageA = 0;
+  dataTextIdxPattern.lastIndex = 0;
+  while ((match = dataTextIdxPattern.exec(content))) {
+    if (Number(match[1]) >= limit) pageT += 1;
+  }
+  dataAttrIdxPattern.lastIndex = 0;
+  while ((match = dataAttrIdxPattern.exec(content))) {
+    for (const pair of match[1].split(',')) {
+      const idx = pair.indexOf(':');
+      if (idx <= 0) continue;
+      const n = Number(pair.slice(idx + 1).trim());
+      if (!Number.isNaN(n) && n >= limit) pageA += 1;
+    }
+  }
+  if (pageT > 0 || pageA > 0) {
+    i18nOobPages += 1;
+    i18nOobTexts += pageT;
+    i18nOobAttrs += pageA;
+    if (i18nOobSamples.length < 20) {
+      i18nOobSamples.push(`${path.relative(distRoot, file)}: texts_oob=${pageT}, attrs_oob=${pageA}, limit=${limit}`);
+    }
+  }
 }
 
 // 2. Verify ASSET_MANIFEST JSON files + dynamic icons + search target URLs
@@ -112,6 +168,8 @@ const manifestUrls = [
   ...Object.values(ASSET_MANIFEST.data.items),
   ...Object.values(ASSET_MANIFEST.data.equipment),
   ...Object.values(ASSET_MANIFEST.data.catalysts),
+  ...(ASSET_MANIFEST.data.dungeons ? Object.values(ASSET_MANIFEST.data.dungeons) : []),
+  ...(ASSET_MANIFEST.data.achievements ? Object.values(ASSET_MANIFEST.data.achievements) : []),
   ...Object.values(ASSET_MANIFEST.search),
 ];
 
@@ -134,7 +192,11 @@ for (const url of manifestUrls) {
 
   // Validate icon references inside /data/*.json
   if (url.startsWith('/data/')) {
-    const rows = parsed.items || parsed.subs || [];
+    const rows = Array.isArray(parsed.items)
+      ? parsed.items
+      : Array.isArray(parsed.subs)
+        ? parsed.subs
+        : [];
     for (const row of rows) {
       if (row.icon && !checkedIcons.has(row.icon)) {
         checkedIcons.add(row.icon);
@@ -162,7 +224,164 @@ for (const url of manifestUrls) {
   }
 }
 
-// 3. Deployment compliance gates (total files & max single file size)
+// 3. Public item ID consistency + semantic regression checks
+const semanticErrors = [];
+
+if (i18nOobPages > 0) {
+  semanticErrors.push(
+    `page-i18n out-of-bounds: ${i18nOobPages} pages (${i18nOobTexts} text refs, ${i18nOobAttrs} attr refs)`,
+  );
+}
+
+// 3a. Verify public item ID set matches across items.json, /data/items-zh, /search/index-*, and sitemap
+if (existsSync(path.join(outputDir, 'items.json'))) {
+  const rawItems = JSON.parse(readFileSync(path.join(outputDir, 'items.json'), 'utf-8'));
+  const vis = summarizeItemVisibility(rawItems.items ?? []);
+  const expectedPublicIds = new Set(vis.publicItems.map((x) => x.id));
+  console.log(
+    `[check-links] items counts: raw=${vis.summary.raw}, public=${vis.summary.public}, id_only=${vis.summary.idOnly}, needs_review=${vis.summary.needsReview}, excluded=${vis.summary.excluded}`,
+  );
+
+  const zhItemsFile = path.join(distRoot, ASSET_MANIFEST.data.items.zh.replace(/^\//, ''));
+  if (existsSync(zhItemsFile)) {
+    const parsedItems = JSON.parse(readFileSync(zhItemsFile, 'utf-8'));
+    const dataIds = new Set((parsedItems.items || []).map((x) => x.id));
+    if (
+      dataIds.size !== expectedPublicIds.size ||
+      [...expectedPublicIds].some((id) => !dataIds.has(id))
+    ) {
+      semanticErrors.push(
+        `items list dataset ID mismatch: data=${dataIds.size} vs expected public=${expectedPublicIds.size}`,
+      );
+    }
+  }
+
+  let expectedSearchTotal = null;
+  for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
+    const sFile = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(sFile)) continue;
+    const parsed = JSON.parse(readFileSync(sFile, 'utf-8'));
+    const totalRows = (parsed.r || []).length;
+    if (expectedSearchTotal === null) expectedSearchTotal = totalRows;
+    else if (totalRows !== expectedSearchTotal) {
+      semanticErrors.push(`search index count mismatch for ${lang}: ${totalRows} vs ${expectedSearchTotal}`);
+    }
+    const itemModIdx = (parsed.m || []).indexOf('items');
+    const searchItemIds = new Set(
+      (parsed.r || []).filter((row) => row[0] === itemModIdx).map((row) => row[1]),
+    );
+    if (
+      searchItemIds.size !== expectedPublicIds.size ||
+      [...expectedPublicIds].some((id) => !searchItemIds.has(id))
+    ) {
+      semanticErrors.push(
+        `search index (${lang}) item ID set mismatch: search=${searchItemIds.size} vs public=${expectedPublicIds.size}`,
+      );
+    }
+  }
+
+  // Verify non-public items are excluded from sitemap XML
+  const sitemapFiles = allFiles.filter((f) => /sitemap-\d+\.xml$/i.test(f));
+  for (const sm of sitemapFiles) {
+    const xml = readFileSync(sm, 'utf-8');
+    for (const id of vis.nonPublicRoutableIds) {
+      if (xml.includes(`/items/${id}/</loc>`)) {
+        semanticErrors.push(`sitemap contains non-public item /items/${id}/`);
+        break;
+      }
+    }
+  }
+}
+
+// 3b. Semantic regressions on built HTML pages
+function readDistHtml(rel) {
+  const full = path.join(distRoot, rel);
+  if (!existsSync(full)) {
+    semanticErrors.push(`missing expected built route: ${rel}`);
+    return null;
+  }
+  return readFileSync(full, 'utf-8');
+}
+
+const d201011 = readDistHtml('dungeons/201011/index.html');
+if (d201011) {
+  if (!d201011.includes('预览与掉落表不一致')) {
+    semanticErrors.push('dungeons/201011 missing drop conflict notice');
+  }
+  const block = pageI18nScriptPattern.exec(d201011);
+  const enArr = block ? JSON.parse(block[1]).en || [] : [];
+  if (!enArr.includes('Ounce') || !enArr.includes('Reputation')) {
+    semanticErrors.push('dungeons/201011 page-i18n.en missing Ounce or Reputation');
+  }
+}
+
+const d204012 = readDistHtml('dungeons/204012/index.html');
+const i81403001 = readDistHtml('items/81403001/index.html');
+if (d204012 && (!d204012.includes('100%') || !d204012.includes('25%'))) {
+  semanticErrors.push('dungeons/204012 missing split 100% / 25% drop probabilities');
+}
+if (i81403001 && (!i81403001.includes('100%') || !i81403001.includes('25%'))) {
+  semanticErrors.push('items/81403001 missing split 100% / 25% drop probabilities');
+}
+
+const d201016 = readDistHtml('dungeons/201016/index.html');
+const i72010013 = readDistHtml('items/72010013/index.html');
+if (d201016 && /×\s*0\b/.test(d201016)) {
+  semanticErrors.push('dungeons/201016 still renders ×0 count');
+}
+if (i72010013 && /×\s*0\b/.test(i72010013)) {
+  semanticErrors.push('items/72010013 still renders ×0 count');
+}
+
+const i72205015 = readDistHtml('items/72205015/index.html');
+const e72205015 = readDistHtml('equipment/main/72205015/index.html');
+for (const [label, html] of [
+  ['items/72205015', i72205015],
+  ['equipment/main/72205015', e72205015],
+]) {
+  if (!html) continue;
+  if (!html.includes('效果数值待核实')) {
+    semanticErrors.push(`${label} missing unverified effect notice`);
+  }
+  if (/\{\d+\}/.test(html) || /0\.8%秒/.test(html)) {
+    semanticErrors.push(`${label} leaks raw placeholder or abnormal %秒 unit`);
+  }
+}
+
+const c1501 = readDistHtml('characters/1501/index.html');
+if (c1501) {
+  if (!c1501.includes('厄什栗')) {
+    semanticErrors.push('characters/1501 missing unmasked name 厄什栗');
+  }
+  if (existsSync(path.join(outputDir, 'characters.json'))) {
+    const charMeta = JSON.parse(readFileSync(path.join(outputDir, 'characters.json'), 'utf-8'))._meta;
+    if (charMeta?.generated_at && !c1501.includes(charMeta.generated_at)) {
+      semanticErrors.push(`characters/1501 footer missing module timestamp ${charMeta.generated_at}`);
+    }
+  }
+}
+
+// Auto-sample published routes across all modules
+for (const sampleRoute of [
+  'index.html',
+  'characters/1501/index.html',
+  'motives/12051001/index.html',
+  'equipment/sub/71201011/index.html',
+  'equipment/main/72100001/index.html',
+  'equipment/main/72205015/index.html',
+  'items/1/index.html',
+  'enemies/index.html',
+  'dungeons/201011/index.html',
+  'abyss/index.html',
+  'hotel/index.html',
+  'achievements/index.html',
+]) {
+  if (!exactDistFiles.has(sampleRoute)) {
+    semanticErrors.push(`missing published sample route: /${sampleRoute}`);
+  }
+}
+
+// 4. Deployment compliance gates (total files & max single file size)
 let totalBytes = 0;
 let maxBytes = 0;
 let maxFile = '';
@@ -176,9 +395,11 @@ for (const file of allFiles) {
 }
 
 console.log(
-  `[check-links] scanned ${htmlFiles.length} HTML files + ${manifestCount} manifest JSONs, ${broken.length} broken link(s).`,
+  `[check-links] scanned ${htmlFiles.length} HTML files + ${manifestCount} manifest JSONs, ${broken.length} broken link(s), page-i18n OOB: ${i18nOobPages} pages (${i18nOobTexts} text / ${i18nOobAttrs} attr).`,
 );
 for (const entry of broken.slice(0, 50)) console.log(`  ${entry}`);
+for (const sample of i18nOobSamples) console.error(`  [I18N OOB] ${sample}`);
+for (const err of semanticErrors) console.error(`  [CHECK FAIL] ${err}`);
 
 const gateErrors = [];
 if (allFiles.length > MAX_DIST_FILES) {
@@ -199,4 +420,4 @@ console.log(
 );
 for (const err of gateErrors) console.error(`  [GATE FAIL] ${err}`);
 
-if (broken.length > 0 || gateErrors.length > 0) process.exitCode = 1;
+if (broken.length > 0 || gateErrors.length > 0 || semanticErrors.length > 0) process.exitCode = 1;

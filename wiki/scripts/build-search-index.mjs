@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
+import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 
 const wikiRoot = fileURLToPath(new URL('..', import.meta.url));
 const projectRoot = path.join(wikiRoot, '..');
@@ -91,10 +92,10 @@ export function buildSearchIndexes() {
     .sort((a, b) => b.Rare - a.Rare || a.ID - b.ID);
 
   const rawItems = readJson('items.json');
-  const items = rawItems.items
-    .filter((item) => item.names?.zh?.trim() !== '作废')
-    .sort((a, b) => a.id - b.id);
-  const itemRarityById = new Map(items.map((item) => [item.id, item.rarity]));
+  const sortedRawItems = [...rawItems.items].sort((a, b) => a.id - b.id);
+  const itemVis = summarizeItemVisibility(sortedRawItems);
+  const items = itemVis.publicItems;
+  const itemRarityById = new Map(itemVis.routableItems.map((item) => [item.id, item.rarity]));
 
   const rawEquip = readJson('equipment.json');
   const subEquip = [...rawEquip.SubEquipment].sort((a, b) => a.ID - b.ID);
