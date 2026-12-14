@@ -65,17 +65,17 @@ The player's **balance loss gauge** accepts hits with balance loss and caps at 1
 
 Break Exploit belongs to the attacker. Lorin, Captain Kaboom, Cordelia and Tinsley start at 300 and gain another 250 from all Methods for 550 total. The other 17 profiles start at 100.
 
-Eligible hits use attacker Break Exploit and the attack's Pursuit coefficient to increase both **DEF Reduction** and **Resonance Accumulation** on the target. Both start at 100% and cap at 150%. Normal-state hits already build them. During Stun or weakness the first scales eligible direct damage and the second boosts elemental buildup.
+Eligible hits use the attacker's Break Exploit and the move's Pursuit coefficient to increase both **DEF Reduction** and **Resonance Accumulation** on the target. Both start at 100% and cap at 150%. Buildup can start before Stun. During Stun or weakness, direct Pursuit hits benefit from DEF Reduction and those with base elemental input also benefit from Resonance Accumulation. **Standard direct hits can build both stats without gaining damage or gauge points from either.**
 
 $$\Delta R\approx\text{Break Exploit points}\times 0.01\%\times\text{Pursuit coefficient},\qquad R_{\text{after hit}}=\min(1.50,R_{\text{before hit}}+\Delta R)$$
 
 A gap between hits can drain Stun while preserving both multipliers. Leaving the Weakened state resets both to 100%. Entering Stun can also reduce the shared Execution cooldown. Even for a boss with a 12s reduction, only positive remaining time can be removed. The default Execution cooldown is 0s.
 
-> **[Precision & Edge-Case Details]** The breaking hit uses the pre-hit state, applying both factors at 100% while still recording its increases. Against an already stunned or weakened target, eligible direct damage reads the newly updated DEF Reduction in stage two. Elemental buildup reads pre-hit Resonance Accumulation in stage three. The increases are equal but the reads differ by one hit. Keep four decimal places in the Pursuit coefficient expressed in ten-thousandths, then divide by 10,000 to obtain the multiplier. Truncate intermediate products towards zero, round to single precision before storing and clamp to 100%–150%.
+> **[Precision & Edge-Case Details]** The breaking hit uses the prior normal state and still adds its increases. During Stun or weakness, direct Pursuit hits apply DEF Reduction in stage two. Eligible elemental input uses the pre-hit rate. All current direct Pursuit hits have zero Pursuit coefficient and add no further buildup to these two stats. Keep four decimals for the coefficient in ten-thousandths, then divide by 10,000. Truncate products towards zero, round to single precision before storing and clamp to 100%–150%.
 
-![Figure 4.3 Break Exploit, same-hit timing and reset after weakness](/guides/combat-guide/en/fig4_3_break_momentum_lifecycle.webp)
+![Figure 4.3 Break Exploit, eligible hits and reset after weakness](/guides/combat-guide/en/fig4_3_break_momentum_lifecycle.webp)
 
-*Figure 4.3 Hits build both multipliers through Break Exploit. Direct damage and elemental buildup use different snapshots during Stun. Damage uses the assumptions of Case Study 4.1.*
+*Figure 4.3 Standard direct hits build both stats. Eligible Pursuit hits benefit during Stun or weakness. See Case Study 4.1 for the assumptions used for Lorin's Ultimate.*
 
 ## 4.6 Parries, clashes and enemy blocks
 
@@ -101,9 +101,9 @@ Enemy blocks first spend endurance and one remaining block. If endurance remains
 
 Give Lorin 2000 ATK and 550 Break Exploit. Assume a boss with 950 DEF, 70 Resilience, an 8000 Stun cap, two staggers and 5s of Stun. Before a break, a 20s pause starts decay at 20% of the cap per second. Use the opening hit of Lorin's Basic Attack, one combo skill hit and one Ultimate hit, all at Lv. 10. In that order, their damage rates are 14.56%, 58.96% and 278.13%, their two Stun contributions are 28+28, 235+235 and 500+500, and their Pursuit multipliers are 0.06833333, 0.585 and 1.25. The Ultimate contributes 1321 base elemental points. Other damage and buildup modifiers are neutral. Preloaded progress below is hypothetical. Both multipliers retain calculation precision and display up to six decimal places.
 
-1. **Estimate.** Counting one Stun path for Lorin's Ultimate gives 500. On an already stunned target, using updated values for both DEF Reduction and Resonance Accumulation would give an incorrect result in Table 4.3, step 6, of 1873 buildup.
-2. **Resolve precisely.** The Ultimate adds 500 per path for 1000 total. At Lv. 80 the defence constant is 1000. The assumed target takes $1000/(1000+950)$, or 51.28% after truncation. The Ultimate's Pursuit coefficient is 1.25. Both factors increase by $550\times0.01\%\times1.25=6.875\%$, for example from 100% to 106.875%. The target's state and read timing determine which value applies.
-3. **Check the result.** The breaking Ultimate and an Ultimate during Stun give **2853 / 1321** and **4044 / 1782** respectively (damage / elemental buildup). At both caps the result is **4279 / 1982**. In step 6, direct damage uses the updated 141.750%, but buildup uses the pre-hit rate. This gives $\lceil1321\times1.34875\rceil=1782$, or 91 points less than using the updated rate.
+1. **Estimate.** Counting one Stun path on Lorin's Ultimate gives 500 points. Distinguish building the multipliers from benefiting from them: the Pursuit coefficient sets the buildup per hit, while damage type determines eligibility.
+2. **Resolve precisely.** The Ultimate adds 500 per path for 1000 total. At Lv. 80 the defence constant is 1000. The assumed target takes $1000/(1000+950)$, or 51.28% after truncation. The Ultimate's Pursuit coefficient is 1.25. Both factors increase by $550\times0.01\%\times1.25=6.875\%$, for example from 100% to 106.875%. The target retains both values.
+3. **Check the result.** This standard direct Ultimate hit deals $\lceil2000\times0.5128\times2.7813\rceil=2853$ damage and contributes its base 1321 points. In step 6 both factors rise from 134.875% to 141.750%, and in step 7 they cap at 150% for subsequent Pursuit and Execution hits. The breaking hit, the hit during Stun and the hit at cap each deal **2853 damage and 1321 gauge points** themselves.
 
 #### Table 4.3 Lorin's break and Break Exploit in seven steps
 
@@ -114,5 +114,5 @@ Give Lorin 2000 ATK and 550 Break Exploit. Assume a boss with 950 DEF, 70 Resili
 | 3 | Preload 2200 points. The Ultimate bypasses persistent hyper armour. Absolute hyper armour still prevents interruption. | 2200 → 3200, crossing and queuing the first stagger. Both reach 110.468333%. |
 | 4 | Pause 22s, waiting 20s then losing 1600 per second for 2s. | 3200 → 0, both stay at 110.468333% |
 | 5 | Preload 7400 points and both factors at 128%. The Ultimate fills Stun. | 7400 → 8000, both reach 134.875%. This hit uses normal values. Entering Stun triggers Execution cooldown reduction. |
-| 6 | Another Ultimate hits during Stun. | Both reach 141.750%. Direct damage reads 141.750%, elemental buildup 134.875%. |
-| 7 | A hit with a Pursuit multiplier of 39.583 caps both factors. Compare another Ultimate. | Both cap at 150% and reset to 100% after weakness. |
+| 6 | Another Ultimate hits during Stun. | Both reach 141.750%. Standard direct damage stays at 2853 and buildup at 1321. |
+| 7 | A hit with a Pursuit coefficient of 39.583 caps both factors. Compare another Ultimate. | Both cap at 150%. The Ultimate still gives 2853 / 1321. Both factors reset to 100% after weakness. |

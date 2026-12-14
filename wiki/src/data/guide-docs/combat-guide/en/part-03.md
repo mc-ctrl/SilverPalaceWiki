@@ -14,7 +14,7 @@ Both paths skip DEF scaling, ordinary CRIT, Break DMG and DEF Reduction. For ins
 
 **Matching descriptions to multipliers when Alf triggers Extreme Heat**
 
-- **Buildup.** Alf's passive increases the points per hit. Its description reads “Alf's Resonance Efficiency is increased.” Increased Resonance Accumulation after Stun also fills the gauge faster. Neither directly multiplies Extreme Heat damage.
+- **Buildup.** Alf's passive reads “Alf's Resonance Efficiency is increased.” It adds points per hit. Standard direct hits receive no extra points from the target's Resonance Accumulation, even during Stun. Neither stat directly multiplies Extreme Heat damage.
 - **Hit multiplier and bonuses.** Extreme Heat uses 390% on the main target and 97.53% on each nearby enemy. “increases their Ignis DMG” belongs to layer two and “amplifies Ignis DMG” to layer three. Even when an Ultimate fills the gauge, Ultimate DMG Bonus does not apply again to Extreme Heat.
 - **Two resistances.** Ignis RES Penetration affects only Ignis RES. Morgane's post-Tactical Assault effect “Increases the Resonance RES Penetration of all characters in the team” offsets Resonance RES with half the net difference. Apply both multipliers separately.
 - **Resonance CRIT.** With Blank Page, Alf's Tactical Assault grants her 7% Resonance CRIT for 16s. With Righteous Clause, each stack of Ruthless Law grants Rex 14% Resonance CRIT Multiplier. The former affects trigger probability and the latter the distribution after a trigger. Without a trigger $V$ equals 1.
@@ -33,9 +33,9 @@ $e$ is the attacker's Resonance Efficiency bonus for this hit. Each additional 1
 
 **Attack modifier and target accumulation rate**
 
-$$M_{\text{move}}=\max(0,1+p_{\text{move}}),\qquad R_{\text{buildup}}=\begin{cases}1&\text{normal}\\\text{target Resonance Accumulation}&\text{stunned or weakened}\end{cases}$$
+$$M_{\text{move}}=\max(0,1+p_{\text{move}}),\qquad R_{\text{buildup}}=\begin{cases}\text{target Resonance Accumulation}&\text{eligible during Stun or weakness}\\1&\text{otherwise}\end{cases}$$
 
-$p_{\text{move}}$ is the attack multiplier bonus applicable to this contribution. Enter 0 if absent or unused. $R_{\text{buildup}}$ uses the target's state at hit start. During Stun or weakness it ranges from 100% to 150%, reaching a multiplier of 1.50.
+$p_{\text{move}}$ is the applicable move bonus. Use 0 if absent or unused. During Stun or weakness, $R_{\text{buildup}}$ takes the pre-hit rate of 100%–150% only for **direct Pursuit hits** (and True DMG with base input, though no current move has any); **standard direct hits** always use 1.
 
 **Points per hit**
 
@@ -43,7 +43,7 @@ $$\Delta G=\left\lceil B_{\text{input}} M_{\text{efficiency}}M_{\text{move}} R_{
 
 $B_{\text{input}}$ is this hit's base contribution at the current skill level. Multiply by the three factors above and round up to get gauge gain $\Delta G$. Standard direct DMG, direct Pursuit Attack DMG and True DMG can contribute. Periodic damage and Resonance damage itself cannot. Gauges do not decay when you stop attacking.
 
-> **[Precision & Edge-Case Details]** Keep four decimal places for the base contribution and exponential multiplier. Truncate intermediate products towards zero and round up when adding points. The attack factor has a lower bound of zero. Hit category determines whether it applies.
+> **[Precision & Edge-Case Details]** Keep four decimals for the base and exponential multiplier. Truncate products with efficiency and the move factor towards zero. If eligible, apply the target rate and round to nearest with ties up. Round up when adding points. The move factor has a lower bound of zero.
 
 > **[Implementation vs. In-Game Text]** Bentham's Parry Counter, its follow-up and the special Parry Counter lack usable per-level Glacies buildup values. When estimating hits to Resonance, flag these two entries as unknown. Substituting Basic Attack values or assuming zero buildup can skew the result.
 
@@ -117,23 +117,27 @@ $$\mathbb{E}[V]=1+q\sum_{k=0}^4q_k(O+k)\approx1+p\,t$$
 
 ## 3.4 Seven Resonance Effects and absorption across targets
 
-#### Table 3.2 Base multipliers and timing of the seven effects
+The table below lists the effects, timing and base multipliers for a single standard trigger with no absorption, rounding each hit's multiplier to four decimal places before summing for one target.
 
-| Element / Effect | Per hit and full total | Timing and range |
+#### Table 3.2 Effects, timing and full-hit multipliers for the seven Resonances
+
+| Element / Effect | What happens at full gauge | Multipliers per target |
 | :---: | :---: | :---: |
-| Ignis / Extreme Heat | Main 390%, nearby 97.53% | Same-frame burst. Splash within 2 m excludes the main target. |
-| Glacies / Zero Degrees | 46.816% × 5 = 234.08% | Single target. Starts at 0.5s, repeats every 0.3s and ends at 1.7s. |
-| Fulmen / Superconductivity | 93.6315% × 5 = 468.1575% | Lasts up to 10s and responds to at most 5 eligible damage events. DoT cannot trigger it. |
-| Gravitas / Dark Star | 187.263% × 1 plus 140.44725% × 2 per round, 2340.7875% over five rounds | About 0.20s to spawn, 6.333s looping and 6.553s total including removal. Inner radius 3.2 m, outer ring 8 m. |
-| Radiatio / Decay | 93.6315% × 25 = 2340.7875% | About 0.40s to spawn. Five rounds of 5 ticks spaced 0.25s within each round. About 6.083s looping and 6.503s total including removal. Radius 7.5 m. |
-| Alba / Purification | 156.0525% × 2 = 312.105% | No spawn delay. First hit during a roughly 1.1s loop, second burst on removal. Radius 7.5 m. |
-| Ferrugo / Disintegration | 62.421% × 3 plus 436.947% = 624.21% | Repeated single-target ticks with the final detonation simultaneous at 1.0s. |
+| Ignis / Extreme Heat | The target explodes, splashing other enemies within 2 m on the same frame (excluding the main target). | Main **390%**, each nearby enemy **97.53%** |
+| Glacies / Zero Degrees | The target enters Zero Degrees and takes 5 automatic Glacies hits, starting at 0.5s and repeating every 0.3s through 1.7s. | 46.82% × 5 = **234.10%** |
+| Fulmen / Superconductivity | The target becomes Overloaded for up to 10s. Each eligible hit triggers an extra shock, up to 5 times. | 93.63% × 5 = **468.15%** |
+| Gravitas / Dark Star | A spherical Gravity Field forms under the target with a 3.2 m radius (no sustained pull). It bursts after about 0.20s, followed by pulses at 0.35s and 0.85s. | 187.26% + 140.45% × 2 = **468.16%** |
+| Radiatio / Decay | A Decay Zone with a 7.5 m radius forms under the target. Damage starts after about 0.40s and repeats every 0.25s for 5 ticks (spanning 1s). | 93.63% × 5 = **468.15%** |
+| Alba / Purification | Two waves hit within 7.5 m of the target: the first at about 0.1s and the second 1.0s later (at 1.1s) as the field closes. | 156.05% × 2 = **312.10%** |
+| Ferrugo / Disintegration | The target enters Disintegration, taking small Ferrugo ticks at 0.2s, 0.6s and 1.0s (3 ticks), with a large single-target detonation simultaneous with the final tick at 1.0s. | 62.42% × 3 + 436.95% = **624.21%** |
+
+**Why do Dark Star and Decay differ by 0.01 percentage points?** Before rounding, Dark Star is 187.263% + 140.44725% × 2 and Decay is 93.6315% × 5, both totalling 468.1575%. Rounding each hit to four decimals gives 468.16% and 468.15% respectively. Because Dark Star front-loads more damage into its opening hit, an enemy leaving early loses a different share of each total.
 
 **How absorption affects hit multipliers and radius**
 
 $$m=m_0+\frac{S}{20{,}000},\qquad R_{\text{actual}}=R_0\left(1+\frac{S}{20{,}000}\right)$$
 
-Dark Star, Decay and Purification drain the matching gauge from every other living enemy on the battlefield and clear the corresponding snapshots. The original damage radius does not limit this drain. $S$ is total points absorbed, $m_0$ the base hit multiplier in Table 3.2 and $R_0$ the original radius. Every 200 points add 1 percentage point to the hit multiplier $m$ and 1% of the original radius to the effective radius $R_{\text{actual}}$.
+Dark Star, Decay and Purification drain the matching gauge from every other living enemy on the battlefield and clear the corresponding snapshots. The original damage radius does not limit this drain. $S$ is total points absorbed, $m_0$ the unrounded base hit multiplier and $R_0$ the original radius. Every 200 points add 1 percentage point to the hit multiplier $m$ and 1% of the original radius to the effective radius $R_{\text{actual}}$.
 
 When Purification absorbs 1200 points, each hit rises from 156.0525% to 162.0525% and the radius expands from 7.50 m to 7.95 m. A lone enemy offers no other gauges to absorb.
 
@@ -141,9 +145,7 @@ When Purification absorbs 1200 points, each hit rises from 156.0525% to 162.0525
 
 *Figure 3.3 Theoretical base multipliers, timing and absorption gains for Dark Star, Decay and Purification. For sustained effects, targets must stay in range for the relevant hits.*
 
-> **[Precision & Edge-Case Details]** The 25% movement slow from a full Zero Degrees gauge disappears as soon as the gauge clears, lasting about one frame. Positive standard direct DMG, direct Pursuit Attack DMG, True DMG and instant Resonance DMG can trigger Superconductivity. Recursive triggers are limited.
-
-> **[Implementation vs. In-Game Text]** Dark Star and Decay each describe a duration of 1s. Both combat actions run five rounds. Their loops last about 6.333s and 6.083s respectively, or 6.553s and 6.503s including spawning and removal.
+> **[Precision & Edge-Case Details]** The 25% movement slow from a full Zero Degrees gauge disappears as soon as the gauge clears, lasting about one frame. Positive standard direct DMG, direct Pursuit Attack DMG, True DMG and instant Resonance DMG can trigger Superconductivity, with recursive triggers limited. Dark Star and Decay each run for one cycle; including spawn and removal, their nominal field lifetimes are about 1.487s and 1.637s respectively.
 
 > **[Implementation vs. In-Game Text]** The team screen's Resonance formula uses level and team averages. Combat uses contribution snapshots for the current full gauge. The screen also lists Phase Transition with +42.7% Final DMG for everyone when the team has three different elements. Its activation in combat remains unconfirmed. The examples use only verified multipliers.
 
@@ -151,10 +153,10 @@ When Purification absorbs 1200 points, each hit rises from 156.0525% to 162.0525
 
 ### Case Study 3.1 Two contributors to Purification, carry-over and absorption
 
-Assume an Alba threshold of 1500 points. With 1600 ATK and +20% DMG Bonus, teammate B contributes 200 points. Character A has 3200 ATK, +80% DMG Bonus and +24% Resonance Efficiency. When A hits, the target is already stunned with 150% Resonance Accumulation, 30% extra damage taken during Stun and 50% Resonance RES. Compare only the first Purification hit at the single multiplier. Assume other net penetration and resistance factors are neutral.
+Assume an Alba threshold of 1500 points. With 1600 ATK and +20% DMG Bonus, teammate B contributes 200 points. Character A has 3200 ATK, +80% DMG Bonus and +24% Resonance Efficiency. Assume A's ordinary and heavy hits both deal standard direct DMG with base inputs of 343 and 647 points respectively. When A hits, the target is already stunned with 150% Resonance Accumulation, 30% extra damage taken during Stun and 50% Resonance RES. Compare only the first Purification hit at the single multiplier. Assume other net penetration and resistance factors are neutral.
 
-1. **Estimate.** Treating +24% efficiency as 1.24× turns a base contribution of 229 into 426 points. Dividing whole contributions by 1500 would also include carry-over in this cycle.
-2. **Calculate buildup precisely.** The exponential factor becomes 1.2690. A contributes $\lceil229\times1.2690\times1.50\rceil=436$ points on an ordinary hit and $\lceil431\times1.2690\times1.50\rceil=821$ on a heavy hit. Three ordinary hits bring the total to 1508 points. A heavy final hit brings it to 1893. Both consume B's 200 and A's 1300 this cycle, freezing **2986.6667** ATK and **+72.00%** DMG Bonus. The remaining 8 or 393 points retain A's stats. A single 3200-point hit can trigger twice and carry over 200.
+1. **Estimate.** Treating +24% efficiency as 1.24× turns a base contribution of 343 into 426 points. Dividing whole contributions by 1500 would also include carry-over in this cycle.
+2. **Calculate buildup precisely.** The exponential factor becomes 1.2690. Both hits skip the target's 150% rate. A contributes $\lceil343\times1.2690\rceil=436$ points on an ordinary hit and $\lceil647\times1.2690\rceil=822$ on a heavy hit. Three ordinary hits bring the total to 1508 points. A heavy final hit brings it to 1894. Both consume B's 200 and A's 1300 this cycle, freezing **2986.6667** ATK and **+72.00%** DMG Bonus. The remaining 8 or 394 points retain A's stats. A single 3200-point hit can trigger twice and carry over 200.
 3. **Check damage.** Convert Purification's first-hit rate of 156.0525% to a multiplier and round it to four decimal places. Multiply frozen ATK by this rate, the DMG Bonus factor, the factor for extra damage taken during Stun and the Resonance RES multiplier. By hand, $2986.6667\times1.5605\times1.72\times1.30\times0.75\approx7815.98$. With intermediate truncation and single-precision rounding, the three stages give 8016.3926, 10,421.3105 and 7815.9829, which rounds up to **7816**. Absorbing 1200 points from another enemy increases the radius from 7.50 m to 7.95 m. Add 6 percentage points before rounding the multiplier to 1.6205. Damage reaches 8116.5005 and rounds up to **8117**, a gain of about 3.84%.
 
 ### Case Study 3.2 Extreme Heat damage, splash and expected Resonance CRIT

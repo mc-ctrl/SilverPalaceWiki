@@ -10,7 +10,7 @@ Multiply $x$ by the net Final DMG multiplier, then add the net flat amount. Appl
 
 $$D_{\text{standard direct}}=T\!\left(H\!\left((S M_{\text{DEF}}m+f)G(C+B)U\right)\right)$$
 
-$$D_{\text{direct Pursuit}}=T\!\left(H\!\left((J S M_{\text{DEF}}m+f_0 L_{\text{Pursuit}}+f_{\text{move}})G(C+B)U\right)\right)$$
+$$D_{\text{direct Pursuit}}=T\!\left(H\!\left((J S M_{\text{DEF}}m+f_0 L_{\text{Pursuit}}+f_{\text{move}})G(C+B)U_{\text{Pursuit}}\right)\right)$$
 
 $$D_{\text{standard DoT}}=H\!\left((Sm+f)G\,n\right)$$
 
@@ -21,7 +21,7 @@ $$D_{\text{instant Resonance}}=T\!\left(H\!\left((A L_{\text{Resonance}}m+f)G\,V
 $$D_{\text{Resonance DoT}}=H\!\left((A L_{\text{Resonance}}m+f)G\,M_{\text{Resonance RES}}\,nV\right)$$
 
 - **Base values.** $S$ is the attack's designated ATK, DEF or Max HP. Check whether it belongs to the user or target. $m_0$ and $f_0$ are the original skill multiplier and flat value, $m$ and $f$ their modified values. DEF affects only the stat term. For Pursuit, $J=1$ when the target is stunned and the switch is 0 otherwise. Only the original flat Pursuit value receives level scaling.
-- **Critical hits and states.** $C$ is this hit's critical multiplier and $B$ the normal-state Break ratio. $U$ combines the state multiplier with the fraction left after a Parry. In the normal state use the fraction left after non-stunned damage reduction. During Stun or weakness multiply DEF Reduction by the Stun damage taken multiplier. For Resonance, $U_{\text{Resonance}}$ omits DEF Reduction.
+- **Critical hits and states.** $C$ is the critical multiplier and $B$ the normal-state Break ratio. Standard direct DMG and instant Resonance DMG share $U=U_{\text{Resonance}}$. Direct Pursuit DMG uses $U_{\text{Pursuit}}$. All three include state and Parry modifiers. Only direct Pursuit DMG gains the extra DEF Reduction multiplier during Stun or weakness.
 - **Resonance and stacks.** $A$ is ATK weighted by contributions to the full gauge, $L_{\text{Resonance}}$ the level coefficient and $V$ the actual damage multiplier for this hit after the Resonance CRIT roll. Apply Resonance RES after shields for instant damage and before shields for DoT. $n$ counts stacks on this tick. Five successive ticks do not multiply each tick by five.
 - **Final steps.** Apply the relevant difficulty multiplier, clamp as in §2.2 and round up. With damage sharing, move shield absorption after rounding and sharing. An HP floor limits only actual HP loss.
 
@@ -35,9 +35,9 @@ $$\text{shield gained}=(S m_{\text{shield}}+f_{\text{shield}})\,n_{\text{added}}
 
 | Path | Source and base multiplier | Layers one to three and elemental RES | DEF and ordinary CRIT | State and Parry | Final DMG, block and hit zone |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| Standard direct DMG | Stat × effective multiplier plus flat value | Yes | Yes | Yes | All three |
-| Direct Pursuit Attack DMG | Multiplier term during Stun, level-scaled base flat value | Yes | Yes | Yes | All three |
-| Instant Resonance DMG | ATK × level coefficient × effective multiplier | Yes | Skip | Yes, omit DEF Reduction during Stun | Apply the Resonance RES multiplier first, then all three |
+| Standard direct DMG | Stat × effective multiplier plus flat value | Yes | Yes | Skip DEF Reduction only | All three |
+| Direct Pursuit Attack DMG | Multiplier term during Stun, level-scaled base flat value | Yes | Yes | Include DEF Reduction during Stun or weakness | All three |
+| Instant Resonance DMG | ATK × level coefficient × effective multiplier | Yes | Skip | Yes, skip DEF Reduction | Apply the Resonance RES multiplier first, then all three |
 | Resonance DoT | ATK × level coefficient, then effective multiplier and stacks | Yes | Skip | Skip | Skip, apply Resonance RES before shields |
 | Standard DoT | Stat × effective multiplier plus flat value, then stacks | Yes | Skip | Skip | Skip |
 | True DMG | Source stat × sum of base and summon multipliers plus base flat value | Skip | Skip | Skip | Zone conversion and bonus damage only |
@@ -47,7 +47,7 @@ Shields and persistent HP floors can affect all six damage paths. Collision dama
 
 **What counts as Pursuit?** After dodging or while dashing, tap Basic Attack with Captain Kaboom. At Lv. 1, the skill lists Pursuit Attack DMG of 10.20% × 3. All three hits use standard direct DMG and retain their ATK scaling outside Stun. The direct Pursuit path in the table gates only the stat term on Stun. See Case Study 2.4.
 
-**Which path does Execution use?** Most Execution hits use direct Pursuit DMG, including the hit of Gratia's Execution that scales with the target's Max HP. A few use standard direct DMG or instant Resonance DMG. For a multi-hit Execution, choose the formula for each hit before adding up the damage.
+**Does every Execution benefit from DEF Reduction?** Of the 21 playable characters, 20 use **direct Pursuit DMG** for their Executions and benefit from DEF Reduction during Stun (such as both ATK hits of Gratia's ground Execution). Only Feys's eight-hit Execution uses **standard direct DMG** throughout and does not benefit from DEF Reduction.
 
 ![Figure 2.1 Seven paths and the checks each uses](/guides/combat-guide/en/fig2_1_seven_pipelines_matrix.webp)
 
@@ -199,9 +199,9 @@ $p_{\text{Resonance}}$ is attacker Resonance RES Penetration and $r_{\text{Reson
 
 **State multiplier**
 
-$$M_{\text{state}}=\begin{cases}1-r_{\text{normal}}&\text{normal}\\L_{\text{DEF Reduction}}(1+g_{\text{stun}})&\text{stunned or weakened, standard or Pursuit direct}\\1+g_{\text{stun}}&\text{stunned or weakened, instant Resonance}\end{cases}$$
+$$M_{\text{state}}=\begin{cases}1-r_{\text{normal}}&\text{normal}\\L_{\text{DEF Reduction}}(1+g_{\text{stun}})&\text{stunned or weakened, direct Pursuit}\\1+g_{\text{stun}}&\text{stunned or weakened, standard direct or instant Resonance}\end{cases}$$
 
-All three inputs come from the target. $r_{\text{normal}}$ is damage reduction outside Stun, $L_{\text{DEF Reduction}}$ the DEF Reduction multiplier and $g_{\text{stun}}$ the extra damage taken during Stun. Enter 150% DEF Reduction as 1.50 and 20% extra damage during Stun as 0.20. Standard direct DMG then scales by 1.80 and instant Resonance DMG by only 1.20. Break Exploit affects DEF Reduction buildup and does not enter this formula directly.
+All three inputs come from the target. $r_{\text{normal}}$ is damage reduction outside Stun, $L_{\text{DEF Reduction}}$ the DEF Reduction multiplier and $g_{\text{stun}}$ the extra damage taken during Stun. Enter 150% DEF Reduction as 1.50 and 20% extra damage during Stun as 0.20. During Stun or weakness, standard direct and instant Resonance DMG both scale by **1.20**. Direct Pursuit DMG scales by **1.80**. DoT and True DMG skip this step. Break Exploit affects DEF Reduction buildup and does not enter this formula directly.
 
 **Parry and block**
 
@@ -209,9 +209,9 @@ $$M_{\text{Parry}}=\max(0,1-r_{\text{Parry}}),\qquad M_{\text{block}}=\max(0,1-r
 
 Use the defender's active Parry and block reductions respectively, entering 0 for an inactive check. Playable characters have 100% innate reduction for each, so a successful check sets its multiplier to 0.
 
-$$U=M_{\text{state, direct}}M_{\text{Parry}},\qquad U_{\text{Resonance}}=M_{\text{state, instant Resonance}}M_{\text{Parry}}$$
+$$U=U_{\text{Resonance}}=M_{\text{state, standard}}M_{\text{Parry}},\qquad U_{\text{Pursuit}}=M_{\text{state, Pursuit}}M_{\text{Parry}}$$
 
-$U$ and $U_{\text{Resonance}}$ are the pre-shield multipliers for both direct paths and instant Resonance DMG respectively in §2.1. Select their state multipliers from this section's first formula. Block comes after Final DMG.
+Apply $U$ and $U_{\text{Pursuit}}$ before shields in the opening formulas. Select the state multiplier from the first equation in this section. Block comes after Final DMG.
 
 **Hit-zone conversion and zone-break damage**
 
@@ -311,8 +311,8 @@ At 2000 ATK and Lv. 10 against 300 DEF, the target takes 50%. Assume a 200% Igni
 Lv. 80 Lorin has 2400 ATK, a 250% attack multiplier and layer-two and layer-three factors of 1.60 and 1.20. Assume a Lv. 110 target with 1300 DEF and +10% RES to all seven elements. Give the attacker +20% Fulmen RES Penetration, +30% DEF Ignore, +80% Break DMG and a critical multiplier of 2.50. During Stun, assume 150% DEF Reduction and 30% extra damage taken. All other modifiers are neutral.
 
 1. **Find the damage fraction.** With $K=1000$, effective DEF falls from 1300 to 910. Damage taken rises from **43.47%** to **52.35%**, a relative gain of **20.43%**.
-2. **Recalculate each branch.** Pre-critical damage is $2400\times0.5235\times2.50\times1.60\times1.20\times1.10=6633.7920$. The Break ratio $0.80\times2.5994$ truncates to 2.0795, adding 13,794.9704 independently. Normal-state non-critical and critical damage are 20,428.7624 and 30,379.4504. During Stun, omit Break DMG. Multiply the critical hit of 16,584.4800 by 1.50 for DEF Reduction and 1.30 for extra damage taken during Stun to get 32,339.7360.
-3. **Resolve.** The displayed values are **20,429, 30,380 and 32,340**. With identical stats and matching elemental penetration, switching to Alba or Ferrugo still gives **30,380** on a normal-state critical hit.
+2. **Recalculate each branch.** Pre-critical damage is $2400\times0.5235\times2.50\times1.60\times1.20\times1.10=6633.7920$. The Break ratio $0.80\times2.5994$ truncates to 2.0795, adding 13,794.9704 independently. Normal-state non-critical and critical damage are 20,428.7624 and 30,379.4504. During Stun, omit Break DMG. For this standard direct hit, multiply critical damage of 16,584.4800 only by the 1.30 factor for extra damage taken during Stun to get 21,559.8240.
+3. **Resolve.** The displayed values are **20,429, 30,380 and 21,560**. With identical stats and matching elemental penetration, switching to Alba or Ferrugo still gives **30,380** on a normal-state critical hit.
 
 ### Case Study 2.3 From healing and shield capacity to actual HP loss
 
@@ -325,13 +325,13 @@ Lv. 80 Lorin has 2400 ATK, a 250% attack multiplier and layer-two and layer-thre
 Assume a Lv. 10 attacker with 2000 ATK against 300 DEF. The target has 100,000 Max HP and takes 50% after DEF. Assume no critical hits, Break DMG, net RES, shields or other modifiers beyond those listed.
 
 1. **Check the skill.** Against a normal target, each hit of Captain Kaboom's Lv. 1 Pursuit deals $2000\times0.50\times10.20\%=102$ standard direct DMG. All three hits deal **306** in total.
-2. **Switch to a direct Pursuit hit.** Take a separate Basic Attack hit with 1.25% of target Max HP, a base flat value of 10 and an assumed level coefficient of 1.5. Outside Stun, only $10\times1.5=\mathbf{15}$ remains.
+2. **Switch to a direct Pursuit hit.** Take a direct Pursuit example scaling with 1.25% of target Max HP, a base flat value of 10 and an assumed level coefficient of 1.5. Outside Stun, the stat term switches off and only $10\times1.5=\mathbf{15}$ remains.
 3. **Recalculate during Stun.** The base rises to $100{,}000\times0.50\times1.25\%+15=640$. With DEF Reduction at 150%, the hit deals $640\times1.50=\mathbf{960}$. DEF applies only to the Max HP term.
 
 ### Case Study 2.5 A single hit of Gratia's Execution
 
-Keep the same target and level coefficient. Take the Lv. 1 direct Pursuit hit that scales with target Max HP. The target is stunned.
+Keep the same target and level coefficient. Take the Lv. 1 direct Pursuit hit under Gratia's Execution that scales with target Max HP against a stunned target.
 
 1. **Calculate the base.** The hit scales with 1% of target Max HP plus a base flat value of 10. This gives $100{,}000\times0.50\times1\%+10\times1.5=515$.
 2. **Apply the state modifiers.** With DEF Reduction at 150% and 20% extra damage taken during Stun, a non-critical hit deals $515\times1.50\times1.20=\mathbf{927}$.
-3. **Compare a critical hit.** A critical multiplier of 2.50 gives $515\times2.50\times1.50\times1.20=2317.5$, rounded up to **2318**. This covers only the Max HP hit. Calculate the ATK hits separately.
+3. **Compare a critical hit.** A critical multiplier of 2.50 gives $515\times2.50\times1.50\times1.20=2317.5$, rounded up to **2318**. Calculate the two ATK-scaling hits of her ground Execution separately.

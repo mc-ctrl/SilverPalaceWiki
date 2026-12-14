@@ -37,6 +37,8 @@ The Lv. 60 and 75 entries for all three themes and Lv. 50 Tiers of Hardship use 
 
 The effect determines damage type. A Catalyst may change a hit's flat damage according to its source without changing the calculation path. *Fire Quartz* and *Spinel* deal True DMG. For *Molten Sulphur*, separate the ATK and flat terms.
 
+**Resonance Blessing.** The Hotel Blessing *Sublime Resonance* grants the team **+7.5% Final DMG Bonus** and attempts an extra same-element Resonance trigger whenever Resonance occurs (still subject to the target's state).
+
 **Filtering tip.** These 12 reshaped forms have filter categories that differ from their detail elements — Blazing Alum, Fulgurite Copper, Ultra Vibrathrite, Rhythmite, Rosickýite, Glacimarite, Thunderbolt Ash, Seabed Iron, Matte Gold, Teardrop Tanzanite, Rose Quartz and Antarcticite. The detail element matches the damage. Clear the type filter if an item is missing.
 
 ![Figure 7.2 Catalyst forms and six candidate pools](/guides/combat-guide/en/fig7_2_catalyst_evolution_and_pool.webp)

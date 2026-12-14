@@ -105,7 +105,7 @@ By default a sustained pull requires size rounded up to be below 3. Classes 1 an
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | Cynthia II's moon | 1200 | 200 | 2000 | 2000 | 50,000 |
 | Enhanced Dark Star (large) | 975 | — | 50 | 50 | 200 |
-| Enhanced Dark Star (small) | 325 | — | 50 | 50 | 200 |
+| Weakened Dark Star (small) | 325 | — | 50 | 50 | 200 |
 | Susan's Ultimate pull | 1200 | 150 | 36,000 | 36,000 | 30,000 |
 | Ashley, Quenched hits three and four | 400 / 600 | 200 | 10,000 | 10,000 | 100,000 |
 | Ashley, Quenched Skill | 1500 | 350 | 30,000 | 15,000 | 100,000 |
@@ -115,7 +115,7 @@ By default a sustained pull requires size rounded up to be below 3. Classes 1 an
 
 Susan's observed focus and combo skill pulls have radii of 500 and 800 cm respectively. Morgane's third Basic Attack hit and Parry Counter use a box with half-extents of 800, 1000 and 200 cm. The inner box has a half-extent of 10 cm on each axis. Acceleration is 18,000 cm/s², the speed cap is 18,000 cm/s and braking is 100,000 cm/s². Some enemy fields reverse the force and push targets out. No dedicated sustained pull or negative impulse appears in the actions of Skink, Feys or Tinsley.
 
-The two enhanced Dark Stars above differ in pull range. Pull radius is independent of the damage radius in [§3.4](/guides/mechanics/combat-guide/part-03/#en-sec-3-4). Base Dark Star also has a visible 320 cm field. Whether it applies sustained force remains unconfirmed.
+The two Dark Star pull fields above are special Hilbert's Hotel templates with large (975 cm) and small (325 cm) pull radii, calculated independently of damage radius. Standard Gravitas Resonance Dark Star (see [§3.4](/guides/mechanics/combat-guide/part-03/#en-sec-3-4)) is a 320 cm spherical damage field without sustained pull.
 
 > **[Precision & Edge-Case Details]** Exactly 2 passes, while 2.0001 rounds up to class 3. Allow $v/\max(|b|,1)$ for braking. Field updates, collisions, terrain and target state also affect actual displacement.
 
