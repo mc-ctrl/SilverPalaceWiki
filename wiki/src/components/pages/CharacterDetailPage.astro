@@ -1317,7 +1317,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
 
       let skillsData: Array<{
         id: number;
-        attacks: Array<{ rates: number[]; buildup: number[] }>;
+        attacks: Array<{ rates: Array<number | null>; buildup: Array<number | null> }>;
         details: Array<{ is_percent: boolean; format?: Record<string, string>; values: Array<number | string> }>;
       }> | null = null;
       if (payloadEl) {
@@ -1327,6 +1327,11 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
           console.error('Failed to parse skills payload', err);
         }
       }
+
+      const formatAttackRate = (val: number | null | undefined): string =>
+        typeof val === 'number' && Number.isFinite(val) && val >= 0 && val <= 100000 ? `${val}%` : '—';
+      const formatAttackBuildup = (val: number | null | undefined): string =>
+        typeof val === 'number' && Number.isFinite(val) && val >= 0 && val <= 1000000 ? String(val) : '—';
 
       const formatClientVal = (
         raw: number | string,
@@ -1350,8 +1355,19 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         if (!panel) return;
         panel.querySelectorAll<HTMLTableRowElement>('[data-attack-index]').forEach((row) => {
           const attack = skill.attacks[Number(row.dataset.attackIndex)];
-          row.querySelector('[data-rate]')!.textContent = `${attack.rates[lv - 1]}%`;
-          row.querySelector('[data-buildup]')!.textContent = String(attack.buildup[lv - 1]);
+          if (!attack) return;
+          const rateEl = row.querySelector<HTMLElement>('[data-rate]');
+          const buildupEl = row.querySelector<HTMLElement>('[data-buildup]');
+          if (rateEl) {
+            const rateText = formatAttackRate(attack.rates?.[lv - 1]);
+            rateEl.textContent = rateText;
+            rateEl.classList.toggle('attack-val-anomaly', rateText === '—');
+          }
+          if (buildupEl) {
+            const buildupText = formatAttackBuildup(attack.buildup?.[lv - 1]);
+            buildupEl.textContent = buildupText;
+            buildupEl.classList.toggle('attack-val-anomaly', buildupText === '—');
+          }
         });
         panel.querySelectorAll<HTMLElement>('.skill-attr-val').forEach((valEl) => {
           const dIdx = Number(valEl.dataset.detailIdx);

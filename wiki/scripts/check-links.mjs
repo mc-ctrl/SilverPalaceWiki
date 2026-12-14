@@ -361,6 +361,24 @@ if (c1501) {
   }
 }
 
+// Guard all character detail pages against leaking corrupted attack rates / buildup values
+const attackCellPattern = /<td\b[^>]*\bdata-(?:rate|buildup)\b[^>]*>([^<]*)<\/td>/g;
+for (const file of htmlFiles) {
+  const rel = path.relative(distRoot, file).replace(/\\/g, '/');
+  if (!/^characters\/\d+\/index\.html$/.test(rel)) continue;
+  const html = readFileSync(file, 'utf-8');
+  attackCellPattern.lastIndex = 0;
+  let m;
+  while ((m = attackCellPattern.exec(html))) {
+    const text = m[1].trim();
+    if (text === '—') continue;
+    if (/(?:^-|e[+-]\d|undefined|NaN)/i.test(text)) {
+      semanticErrors.push(`${rel} leaked anomalous attack cell value: ${text}`);
+      break;
+    }
+  }
+}
+
 // Auto-sample published routes across all modules
 for (const sampleRoute of [
   'index.html',

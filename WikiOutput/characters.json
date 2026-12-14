@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.4",
-    "generated_at": "2026-12-14T10:12:41+0800",
+    "generated_at": "2026-12-14T10:29:29+0800",
     "description": "Structured Character data for Release wiki consumption (12 languages, TextMask resolved, skins included)",
     "source_files": [
       "Data/TableData/Binary/Client/c/fixedattributetable.json",
@@ -66067,15 +66067,23 @@
                 139.86,
                 151.05
               ],
-              "buildup": [
-                -2993233493774069870072665015733846498149919252069186603891818496
-              ],
+              "buildup": [],
               "permanent": 2.0,
               "temporary": 3.0,
               "stun_hit": 60.0,
               "stun_ailment": 60.0,
               "stagger": 17.5,
-              "pursuit": 0.15
+              "pursuit": 0.15,
+              "buildup_anomalous": true,
+              "buildup_audit": {
+                "reason": "corrupted_source_series",
+                "expected_len": 20,
+                "actual_len": 1,
+                "bad_indices": [
+                  0
+                ],
+                "raw": "-2993233493774069870072665015733846498149919252069186603891818496"
+              }
             },
             {
               "id": 754,
@@ -66103,15 +66111,23 @@
                 139.86,
                 151.05
               ],
-              "buildup": [
-                -2993233493774069870072665015733846498149919252069186603891818496
-              ],
+              "buildup": [],
               "permanent": 2.0,
               "temporary": 3.0,
               "stun_hit": 60.0,
               "stun_ailment": 60.0,
               "stagger": 17.5,
-              "pursuit": 0.15
+              "pursuit": 0.15,
+              "buildup_anomalous": true,
+              "buildup_audit": {
+                "reason": "corrupted_source_series",
+                "expected_len": 20,
+                "actual_len": 1,
+                "bad_indices": [
+                  0
+                ],
+                "raw": "-2993233493774069870072665015733846498149919252069186603891818496"
+              }
             }
           ],
           "buff_ids": [],

@@ -40,8 +40,10 @@ export interface SkillAttack {
   id: number;
   detail_id: number | null;
   kind: 'BasicAttack' | 'ChargeAttack' | 'Execution' | 'SelfSkill' | 'ChainSkill' | 'Ultimate';
-  rates: number[];
-  buildup: number[];
+  rates: Array<number | null>;
+  buildup: Array<number | null>;
+  rates_anomalous?: boolean;
+  buildup_anomalous?: boolean;
   permanent: number;
   temporary: number;
   stun_hit: number;
