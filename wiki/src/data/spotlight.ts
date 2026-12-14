@@ -1,6 +1,6 @@
 import type { Locale } from './i18n';
 import type { LocalizedText } from './shared';
-import { characterHref, moduleHref, motiveHref } from './paths';
+import { characterHref, guidePartHref, guideSeriesHref, moduleHref, motiveHref } from './paths';
 
 export interface SpotlightEntry {
   id: string;
@@ -170,136 +170,78 @@ export const LAUNCH_SPOTLIGHT: SpotlightEntry[] = [
 ];
 
 /**
- * 机制研究 / 数值攻略专栏预留目录（Phase 2 接入正式文档）。
+ * 机制研究专栏精选目录（归属于攻略模块 `/guides/mechanics/`）。
+ * 中文（zh / zhtw）显示《白银之城》数据机制导论，其余语言显示 Silver Palace Combat Mechanics & Data Guide。
  */
+function bilingualGuideText(zh: string, en: string): LocalizedText {
+  return {
+    zh,
+    zhtw: zh,
+    en,
+    ko: en,
+    ja: en,
+    de: en,
+    es: en,
+    fr: en,
+    id: en,
+    pt: en,
+    ru: en,
+    th: en,
+  };
+}
+
 export const MECHANICS_ARCHIVE: MechanicsMonograph[] = [
   {
-    code: 'DOC 01',
-    status: 'archiving',
-    title: {
-      zh: '伤害乘区与战斗结算公式',
-      en: 'Damage Multipliers & Combat Formula',
-      ko: '대미지 승산 구간 및 전투 공식',
-      zhtw: '傷害乘區與戰鬥結算公式',
-      ja: 'ダメージ乗算枠と戦闘計算式',
-      de: 'Schadensmultiplikatoren & Kampfformel',
-      es: 'Multiplicadores de daño y fórmula de combate',
-      fr: 'Multiplicateurs de dégâts et formule de combat',
-      id: 'Multiplier Damage & Rumus Pertarungan',
-      pt: 'Multiplicadores de Dano e Fórmula de Combate',
-      ru: 'Множители урона и формула боя',
-      th: 'ตัวคูณดาเมจและสูตรคำนวณการต่อสู้',
-    },
-    abstract: {
-      zh: '倍率、增伤、暴击、防御衰减、元素抗性与削韧机制全乘区解析。',
-      en: 'Breakdown of skill multipliers, DMG bonus, crit, defense attenuation, resistance, and toughness break.',
-      ko: '배율, 피해 증가, 치명타, 방어 감쇠, 속성 저항 및 강인도 파괴 공식 분석.',
-      zhtw: '倍率、增傷、暴擊、防禦衰減、元素抗性與削韌機制全乘區解析。',
-      ja: '倍率・ダメージ増加・会心・防御減衰・属性耐性・靭性削りの全計算構造を解説。',
-      de: 'Analyse von Fähigkeitsmultiplikatoren, Schadensboni, Krit, Verteidigung, Resistenzen und Zähigkeitsbruch.',
-      es: 'Desglose de multiplicadores, bonos de daño, crítico, defensa, resistencias y ruptura de tenacidad.',
-      fr: 'Analyse des multiplicateurs, bonus de dégâts, critique, défense, résistances et rupture de ténacité.',
-      id: 'Rincian multiplier skill, bonus DMG, crit, mitigasi pertahanan, resistansi, dan pemecahan tenacity.',
-      pt: 'Análise de multiplicadores, bônus de dano, crítico, defesa, resistências e quebra de tenacidade.',
-      ru: 'Разбор множителей, бонусов урона, крита, защиты, сопротивлений и пробития стойкости.',
-      th: 'วิเคราะห์ตัวคูณสกิล โบนัสดาเมจ คริติคอล การหักลบพลังป้องกัน ค่าต้านทาน และการทำลายความทนทาน',
-    },
+    code: 'PART 01',
+    status: 'live',
+    href: guidePartHref('mechanics', 'combat-guide', 'part-01'),
+    title: bilingualGuideText(
+      '基础数值、装备成长与词缀快照',
+      'Base stats, equipment growth and affix snapshots',
+    ),
+    abstract: bilingualGuideText(
+      '角色白值、定点取整、八源属性聚合、防反馈隔离、快照读取顺序与召唤物归属。',
+      'Character base stats, fixed-point rounding, eight stat sources, feedback prevention, snapshot priority and summons.',
+    ),
   },
   {
-    code: 'DOC 02',
-    status: 'archiving',
-    title: {
-      zh: '角色属性三层 Modifier 聚合架构',
-      en: 'Three-Tier Character Attribute Modifiers',
-      ko: '캐릭터 스탯 3계층 Modifier 집계 구조',
-      zhtw: '角色屬性三層 Modifier 聚合架構',
-      ja: 'キャラステータス三層モディファイア構造',
-      de: 'Dreistufige Charakter-Attributmodifikatoren',
-      es: 'Modificadores de atributos en tres niveles',
-      fr: 'Modificateurs d’attributs à trois niveaux',
-      id: 'Arsitektur Modifier Atribut 3 Tingkat',
-      pt: 'Modificadores de Atributos em Três Camadas',
-      ru: 'Трёхуровневая система модификаторов параметров',
-      th: 'โครงสร้างตัวปรับแต่งค่าสถานะตัวละคร 3 ระดับ',
-    },
-    abstract: {
-      zh: '基础成长、突破模板、行装与动机面板叠加至战斗注入的完整口径。',
-      en: 'How base growth, ascension templates, implements, and motives aggregate into final battle stats.',
-      ko: '기초 성장, 돌파 템플릿, 장비 및 동기가 최종 전투 스탯으로 합산되는 방식.',
-      zhtw: '基礎成長、突破模板、行裝與動機面板疊加至戰鬥注入的完整口徑。',
-      ja: '基礎成長・突破・装備・動機が最終戦闘ステータスへ合算される仕組み。',
-      de: 'Wie Basiswachstum, Aufstieg, Utensilien und Motive zu den endgültigen Kampfwerten aggregiert werden.',
-      es: 'Cómo se agregan crecimiento base, ascensión, implementos y motivos en las estadísticas finales.',
-      fr: 'Comment croissance de base, ascension, outils et mobiles s’agrègent en statistiques de combat.',
-      id: 'Cara pertumbuhan dasar, ascension, implement, dan motive digabungkan menjadi stat pertarungan akhir.',
-      pt: 'Como crescimento base, ascensão, implementos e motivos se somam nos atributos finais de combate.',
-      ru: 'Как базовый рост, возвышение, инсигнии и мотивы складываются в итоговые боевые параметры.',
-      th: 'วิธีรวมค่าพื้นฐาน การเลื่อนขั้น เครื่องมือ และแรงจูงใจเข้าสู่ค่าพลังการต่อสู้จริง',
-    },
+    code: 'PART 02',
+    status: 'live',
+    href: guidePartHref('mechanics', 'combat-guide', 'part-02'),
+    title: bilingualGuideText(
+      '伤害、治疗与护盾结算体系',
+      'Damage, healing and shields',
+    ),
+    abstract: bilingualGuideText(
+      '七条结算管线、三阶段四层增伤、防御曲线与忽防、暴击破势稀释、抗性、治疗护盾与锁血。',
+      'Seven calculation paths, three stages, four damage layers, DEF scaling, CRIT & Break DMG, RES, healing, shields and HP floors.',
+    ),
   },
   {
-    code: 'DOC 03',
-    status: 'archiving',
-    title: {
-      zh: '元素异常与谐振伤害机制',
-      en: 'Elemental Anomaly & Resonance Damage',
-      ko: '속성 이상 및 공명 대미지 메커니즘',
-      zhtw: '元素異常與諧振傷害機制',
-      ja: '属性異常と共鳴ダメージ仕様',
-      de: 'Elementaranomalien & Resonanzschaden',
-      es: 'Anomalías elementales y daño de resonancia',
-      fr: 'Anomalies élémentaires et dégâts de résonance',
-      id: 'Anomali Elemen & Mekanisme Damage Resonansi',
-      pt: 'Anomalias Elementais e Dano de Ressonância',
-      ru: 'Стихийные аномалии и резонансный урон',
-      th: 'กลไกสถานะผิดปกติธาตุและดาเมจสั่นพ้อง',
-    },
-    abstract: {
-      zh: '七元素异常触发、反应釜能量管理与谐振预览伤害计算模型。',
-      en: 'Triggering the seven elemental anomalies, reactor energy flow, and resonance damage scaling.',
-      ko: '7대 속성 이상 발동, 반응로 에너지 관리 및 공명 피해 산출 모델.',
-      zhtw: '七元素異常觸發、反應釜能量管理與諧振預覽傷害計算模型。',
-      ja: '7属性の異常発動、反応炉エネルギー管理、共鳴ダメージ算出モデル。',
-      de: 'Auslösen der sieben Elementaranomalien, Reaktor-Energieverwaltung und Resonanz-Skalierung.',
-      es: 'Activación de las siete anomalías elementales, gestión del reactor y cálculo de resonancia.',
-      fr: 'Déclenchement des sept anomalies élémentaires, gestion du réacteur et calcul de résonance.',
-      id: 'Pemicu tujuh anomali elemen, pengelolaan energi reaktor, dan perhitungan damage resonansi.',
-      pt: 'Ativação das sete anomalias elementais, energia do reator e escala de dano de ressonância.',
-      ru: 'Срабатывание семи стихийных аномалий, энергия реактора и модель расчёта резонансного урона.',
-      th: 'การกระตุ้นสถานะผิดปกติ 7 ธาตุ การจัดการพลังงาน และโมเดลคำนวณดาเมจสั่นพ้อง',
-    },
+    code: 'PART 03',
+    status: 'live',
+    href: guidePartHref('mechanics', 'combat-guide', 'part-03'),
+    title: bilingualGuideText(
+      '谐振效应与谐振暴击',
+      'Resonance Effects and Resonance CRIT',
+    ),
+    abstract: bilingualGuideText(
+      '元素累积与效率指数曲线、多贡献者加权快照、谐振暴击两轮判定与七种谐振吞噬收益。',
+      'Elemental buildup & Resonance Efficiency, weighted contributor snapshots, two-roll Resonance CRIT and all seven effects.',
+    ),
   },
   {
-    code: 'DOC 04',
-    status: 'archiving',
-    title: {
-      zh: '动机升格、行装精炼与附魔保底规则',
-      en: 'Motive Ascension, Refinement & Enchantment Rules',
-      ko: '동기 승격, 장비 제련 및 인챈트 규칙',
-      zhtw: '動機升格、行裝精煉與附魔保底規則',
-      ja: '動機昇格・装備精錬・エンチャント仕様',
-      de: 'Motiv-Aufstieg, Verfeinerung & Verzauberungsregeln',
-      es: 'Ascensión de motivos, refinamiento y encantamientos',
-      fr: 'Ascension des mobiles, raffinement et enchantements',
-      id: 'Ascension Motive, Refinement & Aturan Enchantment',
-      pt: 'Ascensão de Motivos, Refino e Regras de Encantamento',
-      ru: 'Возвышение мотивов, закалка и правила зачарования',
-      th: 'การเลื่อนระดับแรงจูงใจ การขัดเกลา และกฎการเสริมพลัง',
-    },
-    abstract: {
-      zh: '万分比缩放表、行装 0–5 级精炼倍率与启示附魔词条池权重全解析。',
-      en: 'Permyriad scaling tables, Lv.0–5 implement refinement curves, and epiphany enchantment pool weights.',
-      ko: '만분율 스케일링 표, 장비 0~5단계 제련 배율 및 깨달음 인챈트 풀 가중치 분석.',
-      zhtw: '萬分比縮放表、行裝 0–5 級精煉倍率與啟示附魔詞條池權重全解析。',
-      ja: '万分率補正テーブル、装備Lv.0〜5精錬倍率、啓示エンチャントプールの確率構造。',
-      de: 'Zehntausendstel-Skalierung, St. 0–5 Verfeinerungskurven und Verzauberungspool-Gewichtungen.',
-      es: 'Tablas de escala en diezmilésimas, curvas de refinamiento Nv.0–5 y probabilidades de encantamiento.',
-      fr: 'Tables d’échelle, courbes de raffinement Niv.0–5 et poids des pools d’enchantement.',
-      id: 'Tabel skala permyriad, kurva refinement Lv.0–5, dan bobot peluang pool enchantment.',
-      pt: 'Tabelas de escala, curvas de refino Nv.0–5 e probabilidades dos pools de encantamento.',
-      ru: 'Таблицы масштабирования, кривые закалки ур. 0–5 и веса пулов зачарований озарений.',
-      th: 'ตารางสเกลหมื่นส่วน อัตราขัดเกลา Lv.0–5 และค่าน้ำหนักพูลเสริมพลังบันทึกคดี',
-    },
+    code: 'PART 04–08',
+    status: 'live',
+    href: guideSeriesHref('mechanics', 'combat-guide'),
+    title: bilingualGuideText(
+      '动作破韧、索敌牵引、资源循环、旅馆构建与数据附表',
+      'Hit reactions, targeting, energy cycles, Hilbert’s Hotel & data tables',
+    ),
+    abstract: bilingualGuideText(
+      '含九级打击优先级与击破增势、软硬锁与聚怪牵引、绝技与反应釜循环、希尔伯特旅馆及全核心数据附表。',
+      'Covers hit priority & Break Exploit, Lock-On & grouping, Ultimate & Reactor cycles, Hilbert’s Hotel builds and combat data tables.',
+    ),
   },
 ];
 

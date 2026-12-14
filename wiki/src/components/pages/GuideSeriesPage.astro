@@ -1,0 +1,168 @@
+---
+import 'katex/dist/katex.min.css';
+import Base from '../../layouts/Base.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  guideEditionOf,
+  guideText,
+  loadRenderedGuideDoc,
+  type GuideColumnMeta,
+  type GuideSeriesMeta,
+} from '../../data/guides';
+import { guideColumnHref, guidePartHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  column: GuideColumnMeta;
+  series: GuideSeriesMeta;
+  path: string;
+}
+
+const { column, series, path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const preface = await loadRenderedGuideDoc(series.slug, 'preface');
+const titleZh = p.setTitle((l) => guideText(series.title, l));
+const colTitleKey = p.key(column.title);
+const seriesTitleKey = p.keyFn((l) => guideText(series.title, l));
+const seriesTitleBind = p.tf((l) => guideText(series.title, l));
+const authorsBind = p.tf((l) => guideText(series.authors, l));
+const versionNoteBind = p.tf((l) => guideText(series.versionNote, l));
+const firstPart = series.parts[0];
+---
+<Base
+  title={titleZh}
+  description={series.introLead.zh}
+  path={path}
+  activeNav="guides"
+  dataGeneratedAt={series.updatedAt}
+  breadcrumbs={[
+    { label: ui.guidesTitle, i18n: 'guidesTitle', href: moduleHref('guides') },
+    { label: column.title.zh, tKey: colTitleKey, href: guideColumnHref(column.slug) },
+    { label: series.title.zh, tKey: seriesTitleKey },
+  ]}
+  i18n={p}
+>
+  <header class="guide-masthead arch-frame">
+    <div class="guide-masthead__top">
+      <a class="guide-masthead__series" href={guideColumnHref(column.slug)}>
+        <span data-i18n="homeMechanicsTitle">{ui.homeMechanicsTitle}</span>
+      </a>
+      <span class="guide-masthead__progress">
+        {series.guideVersion} · {series.gameVersion}
+      </span>
+    </div>
+
+    <h1 class="guide-masthead__title" {...seriesTitleBind.attrs}>{seriesTitleBind.text}</h1>
+
+    <div class="guide-meta-strip">
+      <span class="guide-meta-pill guide-meta-pill--brass" {...versionNoteBind.attrs}>
+        {versionNoteBind.text}
+      </span>
+      <span class="guide-meta-pill">
+        <span
+          data-i18n="guidePartsCountLabel"
+          data-i18n-vars={JSON.stringify({ n: series.parts.length })}
+        >
+          {fmt(ui.guidePartsCountLabel, { n: series.parts.length })}
+        </span>
+      </span>
+      <span class="guide-meta-pill">
+        <span
+          data-i18n="guideFiguresCountLabel"
+          data-i18n-vars={JSON.stringify({ n: series.totalFigures })}
+        >
+          {fmt(ui.guideFiguresCountLabel, { n: series.totalFigures })}
+        </span>
+      </span>
+      <span class="guide-meta-pill">
+        <span data-i18n="guideAuthorsLabel">{ui.guideAuthorsLabel}</span>: <span {...authorsBind.attrs}>{authorsBind.text}</span>
+      </span>
+      <span class="guide-meta-pill">
+        <span data-i18n="guideUpdatedLabel">{ui.guideUpdatedLabel}</span>: {series.updatedAt}
+      </span>
+    </div>
+
+    {firstPart && (
+      <div class="guide-series-banner__actions">
+        <a
+          class="guide-btn guide-btn--primary"
+          href={guidePartHref(series.column, series.slug, firstPart.slug)}
+        >
+          <span data-i18n="guideStartReadingLabel">{ui.guideStartReadingLabel}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    )}
+
+    <p class="guide-lang-notice guide-lang-notice--en" role="note">
+      <span class="guide-lang-notice__dot" aria-hidden="true"></span>
+      <span data-i18n="guideEditionFallbackEn">{ui.guideEditionFallbackEn}</span>
+    </p>
+    <p class="guide-lang-notice guide-lang-notice--zhtw" role="note">
+      <span class="guide-lang-notice__dot" aria-hidden="true"></span>
+      <span data-i18n="guideEditionFallbackZhtw">{ui.guideEditionFallbackZhtw}</span>
+    </p>
+  </header>
+
+  <!-- Bilingual Preface (Greeting + Reading Conventions + Three Principles) -->
+  <section class="guide-prose guide-prose--preface">
+    <div data-guide-edition="zh" set:html={preface.zh.html} />
+    <div data-guide-edition="en" set:html={preface.en.html} />
+  </section>
+
+  <!-- Full 8-Part Chapter Directory -->
+  <div class="section-title">
+    <h2 data-i18n="guideSeriesNavLabel">{ui.guideSeriesNavLabel}</h2>
+  </div>
+
+  <div class="guide-chapters-grid">
+    {series.parts.map((part) => {
+      const partHref = guidePartHref(series.column, series.slug, part.slug);
+      const partTitle = p.tf((l) => guideText(part.title, l));
+      const partLead = p.tf((l) => guideText(part.lead, l));
+      const readTime = p.tf((l) =>
+        fmt(UI[l].guideReadTimeLabel, { n: part.readingMinutes[guideEditionOf(l)] }),
+      );
+      return (
+        <article class="guide-chapter-card arch-frame">
+          <div>
+            <div class="guide-chapter-card__head">
+              <span class="guide-chapter-card__code">{part.code}</span>
+              <span class="guide-chapter-card__stats">
+                <span {...readTime.attrs}>{readTime.text}</span>
+                <span
+                  data-i18n="guideFiguresCountLabel"
+                  data-i18n-vars={JSON.stringify({ n: part.figureCount })}
+                >
+                  {fmt(ui.guideFiguresCountLabel, { n: part.figureCount })}
+                </span>
+              </span>
+            </div>
+            <h3 class="guide-chapter-card__title">
+              <a href={partHref} {...partTitle.attrs}>{partTitle.text}</a>
+            </h3>
+            <p class="guide-chapter-card__lead" {...partLead.attrs}>{partLead.text}</p>
+          </div>
+
+          <div class="guide-chapter-card__sections">
+            {part.sections.map((sec) => {
+              const secTitle = p.tf((l) => guideText(sec.title, l));
+              return (
+                <a class="guide-sec-chip" href={`${partHref}#zh-${sec.id}`}>
+                  <span class="guide-sec-chip__num">{sec.code}</span>
+                  <span {...secTitle.attrs}>{secTitle.text}</span>
+                </a>
+              );
+            })}
+          </div>
+        </article>
+      );
+    })}
+  </div>
+
+  <script>
+    import '../../scripts/guide-reader';
+  </script>
+</Base>

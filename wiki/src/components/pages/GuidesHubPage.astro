@@ -1,0 +1,178 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  GUIDE_COLUMNS,
+  GUIDE_SERIES,
+  getSeriesInColumn,
+  guideText,
+} from '../../data/guides';
+import {
+  assetUrl,
+  guideColumnHref,
+  guidePartHref,
+  guideSeriesHref,
+  moduleIcon,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const titleIcon = moduleIcon('guides');
+---
+<Base
+  title={ui.guidesTitle}
+  titleI18n="guidesTitle"
+  description={ui.guidesSubtitle}
+  path={path}
+  activeNav="guides"
+  breadcrumbs={[{ label: ui.guidesTitle, i18n: 'guidesTitle' }]}
+  i18n={p}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span
+          class="tint-icon page-heading__icon"
+          style={`--icon-src: url('${titleIcon}')`}
+          aria-hidden="true"
+        />
+      )}
+      <h1 data-i18n="guidesTitle">{ui.guidesTitle}</h1>
+    </div>
+    <p class="lead" data-i18n="guidesSubtitle">{ui.guidesSubtitle}</p>
+  </div>
+
+  <!-- 1. Guide Columns Directory -->
+  <div class="section-title">
+    <h2 data-i18n="guideColumnsTitle">{ui.guideColumnsTitle}</h2>
+  </div>
+
+  <div class="guide-columns-grid">
+    {GUIDE_COLUMNS.map((col) => {
+      const colSeries = getSeriesInColumn(col.slug);
+      const colParts = colSeries.reduce((sum, s) => sum + s.parts.length, 0);
+      const colTitle = p.t(col.title);
+      const colSub = p.t(col.subtitle);
+      const colIcon = assetUrl(col.icon);
+      return (
+        <a class="guide-column-card arch-frame" href={guideColumnHref(col.slug)}>
+          <div>
+            <div class="guide-column-card__top">
+              <span class="guide-column-card__folio">{col.folio}</span>
+              {colIcon && (
+                <span class="guide-column-card__icon" aria-hidden="true">
+                  <span class="tint-icon" style={`--icon-src: url('${colIcon}')`} />
+                </span>
+              )}
+            </div>
+            <h3 class="guide-column-card__name" {...colTitle.attrs}>{colTitle.text}</h3>
+            <p class="guide-column-card__desc" {...colSub.attrs}>{colSub.text}</p>
+          </div>
+          <div class="guide-column-card__foot">
+            <span
+              class="mono-num"
+              data-i18n="guidePartsCountLabel"
+              data-i18n-vars={JSON.stringify({ n: colParts })}
+            >
+              {fmt(ui.guidePartsCountLabel, { n: colParts })}
+            </span>
+            <span class="guide-column-card__cta">
+              <span data-i18n="guideBrowseColumnLabel">{ui.guideBrowseColumnLabel}</span>
+              <span aria-hidden="true">→</span>
+            </span>
+          </div>
+        </a>
+      );
+    })}
+  </div>
+
+  <!-- 2. Featured Monographs & Split Chapters -->
+  <div class="section-title">
+    <h2 data-i18n="guideSeriesTitle">{ui.guideSeriesTitle}</h2>
+  </div>
+
+  {GUIDE_SERIES.map((series) => {
+    const seriesTitle = p.tf((l) => guideText(series.title, l));
+    const seriesLead = p.tf((l) => guideText(series.introLead, l));
+    const seriesAuthors = p.tf((l) => guideText(series.authors, l));
+    const firstPart = series.parts[0];
+    return (
+      <section class="guide-series-banner arch-frame">
+        <div class="guide-series-banner__head">
+          <div class="guide-series-banner__titles">
+            <span class="eyebrow">
+              <span data-i18n="homeMechanicsTitle">{ui.homeMechanicsTitle}</span> · {series.guideVersion} · {series.gameVersion}
+            </span>
+            <h3 class="guide-series-banner__title">
+              <a href={guideSeriesHref(series.column, series.slug)} {...seriesTitle.attrs}>
+                {seriesTitle.text}
+              </a>
+            </h3>
+            <p class="guide-series-banner__lead" {...seriesLead.attrs}>{seriesLead.text}</p>
+
+            <div class="guide-meta-strip">
+              <span class="guide-meta-pill guide-meta-pill--brass">
+                <span
+                  data-i18n="guidePartsCountLabel"
+                  data-i18n-vars={JSON.stringify({ n: series.parts.length })}
+                >
+                  {fmt(ui.guidePartsCountLabel, { n: series.parts.length })}
+                </span>
+              </span>
+              <span class="guide-meta-pill">
+                <span
+                  data-i18n="guideFiguresCountLabel"
+                  data-i18n-vars={JSON.stringify({ n: series.totalFigures })}
+                >
+                  {fmt(ui.guideFiguresCountLabel, { n: series.totalFigures })}
+                </span>
+              </span>
+              <span class="guide-meta-pill">
+                <span data-i18n="guideAuthorsLabel">{ui.guideAuthorsLabel}</span>: <span {...seriesAuthors.attrs}>{seriesAuthors.text}</span>
+              </span>
+              <span class="guide-meta-pill">
+                <span data-i18n="guideUpdatedLabel">{ui.guideUpdatedLabel}</span>: {series.updatedAt}
+              </span>
+            </div>
+
+            <div class="guide-series-banner__actions">
+              {firstPart && (
+                <a
+                  class="guide-btn guide-btn--primary"
+                  href={guidePartHref(series.column, series.slug, firstPart.slug)}
+                >
+                  <span data-i18n="guideStartReadingLabel">{ui.guideStartReadingLabel}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              )}
+              <a class="guide-btn" href={guideSeriesHref(series.column, series.slug)}>
+                <span data-i18n="guideReadOverviewLabel">{ui.guideReadOverviewLabel}</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-quick-parts">
+          {series.parts.map((part) => {
+            const partTitle = p.tf((l) => guideText(part.title, l));
+            return (
+              <a
+                class="guide-quick-part"
+                href={guidePartHref(series.column, series.slug, part.slug)}
+              >
+                <span class="guide-quick-part__code">{part.code}</span>
+                <span class="guide-quick-part__title" {...partTitle.attrs}>{partTitle.text}</span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    );
+  })}
+</Base>

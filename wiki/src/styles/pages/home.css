@@ -665,10 +665,10 @@
     transform: translateX(3px);
   }
 
-  /* Tier 2 Compact Archive Index Strip */
+  /* Tier 2 Compact Archive Index Strip (6 modules -> balanced 3x2 editorial grid) */
   .bento-index {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
     margin-top: 12px;
   }
@@ -862,7 +862,7 @@
 
   .monograph-item {
     display: grid;
-    grid-template-columns: 60px minmax(0, 1fr);
+    grid-template-columns: 74px minmax(0, 1fr);
     gap: 12px;
     padding: 12px 0;
     border-bottom: 1px solid var(--line-subtle);
@@ -902,6 +902,14 @@
     line-height: 1.3;
   }
 
+  .monograph-title--link:hover {
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .monograph-title--link:hover {
+    color: var(--accent-brass);
+  }
+
   .monograph-status {
     flex: 0 0 auto;
     font-family: var(--font-mono);
@@ -911,6 +919,17 @@
     border: 1px dashed var(--line-strong);
     color: var(--ink-muted);
     white-space: nowrap;
+  }
+
+  .monograph-status--live {
+    border-style: solid;
+    border-color: var(--line-brass);
+    background: var(--accent-brass-soft);
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .monograph-status--live {
+    color: var(--accent-brass);
   }
 
   .monograph-abstract {
@@ -1098,6 +1117,10 @@
 
     .home-quick-link {
       justify-content: center;
+    }
+
+    .home-quick-link:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
 
     .roster-card {

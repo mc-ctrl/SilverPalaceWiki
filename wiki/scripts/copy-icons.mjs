@@ -148,6 +148,8 @@ const hardcodedIcons = [
   ['Title/icon_title_achievement.png', 'Title/icon_title_achievement.png'],
   ['Title/icon_title_commision.png', 'Title/icon_title_commision.png'],
   ['Title/icon_title_Experience.png', 'Title/icon_title_Experience.png'],
+  ['Title/icon_title_tutorial.png', 'Title/icon_title_tutorial.png'],
+  ['Title/icon_title_IntelligenceCenter.png', 'Title/icon_title_IntelligenceCenter.png'],
   ['Sprites/CommonSubModule/CharacterShow/Tab/icon_role_nengli_01.png', 'sprites/CommonSubModule/CharacterShow/Tab/icon_role_nengli_01.png'],
   ['Sprites/CommonSubModule/CharacterShow/Tab/icon_role_zhuanwu_01.png', 'sprites/CommonSubModule/CharacterShow/Tab/icon_role_zhuanwu_01.png'],
   ['ItemBg/Mini/bg_com_daojudi_mini_01.png', 'ItemBg/Mini/bg_com_daojudi_mini_01.png'],

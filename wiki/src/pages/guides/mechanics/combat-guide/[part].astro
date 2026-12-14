@@ -1,0 +1,29 @@
+---
+import GuideChapterPage from '../../../../components/pages/GuideChapterPage.astro';
+import {
+  COMBAT_GUIDE_SERIES,
+  getGuideColumn,
+  type GuidePartMeta,
+} from '../../../../data/guides';
+
+export function getStaticPaths() {
+  return COMBAT_GUIDE_SERIES.parts.map((part) => ({
+    params: { part: part.slug },
+    props: { part },
+  }));
+}
+
+interface Props {
+  part: GuidePartMeta;
+}
+
+const { part } = Astro.props;
+const column = getGuideColumn('mechanics')!;
+const series = COMBAT_GUIDE_SERIES;
+---
+<GuideChapterPage
+  column={column}
+  series={series}
+  part={part}
+  path={`/guides/mechanics/combat-guide/${part.slug}/`}
+/>

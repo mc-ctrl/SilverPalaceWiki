@@ -1,0 +1,634 @@
+{
+  "slug": "combat-guide",
+  "column": "mechanics",
+  "guideVersion": "v3.1",
+  "gameVersion": "1.0.0.25",
+  "updatedAt": "2026-12-14",
+  "title": {
+    "zh": "《白银之城》数据机制导论",
+    "en": "Silver Palace Combat Mechanics & Data Guide"
+  },
+  "authors": {
+    "zh": "666bj、GPT、Gemini、DeepSeek",
+    "en": "666bj, GPT, Gemini and DeepSeek"
+  },
+  "versionNote": {
+    "zh": "导论 v3.1 适用于公测 1.0.0.25。",
+    "en": "Guide v3.1 applies to release 1.0.0.25."
+  },
+  "introLead": {
+    "zh": "各位侦探好。这份导论从角色面板与装备成长出发，逐步说明命中如何结算伤害、治疗与护盾，元素谐振与动作如何改变攻防，再接到索敌、牵引、团队资源和「希尔伯特旅馆」。需要复核配装或排轴时，可以先查对应机制，再用章末算例对照。",
+    "en": "Hello, Detectives! This guide starts with character stats and equipment growth. It follows a hit through damage, healing and shield calculations, then looks at how elemental Resonance and actions shape attack and defence. Later sections cover targeting, pulls, team resources and Hilbert's Hotel. To check a build or rotation, look up the mechanic first, then work through the case studies at the end of the relevant part."
+  },
+  "totalFigures": 24,
+  "parts": [
+    {
+      "slug": "part-01",
+      "partNumber": 1,
+      "code": "PART 01",
+      "title": {
+        "zh": "基础数值、装备成长与词缀快照",
+        "en": "Base stats, equipment growth and affix snapshots"
+      },
+      "lead": {
+        "zh": "同样的攻击力加成，既可能改写当前面板，也可能只影响一发命中。判断收益时，先确定加成进入哪个属性池，再看攻击在什么时候读取这些属性。",
+        "en": "An ATK bonus may change your current stats or affect just one hit. To judge its value, find the stat pool it enters and check when the attack reads that pool."
+      },
+      "sections": [
+        {
+          "id": "sec-1-1",
+          "code": "1.1",
+          "title": {
+            "zh": "战斗术语与角色白值",
+            "en": "Combat terminology and character base stats"
+          }
+        },
+        {
+          "id": "sec-1-2",
+          "code": "1.2",
+          "title": {
+            "zh": "定点精度与取整",
+            "en": "Fixed-point precision and rounding"
+          }
+        },
+        {
+          "id": "sec-1-3",
+          "code": "1.3",
+          "title": {
+            "zh": "八源聚合、装备与怪物成长",
+            "en": "Eight stat sources, equipment and enemy growth"
+          }
+        },
+        {
+          "id": "sec-1-4",
+          "code": "1.4",
+          "title": {
+            "zh": "增益叠层、词缀与内置冷却",
+            "en": "Buff stacks, affixes and internal cooldowns"
+          }
+        },
+        {
+          "id": "sec-1-5",
+          "code": "1.5",
+          "title": {
+            "zh": "属性快照与读取时机",
+            "en": "Stat snapshots and timing"
+          }
+        },
+        {
+          "id": "sec-1-6",
+          "code": "1.6",
+          "title": {
+            "zh": "召唤物与液银仿生品",
+            "en": "Summons and Silvercraft"
+          }
+        },
+        {
+          "id": "sec-1-7",
+          "code": "1.7",
+          "title": {
+            "zh": "本章三阶验证算例（算例 1.1~1.3）",
+            "en": "Three-step checks (Case Studies 1.1–1.3)"
+          }
+        }
+      ],
+      "figureCount": 2,
+      "readingMinutes": {
+        "zh": 10,
+        "en": 14
+      }
+    },
+    {
+      "slug": "part-02",
+      "partNumber": 2,
+      "code": "PART 02",
+      "title": {
+        "zh": "伤害、治疗与护盾结算体系",
+        "en": "Damage, healing and shields"
+      },
+      "lead": {
+        "zh": "同样写着「燃烧属性伤害」，可能是阿芙的技能，也可能是满槽触发的极温。前者要算防御和普通暴击，后者按本轮满槽贡献加权计算角色属性，单独判定谐振暴击。先选伤害类型，再找词条对应的乘区。",
+        "en": "Ignis DMG could come from Alf's Skill or from Extreme Heat when the gauge fills. The Skill checks DEF and ordinary CRIT. Extreme Heat weights character stats by each contributor's share of the current gauge and rolls Resonance CRIT separately. Identify the damage type before assigning affixes to multipliers."
+      },
+      "sections": [
+        {
+          "id": "sec-2-1",
+          "code": "2.1",
+          "title": {
+            "zh": "七条结算管线",
+            "en": "Seven calculation paths"
+          }
+        },
+        {
+          "id": "sec-2-2",
+          "code": "2.2",
+          "title": {
+            "zh": "三阶段伤害与结算顺序",
+            "en": "Three damage stages and their order"
+          }
+        },
+        {
+          "id": "sec-2-3",
+          "code": "2.3",
+          "title": {
+            "zh": "四层增伤与技能分类",
+            "en": "Four damage layers and attack categories"
+          }
+        },
+        {
+          "id": "sec-2-4",
+          "code": "2.4",
+          "title": {
+            "zh": "防御曲线与「假想实验」标尺",
+            "en": "DEF scaling and a Thought Experiment benchmark"
+          }
+        },
+        {
+          "id": "sec-2-5",
+          "code": "2.5",
+          "title": {
+            "zh": "暴击、破势伤害与稀释",
+            "en": "Critical hits, Break DMG and diminishing relative gains"
+          }
+        },
+        {
+          "id": "sec-2-6",
+          "code": "2.6",
+          "title": {
+            "zh": "元素抗性与谐振抗性",
+            "en": "Elemental RES and Resonance RES"
+          }
+        },
+        {
+          "id": "sec-2-7",
+          "code": "2.7",
+          "title": {
+            "zh": "晕眩与虚弱期间的状态乘区",
+            "en": "State multipliers during Stun and weakness"
+          }
+        },
+        {
+          "id": "sec-2-8",
+          "code": "2.8",
+          "title": {
+            "zh": "常规持续伤害、真实伤害与直接扣血",
+            "en": "Standard DoT, True DMG and direct HP loss"
+          }
+        },
+        {
+          "id": "sec-2-9",
+          "code": "2.9",
+          "title": {
+            "zh": "治疗、护盾、分摊与锁血",
+            "en": "Healing, shields, damage sharing and HP floors"
+          }
+        },
+        {
+          "id": "sec-2-10",
+          "code": "2.10",
+          "title": {
+            "zh": "本章三阶验证算例（算例 2.1~2.5）",
+            "en": "Three-step checks (Case Studies 2.1–2.5)"
+          }
+        }
+      ],
+      "figureCount": 5,
+      "readingMinutes": {
+        "zh": 17,
+        "en": 24
+      }
+    },
+    {
+      "slug": "part-03",
+      "partNumber": 3,
+      "code": "PART 03",
+      "title": {
+        "zh": "谐振效应与谐振暴击",
+        "en": "Resonance Effects and Resonance CRIT"
+      },
+      "lead": {
+        "zh": "谐振效率影响满槽速度，谐振暴击影响满槽后每段伤害的倍数。 每个敌人的七种元素各有独立的槽。满槽时，先按本轮实际消耗的槽量加权计算攻方属性，再逐段计算伤害。最后一击填满槽的角色只占自己贡献的那一份。",
+        "en": "Resonance Efficiency affects how fast a gauge fills. Resonance CRIT affects the damage multiplier for each hit once it fills. Each enemy has seven independent elemental gauges. When one fills, weight attacker stats by the points actually consumed in that cycle, then calculate each hit separately. The character who fills the last gap contributes only their own share."
+      },
+      "sections": [
+        {
+          "id": "sec-3-1",
+          "code": "3.1",
+          "title": {
+            "zh": "元素累积与谐振效率",
+            "en": "Elemental buildup and Resonance Efficiency"
+          }
+        },
+        {
+          "id": "sec-3-2",
+          "code": "3.2",
+          "title": {
+            "zh": "多贡献者快照与谐振伤害",
+            "en": "Multiple contributors and Resonance damage"
+          }
+        },
+        {
+          "id": "sec-3-3",
+          "code": "3.3",
+          "title": {
+            "zh": "谐振暴击的触发与伤害倍数",
+            "en": "Resonance CRIT triggers and damage multipliers"
+          }
+        },
+        {
+          "id": "sec-3-4",
+          "code": "3.4",
+          "title": {
+            "zh": "七种谐振效应与跨目标吞噬",
+            "en": "Seven Resonance Effects and absorption across targets"
+          }
+        },
+        {
+          "id": "sec-3-5",
+          "code": "3.5",
+          "title": {
+            "zh": "本章三阶验证算例（算例 3.1~3.2）",
+            "en": "Three-step checks (Case Studies 3.1–3.2)"
+          }
+        }
+      ],
+      "figureCount": 3,
+      "readingMinutes": {
+        "zh": 10,
+        "en": 15
+      }
+    },
+    {
+      "slug": "part-04",
+      "partNumber": 4,
+      "code": "PART 04",
+      "title": {
+        "zh": "动作裁决、霸体与失衡破韧体系",
+        "en": "Hit reactions, hyper armour, balance and Resilience"
+      },
+      "lead": {
+        "zh": "一次命中可以照常造成伤害、推进晕眩，却只让目标微微一震。动作打断取决于霸体、常驻韧性和受击优先级。破韧则看晕眩槽，击破增势决定目标破韧后的伤害与谐振收益。",
+        "en": "A hit can deal full damage and build Stun while causing only a slight flinch. Interruption depends on hyper armour, persistent Resilience and hit priority. Breaking Resilience depends on the Stun gauge. Break Exploit determines the damage and Resonance benefits after a break."
+      },
+      "sections": [
+        {
+          "id": "sec-4-1",
+          "code": "4.1",
+          "title": {
+            "zh": "九级打击优先级",
+            "en": "Nine levels of hit priority"
+          }
+        },
+        {
+          "id": "sec-4-2",
+          "code": "4.2",
+          "title": {
+            "zh": "双层霸体与受击脱困",
+            "en": "Two layers of hyper armour and escape from hitstun"
+          }
+        },
+        {
+          "id": "sec-4-3",
+          "code": "4.3",
+          "title": {
+            "zh": "体型、姿态与受击映射",
+            "en": "Size, posture and hit reactions"
+          }
+        },
+        {
+          "id": "sec-4-4",
+          "code": "4.4",
+          "title": {
+            "zh": "晕眩、踉跄与玩家失衡",
+            "en": "Stun, stagger and player balance"
+          }
+        },
+        {
+          "id": "sec-4-5",
+          "code": "4.5",
+          "title": {
+            "zh": "击破增势与破韧后的同击读取",
+            "en": "Break Exploit and stat timing on the breaking hit"
+          }
+        },
+        {
+          "id": "sec-4-6",
+          "code": "4.6",
+          "title": {
+            "zh": "化解、拼刀与怪物格挡",
+            "en": "Parries, clashes and enemy blocks"
+          }
+        },
+        {
+          "id": "sec-4-7",
+          "code": "4.7",
+          "title": {
+            "zh": "本章三阶验证算例（算例 4.1）",
+            "en": "Three-step check (Case Study 4.1)"
+          }
+        }
+      ],
+      "figureCount": 3,
+      "readingMinutes": {
+        "zh": 8,
+        "en": 11
+      }
+    },
+    {
+      "slug": "part-05",
+      "partNumber": 5,
+      "code": "PART 05",
+      "title": {
+        "zh": "战场空间交互：索敌锁定与聚怪牵引",
+        "en": "Target selection, Lock-On and grouping enemies"
+      },
+      "lead": {
+        "zh": "一次攻击可以同时牵涉多个目标。锁定系统选出当前目标，技能动作决定是否借它修正位移和朝向，辅助瞄准可以进一步选到部位，牵引则在命中或场域生效后改变目标的位置。判断招式为何追错方向、冲到半途停住，或只聚拢了部分敌人，要分别看这些判定。",
+        "en": "A single attack can involve several targets. Lock-On selects the current target. The skill action decides whether to adjust movement and facing towards it. Aim Assist can narrow this down to a body part. Pulls move targets after a hit or field takes effect. Check each step separately when an attack tracks the wrong way, a dash stops early or only some enemies group up."
+      },
+      "sections": [
+        {
+          "id": "sec-5-1",
+          "code": "5.1",
+          "title": {
+            "zh": "四层索敌与手动硬锁",
+            "en": "Four targeting layers and manual hard lock"
+          }
+        },
+        {
+          "id": "sec-5-2",
+          "code": "5.2",
+          "title": {
+            "zh": "自动软锁的六维评分",
+            "en": "Six factors in automatic soft lock"
+          }
+        },
+        {
+          "id": "sec-5-3",
+          "code": "5.3",
+          "title": {
+            "zh": "动作纠偏、镜头聚焦与多点授权",
+            "en": "Attack alignment, camera focus and multiple lock-on points"
+          }
+        },
+        {
+          "id": "sec-5-4",
+          "code": "5.4",
+          "title": {
+            "zh": "三端辅助瞄准、飞行追踪与落点选择",
+            "en": "Aim Assist by platform, projectile tracking and landing points"
+          }
+        },
+        {
+          "id": "sec-5-5",
+          "code": "5.5",
+          "title": {
+            "zh": "持续牵引、负向冲量与体型门槛",
+            "en": "Sustained pulls, negative impulses and size thresholds"
+          }
+        },
+        {
+          "id": "sec-5-6",
+          "code": "5.6",
+          "title": {
+            "zh": "馨西亚二世与《美好砂糖》",
+            "en": "Cynthia II and Lovely Sugar"
+          }
+        },
+        {
+          "id": "sec-5-7",
+          "code": "5.7",
+          "title": {
+            "zh": "本章三阶验证算例（算例 5.1）",
+            "en": "Three-step check (Case Study 5.1)"
+          }
+        }
+      ],
+      "figureCount": 3,
+      "readingMinutes": {
+        "zh": 8,
+        "en": 12
+      }
+    },
+    {
+      "slug": "part-06",
+      "partNumber": 6,
+      "code": "PART 06",
+      "title": {
+        "zh": "能量循环与战术资源体系",
+        "en": "Energy cycles and tactical resources"
+      },
+      "lead": {
+        "zh": "同一次命中可以提供绝技充能、生成临时液滴，还可以通过破韧触发处决缩时。三个结果分别进入不同的结算路径。安排行动顺序时，先确认资源的归属，再看产生、入账和施放门槛。",
+        "en": "One hit can charge an Ultimate, generate temporary Silverdrips and reduce the Execution cooldown by breaking Resilience. Each follows a separate calculation. When planning a rotation, identify who owns each resource, then check generation, credit and spending conditions."
+      },
+      "sections": [
+        {
+          "id": "sec-6-1",
+          "code": "6.1",
+          "title": {
+            "zh": "战斗资源的归属与用途",
+            "en": "Who owns each resource and how it is used"
+          }
+        },
+        {
+          "id": "sec-6-2",
+          "code": "6.2",
+          "title": {
+            "zh": "绝技上限、命中回能与后台分配",
+            "en": "Ultimate capacity, hit charge and off-field shares"
+          }
+        },
+        {
+          "id": "sec-6-3",
+          "code": "6.3",
+          "title": {
+            "zh": "命中产液与两种直接回釜",
+            "en": "Silverdrip generation on hit and two direct Reactor recharge paths"
+          }
+        },
+        {
+          "id": "sec-6-4",
+          "code": "6.4",
+          "title": {
+            "zh": "反应釜档位、扣费与入场快照",
+            "en": "Reactor tiers, costs and entry snapshots"
+          }
+        },
+        {
+          "id": "sec-6-5",
+          "code": "6.5",
+          "title": {
+            "zh": "各角色的直回与专属资源仓",
+            "en": "Direct recharge and character-specific pools"
+          }
+        },
+        {
+          "id": "sec-6-6",
+          "code": "6.6",
+          "title": {
+            "zh": "团队耐力与技能门槛",
+            "en": "Shared Stamina and skill thresholds"
+          }
+        },
+        {
+          "id": "sec-6-7",
+          "code": "6.7",
+          "title": {
+            "zh": "处决能量与团队共享冷却",
+            "en": "Execution energy and the shared Execution cooldown"
+          }
+        },
+        {
+          "id": "sec-6-8",
+          "code": "6.8",
+          "title": {
+            "zh": "本章三阶验证算例（算例 6.1）",
+            "en": "Three-step check (Case Study 6.1)"
+          }
+        }
+      ],
+      "figureCount": 3,
+      "readingMinutes": {
+        "zh": 10,
+        "en": 14
+      }
+    },
+    {
+      "slug": "part-07",
+      "partNumber": 7,
+      "code": "PART 07",
+      "title": {
+        "zh": "希尔伯特旅馆：常驻肉鸽玩法与构建体系",
+        "en": "Hilbert's Hotel, the permanent roguelike and its builds"
+      },
+      "lead": {
+        "zh": "在希尔伯特旅馆，满釜可以支付两次基础奇袭。把第二次留给谁，取决于这次奇袭能触发哪些效果、这些效果能打几段，以及主控能否撑到下一次回釜。本章从这三个问题出发，再把局内选择换算成局外养成进度。",
+        "en": "A full Reactor in Hilbert's Hotel pays for two base Tactical Assaults. Who should get the second one? Check what it triggers, how many hits those effects deliver and whether the Main Character can survive until the next recharge. This part starts there and connects choices during a run to progress between runs."
+      },
+      "sections": [
+        {
+          "id": "sec-7-1",
+          "code": "7.1",
+          "title": {
+            "zh": "固定主控与共享反应釜",
+            "en": "Fixed Main Character and shared Reactor"
+          }
+        },
+        {
+          "id": "sec-7-2",
+          "code": "7.2",
+          "title": {
+            "zh": "催化剂的形态、奖池与商店",
+            "en": "Catalyst forms, pools and shops"
+          }
+        },
+        {
+          "id": "sec-7-3",
+          "code": "7.3",
+          "title": {
+            "zh": "礼宾卡、纪念品与增伤收益",
+            "en": "Privilege Cards, Mementos and damage gains"
+          }
+        },
+        {
+          "id": "sec-7-4",
+          "code": "7.4",
+          "title": {
+            "zh": "四大增势与触发次数",
+            "en": "Four Exploit types and trigger counts"
+          }
+        },
+        {
+          "id": "sec-7-5",
+          "code": "7.5",
+          "title": {
+            "zh": "主题路线与怪物步进",
+            "en": "Theme routes and enemy scaling by step"
+          }
+        },
+        {
+          "id": "sec-7-6",
+          "code": "7.6",
+          "title": {
+            "zh": "会员特权、积分与周功绩",
+            "en": "Membership Privileges, Rebate Points and Weekly Merits"
+          }
+        },
+        {
+          "id": "sec-7-7",
+          "code": "7.7",
+          "title": {
+            "zh": "本章三阶验证算例（算例 7.1~7.5）",
+            "en": "Three-step checks (Case Studies 7.1–7.5)"
+          }
+        }
+      ],
+      "figureCount": 4,
+      "readingMinutes": {
+        "zh": 12,
+        "en": 18
+      }
+    },
+    {
+      "slug": "part-08",
+      "partNumber": 8,
+      "code": "PART 08",
+      "title": {
+        "zh": "核心战斗数据附表",
+        "en": "Combat data tables"
+      },
+      "lead": {
+        "zh": "角色按姓名查白值与回釜量，敌人按名称查体型、抗性和晕眩。查「假想实验」时，先用环境效果辨认期次，再按楼层和队伍查倍率。",
+        "en": "Look up characters by name for base stats and Reactor recharge, and enemies for size, RES and Stun. For Thought Experiment, identify the period by its environmental effect before looking up the floor and team multipliers."
+      },
+      "sections": [
+        {
+          "id": "sec-8-1",
+          "code": "8.1",
+          "title": {
+            "zh": "角色白值与破势参数",
+            "en": "Character base stats and Break parameters"
+          }
+        },
+        {
+          "id": "sec-8-2",
+          "code": "8.2",
+          "title": {
+            "zh": "绝技槽耗与回釜渠道",
+            "en": "Ultimate capacity, costs and Reactor recharge"
+          }
+        },
+        {
+          "id": "sec-8-3",
+          "code": "8.3",
+          "title": {
+            "zh": "敌人体型与护甲",
+            "en": "Enemy size and armour"
+          }
+        },
+        {
+          "id": "sec-8-4",
+          "code": "8.4",
+          "title": {
+            "zh": "假想实验的期次与末层",
+            "en": "Thought Experiment periods and final floors"
+          }
+        },
+        {
+          "id": "sec-8-5",
+          "code": "8.5",
+          "title": {
+            "zh": "假想实验逐房倍率",
+            "en": "Thought Experiment room multipliers"
+          }
+        }
+      ],
+      "figureCount": 1,
+      "readingMinutes": {
+        "zh": 8,
+        "en": 15
+      }
+    }
+  ]
+}

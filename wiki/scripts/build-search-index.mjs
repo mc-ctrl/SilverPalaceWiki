@@ -75,6 +75,7 @@ export function buildSearchIndexes() {
     'abyss',
     'hotel',
     'achievements',
+    'guides',
     ...(includeCommissions ? ['commissions'] : []),
   ];
 
@@ -131,6 +132,18 @@ export function buildSearchIndexes() {
   const rawAchievements = readJson('achievements.json');
   const achievements = [...rawAchievements.achievements].sort((a, b) => a.id - b.id);
   const achCatById = new Map((rawAchievements.categories ?? []).map((c) => [c.id, c]));
+
+  const combatGuideManifestPath = path.join(
+    wikiRoot,
+    'src',
+    'data',
+    'guide-docs',
+    'combat-guide',
+    'manifest.json',
+  );
+  const combatGuide = existsSync(combatGuideManifestPath)
+    ? JSON.parse(readFileSync(combatGuideManifestPath, 'utf-8'))
+    : null;
 
   let commissions = [];
   let taskTypeById = new Map();
@@ -274,14 +287,43 @@ export function buildSearchIndexes() {
       rows.push([8, a.id, name, subParts.join(' · '), 0, '', toShortIcon(a.medal_icon)]);
     }
 
-    // 9 (optional): commissions when un-hidden
+    // 9: guides (mechanics research monographs)
+    const guidesModIdx = modules.indexOf('guides');
+    if (combatGuide && guidesModIdx >= 0) {
+      const edition = lang === 'zh' || lang === 'zhtw' ? 'zh' : 'en';
+      const seriesTitle = combatGuide.title[edition];
+      rows.push([
+        guidesModIdx,
+        combatGuide.slug,
+        seriesTitle,
+        `${ui.homeMechanicsTitle} · ${combatGuide.guideVersion} (${combatGuide.gameVersion})`,
+        5,
+        combatGuide.column,
+        '',
+      ]);
+      for (const part of combatGuide.parts ?? []) {
+        const secKeywords = (part.sections ?? []).map((s) => s.title[edition]).join(' · ');
+        rows.push([
+          guidesModIdx,
+          part.slug,
+          `${part.code} ${part.title[edition]}`,
+          `${seriesTitle} · ${secKeywords}`,
+          0,
+          `${combatGuide.column}/${combatGuide.slug}`,
+          '',
+        ]);
+      }
+    }
+
+    // 10 (optional): commissions when un-hidden
     if (includeCommissions) {
+      const commModIdx = modules.indexOf('commissions');
       for (const task of commissions) {
         const name = textOf(task.names, lang) || `Task ${task.id}`;
         const tName = textOf(taskTypeById.get(task.type)?.names, lang);
         const area = textOf(task.areas, lang);
         const subParts = [tName, area].filter(Boolean);
-        rows.push([9, task.id, name, subParts.join(' · '), 0, '', '']);
+        rows.push([commModIdx, task.id, name, subParts.join(' · '), 0, '', '']);
       }
     }
 

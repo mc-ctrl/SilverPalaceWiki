@@ -80,6 +80,7 @@ export function moduleIcon(key: string): string | null {
     hotel: '/icons/Title/icon_title_HilbertHotel.png',
     achievements: '/icons/Title/icon_title_achievement.png',
     commissions: '/icons/Title/icon_title_commision.png',
+    guides: '/icons/Title/icon_title_tutorial.png',
   };
   return icons[key] ? assetUrl(icons[key])! : null;
 }
@@ -133,4 +134,16 @@ export function commissionHref(id: number): string {
 
 export function characterSubHref(id: number, kind: 'talents' | 'bio'): string {
   return siteHref(`/characters/${id}/${kind}`);
+}
+
+export function guideColumnHref(column: string): string {
+  return siteHref(`/guides/${column}`);
+}
+
+export function guideSeriesHref(column: string, series: string): string {
+  return siteHref(`/guides/${column}/${series}`);
+}
+
+export function guidePartHref(column: string, series: string, part: string): string {
+  return siteHref(`/guides/${column}/${series}/${part}`);
 }

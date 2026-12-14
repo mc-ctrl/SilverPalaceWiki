@@ -1,0 +1,11 @@
+---
+import GuideSeriesPage from '../../../../components/pages/GuideSeriesPage.astro';
+import { getGuideColumn, getGuideSeries } from '../../../../data/guides';
+
+const column = getGuideColumn('mechanics');
+const series = getGuideSeries('combat-guide');
+if (!column || !series) {
+  throw new Error('Missing guides series: mechanics/combat-guide');
+}
+---
+<GuideSeriesPage column={column} series={series} path="/guides/mechanics/combat-guide/" />

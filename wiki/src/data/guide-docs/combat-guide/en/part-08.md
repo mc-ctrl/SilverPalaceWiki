@@ -1,0 +1,215 @@
+Look up characters by name for base stats and Reactor recharge, and enemies for size, RES and Stun. For Thought Experiment, identify the period by its environmental effect before looking up the floor and team multipliers.
+
+## 8.1 Character base stats and Break parameters
+
+The 21 profiles represent 20 characters. Munin and Hugin are the two protagonist profiles with identical base stats, Methods and Hotel adjustments. Skills and resources are listed separately. Ashley appears under her revealed name. Before her story unlock you may see Cinderella or a masked icon.
+
+The table gives Lv. 80 base stats after six breakthroughs in **HP, ATK, DEF** order, excluding Motives, equipment and Methods. Multiply starting values by 0.7292, 1.25 and 2.2053 respectively and retain four decimal places. Break Exploit shows innate values and totals with all Methods. Lorin, Captain Kaboom, Cordelia and Tinsley each gain +50 five times. Use the innate Break coefficient in the Break calculation. It does not add directly to general DMG Bonus.
+
+#### Table 8.1 Character profiles and maximum-level base stats
+
+| Character | Element / Identity / Rarity | Role | HP / ATK / DEF | Break Exploit | Break coefficient |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| Munin | Gravitas/Hero/5★ | Skill Striker | 5145.2352/535.0000/765.2391 | 100→100 | 68.69% |
+| Hugin | Gravitas/Hero/5★ | Skill Striker | 5145.2352/535.0000/765.2391 | 100→100 | 68.69% |
+| Firtho | Radiatio/Guardian/4★ | Sustain Healer | 5512.7520/275.0000/714.5172 | 100→100 | 152.72% |
+| Alf | Ignis/Hero/4★ | Resonance Striker | 5040.2304/436.2500/780.6762 | 100→100 | 101.08% |
+| Grimm | Fulmen/Witness/4★ | Universal Support | 5565.2544/270.0000/707.9013 | 100→100 | 233.33% |
+| Lorin | Fulmen/Guardian/4★ | Resonance Breaker | 5040.2304/436.2500/780.6762 | 300→550 | 259.94% |
+| Argos | Glacies/Witness/4★ | Universal Support | 5460.2496/278.7500/721.1331 | 100→100 | 150.67% |
+| Bentham | Glacies/Outlaw/4★ | Resonance Striker | 5040.2304/436.2500/780.6762 | 100→100 | 101.08% |
+| Captain Kaboom | Radiatio/Saviour/4★ | Skill Breaker | 5145.2352/427.5000/765.2391 | 300→550 | 176.84% |
+| Skink | Radiatio/Outlaw/4★ | Universal Support | 5355.2448/287.5000/736.5702 | 100→100 | 219.13% |
+| Cordelia | Ignis/Victim/4★ | Skill Breaker | 5040.2304/436.2500/780.6762 | 300→550 | 173.29% |
+| Susan | Gravitas/Guardian/4★ | Universal Support | 5565.2544/270.0000/707.9013 | 100→100 | 155.55% |
+| Feys | Gravitas/Guardian/4★ | Sustain Healer | 5670.2592/262.5000/692.4642 | 100→100 | 240.00% |
+| Gucia | Alba/Saviour/4★ | Resonance Support | 5512.7520/275.0000/714.5172 | 100→100 | 229.09% |
+| Ashley | Ignis/Outlaw/5★ | Skill Striker | 4830.2208/566.2500/811.5504 | 100→100 | 64.90% |
+| Gratia | Glacies/Guardian/5★ | Sustain Healer | 4987.7280/426.2500/789.4974 | 100→100 | 123.16% |
+| Rex | Fulmen/Hero/5★ | Resonance Striker | 4935.2256/556.2500/796.1133 | 100→100 | 99.10% |
+| Red Rose | Ignis/Saviour/5★ | Skill Support | 5355.2448/390.0000/736.5702 | 100→100 | 134.61% |
+| Cynthia II | Alba/Witness/5★ | Universal Support | 5355.2448/390.0000/736.5702 | 100→100 | 201.92% |
+| Morgane | Ferrugo/Victim/5★ | Resonance Support | 5460.2496/380.0000/721.1331 | 100→100 | 207.23% |
+| Tinsley | Alba/Guardian/5★ | Resonance Breaker | 5040.2304/545.0000/780.6762 | 300→550 | 260.09% |
+
+## 8.2 Ultimate capacity, costs and Reactor recharge
+
+Capacity and cost refer to the permanent Silverdrip cap and base Ultimate cost. Direct Reactor recharge and affixes supply temporary Silverdrips. Values apply per eligible event. Direct recharge refers to the Ultimate unless specified. Do not add different variants together. A dash indicates no effect listed. Hotel Tactical Assaults have a separate base cost of 50.
+
+#### Table 8.2 Reactor recharge and character resource caps
+
+| Character | Cap / Cost | Direct recharge | Ultimate affixes | Character resources | Caps in skill descriptions, in order |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| Munin | 120/120 | +5 | +17.44 | Ammunition, Gravity Overdrive | 6 rounds / 100 points |
+| Hugin | 120/120 | +5 | +17.44 | Ammunition, Gravity Overdrive | 6 rounds / 100 points |
+| Firtho | 100/100 | Basic Attack opener +5 | +25.04 | Special Serum | 18 doses |
+| Alf | 120/120 | +10 | 2 variants each +30 | Reserve Ammo, Special Ammo | 6 / 6 points |
+| Grimm | 100/100 | — | +34 | First-Hand Intel, Camera Batteries | 60 points / 3 batteries |
+| Lorin | 120/120 | +5 | +20 | Street Smarts, Combat Instinct | 60 / 2 points |
+| Argos | 100/100 | +15 | +30 | Champagne Bubbles | 6 points |
+| Bentham | 120/120 | — | 2 variants each +19.17 | Funds, Liquid Assets | 80 / 6 points |
+| Captain Kaboom | 120/120 | — | +20 | Pressure, Maximum Current | 90 / 60 points |
+| Skink | 100/100 | — | +30 | Short Darts | 6 points |
+| Cordelia | 120/120 | — | +24 | Chainsaw Speed | 120 points |
+| Susan | 100/100 | — | +30 | Single Delivery, Multi-Line Delivery, Joint Delivery | 6 / 2 / 1 points |
+| Feys | 100/100 | — | +30 | Languor, Snooze | 120 / 120 points |
+| Gucia | 100/100 | +5 | +24.72 | Intellectual Zeal, Research Findings, Working Hypothesis | 300 / 300 / 300 points |
+| Ashley | 120/120 | 3 variants each +5 | 2 variants each +26.66 | Vengeful Flame, Overheat, Blazing Ash | 80 / 120 / 102 points |
+| Gratia | 100/100 | — | +22.49 | Muscle Memory, Stalwart Fury | 100 points / unspecified |
+| Rex | 120/120 | — | 2 variants each +20 | Rage, Volt Charge | 120 points / unspecified |
+| Red Rose | 100/100 | — | +30 | Rose Petals | 6 petals |
+| Cynthia II | 100/100 | 2 variants each +5 | 2 variants each +30 | Sweetness, Fluffiness | 100 / 100 points |
+| Morgane | 100/100 | +5 | +30 | Thoughts | 150 points |
+| Tinsley | 120/120 | unconfirmed | +20 | Triple Steel Shots, Multi-Alloy Heavy Shots | 3 shots / unspecified |
+
+**Reading the table.** Firtho's +5 comes from the first Basic Attack hit and +25.04 from the Ultimate. Grimm's other +22 and +20 belong to combat skills. Ashley's three Ultimate variants each grant +5. Two can also trigger their corresponding affix. Tinsley's direct recharge remains unconfirmed. The separate +20 affix still applies. Actual hits and trigger conditions determine how often a cast restores resources.
+
+**Reading resource caps.** The last column follows the order of the resource names and uses the units in the skill descriptions. Both Munin and Hugin can hold 6 rounds and 100 Gravity Overdrive. Individual moves can use separate pools, so do not add their capacities together. Cynthia II caps at 100 Sweetness and 100 Fluffiness. At 3 steel shots, Tinsley gains 1 heavy shot. The skill leaves the heavy shot cap unspecified. Gratia's shield has a separate cap of 25% of Max HP.
+
+## 8.3 Enemy size and armour
+
+Enemies sharing a name can have different sizes, resistances or Execution cooldown reductions across encounters. Combining identical names and listed parameters leaves 52 rows. Figure 8.1 and the counts below use those rows.
+
+- **Size and pulls.** Default pulls require size rounded up to be below 3. The table has 49 entries in class 1, 2 in class 3 and 1 in class 4. Actual pulls also check distance, state and movement restrictions.
+- **Armour.** Each row combines seven identical elemental resistances into one column. All seven are 10% in 51 entries and zero in 1. Normal RES applies to physical damage outside the seven elements, regardless of whether the hit is a Basic Attack. It is zero throughout the table. Ailment resistance is separate.
+- **Stun and stagger.** Stun duration and delay after the last hit are in milliseconds. Decay rate and damage reduction outside Stun are percentages. After the delay, each second removes the Stun cap times the rate. A cap of 8000 at 20% loses 1600 points per second. A star (★) marks enemies that can use three-stage Stun. With $N$ staggers, queue stagger $k$ at $k/(N+1)$ of the cap. Only $N=2$ gives one-third and two-thirds. See [§4.4](/guides/mechanics/combat-guide/part-04/#en-sec-4-4).
+- **Execution cooldown reduction.** The last column gives seconds removed on entering Stun and on death respectively. Unknown values cannot be treated as zero. Default cooldown is 0s. For positive cooldowns see [§6.7](/guides/mechanics/combat-guide/part-06/#en-sec-6-7).
+
+> **[Precision & Edge-Case Details]** Each encounter determines starting HP, ATK, DEF, persistent Resilience, Stun cap, stagger cap and count, ailment resistance and thresholds. Unconfirmed inputs are omitted. Zero Resilience reduction does not imply zero base Resilience. The 950 DEF and 8000 Stun cap in [Case Study 4.1](/guides/mechanics/combat-guide/part-04/#en-sec-4-7) are illustrative only.
+
+![Figure 8.1 Enemy size, armour and Thought Experiment room multipliers](/guides/combat-guide/en/fig8_1_monster_tiers_and_error_decomp.webp)
+
+*Figure 8.1 Size and armour counts use Table 8.3 entries. Multiplier counts use rooms. Multiply each room's Stun factor by the target's base cap.*
+
+#### Table 8.3 Enemy size, resistances and Execution cooldown reductions
+
+With a *very long* delay, natural decay is usually invisible within a single fight.
+
+| Enemy | Boss | Size | Elements / Physical (%) | Stun / Delay / Rate | Reduction outside Stun | Stun / Kill (s) |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| "Cinderella" | Yes | 3 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| "Cinderella" | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Gang Muscle | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Gang Enforcer | No | 1 | 10/0 | 5000/20,000/20% | 0% | 4/4 |
+| Savage Enforcer | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Highway Raider "Avius" | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Security Personnel | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Security Captain | No | 1 | 10/0 | 5000/20,000/20% | 0% | 4/4 |
+| Security Elite "Scorpion Tail" | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Factory Castigator "Jaws" | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Street Punkster | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Punk Boss | No | 1 | 10/0 | 5000/20,000/20% | 0% | 4/4 |
+| Street Ace | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Soulless Lord | No | 1 | 0/0 | 5000/very long/0.14% | 25% | unconfirmed |
+| Surveillance Unit "Spider Eye"★ | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Security Hatch★ | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Goods Guardian "Clam-Class", Secret Society Steward | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Garrison Knight: Female | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Squire | No | 1 | 10/0 | 5000/20,000/20% | 0% | 4/4 |
+| Garrison Knight | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Butler: Numberless | No | 1 | 10/0 | 5000/20,000/20% | 0% | 4/4 |
+| Defence Expert | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Arms Specialist | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Werewolf | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Werewolf | No | 1 | 10/0 | 5000/20,000/2.27% | 0% | 12/12 |
+| Werewolf | No | 1 | 10/0 | 5000/20,000/20% | 0% | 4/4 |
+| Theriomania Afflicted: Female | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Theriomania Afflicted: Male | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Harpy | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Armed Officer | No | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Armed Officer | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Waxghoul | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Waxdrip | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Waxbound: Male | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Waxbound: Female | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Silverium Spillage: Fulmen | No | 1 | 10/0 | 5000/20,000/20% | 0% | 3/3 |
+| Vita et Mors★ | Yes | 4 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Rex \| Superintendent | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Security Captain "Redback Spider" | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| "Lead" & "Chief" | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Academic Rebels "The Unruly Trio" | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Small Vault "Heavy-Clam Class" | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| The Devourer "Glutton" | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Soulless Lord | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Medallion Knight★ | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Street Tyrant "Quarterback" | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Longblade Specialist | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Banshee "Bloodweeper Vulture" | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Foreign Felon "Tailbreak" | Yes | 3 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Arms Smuggler "Copper Finger" | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Statue of the Nameless Saint | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+| Paraffin | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
+
+## 8.4 Thought Experiment periods and final floors
+
+The three periods span 24 floors and 44 rooms. For lookup, we label them by environmental effect as Opening ATK, Tactical Assault and CRIT, and HP and Ultimate, with 10, 7 and 7 floors respectively. Check in-game announcements for availability.
+
+Each room allows 180s, yet the target time plus the stated remaining time totals 240s for one room or 480s for two. See [§2.4](/guides/mechanics/combat-guide/part-02/#en-sec-2-4) for star thresholds. For team one in HP and Ultimate, “while over 80% HP” uses a strict comparison. Exactly 80% fails. Sampling and removal times remain unconfirmed.
+
+The final two columns of Table 8.4 illustrate how the same starting stats change across rooms. They cannot establish the preview enemies' actual stats. Assume 5000 HP, 200 ATK and 200 DEF with the example level curve, no extra adjustments and no environmental effects. Apply level growth before room scaling, truncating at each step as in [Case Study 7.4](/guides/mechanics/combat-guide/part-07/#en-sec-7-7). Damage taken assumes a Lv. 80 attacker with zero DEF Ignore as in [Case Study 2.2](/guides/mechanics/combat-guide/part-02/#en-sec-2-10).
+
+#### Table 8.4 Final floors and environmental effects for both teams across three periods
+
+| Effect / Team | Environmental effect | Final floor preview | Sample HP / ATK / DEF | Sample damage taken |
+| :---: | :---: | :---: | :---: | :---: |
+| Opening ATK / 1 | Opening ATK +30%, 60s | Soulless Lord | 441,585.8748 / 584.3508 / 1000 | 50% |
+| Opening ATK / 2 | As above | "Chief" | 588,595.0788 / 486.7964 / 1000 | 50% |
+| Tactical Assault and CRIT / 1 | General DMG Bonus after Tactical Assault +100%, 20s | Small Vault "Heavy-Clam Class" | 2,929,877.3575 / 669.9073 / 1300 | 43.47% |
+| Tactical Assault and CRIT / 2 | Target Ignis RES after CRIT −45%, 20s | Medallion Knight | 3,455,206.0471 / 831.9426 / 1300 | 43.47% |
+| HP and Ultimate / 1 | HP above 80%, ATK +100% | Security Captain "Redback Spider" | 3,003,657.3567 / 1650.1808 / 1300 | 43.47% |
+| HP and Ultimate / 2 | Ignis DMG after Ultimate +120%, 20s | The Devourer "Glutton" | 3,659,752.1317 / 1430.1030 / 1300 | 43.47% |
+
+## 8.5 Thought Experiment room multipliers
+
+Every room has a DEF multiplier of 1. On floor 1 of Opening ATK, for example, Street Punkster has an HP multiplier of 0.6895, retaining 68.95% of HP after level growth. With identical multipliers, base stats and level growth still affect final stats.
+
+Of 44 rooms, Stun cap multipliers of 1, 2 and 4 occur in 36, 7 and 1 rooms respectively. The only 4× room is team two on floor 1 of Tactical Assault and CRIT. Previews help identify rooms. Check the actual enemies on entry.
+
+#### Table 8.5 Levels and stat multipliers for all 44 rooms across three periods
+
+| Effect | Floor | Team | Enemy preview | Level | HP multiplier | ATK multiplier | Stun cap multiplier |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Opening ATK | 1 | 1 | Street Punkster | 25 | 0.6895 | 0.0441 | 1 |
+| Opening ATK | 2 | 1 | Gang Muscle | 30 | 0.5505 | 0.0558 | 1 |
+| Opening ATK | 3 | 1 | Punk Boss | 35 | 1.1945 | 0.063 | 1 |
+| Opening ATK | 4 | 1 | Street Ace | 40 | 1.3685 | 0.0779 | 1 |
+| Opening ATK | 5 | 1 | Security Personnel | 45 | 1.0816 | 0.1287 | 1 |
+| Opening ATK | 5 | 2 | Theriomania Afflicted: Female | 45 | 1.0816 | 0.3082 | 1 |
+| Opening ATK | 6 | 1 | Security Captain | 50 | 0.9392 | 0.1071 | 1 |
+| Opening ATK | 6 | 2 | Butler: Numberless | 50 | 0.9392 | 0.0634 | 1 |
+| Opening ATK | 7 | 1 | Squire | 65 | 1.1293 | 0.0508 | 1 |
+| Opening ATK | 7 | 2 | Squire | 65 | 1.1293 | 0.0959 | 1 |
+| Opening ATK | 8 | 1 | The Devourer "Glutton" | 70 | 0.6489 | 0.0636 | 1 |
+| Opening ATK | 8 | 2 | Small Vault "Heavy-Clam Class" | 70 | 0.6489 | 0.0298 | 1 |
+| Opening ATK | 9 | 1 | Medallion Knight | 75 | 0.5494 | 0.0438 | 1 |
+| Opening ATK | 9 | 2 | Foreign Felon "Tailbreak" | 75 | 0.4226 | 0.1661 | 1 |
+| Opening ATK | 10 | 1 | Soulless Lord | 80 | 0.7119 | 0.1198 | 1 |
+| Opening ATK | 10 | 2 | "Chief" | 80 | 0.9489 | 0.0998 | 1 |
+| Tactical Assault and CRIT | 1 | 1 | Street Punkster | 75 | 0.7518 | 0.6855 | 1 |
+| Tactical Assault and CRIT | 1 | 2 | Punk Boss | 75 | 1.33 | 0.2879 | 4 |
+| Tactical Assault and CRIT | 2 | 1 | Waxghoul | 80 | 1.0786 | 0.9377 | 1 |
+| Tactical Assault and CRIT | 2 | 2 | The Devourer "Glutton" | 80 | 0.6353 | 0.217 | 1 |
+| Tactical Assault and CRIT | 3 | 1 | Security Elite "Scorpion Tail" | 85 | 1.6664 | 0.4379 | 2 |
+| Tactical Assault and CRIT | 3 | 2 | Street Tyrant "Quarterback" | 85 | 0.9358 | 0.3542 | 1 |
+| Tactical Assault and CRIT | 4 | 1 | Harpy | 90 | 2.2618 | 0.2575 | 2 |
+| Tactical Assault and CRIT | 4 | 2 | Soulless Lord | 90 | 1.2503 | 0.2391 | 1 |
+| Tactical Assault and CRIT | 5 | 1 | Secret Society Steward | 95 | 2.4443 | 0.3552 | 2 |
+| Tactical Assault and CRIT | 5 | 2 | Longblade Specialist | 95 | 1.3212 | 0.1052 | 1 |
+| Tactical Assault and CRIT | 6 | 1 | Butler: Numberless | 100 | 3.1041 | 0.495 | 1 |
+| Tactical Assault and CRIT | 6 | 2 | Soulless Lord | 100 | 1.834 | 0.1556 | 1 |
+| Tactical Assault and CRIT | 7 | 1 | Small Vault "Heavy-Clam Class" | 110 | 1.5527 | 0.0831 | 1 |
+| Tactical Assault and CRIT | 7 | 2 | Medallion Knight | 110 | 1.8311 | 0.1032 | 1 |
+| HP and Ultimate | 1 | 1 | Waxghoul | 75 | 0.7329 | 1.0138 | 1 |
+| HP and Ultimate | 1 | 2 | Garrison Knight: Female | 75 | 0.669 | 0.215 | 2 |
+| HP and Ultimate | 2 | 1 | Savage Enforcer | 80 | 0.3151 | 0.2959 | 1 |
+| HP and Ultimate | 2 | 2 | Foreign Felon "Tailbreak" | 80 | 0.4921 | 0.4787 | 1 |
+| HP and Ultimate | 3 | 1 | Armed Officer | 85 | 2.4073 | 0.4087 | 2 |
+| HP and Ultimate | 3 | 2 | Medallion Knight | 85 | 1.0472 | 0.1374 | 1 |
+| HP and Ultimate | 4 | 1 | Squire | 90 | 5.9837 | 0.4475 | 1 |
+| HP and Ultimate | 4 | 2 | Longblade Specialist | 90 | 1.7069 | 0.1144 | 1 |
+| HP and Ultimate | 5 | 1 | Street Ace | 95 | 3.2297 | 0.296 | 2 |
+| HP and Ultimate | 5 | 2 | Rex \| Superintendent | 95 | 1.8036 | 0.2199 | 1 |
+| HP and Ultimate | 6 | 1 | Waxghoul | 100 | 6.836 | 0.9063 | 1 |
+| HP and Ultimate | 6 | 2 | Goods Guardian "Clam-Class" | 100 | 4.5068 | 0.2149 | 2 |
+| HP and Ultimate | 7 | 1 | Security Captain "Redback Spider" | 110 | 1.5918 | 0.2047 | 1 |
+| HP and Ultimate | 7 | 2 | The Devourer "Glutton" | 110 | 1.9395 | 0.1774 | 1 |

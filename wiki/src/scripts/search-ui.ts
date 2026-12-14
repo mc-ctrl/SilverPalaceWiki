@@ -46,6 +46,7 @@ const MODULE_NAV_KEY: Record<string, keyof Strings> = {
   abyss: 'navAbyss',
   hotel: 'navHotel',
   achievements: 'navAchievements',
+  guides: 'navGuides',
   commissions: 'navCommissions',
 };
 
@@ -59,11 +60,13 @@ const MODULE_ZH_FALLBACK: Record<string, string> = {
   abyss: '假想实验',
   hotel: '希尔伯特旅馆',
   achievements: '成就',
+  guides: '攻略',
   commissions: '委托',
 };
 
 const MODULE_WEIGHT: Record<string, number> = {
   characters: 12,
+  guides: 11,
   motives: 10,
   equipment: 6,
   enemies: 5,
@@ -299,6 +302,12 @@ function renderResultItem(entry: IndexedEntry, tokens: string[]): HTMLAnchorElem
     img.alt = '';
     img.loading = 'lazy';
     iconBox.appendChild(img);
+  } else if (entry.modKey === 'guides') {
+    const glyph = document.createElement('span');
+    glyph.className = 'tint-icon search-result__guide-icon';
+    glyph.style.setProperty('--icon-src', `url('${basePrefix}icons/Title/icon_title_tutorial.webp')`);
+    glyph.setAttribute('aria-hidden', 'true');
+    iconBox.appendChild(glyph);
   } else {
     const dot = document.createElement('span');
     dot.className = 'drop';

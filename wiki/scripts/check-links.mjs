@@ -361,6 +361,24 @@ if (c1501) {
   }
 }
 
+const gSeries = readDistHtml('guides/mechanics/combat-guide/index.html');
+if (gSeries && gSeries.includes('**【')) {
+  semanticErrors.push('guides series preface leaked unparsed CJK ** emphasis markers');
+}
+
+const gPart2 = readDistHtml('guides/mechanics/combat-guide/part-02/index.html');
+if (gPart2) {
+  if (!gPart2.includes('data-guide-edition="zh"') || !gPart2.includes('data-guide-edition="en"')) {
+    semanticErrors.push('guides part-02 missing dual-edition zh/en blocks');
+  }
+  if (!gPart2.includes('class="katex-display"')) {
+    semanticErrors.push('guides part-02 missing SSR KaTeX display formulas');
+  }
+  if (gPart2.includes('katex-error')) {
+    semanticErrors.push('guides part-02 contains katex-error markup');
+  }
+}
+
 // Guard all character detail pages against leaking corrupted attack rates / buildup values
 const attackCellPattern = /<td\b[^>]*\bdata-(?:rate|buildup)\b[^>]*>([^<]*)<\/td>/g;
 for (const file of htmlFiles) {
@@ -393,6 +411,12 @@ for (const sampleRoute of [
   'abyss/index.html',
   'hotel/index.html',
   'achievements/index.html',
+  'guides/index.html',
+  'guides/mechanics/index.html',
+  'guides/mechanics/combat-guide/index.html',
+  'guides/mechanics/combat-guide/part-01/index.html',
+  'guides/mechanics/combat-guide/part-02/index.html',
+  'guides/mechanics/combat-guide/part-08/index.html',
 ]) {
   if (!exactDistFiles.has(sampleRoute)) {
     semanticErrors.push(`missing published sample route: /${sampleRoute}`);

@@ -9,6 +9,7 @@ import { dungeonList } from '../data/dungeons';
 import { abyssList } from '../data/abyss';
 import { achievements } from '../data/achievements';
 import { roomTypes, talentNodes, gems, blessings, relics } from '../data/hotel';
+import { TOTAL_GUIDE_ARTICLES } from '../data/guides';
 import { moduleHref, moduleIcon } from '../data/paths';
 
 interface Props {
@@ -53,6 +54,12 @@ const navGroups: Array<{
       { key: 'hotel', labelKey: 'navHotel', count: hotelTotal },
       { key: 'achievements', labelKey: 'navAchievements', count: achievements.length },
       // 开服前暂隐藏委托（任务）模块以防止剧透
+    ],
+  },
+  {
+    labelKey: 'navGroupResearch',
+    items: [
+      { key: 'guides', labelKey: 'navGuides', count: TOTAL_GUIDE_ARTICLES },
     ],
   },
 ];

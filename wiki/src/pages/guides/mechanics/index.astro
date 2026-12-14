@@ -1,0 +1,10 @@
+---
+import GuideColumnPage from '../../../components/pages/GuideColumnPage.astro';
+import { getGuideColumn } from '../../../data/guides';
+
+const column = getGuideColumn('mechanics');
+if (!column) {
+  throw new Error('Missing guides column: mechanics');
+}
+---
+<GuideColumnPage column={column} path="/guides/mechanics/" />

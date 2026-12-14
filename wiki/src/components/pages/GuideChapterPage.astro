@@ -1,0 +1,312 @@
+---
+import 'katex/dist/katex.min.css';
+import Base from '../../layouts/Base.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  guideEditionOf,
+  guideText,
+  loadRenderedGuideDoc,
+  type GuideColumnMeta,
+  type GuidePartMeta,
+  type GuideSeriesMeta,
+} from '../../data/guides';
+import {
+  guideColumnHref,
+  guidePartHref,
+  guideSeriesHref,
+  moduleHref,
+} from '../../data/paths';
+
+interface Props {
+  column: GuideColumnMeta;
+  series: GuideSeriesMeta;
+  part: GuidePartMeta;
+  path: string;
+}
+
+const { column, series, part, path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const rendered = await loadRenderedGuideDoc(series.slug, part.slug);
+const partIdx = series.parts.findIndex((item) => item.slug === part.slug);
+const prevPart = partIdx > 0 ? series.parts[partIdx - 1] : null;
+const nextPart = partIdx >= 0 && partIdx + 1 < series.parts.length ? series.parts[partIdx + 1] : null;
+
+const titleZh = p.setTitle(
+  (l) => `${part.code} ${guideText(part.title, l)} · ${guideText(series.title, l)}`,
+);
+const colTitleKey = p.key(column.title);
+const seriesTitleKey = p.keyFn((l) => guideText(series.title, l));
+const partCrumbKey = p.keyFn((l) => `${part.code} ${guideText(part.title, l)}`);
+const partTitleBind = p.tf((l) => guideText(part.title, l));
+const seriesTitleBind = p.tf((l) => guideText(series.title, l));
+const authorsBind = p.tf((l) => guideText(series.authors, l));
+const readTimeBind = p.tf((l) =>
+  fmt(UI[l].guideReadTimeLabel, { n: part.readingMinutes[guideEditionOf(l)] }),
+);
+
+const prevTitleBind = prevPart ? p.tf((l) => guideText(prevPart.title, l)) : null;
+const nextTitleBind = nextPart ? p.tf((l) => guideText(nextPart.title, l)) : null;
+const totalPartsStr = String(series.parts.length).padStart(2, '0');
+---
+<Base
+  title={titleZh}
+  description={part.lead.zh}
+  path={path}
+  activeNav="guides"
+  dataGeneratedAt={series.updatedAt}
+  breadcrumbs={[
+    { label: ui.guidesTitle, i18n: 'guidesTitle', href: moduleHref('guides') },
+    { label: column.title.zh, tKey: colTitleKey, href: guideColumnHref(column.slug) },
+    {
+      label: series.title.zh,
+      tKey: seriesTitleKey,
+      href: guideSeriesHref(column.slug, series.slug),
+    },
+    { label: `${part.code} ${part.title.zh}`, tKey: partCrumbKey },
+  ]}
+  i18n={p}
+>
+  <div class="guide-reader">
+    <div class="guide-article-col">
+      <header class="guide-masthead arch-frame">
+        <div class="guide-masthead__top">
+          <a
+            class="guide-masthead__series"
+            href={guideSeriesHref(column.slug, series.slug)}
+            {...seriesTitleBind.attrs}
+          >
+            {seriesTitleBind.text}
+          </a>
+          <span class="guide-masthead__progress">
+            {part.code} / {totalPartsStr} · {series.guideVersion}
+          </span>
+        </div>
+
+        <h1 class="guide-masthead__title" {...partTitleBind.attrs}>{partTitleBind.text}</h1>
+
+        <div class="guide-meta-strip">
+          <span class="guide-meta-pill guide-meta-pill--brass">
+            <span data-i18n="guideVersionLabel">{ui.guideVersionLabel}</span>: {series.gameVersion}
+          </span>
+          <span class="guide-meta-pill" {...readTimeBind.attrs}>{readTimeBind.text}</span>
+          <span class="guide-meta-pill">
+            <span
+              data-i18n="guideFiguresCountLabel"
+              data-i18n-vars={JSON.stringify({ n: part.figureCount })}
+            >
+              {fmt(ui.guideFiguresCountLabel, { n: part.figureCount })}
+            </span>
+          </span>
+          <span class="guide-meta-pill">
+            <span data-i18n="guideAuthorsLabel">{ui.guideAuthorsLabel}</span>: <span {...authorsBind.attrs}>{authorsBind.text}</span>
+          </span>
+        </div>
+
+        <p class="guide-lang-notice guide-lang-notice--en" role="note">
+          <span class="guide-lang-notice__dot" aria-hidden="true"></span>
+          <span data-i18n="guideEditionFallbackEn">{ui.guideEditionFallbackEn}</span>
+        </p>
+        <p class="guide-lang-notice guide-lang-notice--zhtw" role="note">
+          <span class="guide-lang-notice__dot" aria-hidden="true"></span>
+          <span data-i18n="guideEditionFallbackZhtw">{ui.guideEditionFallbackZhtw}</span>
+        </p>
+      </header>
+
+      <!-- Mobile / Tablet Collapsible TOC & Chapter Switcher -->
+      <details class="guide-mobile-nav">
+        <summary>
+          <span>
+            <span data-i18n="guideTocLabel">{ui.guideTocLabel}</span> · <span data-i18n="guideSeriesNavLabel">{ui.guideSeriesNavLabel}</span>
+          </span>
+          <svg
+            class="guide-mobile-nav__chevron"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </summary>
+        <div class="guide-mobile-nav__body">
+          <div>
+            <p class="guide-rail-box__title" data-i18n="guideTocLabel">{ui.guideTocLabel}</p>
+            <ol class="guide-toc-list" data-guide-edition="zh">
+              {rendered.zh.toc.map((item) => (
+                <li>
+                  <a
+                    class:list={['guide-toc-link', item.depth === 3 && 'guide-toc-link--d3']}
+                    href={`#${item.id}`}
+                  >
+                    {item.code && <span class="guide-toc-code">{item.code}</span>}
+                    <span>{item.text}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+            <ol class="guide-toc-list" data-guide-edition="en">
+              {rendered.en.toc.map((item) => (
+                <li>
+                  <a
+                    class:list={['guide-toc-link', item.depth === 3 && 'guide-toc-link--d3']}
+                    href={`#${item.id}`}
+                  >
+                    {item.code && <span class="guide-toc-code">{item.code}</span>}
+                    <span>{item.text}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div>
+            <p class="guide-rail-box__title" data-i18n="guideSeriesNavLabel">{ui.guideSeriesNavLabel}</p>
+            <ol class="guide-series-nav">
+              <li>
+                <a class="guide-series-nav__link" href={guideSeriesHref(column.slug, series.slug)}>
+                  <span class="guide-series-nav__num">00</span>
+                  <span data-i18n="guideReadOverviewLabel">{ui.guideReadOverviewLabel}</span>
+                </a>
+              </li>
+              {series.parts.map((item) => {
+                const itemTitle = p.tf((l) => guideText(item.title, l));
+                const active = item.slug === part.slug;
+                return (
+                  <li>
+                    <a
+                      class:list={['guide-series-nav__link', active && 'is-current']}
+                      href={guidePartHref(column.slug, series.slug, item.slug)}
+                      aria-current={active ? 'page' : undefined}
+                    >
+                      <span class="guide-series-nav__num">
+                        {String(item.partNumber).padStart(2, '0')}
+                      </span>
+                      <span {...itemTitle.attrs}>{itemTitle.text}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      </details>
+
+      <!-- Dual-Edition Rendered Monograph Body (CN for zh/zhtw, EN for all other 10 locales) -->
+      <article class="guide-prose">
+        <div id="zh-top" data-guide-edition="zh" set:html={rendered.zh.html} />
+        <div id="en-top" data-guide-edition="en" set:html={rendered.en.html} />
+      </article>
+
+      <!-- Prev / Series Index / Next Chapter Navigation -->
+      <nav class="guide-pager" aria-label={ui.guideSeriesNavLabel} data-i18n-attr="aria-label:guideSeriesNavLabel">
+        {prevPart && prevTitleBind ? (
+          <a
+            class="guide-pager__card"
+            href={guidePartHref(column.slug, series.slug, prevPart.slug)}
+          >
+            <span class="guide-pager__label">
+              ← <span data-i18n="guidePrevPartLabel">{ui.guidePrevPartLabel}</span> · {prevPart.code}
+            </span>
+            <span class="guide-pager__title" {...prevTitleBind.attrs}>{prevTitleBind.text}</span>
+          </a>
+        ) : (
+          <span class="guide-pager__spacer" aria-hidden="true"></span>
+        )}
+
+        <a
+          class="guide-pager__card guide-pager__card--index"
+          href={guideSeriesHref(column.slug, series.slug)}
+        >
+          <span data-i18n="guideBackSeriesLabel">{ui.guideBackSeriesLabel}</span>
+        </a>
+
+        {nextPart && nextTitleBind ? (
+          <a
+            class="guide-pager__card guide-pager__card--next"
+            href={guidePartHref(column.slug, series.slug, nextPart.slug)}
+          >
+            <span class="guide-pager__label">
+              {nextPart.code} · <span data-i18n="guideNextPartLabel">{ui.guideNextPartLabel}</span> →
+            </span>
+            <span class="guide-pager__title" {...nextTitleBind.attrs}>{nextTitleBind.text}</span>
+          </a>
+        ) : (
+          <span class="guide-pager__spacer" aria-hidden="true"></span>
+        )}
+      </nav>
+    </div>
+
+    <!-- Desktop Right Sticky Reading Rail (Section TOC + Full 8-Part Switcher) -->
+    <aside class="guide-rail" aria-label={ui.guideTocLabel} data-i18n-attr="aria-label:guideTocLabel">
+      <div class="guide-rail-box">
+        <p class="guide-rail-box__title" data-i18n="guideTocLabel">{ui.guideTocLabel}</p>
+        <ol class="guide-toc-list" data-guide-edition="zh">
+          {rendered.zh.toc.map((item) => (
+            <li>
+              <a
+                class:list={['guide-toc-link', item.depth === 3 && 'guide-toc-link--d3']}
+                href={`#${item.id}`}
+              >
+                {item.code && <span class="guide-toc-code">{item.code}</span>}
+                <span>{item.text}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <ol class="guide-toc-list" data-guide-edition="en">
+          {rendered.en.toc.map((item) => (
+            <li>
+              <a
+                class:list={['guide-toc-link', item.depth === 3 && 'guide-toc-link--d3']}
+                href={`#${item.id}`}
+              >
+                {item.code && <span class="guide-toc-code">{item.code}</span>}
+                <span>{item.text}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div class="guide-rail-box">
+        <p class="guide-rail-box__title" data-i18n="guideSeriesNavLabel">{ui.guideSeriesNavLabel}</p>
+        <ol class="guide-series-nav">
+          <li>
+            <a class="guide-series-nav__link" href={guideSeriesHref(column.slug, series.slug)}>
+              <span class="guide-series-nav__num">00</span>
+              <span data-i18n="guideReadOverviewLabel">{ui.guideReadOverviewLabel}</span>
+            </a>
+          </li>
+          {series.parts.map((item) => {
+            const itemTitle = p.tf((l) => guideText(item.title, l));
+            const active = item.slug === part.slug;
+            return (
+              <li>
+                <a
+                  class:list={['guide-series-nav__link', active && 'is-current']}
+                  href={guidePartHref(column.slug, series.slug, item.slug)}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <span class="guide-series-nav__num">
+                    {String(item.partNumber).padStart(2, '0')}
+                  </span>
+                  <span {...itemTitle.attrs}>{itemTitle.text}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    import '../../scripts/guide-reader';
+  </script>
+</Base>

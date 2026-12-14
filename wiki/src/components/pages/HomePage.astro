@@ -14,6 +14,7 @@ import { achievements, achievementCategories, achievementGroups } from '../../da
 import { roomTypes, talentNodes, gems, blessings, relics } from '../../data/hotel';
 import { elementByIdNum } from '../../data/elements';
 import { LAUNCH_SPOTLIGHT, MECHANICS_ARCHIVE } from '../../data/spotlight';
+import { TOTAL_GUIDE_ARTICLES } from '../../data/guides';
 import { SITE_VERSION } from '../../data/version';
 import { numLocale } from '../../data/attributeRules';
 import {
@@ -21,6 +22,7 @@ import {
   assetUrl,
   brandUrl,
   characterHref,
+  guideColumnHref,
   moduleHref,
   moduleIcon,
   optArtUrl,
@@ -82,6 +84,7 @@ const quickItems: Array<{ key: string; labelKey: keyof Strings }> = [
   { key: 'motives', labelKey: 'navMotives' },
   { key: 'equipment', labelKey: 'navEquipment' },
   { key: 'dungeons', labelKey: 'navDungeons' },
+  { key: 'guides', labelKey: 'navGuides' },
 ];
 
 interface FlagshipModule {
@@ -194,6 +197,13 @@ const archiveModules: ArchiveModule[] = [
       group: achievementGroupTotal,
     },
     count: achievementTotal,
+  },
+  {
+    key: 'guides',
+    labelKey: 'navGuides',
+    descKey: 'guidesModuleDesc',
+    descVars: { n: TOTAL_GUIDE_ARTICLES },
+    count: TOTAL_GUIDE_ARTICLES,
   },
   // 开服前暂隐藏委托（任务）模块以防止剧透
 ];
@@ -496,6 +506,12 @@ const archiveModules: ArchiveModule[] = [
           <span class="eyebrow" data-i18n="homeMechanicsEyebrow">{ui.homeMechanicsEyebrow}</span>
           <h2 data-i18n="homeMechanicsTitle">{ui.homeMechanicsTitle}</h2>
         </div>
+        <div class="home-section__actions">
+          <a class="home-more-link" href={guideColumnHref('mechanics')}>
+            <span data-i18n="homeMechanicsViewAll">{ui.homeMechanicsViewAll}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
       </div>
 
       <div class="monograph-panel arch-frame">
@@ -504,18 +520,22 @@ const archiveModules: ArchiveModule[] = [
             const titleBind = p.t(doc.title);
             const abstractBind = p.t(doc.abstract);
             return (
-              <li class="monograph-item">
+              <li class:list={['monograph-item', doc.status === 'live' && 'monograph-item--live']}>
                 <span class="monograph-code">{doc.code}</span>
                 <div>
                   <div class="monograph-head">
                     {doc.status === 'live' && doc.href ? (
-                      <a class="monograph-title" href={doc.href} {...titleBind.attrs}>
+                      <a class="monograph-title monograph-title--link" href={doc.href} {...titleBind.attrs}>
                         {titleBind.text}
                       </a>
                     ) : (
                       <span class="monograph-title" {...titleBind.attrs}>{titleBind.text}</span>
                     )}
-                    {doc.status !== 'live' && (
+                    {doc.status === 'live' ? (
+                      <span class="monograph-status monograph-status--live" data-i18n="homeMechanicsLive">
+                        {ui.homeMechanicsLive}
+                      </span>
+                    ) : (
                       <span class="monograph-status" data-i18n="homeMechanicsArchiving">
                         {ui.homeMechanicsArchiving}
                       </span>

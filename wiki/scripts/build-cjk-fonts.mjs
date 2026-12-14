@@ -18,6 +18,7 @@ const projectRoot = path.join(wikiRoot, '..');
 const outputDir = path.join(projectRoot, 'WikiOutput');
 const i18nFile = path.join(wikiRoot, 'src', 'data', 'i18n.ts');
 const spotlightFile = path.join(wikiRoot, 'src', 'data', 'spotlight.ts');
+const guideManifestFile = path.join(wikiRoot, 'src', 'data', 'guide-docs', 'combat-guide', 'manifest.json');
 const scriptFile = fileURLToPath(import.meta.url);
 const fontsOutDir = path.join(wikiRoot, 'public', 'fonts');
 const manifestFile = path.join(fontsOutDir, 'manifest.json');
@@ -45,6 +46,7 @@ function computeInputsDigest() {
   feed(scriptFile);
   feed(i18nFile);
   feed(spotlightFile);
+  feed(guideManifestFile);
   if (existsSync(outputDir)) {
     const jsonFiles = readdirSync(outputDir)
       .filter((f) => f.endsWith('.json'))
@@ -84,7 +86,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.subset import Subsetter, Options
 
-font_path, output_dir, i18n_file, spotlight_file, out_dir, css_out = sys.argv[1:7]
+font_path, output_dir, i18n_file, spotlight_file, guide_manifest_file, out_dir, css_out = sys.argv[1:8]
 
 core = {'zh': set(), 'zhtw': set(), 'ja': set()}
 ext = {'zh': set(), 'zhtw': set(), 'ja': set()}
@@ -126,6 +128,19 @@ if os.path.exists(spotlight_file):
     for lang in ('zh', 'zhtw', 'ja'):
         for m in re.finditer(rf'\\b{lang}\\s*:\\s*\\'([^\\'\\\\]*(?:\\\\.[^\\'\\\\]*)*)\\'', spot_src):
             add_chars(core, lang, m.group(1))
+
+# 2b. Guides monograph titles & section headings -> core
+if os.path.exists(guide_manifest_file):
+    gm = json.load(open(guide_manifest_file, encoding='utf-8'))
+    for txt in (gm.get('title', {}).get('zh', ''), gm.get('versionNote', {}).get('zh', '')):
+        add_chars(core, 'zh', txt)
+        add_chars(core, 'zhtw', txt)
+    for part in gm.get('parts', []):
+        add_chars(core, 'zh', part.get('title', {}).get('zh', ''))
+        add_chars(core, 'zhtw', part.get('title', {}).get('zh', ''))
+        for sec in part.get('sections', []):
+            add_chars(core, 'zh', sec.get('title', {}).get('zh', ''))
+            add_chars(core, 'zhtw', sec.get('title', {}).get('zh', ''))
 
 # 3. High-priority display titles (only actual headings used on primary list/home pages) -> core
 def add_loc(bucket, obj):
@@ -287,7 +302,7 @@ print(json.dumps({'report': report, 'files': emitted_files}))
 try {
   const raw = execFileSync(
     'python',
-    ['-c', PY_SUBSET_SCRIPT, fontSource, outputDir, i18nFile, spotlightFile, fontsOutDir, cssOutFile],
+    ['-c', PY_SUBSET_SCRIPT, fontSource, outputDir, i18nFile, spotlightFile, guideManifestFile, fontsOutDir, cssOutFile],
     {
       encoding: 'utf-8',
       stdio: ['pipe', 'pipe', 'inherit'],

@@ -1,0 +1,168 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  getSeriesInColumn,
+  guideEditionOf,
+  guideText,
+  type GuideColumnMeta,
+} from '../../data/guides';
+import {
+  assetUrl,
+  guidePartHref,
+  guideSeriesHref,
+  moduleHref,
+} from '../../data/paths';
+
+interface Props {
+  column: GuideColumnMeta;
+  path: string;
+}
+
+const { column, path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const seriesList = getSeriesInColumn(column.slug);
+const colIcon = assetUrl(column.icon);
+
+const colTitleText = p.setTitle((l) => column.title[l]?.trim() || column.title.zh);
+const colTitleKey = p.key(column.title);
+const colTitleBind = p.t(column.title);
+const colDescBind = p.t(column.description);
+---
+<Base
+  title={colTitleText}
+  description={column.subtitle.zh}
+  path={path}
+  activeNav="guides"
+  breadcrumbs={[
+    { label: ui.guidesTitle, i18n: 'guidesTitle', href: moduleHref('guides') },
+    { label: column.title.zh, tKey: colTitleKey },
+  ]}
+  i18n={p}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {colIcon && (
+        <span
+          class="tint-icon page-heading__icon"
+          style={`--icon-src: url('${colIcon}')`}
+          aria-hidden="true"
+        />
+      )}
+      <h1 {...colTitleBind.attrs}>{colTitleBind.text}</h1>
+    </div>
+    <p class="lead" {...colDescBind.attrs}>{colDescBind.text}</p>
+  </div>
+
+  {seriesList.map((series) => {
+    const seriesTitle = p.tf((l) => guideText(series.title, l));
+    const seriesLead = p.tf((l) => guideText(series.introLead, l));
+    const seriesAuthors = p.tf((l) => guideText(series.authors, l));
+    const firstPart = series.parts[0];
+
+    return (
+      <section>
+        <div class="guide-series-banner arch-frame">
+          <div class="guide-series-banner__titles">
+            <span class="eyebrow">
+              {column.folio} · {series.guideVersion} · {series.gameVersion}
+            </span>
+            <h2 class="guide-series-banner__title">
+              <a href={guideSeriesHref(series.column, series.slug)} {...seriesTitle.attrs}>
+                {seriesTitle.text}
+              </a>
+            </h2>
+            <p class="guide-series-banner__lead" {...seriesLead.attrs}>{seriesLead.text}</p>
+
+            <div class="guide-meta-strip">
+              <span class="guide-meta-pill guide-meta-pill--brass">
+                <span
+                  data-i18n="guidePartsCountLabel"
+                  data-i18n-vars={JSON.stringify({ n: series.parts.length })}
+                >
+                  {fmt(ui.guidePartsCountLabel, { n: series.parts.length })}
+                </span>
+              </span>
+              <span class="guide-meta-pill">
+                <span
+                  data-i18n="guideFiguresCountLabel"
+                  data-i18n-vars={JSON.stringify({ n: series.totalFigures })}
+                >
+                  {fmt(ui.guideFiguresCountLabel, { n: series.totalFigures })}
+                </span>
+              </span>
+              <span class="guide-meta-pill">
+                <span data-i18n="guideAuthorsLabel">{ui.guideAuthorsLabel}</span>: <span {...seriesAuthors.attrs}>{seriesAuthors.text}</span>
+              </span>
+              <span class="guide-meta-pill">
+                <span data-i18n="guideUpdatedLabel">{ui.guideUpdatedLabel}</span>: {series.updatedAt}
+              </span>
+            </div>
+
+            <div class="guide-series-banner__actions">
+              {firstPart && (
+                <a
+                  class="guide-btn guide-btn--primary"
+                  href={guidePartHref(series.column, series.slug, firstPart.slug)}
+                >
+                  <span data-i18n="guideStartReadingLabel">{ui.guideStartReadingLabel}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              )}
+              <a class="guide-btn" href={guideSeriesHref(series.column, series.slug)}>
+                <span data-i18n="guideReadOverviewLabel">{ui.guideReadOverviewLabel}</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-chapters-grid">
+          {series.parts.map((part) => {
+            const partHref = guidePartHref(series.column, series.slug, part.slug);
+            const partTitle = p.tf((l) => guideText(part.title, l));
+            const partLead = p.tf((l) => guideText(part.lead, l));
+            const readTime = p.tf((l) =>
+              fmt(UI[l].guideReadTimeLabel, { n: part.readingMinutes[guideEditionOf(l)] }),
+            );
+            return (
+              <article class="guide-chapter-card arch-frame">
+                <div>
+                  <div class="guide-chapter-card__head">
+                    <span class="guide-chapter-card__code">{part.code}</span>
+                    <span class="guide-chapter-card__stats">
+                      <span {...readTime.attrs}>{readTime.text}</span>
+                      <span
+                        data-i18n="guideFiguresCountLabel"
+                        data-i18n-vars={JSON.stringify({ n: part.figureCount })}
+                      >
+                        {fmt(ui.guideFiguresCountLabel, { n: part.figureCount })}
+                      </span>
+                    </span>
+                  </div>
+                  <h3 class="guide-chapter-card__title">
+                    <a href={partHref} {...partTitle.attrs}>{partTitle.text}</a>
+                  </h3>
+                  <p class="guide-chapter-card__lead" {...partLead.attrs}>{partLead.text}</p>
+                </div>
+
+                <div class="guide-chapter-card__sections">
+                  {part.sections.map((sec) => {
+                    const secTitle = p.tf((l) => guideText(sec.title, l));
+                    return (
+                      <a class="guide-sec-chip" href={`${partHref}#zh-${sec.id}`}>
+                        <span class="guide-sec-chip__num">{sec.code}</span>
+                        <span {...secTitle.attrs}>{secTitle.text}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    );
+  })}
+</Base>

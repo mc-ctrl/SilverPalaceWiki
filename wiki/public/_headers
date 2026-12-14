@@ -23,3 +23,6 @@
 
 /brand/*
   Cache-Control: public, max-age=86400, must-revalidate
+
+/guides/*
+  Cache-Control: public, max-age=86400, must-revalidate
