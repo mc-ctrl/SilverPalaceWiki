@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-11T15:10:38+0800",
+    "generated_at": "2026-12-14T10:12:51+0800",
     "description": "Structured Wanted Poster Relic (纪念品) data for Release wiki consumption (12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/c/wantedposterrelic.json",
@@ -445,7 +445,7 @@
             "ja": "イベント完了後、宿泊招待券を失う。",
             "de": "Nach Abschluss eines Ereignisses gehen Aufenthaltsgutscheine verloren.",
             "es": "Pierdes Vales de cortesía al completar un evento.",
-            "fr": "Vous perdez des bons d’hospitalité après avoir terminé un événement.",
+            "fr": "Vous perdez des bons d'hospitalité après avoir terminé un événement.",
             "id": "Kehilangan Hospitality Voucher setelah menyelesaikan peristiwa.",
             "pt": "Perde Vales de Hospedagem após concluir um evento.",
             "ru": "После завершения события забирает купоны гостеприимства.",
@@ -659,10 +659,10 @@
             "ja": "この記念品を獲得すると、記念品を獲得するたびに宿泊招待券を獲得する。獲得量は、普通の記念品で<Highlight>50</>、精巧な記念品で<Highlight>75</>、希少な記念品で<Highlight>100</>。",
             "de": "Gewährt dir jedes Mal, wenn du ein neues Andenken erhältst, Aufenthaltsgutscheine: <Highlight>50</> für gewöhnliche, <Highlight>75</> für seltene und <Highlight>100</> für legendäre Andenken.",
             "es": "Cada Recuerdo nuevo que obtienes te da Vales de cortesía: <Highlight>50</> si es común, <Highlight>75</> si es raro y <Highlight>100</> si es legendario.",
-            "fr": "Vous octroie respectivement <Highlight>50</>, <Highlight>75</> ou <Highlight>100</> bons d'hospitalité chaque fois que vous obtenez un nouveau souvenir ordinaire, rare ou légendaire.",
+            "fr": "Vous octroie respectivement <Highlight>50</>, <Highlight>75</> ou <Highlight>100</> bons d'hospitalité chaque fois que vous obtenez un nouveau souvenir ordinaire, rare ou légendaire.",
             "id": "Setelah mendapat Memento ini, kamu bisa mendapat Hospitality Voucher setiap kali memperoleh Memento. <Highlight>50</> untuk Common Memento, <Highlight>75</> untuk Rare Memento, dan <Highlight>100</> untuk Legendary Memento.",
             "pt": "Concede Vales de Hospedagem a cada nova Recordação obtida. As comuns concedem <Highlight>50</>, as raras <Highlight>75</> e as lendárias <Highlight>100</>.",
-            "ru": "Дает купоны гостеприимства при получении нового сувенира: за обычный — <Highlight>50</>, за редкий — <Highlight>75</>, за легендарный — <Highlight>100</>.",
+            "ru": "Дает купоны гостеприимства при получении нового сувенира: за обычный — <Highlight>50</>, за редкий — <Highlight>75</>, за легендарный — <Highlight>100</>.",
             "th": "หลังได้รับของที่ระลึกชิ้นนี้ ทุกครั้งที่ได้รับของที่ระลึก จะได้รับบัตรกำนัลเข้าพักเพิ่มเติม โดยของที่ระลึกทั่วไปจะได้รับ <Highlight>50</> ใบ ของที่ระลึกประณีตจะได้รับ <Highlight>75</> ใบ และของที่ระลึกหายากจะได้รับ <Highlight>100</> ใบ"
           },
           "brief_descriptions": {
@@ -766,7 +766,7 @@
             "ja": "この記念品を獲得した時点で、宿泊招待券を<Highlight>100</>獲得し、その時点で所持している記念品1個につき、さらに<Highlight>100</>獲得する。",
             "de": "Beim Erhalt dieses Andenkens erhältst du sofort <Highlight>100</> Aufenthaltsgutscheine. Für jedes weitere Andenken, das du aktuell besitzt, erhältst du zusätzlich <Highlight>100</> Aufenthaltsgutscheine.",
             "es": "Al obtener este Recuerdo, recibes de inmediato <Highlight>100</> Vales de cortesía. Cada Recuerdo adicional que tengas te da otros <Highlight>100</>.",
-            "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
+            "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
             "id": "Setelah mendapat Memento ini, kamu akan langsung mendapat <Highlight>100</> Hospitality Voucher dan tambahan <Highlight>100</> Hospitality Voucher untuk setiap 1 Memento yang dimiliki saat ini.",
             "pt": "Ao adquirir esta Recordação, você recebe imediatamente <Highlight>100</> Vales de Hospedagem. Cada Recordação adicional que você possui atualmente aumenta seu saldo de Vales de Hospedagem em <Highlight>100</>.",
             "ru": "При получении этого сувенира мгновенно даются купоны гостеприимства (<Highlight>100</>). За каждый другой имеющийся сувенир дается еще <Highlight>100</>.",
@@ -843,7 +843,7 @@
             "fr": "Au début du combat, les DGT finaux de ce personnage augmentent de <Highlight>50%</> et les DGT qu'il subit de <Highlight>50%</>.",
             "id": "Saat memasuki pertempuran, Final DMG yang dihasilkan karakter meningkat <Highlight>50%</>, tetapi DMG yang diterimanya juga meningkat <Highlight>50%</>.",
             "pt": "Ao entrar em batalha, o Dano Final deste personagem aumenta em <Highlight>50%</>, e o Dano recebido aumenta em <Highlight>50%</>.",
-            "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>50%</>, а получаемый урон — на <Highlight>50%</>.",
+            "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>50%</>, а получаемый урон — на <Highlight>50%</>.",
             "th": "เมื่อเริ่มต่อสู้ DMG สุดท้ายที่ตัวละครสร้างจะเพิ่มขึ้น <Highlight>50%</> แต่ DMG ที่ได้รับก็เพิ่มขึ้น <Highlight>50%</> เช่นกัน"
           },
           "brief_descriptions": {
@@ -903,7 +903,7 @@
             "fr": "Patte de lapin porte-bonheur",
             "id": "Lucky Rabbit Foot",
             "pt": "Pé de Coelho da Sorte",
-            "ru": "Кроличья лапка — талисман",
+            "ru": "Кроличья лапка — талисман",
             "th": "เครื่องรางเท้ากระต่ายนำโชค"
           },
           "descriptions": {
@@ -917,7 +917,7 @@
             "fr": "En combat, le bonus de DGT finaux de ce personnage augmente une fois toutes les <Highlight>0</> s. En <Highlight>10</> s, il passe de <Highlight>140%</> à <Highlight>{3}</>, puis revient aussitôt à <Highlight>{4}</>. Le cycle se répète jusqu'à la fin du combat.",
             "id": "Setelah memasuki pertempuran, Bonus Final DMG karakter mengalami siklus setiap <Highlight>0</> dtk. Dalam <Highlight>10</> dtk, bonus ini meningkat secara bertahap dari <Highlight>140%</> hingga <Highlight>{3}</>. Setelah mencapai nilai tersebut, bonus langsung direset menjadi <Highlight>{4}</> dan siklus dimulai kembali hingga pertempuran berakhir.",
             "pt": "Após entrar em batalha, o Bônus de Dano Final deste personagem aumenta uma vez a cada <Highlight>0</>s. Ao longo de <Highlight>10</>s, aumenta de <Highlight>140%</> para <Highlight>{3}</>. Nesse momento, retorna imediatamente a <Highlight>{4}</> e o ciclo recomeça. Dura até o fim da batalha.",
-            "ru": "При вступлении в бой итоговый урон персонажа повышается раз в <Highlight>0</> сек. В течение <Highlight>10</> сек. бонус возрастает с <Highlight>140%</> до <Highlight>{3}</>, после чего мгновенно сбрасывается до <Highlight>{4}</>, а цикл начинается заново. Действует до конца боя.",
+            "ru": "При вступлении в бой итоговый урон персонажа повышается раз в <Highlight>0</> сек. В течение <Highlight>10</> сек. бонус возрастает с <Highlight>140%</> до <Highlight>{3}</>, после чего мгновенно сбрасывается до <Highlight>{4}</>, а цикл начинается заново. Действует до конца боя.",
             "th": "เมื่อเริ่มต่อสู้ โบนัส DMG สุดท้ายของตัวละครจะวนรอบทุก <Highlight>0</> วินาที โดยภายใน <Highlight>10</> วินาที โบนัสจะค่อย ๆ เพิ่มจาก <Highlight>140%</> เป็น <Highlight>{3}</> เมื่อถึงค่าสูงสุดจะรีเซ็ตเป็น <Highlight>{4}</> ทันที แล้วเริ่มรอบใหม่จนกว่าการต่อสู้จะสิ้นสุดลง"
           },
           "brief_descriptions": {
@@ -1140,7 +1140,7 @@
             "fr": "En combat, le personnage inflige <Highlight>100%</> de DGT supplémentaires toutes les <Highlight>5</> attaques.",
             "id": "Setelah memasuki pertempuran, DMG dari setiap serangan ke-<Highlight>5</> karakter meningkat <Highlight>100%</>.",
             "pt": "Após entrar em batalha, este personagem causa +<Highlight>100%</> de dano a cada <Highlight>5</>º ataque.",
-            "ru": "При вступлении в бой урон каждой <Highlight>5</>-й атаки персонажа повышается на <Highlight>100%</>.",
+            "ru": "При вступлении в бой урон каждой <Highlight>5</>-й атаки персонажа повышается на <Highlight>100%</>.",
             "th": "เมื่อเริ่มต่อสู้ การโจมตีของตัวละครทุก <Highlight>5</> ครั้ง จะสร้าง DMG เพิ่มขึ้น <Highlight>100%</>"
           },
           "brief_descriptions": {
@@ -1507,7 +1507,7 @@
             "zh": "秘密雪克杯",
             "en": "Secret Shaker",
             "ko": "비밀 셰이커",
-            "zhtw": "祕密雪克杯",
+            "zhtw": "秘密雪克杯",
             "ja": "秘密のシェーカー",
             "de": "Geheimer Cocktailshaker",
             "es": "Coctelera secreta",
@@ -1528,7 +1528,7 @@
             "fr": "Octroie <Highlight>1</> à <Highlight>2</> cartes de privilège aléatoires.",
             "id": "Saat memperoleh Memento ini, langsung mendapatkan <Highlight>1</> - <Highlight>2</> Privilege Card secara acak.",
             "pt": "Concede de <Highlight>1</> a <Highlight>2</> Cartões de Privilégio aleatórios.",
-            "ru": "Дает <Highlight>1</>–<Highlight>2</> ед. случайных карт привилегий.",
+            "ru": "Дает <Highlight>1</>–<Highlight>2</> ед. случайных карт привилегий.",
             "th": "เมื่อได้รับของที่ระลึกนี้ จะได้รับบัตรต้อนรับแบบสุ่มทันที <Highlight>1</> - <Highlight>2</> ใบ"
           },
           "brief_descriptions": {
@@ -1742,7 +1742,7 @@
             "zh": "秘密雪克杯",
             "en": "Secret Shaker",
             "ko": "비밀 셰이커",
-            "zhtw": "祕密雪克杯",
+            "zhtw": "秘密雪克杯",
             "ja": "秘密のシェーカー",
             "de": "Geheimer Cocktailshaker",
             "es": "Coctelera secreta",
@@ -1763,7 +1763,7 @@
             "fr": "Octroie <Highlight>1</> à <Highlight>2</> cartes de privilège aléatoires.",
             "id": "Saat memperoleh Memento ini, langsung mendapatkan <Highlight>1</> - <Highlight>2</> Privilege Card secara acak.",
             "pt": "Concede de <Highlight>1</> a <Highlight>2</> Cartões de Privilégio aleatórios.",
-            "ru": "Дает <Highlight>1</>–<Highlight>2</> ед. случайных карт привилегий.",
+            "ru": "Дает <Highlight>1</>–<Highlight>2</> ед. случайных карт привилегий.",
             "th": "เมื่อได้รับของที่ระลึกนี้ จะได้รับบัตรต้อนรับแบบสุ่มทันที <Highlight>1</> - <Highlight>2</> ใบ"
           },
           "brief_descriptions": {
@@ -1837,7 +1837,7 @@
             "fr": "Au début du combat, les DGT finaux de ce personnage augmentent de <Highlight>100%</> et les DGT qu'il subit de <Highlight>100%</>.",
             "id": "Saat memasuki pertempuran, Final DMG yang dihasilkan karakter meningkat <Highlight>100%</>, tetapi DMG yang diterimanya juga meningkat <Highlight>100%</>.",
             "pt": "Ao entrar em batalha, o Dano Final deste personagem aumenta em <Highlight>100%</>, e o Dano recebido aumenta em <Highlight>100%</>.",
-            "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>100%</>, а получаемый урон — на <Highlight>100%</>.",
+            "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>100%</>, а получаемый урон — на <Highlight>100%</>.",
             "th": "เมื่อเริ่มต่อสู้ DMG สุดท้ายที่ตัวละครสร้างจะเพิ่มขึ้น <Highlight>100%</> แต่ DMG ที่ได้รับก็เพิ่มขึ้น <Highlight>100%</> เช่นกัน"
           },
           "brief_descriptions": {
@@ -1911,7 +1911,7 @@
             "fr": "En combat, le bonus de DGT finaux de ce personnage augmente une fois toutes les <Highlight>200%</> s. En <Highlight>10</> s, il passe de <Highlight>60%</> à <Highlight>{3}</>, puis revient aussitôt à <Highlight>{4}</>. Le cycle se répète jusqu'à la fin du combat.",
             "id": "Setelah memasuki pertempuran, Bonus Final DMG Karakter mengalami siklus setiap <Highlight>200%</> dtk. Dalam <Highlight>10</> dtk, bonus ini berkurang secara bertahap dari <Highlight>60%</> hingga <Highlight>{3}</>. Setelah mencapai nilai tersebut, bonus langsung direset menjadi <Highlight>{4}</> dan siklus dimulai kembali hingga pertempuran berakhir.",
             "pt": "Após entrar em batalha, o Bônus de Dano Final deste personagem aumenta uma vez a cada <Highlight>200%</>s. Ao longo de <Highlight>10</>s, ele diminui de <Highlight>60%</> para <Highlight>{3}</>, momento em que retorna imediatamente a <Highlight>{4}</> e o ciclo recomeça. Dura até o fim da batalha.",
-            "ru": "При вступлении в бой итоговый урон персонажа повышается раз в <Highlight>200%</> сек. В течение <Highlight>10</> сек. бонус сокращается с <Highlight>60%</> до <Highlight>{3}</>, после чего мгновенно сбрасывается до <Highlight>{4}</>, а цикл начинается заново. Действует до конца боя.",
+            "ru": "При вступлении в бой итоговый урон персонажа повышается раз в <Highlight>200%</> сек. В течение <Highlight>10</> сек. бонус сокращается с <Highlight>60%</> до <Highlight>{3}</>, после чего мгновенно сбрасывается до <Highlight>{4}</>, а цикл начинается заново. Действует до конца боя.",
             "th": "เมื่อเริ่มต่อสู้ โบนัส DMG สุดท้ายของตัวละครจะวนรอบทุก <Highlight>200%</> วินาที โดยภายใน <Highlight>10</> วินาที โบนัสจะค่อย ๆ ลดจาก <Highlight>60%</> เป็น <Highlight>{3}</> เมื่อถึงค่าสูงสุดจะรีเซ็ตเป็น <Highlight>{4}</> ทันที แล้วเริ่มรอบใหม่จนกว่าการต่อสู้จะสิ้นสุดลง"
           },
           "brief_descriptions": {
@@ -2205,7 +2205,7 @@
             "fr": "En combat, les DGT finaux du personnage diminuent de <Highlight>15%</>, mais il inflige <Highlight>350%</> de DGT supplémentaires toutes les <Highlight>10</> attaques.",
             "id": "Setelah memasuki pertempuran, Final DMG karakter berkurang <Highlight>15%</>, tetapi DMG dari setiap serangan ke-<Highlight>10</> meningkat <Highlight>350%</>.",
             "pt": "Após entrar em batalha, o Dano Final deste personagem é reduzido em <Highlight>15%</>, mas ele causa +<Highlight>350%</> de dano a cada <Highlight>10</>º ataque.",
-            "ru": "При вступлении в бой итоговый урон персонажа снижается на <Highlight>15%</>, однако урон каждой <Highlight>10</>-й атаки повышается на <Highlight>350%</>.",
+            "ru": "При вступлении в бой итоговый урон персонажа снижается на <Highlight>15%</>, однако урон каждой <Highlight>10</>-й атаки повышается на <Highlight>350%</>.",
             "th": "เมื่อเริ่มต่อสู้ DMG สุดท้ายของตัวละครจะลดลง <Highlight>15%</> แต่การโจมตีทุก <Highlight>10</> ครั้ง จะสร้าง DMG เพิ่มขึ้น <Highlight>350%</>"
           },
           "brief_descriptions": {
@@ -2273,14 +2273,14 @@
             "zh": "进入战斗后，当协战角色释放奇袭技时，返还<Highlight>25%</>反应釜能量。",
             "en": "After entering battle, <Highlight>25%</> Reactor Energy is restored when Side Characters use their Tactical Assault.",
             "ko": "전투 진입 시 지원 캐릭터가 기습기를 발동하면, 리액터 에너지가 <Highlight>25%</> 반환된다.",
-            "zhtw": "進入戰鬥後，當協戰角色釋放奇襲技時，歸還<Highlight>25%</>反應釜能量。",
+            "zhtw": "進入戰鬥後，當協戰角色施放奇襲技時，歸還<Highlight>25%</>反應釜能量。",
             "ja": "戦闘開始後、サポートキャラクターが奇襲を発動すると、消費したリアクターエネルギーの<Highlight>25%</>が返還される。",
             "de": "Setzt ein Nebencharakter nach Kampfeintritt seinen taktischen Angriff ein, wird Reaktorenergie in Höhe von <Highlight>25%</> wiederhergestellt.",
-            "es": "Tras entrar en combate, se recuperan <Highlight>25%</> de Energía de reactor cuando los personajes secundarios usan su Asalto táctico.",
+            "es": "Tras entrar en combate, se restablecen <Highlight>25%</> de Energía de reactor cuando los personajes secundarios usan su Asalto táctico.",
             "fr": "En combat, l'assaut tactique des personnages secondaires restaure <Highlight>25%</> d'énergie de réacteur.",
             "id": "Setelah memasuki pertempuran, saat Karakter pendukung melancarkan Tactical Assault, Reactor Energy dipulihkan sebesar <Highlight>25%</>.",
             "pt": "Após entrar em batalha, <Highlight>25%</> de Energia do Reator é restaurada quando personagens secundários usam seu Ataque Tático.",
-            "ru": "При вступлении в бой использование тактической атаки вспомогательного персонажа восстанавливает <Highlight>25%</> энергии реактора.",
+            "ru": "При вступлении в бой использование тактической атаки вспомогательного персонажа восстанавливает <Highlight>25%</> энергии реактора.",
             "th": "หลังเริ่มต่อสู้ เมื่อตัวละครสนับสนุนใช้สกิลจู่โจม จะคืนค่าพลังงานเครื่องปฏิกรณ์ <Highlight>25%</>"
           },
           "brief_descriptions": {
@@ -2660,7 +2660,7 @@
             "zh": "应季捧花",
             "en": "Season's Bouquet",
             "ko": "제철 꽃다발",
-            "zhtw": "當季捧花",
+            "zhtw": "應季捧花",
             "ja": "季節のブーケ",
             "de": "Strauß der Saison",
             "es": "Ramo de temporada",
@@ -2681,7 +2681,7 @@
             "fr": "En combat, cet effet convertit 15 % des PV max du personnage en ATQ.",
             "id": "Setelah memasuki pertempuran, 15% Max HP karakter dikonversi menjadi ATK.",
             "pt": "Após entrar em batalha, 15% do PV Máx. do personagem são convertidos em ATQ.",
-            "ru": "При вступлении в бой 15% от макс. ОЗ персонажа преобразуется в атаку.",
+            "ru": "При вступлении в бой 15% от макс. ОЗ персонажа преобразуется в атаку.",
             "th": "เมื่อเริ่มต่อสู้ จะเปลี่ยน 15% ของ Max HP ของตัวละครให้เป็น ATK"
           },
           "brief_descriptions": {
@@ -2891,14 +2891,14 @@
             "zh": "进入战斗后，当协战角色释放奇袭技时，提升<Highlight>100%</>反应釜能量消耗，同时奇袭技效果提升<Highlight>100%</>。",
             "en": "After entering battle, the Reactor Energy cost of Side Characters' Tactical Assaults is increased by <Highlight>100%</>, and their Tactical Assaults' effects are increased by <Highlight>100%</>.",
             "ko": "전투 진입 시 지원 캐릭터가 기습기를 발동하면, 리액터 에너지 소모량이 <Highlight>100%</> 증가하며, 기습기 효과가 <Highlight>100%</> 증가한다.",
-            "zhtw": "進入戰鬥後，當協戰角色釋放奇襲技時，提升<Highlight>100%</>反應釜能量消耗，同時奇襲技效果提升<Highlight>100%</>。",
+            "zhtw": "進入戰鬥後，當協戰角色施放奇襲技時，提升<Highlight>100%</>反應釜能量消耗，同時奇襲技效果提升<Highlight>100%</>。",
             "ja": "戦闘開始後、サポートキャラクターが奇襲を発動すると、リアクターエネルギー消費量が<Highlight>100%</>増加し、奇襲効果が<Highlight>100%</>上昇する。",
             "de": "Nach Kampfeintritt kosten die taktischen Angriffe der Nebencharaktere <Highlight>100%</> mehr Reaktorenergie. Ihre Effekte sind um <Highlight>100%</> stärker.",
-            "es": "Tras entrar en combate, el costo de Energía de reactor de los Asaltos tácticos de los personajes secundarios aumenta un <Highlight>100%</>, y sus efectos aumentan un <Highlight>100%</>.",
+            "es": "Tras entrar en combate, el costo de Energía de reactor de los Asaltos tácticos de los personajes secundarios aumenta en <Highlight>100%</>, y los efectos de sus Asaltos tácticos aumentan en <Highlight>100%</>.",
             "fr": "En combat, les assauts tactiques des personnages secondaires consomment <Highlight>100%</> d'énergie de réacteur en plus et leurs effets augmentent de <Highlight>100%</>.",
             "id": "Setelah memasuki pertempuran, saat Karakter pendukung melancarkan Tactical Assault, konsumsi Reactor Energy meningkat <Highlight>100%</>, tetapi efek Tactical Assault juga meningkat <Highlight>100%</>.",
             "pt": "Após entrar em batalha, o custo de Energia do Reator dos Ataques Táticos dos personagens secundários aumenta em <Highlight>100%</>, e os efeitos desses Ataques Táticos aumentam em <Highlight>100%</>.",
-            "ru": "При вступлении в бой расход энергии реактора на тактические атаки вспомогательных персонажей повышается на <Highlight>100%</>, а эффекты тактических атак — на <Highlight>100%</>.",
+            "ru": "При вступлении в бой расход энергии реактора на тактические атаки вспомогательных персонажей повышается на <Highlight>100%</>, а эффекты тактических атак — на <Highlight>100%</>.",
             "th": "หลังเริ่มต่อสู้ เมื่อตัวละครสนับสนุนใช้สกิลจู่โจม จะเพิ่มการหักใช้พลังงานเครื่องปฏิกรณ์ <Highlight>100%</> แต่เอฟเฟกต์ของสกิลจู่โจมจะเพิ่มขึ้น <Highlight>100%</>"
           },
           "brief_descriptions": {
@@ -2972,7 +2972,7 @@
             "fr": "Octroie <Highlight>1</> sélections de souvenirs après avoir dépensé <Highlight>400</> bons d'hospitalité au total.",
             "id": "Setelah Hospitality Voucher yang dikonsumsi mencapai <Highlight>400</> lembar, akan memicu <Highlight>1</> kali pilihan Memento.",
             "pt": "Após gastar um total de <Highlight>400</> Vales de Hospedagem, você recebe <Highlight>1</> oportunidades de escolher uma Recordação.",
-            "ru": "После траты <Highlight>400</> 400|plural(one=купона,few=купонов,many=купонов,other=купонов) гостеприимства дается <Highlight>1</> 1|plural(one=выбор,few=выбора,many=выборов,other=выбора) сувенира.",
+            "ru": "После траты <Highlight>400</> 400|plural(one=купона,few=купонов,many=купонов,other=купонов) гостеприимства дается <Highlight>1</> 1|plural(one=выбор,few=выбора,many=выборов,other=выбора) сувенира.",
             "th": "หลังใช้บัตรกำนัลเข้าพักสะสมครบ <Highlight>400</> ใบ จะเปิดให้เลือกของที่ระลึก <Highlight>1</> ครั้ง"
           },
           "brief_descriptions": {
@@ -3050,7 +3050,7 @@
             "ja": "この記念品を獲得した時点で、宿泊招待券を<Highlight>100</>獲得し、その時点で所持している記念品1個につき、さらに<Highlight>100</>獲得する。",
             "de": "Beim Erhalt dieses Andenkens erhältst du sofort <Highlight>100</> Aufenthaltsgutscheine. Für jedes weitere Andenken, das du aktuell besitzt, erhältst du zusätzlich <Highlight>100</> Aufenthaltsgutscheine.",
             "es": "Al obtener este Recuerdo, recibes de inmediato <Highlight>100</> Vales de cortesía. Cada Recuerdo adicional que tengas te da otros <Highlight>100</>.",
-            "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
+            "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
             "id": "Setelah mendapat Memento ini, kamu akan langsung mendapat <Highlight>100</> Hospitality Voucher dan tambahan <Highlight>100</> Hospitality Voucher untuk setiap 1 Memento yang dimiliki saat ini.",
             "pt": "Ao adquirir esta Recordação, você recebe imediatamente <Highlight>100</> Vales de Hospedagem. Cada Recordação adicional que você possui atualmente aumenta seu saldo de Vales de Hospedagem em <Highlight>100</>.",
             "ru": "При получении этого сувенира мгновенно даются купоны гостеприимства (<Highlight>100</>). За каждый другой имеющийся сувенир дается еще <Highlight>100</>.",
@@ -3134,7 +3134,7 @@
             "fr": "Au début du combat, les DGT finaux de ce personnage augmentent de <Highlight>50%</> et les DGT qu'il subit de <Highlight>50%</>.",
             "id": "Saat memasuki pertempuran, Final DMG yang dihasilkan karakter meningkat <Highlight>50%</>, tetapi DMG yang diterimanya juga meningkat <Highlight>50%</>.",
             "pt": "Ao entrar em batalha, o Dano Final deste personagem aumenta em <Highlight>50%</>, e o Dano recebido aumenta em <Highlight>50%</>.",
-            "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>50%</>, а получаемый урон — на <Highlight>50%</>.",
+            "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>50%</>, а получаемый урон — на <Highlight>50%</>.",
             "th": "เมื่อเริ่มต่อสู้ DMG สุดท้ายที่ตัวละครสร้างจะเพิ่มขึ้น <Highlight>50%</> แต่ DMG ที่ได้รับก็เพิ่มขึ้น <Highlight>50%</> เช่นกัน"
           },
           "brief_descriptions": {
@@ -3215,7 +3215,7 @@
             "fr": "Au début du combat, les DGT finaux de ce personnage augmentent de <Highlight>100%</> et les DGT qu'il subit de <Highlight>100%</>.",
             "id": "Saat memasuki pertempuran, Final DMG yang dihasilkan karakter meningkat <Highlight>100%</>, tetapi DMG yang diterimanya juga meningkat <Highlight>100%</>.",
             "pt": "Ao entrar em batalha, o Dano Final deste personagem aumenta em <Highlight>100%</>, e o Dano recebido aumenta em <Highlight>100%</>.",
-            "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>100%</>, а получаемый урон — на <Highlight>100%</>.",
+            "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>100%</>, а получаемый урон — на <Highlight>100%</>.",
             "th": "เมื่อเริ่มต่อสู้ DMG สุดท้ายที่ตัวละครสร้างจะเพิ่มขึ้น <Highlight>100%</> แต่ DMG ที่ได้รับก็เพิ่มขึ้น <Highlight>100%</> เช่นกัน"
           },
           "brief_descriptions": {
@@ -3538,7 +3538,7 @@
             "fr": "Si vous n'infligez aucun dégât aux ennemis pendant une courte durée, octroie 1 cumul de bonus de DGT de <Highlight>20%</> toutes les <Highlight>1</> s (cumulable <Highlight>10</> fois).",
             "id": "Jika tidak mengakibatkan DMG pada musuh selama kurun waktu tertentu, akan mendapat 1 lapis <Highlight>20%</> setiap berselang <Highlight>1</> dtk, maks. <Highlight>10</> lapis.",
             "pt": "Após ficar um breve período sem causar dano aos inimigos, o personagem recebe 1 acúmulo de Bônus de Dano de <Highlight>20%</> a cada <Highlight>1</> s, até o limite de <Highlight>10</> acúmulos.",
-            "ru": "Если не наносить урон врагам в течение короткого времени, каждые <Highlight>1</> сек. дается 1 уровень бонуса к урону в размере <Highlight>20%</>. Суммируется до <Highlight>10</> раз.",
+            "ru": "Если не наносить урон врагам в течение короткого времени, каждые <Highlight>1</> сек. дается 1 уровень бонуса к урону в размере <Highlight>20%</>. Суммируется до <Highlight>10</> раз.",
             "th": "หากไม่ได้สร้าง DMG ต่อศัตรูในช่วงเวลาหนึ่ง จะได้รับโบนัส DMG <Highlight>20%</> 1 ชั้น ทุก <Highlight>1</> วินาที รับได้สูงสุด <Highlight>10</> ชั้น"
           },
           "brief_descriptions": {
@@ -3778,10 +3778,10 @@
             "ja": "会心率が<Highlight>50%</>上昇し、会心ダメージが<Highlight>100%</>上昇する。VIPカード<popuplink id=\"429\">「アブサンに火を」</>を持っている場合、会心ダメージがさらに<Highlight>100%</>上昇する（記念品とVIPカードの上昇効果は1回のみ有効）。",
             "de": "Erhöht die KT um <Highlight>50%</> und den KSCH um <Highlight>100%</>. Mit der Privilegienkarte <popuplink id=\"429\">Brennender Absinth</> erhöht sich der KSCH um weitere <Highlight>100%</> (die Effekte des Andenkens und der Privilegienkarte sind nicht stapelbar).",
             "es": "Aumenta la Prob. CRIT en <Highlight>50%</> y el Daño CRIT en <Highlight>100%</>. Con la Carta de privilegio <popuplink id=\"429\">Absenta en llamas</>, el Daño CRIT aumenta en <Highlight>100%</> más (los efectos del Recuerdo y la Carta de privilegio no se acumulan).",
-            "fr": "Augmente le taux CRIT de <Highlight>50%</> et les DGT CRIT de <Highlight>100%</>. Avec la carte de privilège <popuplink id=\"429\">Absinthe brûlante</>, le bonus augmente de <Highlight>100%</> supplémentaires (les effets du souvenir et de la carte de privilège ne se cumulent pas).",
+            "fr": "Augmente le taux CRIT de <Highlight>50%</> et les DGT CRIT de <Highlight>100%</>. Avec la carte de privilège <popuplink id=\"429\">Absinthe brûlante</>, les DGT CRIT augmentent de <Highlight>100%</> supplémentaires (les effets du souvenir et de la carte de privilège ne se cumulent pas).",
             "id": "CRIT Rate meningkat <Highlight>50%</> dan CRIT DMG meningkat <Highlight>100%</>. Jika memiliki Privilege Card <popuplink id=\"429\">Flaming Absinthe</>, CRIT DMG akan meningkat <Highlight>100%</> lagi. (Efek peningkatan dari Privilege Card dan Memento hanya bisa berlaku 1 kali.)",
             "pt": "Aumenta em <Highlight>50%</> a Taxa de Crítico e em <Highlight>100%</> o Dano Crítico. Com o Cartão de Privilégio <popuplink id=\"429\">Absinto em Chamas</>, aumenta em mais <Highlight>100%</> o Dano Crítico (os efeitos da Recordação e do Cartão de Privilégio não se acumulam).",
-            "ru": "Повышает шанс крит. удара на <Highlight>50%</>, а крит. урон — на <Highlight>100%</>. С картой привилегий <popuplink id=\"429\">Пылающий абсент</> крит. урон дополнительно возрастает на <Highlight>100%</> (эффекты сувенира и карты привилегий не суммируются).",
+            "ru": "Повышает шанс крит. удара на <Highlight>50%</>, а крит. урон — на <Highlight>100%</>. С картой привилегий <popuplink id=\"429\">Пылающий абсент</> крит. урон дополнительно возрастает на <Highlight>100%</> (эффекты сувенира и карты привилегий не суммируются).",
             "th": "CRIT Rate เพิ่มขึ้น <Highlight>50%</> CRIT DMG เพิ่มขึ้น <Highlight>100%</> หากมีบัตรต้อนรับ <popuplink id=\"429\">[จุดไฟแอบซินท์]</> ร่วมด้วย CRIT DMG จะเพิ่มขึ้นอีก <Highlight>100%</> (เอฟเฟกต์เพิ่มพลังของของที่ระลึกและบัตรต้อนรับจะมีผลเพียง 1 ครั้ง)"
           },
           "brief_descriptions": {
@@ -3858,12 +3858,12 @@
             "ko": "지속 피해의 최대 중첩 스택이 기존의 <Highlight>2</>배로 증가한다.",
             "zhtw": "持續傷害的可疊層數上限增加至原先的<Highlight>2</>倍。",
             "ja": "持続ダメージのスタック数の上限が本来の<Highlight>2</>倍に増加する。",
-            "de": "Erhöht das Limit für Dauerschadensstapel auf das <Highlight>2</>-fache des Originals.",
-            "es": "Aumenta el límite de acumulaciones del Daño continuo a <Highlight>2</> veces el valor original.",
+            "de": "Erhöht die Stapelgrenze für Dauerschaden auf das <Highlight>2</>-Fache des ursprünglichen Werts.",
+            "es": "Aumenta el máximo de acumulaciones de Daño continuo a <Highlight>2</> veces el original.",
             "fr": "Multiplie la limite de cumuls de dégâts sur la durée par <Highlight>2</>.",
             "id": "Limit tumpukan DoT bertambah menjadi <Highlight>2</> kali lipat dari limit semula.",
             "pt": "Aumenta o limite de acúmulos de Dano Contínuo para <Highlight>2</> vezes o limite original.",
-            "ru": "Увеличивает предел уровней периодического урона в <Highlight>2</> 2|plural(one=раз,few=раза,many=раз,other=раза) от исходного.",
+            "ru": "Увеличивает предел уровней периодического урона в <Highlight>2</> 2|plural(one=раз,few=раза,many=раз,other=раза) от исходного.",
             "th": "จำนวนชั้นสะสมสูงสุดของ DMG ต่อเนื่องเพิ่มขึ้นเป็น <Highlight>2</> เท่า"
           },
           "brief_descriptions": {
@@ -3873,11 +3873,11 @@
             "zhtw": "持續傷害的層數上限增加。",
             "ja": "持続ダメージのスタック数の上限が増加する。",
             "de": "Erhöht die Stapelgrenze für Dauerschaden.",
-            "es": "Aumenta el límite de acumulaciones de daño continuo.",
+            "es": "Aumenta el máximo de acumulaciones de Daño continuo.",
             "fr": "Augmente la limite de cumul des dégâts sur la durée.",
             "id": "Limit tumpukan DoT bertambah.",
             "pt": "Aumenta o limite de acúmulos de dano contínuo.",
-            "ru": "Повышает макс. число уровней периодического урона.",
+            "ru": "Увеличивает предел уровней периодического урона.",
             "th": "เพิ่มจำนวนชั้นสูงสุดของ DMG ต่อเนื่อง"
           },
           "desc_values": [
@@ -4098,13 +4098,13 @@
             "en": "When the Main Character has an active shield, each attack they perform deals additional <popuplink id=\"409\">True</> DMG equal to (Shield Strength ×<Highlight>50%</>). CD: <Highlight>2</>s.",
             "ko": "메인 캐릭터에게 보호막이 있을 때 공격할 때마다 (보호막 수치*<Highlight>50%</>)의 <popuplink id=\"409\">[고정]</> 피해를 추가로 준다, 재사용 대기시간: <Highlight>2</>초.",
             "zhtw": "當主控角色身上有護盾時，每次攻擊會額外造成（護盾值×<Highlight>50%</>）的<popuplink id=\"409\">[真實]</>傷害。該效果的冷卻時間為<Highlight>2</>秒。",
-            "ja": "操作キャラクターがシールドが付与されていると、攻撃するたびに（シールド値×<Highlight>50%</>）分の<popuplink id=\"409\">「確定」</>ダメージを追加で与える（クールダウン時間<Highlight>2</>秒）。",
-            "de": "Wenn der Hauptcharakter einen aktiven Schild hat, verursacht jeder seiner Angriffe zusätzlichen <popuplink id=\"409\">wahren Schaden</> in Höhe von (Schildstärke × <Highlight>50%</>). Dieser Effekt hat eine Abklingzeit von <Highlight>2</> s.",
-            "es": "Mientras el Personaje principal tenga un escudo activo, cada uno de sus ataques inflige Daño <popuplink id=\"409\">verdadero</> adicional equivalente a (Potencia del escudo × <Highlight>50%</>). Este efecto tiene un enfriamiento de <Highlight>2</> s.",
-            "fr": "Quand le personnage principal dispose d'un bouclier actif, chacune de ses attaques inflige des DGT <popuplink id=\"409\">absolus</> supplémentaires équivalant à (capacité de bouclier × <Highlight>50%</>). Recharge : <Highlight>2</> s.",
-            "id": "Ketika karakter utama memiliki Perisai, setiap serangan akan mengakibatkan <popuplink id=\"409\">[True]</> DMG tambahan sebesar nilai Perisai × <Highlight>50%</>. CD efek ini <Highlight>2</> dtk.",
-            "pt": "Quando <Gender M={o} F={a}> Personagem Principal está com um Escudo ativo, cada ataque que realiza causa Dano <popuplink id=\"409\">Verdadeiro</> adicional igual a (Força do Escudo × <Highlight>50%</>). Tempo de Recarga: <Highlight>2</>s.",
-            "ru": "Когда на основного персонажа наложен щит, каждая его атака дополнительно наносит <popuplink id=\"409\">чистый</> урон в размере (прочность щита ×<Highlight>50%</>). Перезарядка: <Highlight>2</> сек.",
+            "ja": "操作キャラクターにシールドが付与されていると、攻撃するたびに（シールド値×<Highlight>50%</>）分の<popuplink id=\"409\">「確定」</>ダメージを追加で与える（クールダウン時間<Highlight>2</>秒）。",
+            "de": "Wenn der Hauptcharakter einen aktiven Schild hat, verursacht jeder seiner Angriffe zusätzlichen <popuplink id=\"409\">wahren Schaden</> in Höhe von (Schildstärke × <Highlight>50%</>). Abklingzeit: <Highlight>2</> s.",
+            "es": "Mientras el Personaje principal tenga un escudo activo, cada uno de sus ataques inflige Daño <popuplink id=\"409\">verdadero</> adicional equivalente a (Potencia del escudo × <Highlight>50%</>). Enfriamiento: <Highlight>2</> s.",
+            "fr": "Quand le personnage principal dispose d'un bouclier actif, chacune de ses attaques inflige des DGT <popuplink id=\"409\">véritables</> supplémentaires équivalant à (capacité de bouclier × <Highlight>50%</>). Recharge : <Highlight>2</> s.",
+            "id": "Ketika karakter utama memiliki Perisai, setiap serangan akan mengakibatkan <popuplink id=\"409\">True</> DMG tambahan sebesar nilai Perisai × <Highlight>50%</>. CD efek ini <Highlight>2</> dtk.",
+            "pt": "Quando <Gender M={o} F={a}> Personagem Principal está com um escudo ativo, cada ataque que realiza causa Dano <popuplink id=\"409\">Verdadeiro</> adicional igual a (Força do Escudo × <Highlight>50%</>). Tempo de Recarga: <Highlight>2</>s.",
+            "ru": "Когда на основного персонажа наложен щит, каждая его атака дополнительно наносит <popuplink id=\"409\">чистый</> урон в размере (прочность щита ×<Highlight>50%</>). Перезарядка: <Highlight>2</> сек.",
             "th": "เมื่อตัวละครหลักมีโล่อยู่ ทุกครั้งที่โจมตีจะสร้าง DMG <popuplink id=\"409\">[จริง]</> (ค่าโล่ x <Highlight>50%</>) เอฟเฟกต์นี้มีเวลาคูลดาวน์ <Highlight>2</> วินาที"
           },
           "brief_descriptions": {
@@ -4113,9 +4113,9 @@
             "ko": "공격할 때마다 보호막 수치의 일정 비율만큼 고정 피해를 추가로 가한다.",
             "zhtw": "每次攻擊時追加護盾值固定比例的真實傷害。",
             "ja": "攻撃するたびに、シールド値の一定の割合に相当する確定ダメージを与える。",
-            "de": "Jeder Angriff verursacht zusätzlichen wahren Schaden in Höhe eines festen Prozentsatzes des Schildwerts.",
+            "de": "Jeder Angriff verursacht zusätzlichen wahren SCH in Höhe eines festen Prozentsatzes des Schildwerts.",
             "es": "Cada ataque inflige Daño verdadero adicional equivalente a un porcentaje fijo del valor del Escudo.",
-            "fr": "Chaque attaque inflige des DGT absolus supplémentaires égaux à un pourcentage fixe de la valeur du bouclier.",
+            "fr": "Chaque attaque inflige des DGT véritables supplémentaires égaux à un pourcentage fixe de la valeur du bouclier.",
             "id": "Setiap serangan akan disertai True DMG sebesar persentase tetap dari nilai Perisai.",
             "pt": "Cada ataque causa Dano Verdadeiro adicional equivalente a uma porcentagem fixa do valor do Escudo.",
             "ru": "Каждая атака дополнительно наносит чистый урон в размере фиксированного процента от прочности щита.",
@@ -4185,22 +4185,22 @@
             "fr": "Toutes les <Highlight>2</> s, l'utilisation d'un assaut tactique a <Highlight>30%</> de chances de recharger l'énergie de réacteur de <Highlight>40</>. Cette probabilité peut être modifiée par différents renforcements et affaiblissements.",
             "id": "Melancarkan Tactical Assault berpeluang <Highlight>30%</> mengembalikan <Highlight>40</> Reactor Energy, CD <Highlight>2</> dtk setelah efek ini terpicu. Peluang ini akan terpengaruh berbagai buff dan debuff.",
             "pt": "Após a ativação, o efeito entra em recarga por <Highlight>2</> s. Cada uso de Ataque Tático tem <Highlight>30%</> de chance de devolver <Highlight>40</> de Energia do Reator. Essa probabilidade pode ser modificada por diversos bônus e debuffs.",
-            "ru": "Раз в <Highlight>2</> сек. применение тактической атаки с вероятностью <Highlight>30%</> возвращает <Highlight>40</> ед. энергии реактора. На эту вероятность могут влиять различные усиления и ослабления.",
+            "ru": "Раз в <Highlight>2</> сек. применение тактической атаки с вероятностью <Highlight>30%</> возвращает <Highlight>40</> ед. энергии реактора. На эту вероятность могут влиять различные усиления и ослабления.",
             "th": "เมื่อใช้สกิลจู่โจม มีโอกาส <Highlight>30%</> ที่จะคืนค่าพลังงานเครื่องปฏิกรณ์ <Highlight>40</> หน่วย หลังเรียกใช้เอฟเฟกต์จะมีเวลาคูลดาวน์ <Highlight>2</> วินาที โอกาสนี้จะได้รับผลกระทบจากเอฟเฟกต์บัฟหรือดีบัฟต่าง ๆ"
           },
           "brief_descriptions": {
             "zh": "释放奇袭技时有一定概率返还反应釜能量值。",
-            "en": "Tactical Assaults have a chance not to consume Reactor Energy.",
-            "ko": "기습기 발동 시 일정 확률로 리액터 에너지를 소모하지 않는다.",
-            "zhtw": "施放奇襲技時有一定機率不消耗反應釜能量值。",
-            "ja": "奇襲を発動しても、一定の確率でリアクターエネルギーを消費しない。",
-            "de": "Taktische Angriffe haben eine Chance, keine Reaktorenergie zu verbrauchen.",
-            "es": "Los Asaltos tácticos tienen una probabilidad de no consumir Energía de reactor.",
-            "fr": "Les assauts tactiques ont une chance de ne pas consommer d'énergie de réacteur.",
-            "id": "Ketika melancarkan Tactical Assault, berpeluang tertentu tidak mengonsumsi Reactor Energy.",
-            "pt": "Ataques Táticos têm chance de não consumir Energia do Reator.",
-            "ru": "Есть шанс не потратить энергию реактора при применении тактических атак.",
-            "th": "เมื่อใช้สกิลจู่โจม มีโอกาสระดับหนึ่งที่จะไม่ใช้ค่าพลังงานเครื่องปฏิกรณ์"
+            "en": "Tactical Assaults have a chance to restore Reactor Energy.",
+            "ko": "기습기 발동 시 일정 확률로 리액터 에너지를 반환한다.",
+            "zhtw": "施放奇襲技時有一定機率歸還反應釜能量值。",
+            "ja": "奇襲を発動すると、一定の確率でリアクターエネルギーが返還される。",
+            "de": "Beim Einsatz eines taktischen Angriffs besteht die Chance, die dafür verbrauchte Reaktorenergie zurückzuerhalten.",
+            "es": "Los Asaltos tácticos tienen una probabilidad de recuperar Energía de reactor.",
+            "fr": "Les assauts tactiques ont une chance de restaurer de l'énergie de réacteur.",
+            "id": "Ketika melancarkan Tactical Assault, berpeluang tertentu mengembalikan Reactor Energy.",
+            "pt": "Ataques Táticos têm chance de restaurar Energia do Reator.",
+            "ru": "Есть шанс восстановить энергию реактора при применении тактических атак.",
+            "th": "เมื่อใช้สกิลจู่โจม มีโอกาสได้รับพลังงานเครื่องปฏิกรณ์คืนจำนวนหนึ่ง"
           },
           "desc_values": [
             "30%",
@@ -4710,10 +4710,10 @@
         "ja": "この記念品を獲得すると、記念品を獲得するたびに宿泊招待券を獲得する。獲得量は、普通の記念品で<Highlight>50</>、精巧な記念品で<Highlight>75</>、希少な記念品で<Highlight>100</>。",
         "de": "Gewährt dir jedes Mal, wenn du ein neues Andenken erhältst, Aufenthaltsgutscheine: <Highlight>50</> für gewöhnliche, <Highlight>75</> für seltene und <Highlight>100</> für legendäre Andenken.",
         "es": "Cada Recuerdo nuevo que obtienes te da Vales de cortesía: <Highlight>50</> si es común, <Highlight>75</> si es raro y <Highlight>100</> si es legendario.",
-        "fr": "Vous octroie respectivement <Highlight>50</>, <Highlight>75</> ou <Highlight>100</> bons d'hospitalité chaque fois que vous obtenez un nouveau souvenir ordinaire, rare ou légendaire.",
+        "fr": "Vous octroie respectivement <Highlight>50</>, <Highlight>75</> ou <Highlight>100</> bons d'hospitalité chaque fois que vous obtenez un nouveau souvenir ordinaire, rare ou légendaire.",
         "id": "Setelah mendapat Memento ini, kamu bisa mendapat Hospitality Voucher setiap kali memperoleh Memento. <Highlight>50</> untuk Common Memento, <Highlight>75</> untuk Rare Memento, dan <Highlight>100</> untuk Legendary Memento.",
         "pt": "Concede Vales de Hospedagem a cada nova Recordação obtida. As comuns concedem <Highlight>50</>, as raras <Highlight>75</> e as lendárias <Highlight>100</>.",
-        "ru": "Дает купоны гостеприимства при получении нового сувенира: за обычный — <Highlight>50</>, за редкий — <Highlight>75</>, за легендарный — <Highlight>100</>.",
+        "ru": "Дает купоны гостеприимства при получении нового сувенира: за обычный — <Highlight>50</>, за редкий — <Highlight>75</>, за легендарный — <Highlight>100</>.",
         "th": "หลังได้รับของที่ระลึกชิ้นนี้ ทุกครั้งที่ได้รับของที่ระลึก จะได้รับบัตรกำนัลเข้าพักเพิ่มเติม โดยของที่ระลึกทั่วไปจะได้รับ <Highlight>50</> ใบ ของที่ระลึกประณีตจะได้รับ <Highlight>75</> ใบ และของที่ระลึกหายากจะได้รับ <Highlight>100</> ใบ"
       },
       "brief_descriptions": {
@@ -4890,7 +4890,7 @@
         "ja": "この記念品を獲得した時点で、宿泊招待券を<Highlight>100</>獲得し、その時点で所持している記念品1個につき、さらに<Highlight>100</>獲得する。",
         "de": "Beim Erhalt dieses Andenkens erhältst du sofort <Highlight>100</> Aufenthaltsgutscheine. Für jedes weitere Andenken, das du aktuell besitzt, erhältst du zusätzlich <Highlight>100</> Aufenthaltsgutscheine.",
         "es": "Al obtener este Recuerdo, recibes de inmediato <Highlight>100</> Vales de cortesía. Cada Recuerdo adicional que tengas te da otros <Highlight>100</>.",
-        "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
+        "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
         "id": "Setelah mendapat Memento ini, kamu akan langsung mendapat <Highlight>100</> Hospitality Voucher dan tambahan <Highlight>100</> Hospitality Voucher untuk setiap 1 Memento yang dimiliki saat ini.",
         "pt": "Ao adquirir esta Recordação, você recebe imediatamente <Highlight>100</> Vales de Hospedagem. Cada Recordação adicional que você possui atualmente aumenta seu saldo de Vales de Hospedagem em <Highlight>100</>.",
         "ru": "При получении этого сувенира мгновенно даются купоны гостеприимства (<Highlight>100</>). За каждый другой имеющийся сувенир дается еще <Highlight>100</>.",
@@ -4946,7 +4946,7 @@
         "zh": "秘密雪克杯",
         "en": "Secret Shaker",
         "ko": "비밀 셰이커",
-        "zhtw": "祕密雪克杯",
+        "zhtw": "秘密雪克杯",
         "ja": "秘密のシェーカー",
         "de": "Geheimer Cocktailshaker",
         "es": "Coctelera secreta",
@@ -4967,7 +4967,7 @@
         "fr": "Octroie <Highlight>1</> à <Highlight>2</> cartes de privilège aléatoires.",
         "id": "Saat memperoleh Memento ini, langsung mendapatkan <Highlight>1</> - <Highlight>2</> Privilege Card secara acak.",
         "pt": "Concede de <Highlight>1</> a <Highlight>2</> Cartões de Privilégio aleatórios.",
-        "ru": "Дает <Highlight>1</>–<Highlight>2</> ед. случайных карт привилегий.",
+        "ru": "Дает <Highlight>1</>–<Highlight>2</> ед. случайных карт привилегий.",
         "th": "เมื่อได้รับของที่ระลึกนี้ จะได้รับบัตรต้อนรับแบบสุ่มทันที <Highlight>1</> - <Highlight>2</> ใบ"
       },
       "brief_descriptions": {
@@ -5041,7 +5041,7 @@
         "fr": "Au début du combat, les DGT finaux de ce personnage augmentent de <Highlight>50%</> et les DGT qu'il subit de <Highlight>50%</>.",
         "id": "Saat memasuki pertempuran, Final DMG yang dihasilkan karakter meningkat <Highlight>50%</>, tetapi DMG yang diterimanya juga meningkat <Highlight>50%</>.",
         "pt": "Ao entrar em batalha, o Dano Final deste personagem aumenta em <Highlight>50%</>, e o Dano recebido aumenta em <Highlight>50%</>.",
-        "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>50%</>, а получаемый урон — на <Highlight>50%</>.",
+        "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>50%</>, а получаемый урон — на <Highlight>50%</>.",
         "th": "เมื่อเริ่มต่อสู้ DMG สุดท้ายที่ตัวละครสร้างจะเพิ่มขึ้น <Highlight>50%</> แต่ DMG ที่ได้รับก็เพิ่มขึ้น <Highlight>50%</> เช่นกัน"
       },
       "brief_descriptions": {
@@ -5115,7 +5115,7 @@
         "fr": "Au début du combat, les DGT finaux de ce personnage augmentent de <Highlight>100%</> et les DGT qu'il subit de <Highlight>100%</>.",
         "id": "Saat memasuki pertempuran, Final DMG yang dihasilkan karakter meningkat <Highlight>100%</>, tetapi DMG yang diterimanya juga meningkat <Highlight>100%</>.",
         "pt": "Ao entrar em batalha, o Dano Final deste personagem aumenta em <Highlight>100%</>, e o Dano recebido aumenta em <Highlight>100%</>.",
-        "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>100%</>, а получаемый урон — на <Highlight>100%</>.",
+        "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>100%</>, а получаемый урон — на <Highlight>100%</>.",
         "th": "เมื่อเริ่มต่อสู้ DMG สุดท้ายที่ตัวละครสร้างจะเพิ่มขึ้น <Highlight>100%</> แต่ DMG ที่ได้รับก็เพิ่มขึ้น <Highlight>100%</> เช่นกัน"
       },
       "brief_descriptions": {
@@ -5175,7 +5175,7 @@
         "fr": "Patte de lapin porte-bonheur",
         "id": "Lucky Rabbit Foot",
         "pt": "Pé de Coelho da Sorte",
-        "ru": "Кроличья лапка — талисман",
+        "ru": "Кроличья лапка — талисман",
         "th": "เครื่องรางเท้ากระต่ายนำโชค"
       },
       "descriptions": {
@@ -5189,7 +5189,7 @@
         "fr": "En combat, le bonus de DGT finaux de ce personnage augmente une fois toutes les <Highlight>0</> s. En <Highlight>10</> s, il passe de <Highlight>140%</> à <Highlight>{3}</>, puis revient aussitôt à <Highlight>{4}</>. Le cycle se répète jusqu'à la fin du combat.",
         "id": "Setelah memasuki pertempuran, Bonus Final DMG karakter mengalami siklus setiap <Highlight>0</> dtk. Dalam <Highlight>10</> dtk, bonus ini meningkat secara bertahap dari <Highlight>140%</> hingga <Highlight>{3}</>. Setelah mencapai nilai tersebut, bonus langsung direset menjadi <Highlight>{4}</> dan siklus dimulai kembali hingga pertempuran berakhir.",
         "pt": "Após entrar em batalha, o Bônus de Dano Final deste personagem aumenta uma vez a cada <Highlight>0</>s. Ao longo de <Highlight>10</>s, aumenta de <Highlight>140%</> para <Highlight>{3}</>. Nesse momento, retorna imediatamente a <Highlight>{4}</> e o ciclo recomeça. Dura até o fim da batalha.",
-        "ru": "При вступлении в бой итоговый урон персонажа повышается раз в <Highlight>0</> сек. В течение <Highlight>10</> сек. бонус возрастает с <Highlight>140%</> до <Highlight>{3}</>, после чего мгновенно сбрасывается до <Highlight>{4}</>, а цикл начинается заново. Действует до конца боя.",
+        "ru": "При вступлении в бой итоговый урон персонажа повышается раз в <Highlight>0</> сек. В течение <Highlight>10</> сек. бонус возрастает с <Highlight>140%</> до <Highlight>{3}</>, после чего мгновенно сбрасывается до <Highlight>{4}</>, а цикл начинается заново. Действует до конца боя.",
         "th": "เมื่อเริ่มต่อสู้ โบนัส DMG สุดท้ายของตัวละครจะวนรอบทุก <Highlight>0</> วินาที โดยภายใน <Highlight>10</> วินาที โบนัสจะค่อย ๆ เพิ่มจาก <Highlight>140%</> เป็น <Highlight>{3}</> เมื่อถึงค่าสูงสุดจะรีเซ็ตเป็น <Highlight>{4}</> ทันที แล้วเริ่มรอบใหม่จนกว่าการต่อสู้จะสิ้นสุดลง"
       },
       "brief_descriptions": {
@@ -5264,7 +5264,7 @@
         "fr": "En combat, le bonus de DGT finaux de ce personnage augmente une fois toutes les <Highlight>200%</> s. En <Highlight>10</> s, il passe de <Highlight>60%</> à <Highlight>{3}</>, puis revient aussitôt à <Highlight>{4}</>. Le cycle se répète jusqu'à la fin du combat.",
         "id": "Setelah memasuki pertempuran, Bonus Final DMG Karakter mengalami siklus setiap <Highlight>200%</> dtk. Dalam <Highlight>10</> dtk, bonus ini berkurang secara bertahap dari <Highlight>60%</> hingga <Highlight>{3}</>. Setelah mencapai nilai tersebut, bonus langsung direset menjadi <Highlight>{4}</> dan siklus dimulai kembali hingga pertempuran berakhir.",
         "pt": "Após entrar em batalha, o Bônus de Dano Final deste personagem aumenta uma vez a cada <Highlight>200%</>s. Ao longo de <Highlight>10</>s, ele diminui de <Highlight>60%</> para <Highlight>{3}</>, momento em que retorna imediatamente a <Highlight>{4}</> e o ciclo recomeça. Dura até o fim da batalha.",
-        "ru": "При вступлении в бой итоговый урон персонажа повышается раз в <Highlight>200%</> сек. В течение <Highlight>10</> сек. бонус сокращается с <Highlight>60%</> до <Highlight>{3}</>, после чего мгновенно сбрасывается до <Highlight>{4}</>, а цикл начинается заново. Действует до конца боя.",
+        "ru": "При вступлении в бой итоговый урон персонажа повышается раз в <Highlight>200%</> сек. В течение <Highlight>10</> сек. бонус сокращается с <Highlight>60%</> до <Highlight>{3}</>, после чего мгновенно сбрасывается до <Highlight>{4}</>, а цикл начинается заново. Действует до конца боя.",
         "th": "เมื่อเริ่มต่อสู้ โบนัส DMG สุดท้ายของตัวละครจะวนรอบทุก <Highlight>200%</> วินาที โดยภายใน <Highlight>10</> วินาที โบนัสจะค่อย ๆ ลดจาก <Highlight>60%</> เป็น <Highlight>{3}</> เมื่อถึงค่าสูงสุดจะรีเซ็ตเป็น <Highlight>{4}</> ทันที แล้วเริ่มรอบใหม่จนกว่าการต่อสู้จะสิ้นสุดลง"
       },
       "brief_descriptions": {
@@ -5614,7 +5614,7 @@
         "zh": "应季捧花",
         "en": "Season's Bouquet",
         "ko": "제철 꽃다발",
-        "zhtw": "當季捧花",
+        "zhtw": "應季捧花",
         "ja": "季節のブーケ",
         "de": "Strauß der Saison",
         "es": "Ramo de temporada",
@@ -5635,7 +5635,7 @@
         "fr": "En combat, cet effet convertit 15 % des PV max du personnage en ATQ.",
         "id": "Setelah memasuki pertempuran, 15% Max HP karakter dikonversi menjadi ATK.",
         "pt": "Após entrar em batalha, 15% do PV Máx. do personagem são convertidos em ATQ.",
-        "ru": "При вступлении в бой 15% от макс. ОЗ персонажа преобразуется в атаку.",
+        "ru": "При вступлении в бой 15% от макс. ОЗ персонажа преобразуется в атаку.",
         "th": "เมื่อเริ่มต่อสู้ จะเปลี่ยน 15% ของ Max HP ของตัวละครให้เป็น ATK"
       },
       "brief_descriptions": {
@@ -5777,7 +5777,7 @@
         "fr": "En combat, le personnage inflige <Highlight>100%</> de DGT supplémentaires toutes les <Highlight>5</> attaques.",
         "id": "Setelah memasuki pertempuran, DMG dari setiap serangan ke-<Highlight>5</> karakter meningkat <Highlight>100%</>.",
         "pt": "Após entrar em batalha, este personagem causa +<Highlight>100%</> de dano a cada <Highlight>5</>º ataque.",
-        "ru": "При вступлении в бой урон каждой <Highlight>5</>-й атаки персонажа повышается на <Highlight>100%</>.",
+        "ru": "При вступлении в бой урон каждой <Highlight>5</>-й атаки персонажа повышается на <Highlight>100%</>.",
         "th": "เมื่อเริ่มต่อสู้ การโจมตีของตัวละครทุก <Highlight>5</> ครั้ง จะสร้าง DMG เพิ่มขึ้น <Highlight>100%</>"
       },
       "brief_descriptions": {
@@ -5851,7 +5851,7 @@
         "fr": "En combat, les DGT finaux du personnage diminuent de <Highlight>15%</>, mais il inflige <Highlight>350%</> de DGT supplémentaires toutes les <Highlight>10</> attaques.",
         "id": "Setelah memasuki pertempuran, Final DMG karakter berkurang <Highlight>15%</>, tetapi DMG dari setiap serangan ke-<Highlight>10</> meningkat <Highlight>350%</>.",
         "pt": "Após entrar em batalha, o Dano Final deste personagem é reduzido em <Highlight>15%</>, mas ele causa +<Highlight>350%</> de dano a cada <Highlight>10</>º ataque.",
-        "ru": "При вступлении в бой итоговый урон персонажа снижается на <Highlight>15%</>, однако урон каждой <Highlight>10</>-й атаки повышается на <Highlight>350%</>.",
+        "ru": "При вступлении в бой итоговый урон персонажа снижается на <Highlight>15%</>, однако урон каждой <Highlight>10</>-й атаки повышается на <Highlight>350%</>.",
         "th": "เมื่อเริ่มต่อสู้ DMG สุดท้ายของตัวละครจะลดลง <Highlight>15%</> แต่การโจมตีทุก <Highlight>10</> ครั้ง จะสร้าง DMG เพิ่มขึ้น <Highlight>350%</>"
       },
       "brief_descriptions": {
@@ -6065,14 +6065,14 @@
         "zh": "进入战斗后，当协战角色释放奇袭技时，返还<Highlight>25%</>反应釜能量。",
         "en": "After entering battle, <Highlight>25%</> Reactor Energy is restored when Side Characters use their Tactical Assault.",
         "ko": "전투 진입 시 지원 캐릭터가 기습기를 발동하면, 리액터 에너지가 <Highlight>25%</> 반환된다.",
-        "zhtw": "進入戰鬥後，當協戰角色釋放奇襲技時，歸還<Highlight>25%</>反應釜能量。",
+        "zhtw": "進入戰鬥後，當協戰角色施放奇襲技時，歸還<Highlight>25%</>反應釜能量。",
         "ja": "戦闘開始後、サポートキャラクターが奇襲を発動すると、消費したリアクターエネルギーの<Highlight>25%</>が返還される。",
         "de": "Setzt ein Nebencharakter nach Kampfeintritt seinen taktischen Angriff ein, wird Reaktorenergie in Höhe von <Highlight>25%</> wiederhergestellt.",
-        "es": "Tras entrar en combate, se recuperan <Highlight>25%</> de Energía de reactor cuando los personajes secundarios usan su Asalto táctico.",
+        "es": "Tras entrar en combate, se restablecen <Highlight>25%</> de Energía de reactor cuando los personajes secundarios usan su Asalto táctico.",
         "fr": "En combat, l'assaut tactique des personnages secondaires restaure <Highlight>25%</> d'énergie de réacteur.",
         "id": "Setelah memasuki pertempuran, saat Karakter pendukung melancarkan Tactical Assault, Reactor Energy dipulihkan sebesar <Highlight>25%</>.",
         "pt": "Após entrar em batalha, <Highlight>25%</> de Energia do Reator é restaurada quando personagens secundários usam seu Ataque Tático.",
-        "ru": "При вступлении в бой использование тактической атаки вспомогательного персонажа восстанавливает <Highlight>25%</> энергии реактора.",
+        "ru": "При вступлении в бой использование тактической атаки вспомогательного персонажа восстанавливает <Highlight>25%</> энергии реактора.",
         "th": "หลังเริ่มต่อสู้ เมื่อตัวละครสนับสนุนใช้สกิลจู่โจม จะคืนค่าพลังงานเครื่องปฏิกรณ์ <Highlight>25%</>"
       },
       "brief_descriptions": {
@@ -6138,14 +6138,14 @@
         "zh": "进入战斗后，当协战角色释放奇袭技时，提升<Highlight>100%</>反应釜能量消耗，同时奇袭技效果提升<Highlight>100%</>。",
         "en": "After entering battle, the Reactor Energy cost of Side Characters' Tactical Assaults is increased by <Highlight>100%</>, and their Tactical Assaults' effects are increased by <Highlight>100%</>.",
         "ko": "전투 진입 시 지원 캐릭터가 기습기를 발동하면, 리액터 에너지 소모량이 <Highlight>100%</> 증가하며, 기습기 효과가 <Highlight>100%</> 증가한다.",
-        "zhtw": "進入戰鬥後，當協戰角色釋放奇襲技時，提升<Highlight>100%</>反應釜能量消耗，同時奇襲技效果提升<Highlight>100%</>。",
+        "zhtw": "進入戰鬥後，當協戰角色施放奇襲技時，提升<Highlight>100%</>反應釜能量消耗，同時奇襲技效果提升<Highlight>100%</>。",
         "ja": "戦闘開始後、サポートキャラクターが奇襲を発動すると、リアクターエネルギー消費量が<Highlight>100%</>増加し、奇襲効果が<Highlight>100%</>上昇する。",
         "de": "Nach Kampfeintritt kosten die taktischen Angriffe der Nebencharaktere <Highlight>100%</> mehr Reaktorenergie. Ihre Effekte sind um <Highlight>100%</> stärker.",
-        "es": "Tras entrar en combate, el costo de Energía de reactor de los Asaltos tácticos de los personajes secundarios aumenta un <Highlight>100%</>, y sus efectos aumentan un <Highlight>100%</>.",
+        "es": "Tras entrar en combate, el costo de Energía de reactor de los Asaltos tácticos de los personajes secundarios aumenta en <Highlight>100%</>, y los efectos de sus Asaltos tácticos aumentan en <Highlight>100%</>.",
         "fr": "En combat, les assauts tactiques des personnages secondaires consomment <Highlight>100%</> d'énergie de réacteur en plus et leurs effets augmentent de <Highlight>100%</>.",
         "id": "Setelah memasuki pertempuran, saat Karakter pendukung melancarkan Tactical Assault, konsumsi Reactor Energy meningkat <Highlight>100%</>, tetapi efek Tactical Assault juga meningkat <Highlight>100%</>.",
         "pt": "Após entrar em batalha, o custo de Energia do Reator dos Ataques Táticos dos personagens secundários aumenta em <Highlight>100%</>, e os efeitos desses Ataques Táticos aumentam em <Highlight>100%</>.",
-        "ru": "При вступлении в бой расход энергии реактора на тактические атаки вспомогательных персонажей повышается на <Highlight>100%</>, а эффекты тактических атак — на <Highlight>100%</>.",
+        "ru": "При вступлении в бой расход энергии реактора на тактические атаки вспомогательных персонажей повышается на <Highlight>100%</>, а эффекты тактических атак — на <Highlight>100%</>.",
         "th": "หลังเริ่มต่อสู้ เมื่อตัวละครสนับสนุนใช้สกิลจู่โจม จะเพิ่มการหักใช้พลังงานเครื่องปฏิกรณ์ <Highlight>100%</> แต่เอฟเฟกต์ของสกิลจู่โจมจะเพิ่มขึ้น <Highlight>100%</>"
       },
       "brief_descriptions": {
@@ -6539,7 +6539,7 @@
         "fr": "Octroie <Highlight>1</> sélections de souvenirs après avoir dépensé <Highlight>400</> bons d'hospitalité au total.",
         "id": "Setelah Hospitality Voucher yang dikonsumsi mencapai <Highlight>400</> lembar, akan memicu <Highlight>1</> kali pilihan Memento.",
         "pt": "Após gastar um total de <Highlight>400</> Vales de Hospedagem, você recebe <Highlight>1</> oportunidades de escolher uma Recordação.",
-        "ru": "После траты <Highlight>400</> 400|plural(one=купона,few=купонов,many=купонов,other=купонов) гостеприимства дается <Highlight>1</> 1|plural(one=выбор,few=выбора,many=выборов,other=выбора) сувенира.",
+        "ru": "После траты <Highlight>400</> 400|plural(one=купона,few=купонов,many=купонов,other=купонов) гостеприимства дается <Highlight>1</> 1|plural(one=выбор,few=выбора,many=выборов,other=выбора) сувенира.",
         "th": "หลังใช้บัตรกำนัลเข้าพักสะสมครบ <Highlight>400</> ใบ จะเปิดให้เลือกของที่ระลึก <Highlight>1</> ครั้ง"
       },
       "brief_descriptions": {
@@ -6937,7 +6937,7 @@
         "ja": "イベント完了後、宿泊招待券を失う。",
         "de": "Nach Abschluss eines Ereignisses gehen Aufenthaltsgutscheine verloren.",
         "es": "Pierdes Vales de cortesía al completar un evento.",
-        "fr": "Vous perdez des bons d’hospitalité après avoir terminé un événement.",
+        "fr": "Vous perdez des bons d'hospitalité après avoir terminé un événement.",
         "id": "Kehilangan Hospitality Voucher setelah menyelesaikan peristiwa.",
         "pt": "Perde Vales de Hospedagem após concluir um evento.",
         "ru": "После завершения события забирает купоны гостеприимства.",
@@ -7158,7 +7158,7 @@
         "ja": "この記念品を獲得した時点で、宿泊招待券を<Highlight>100</>獲得し、その時点で所持している記念品1個につき、さらに<Highlight>100</>獲得する。",
         "de": "Beim Erhalt dieses Andenkens erhältst du sofort <Highlight>100</> Aufenthaltsgutscheine. Für jedes weitere Andenken, das du aktuell besitzt, erhältst du zusätzlich <Highlight>100</> Aufenthaltsgutscheine.",
         "es": "Al obtener este Recuerdo, recibes de inmediato <Highlight>100</> Vales de cortesía. Cada Recuerdo adicional que tengas te da otros <Highlight>100</>.",
-        "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
+        "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
         "id": "Setelah mendapat Memento ini, kamu akan langsung mendapat <Highlight>100</> Hospitality Voucher dan tambahan <Highlight>100</> Hospitality Voucher untuk setiap 1 Memento yang dimiliki saat ini.",
         "pt": "Ao adquirir esta Recordação, você recebe imediatamente <Highlight>100</> Vales de Hospedagem. Cada Recordação adicional que você possui atualmente aumenta seu saldo de Vales de Hospedagem em <Highlight>100</>.",
         "ru": "При получении этого сувенира мгновенно даются купоны гостеприимства (<Highlight>100</>). За каждый другой имеющийся сувенир дается еще <Highlight>100</>.",
@@ -7221,7 +7221,7 @@
         "zh": "秘密雪克杯",
         "en": "Secret Shaker",
         "ko": "비밀 셰이커",
-        "zhtw": "祕密雪克杯",
+        "zhtw": "秘密雪克杯",
         "ja": "秘密のシェーカー",
         "de": "Geheimer Cocktailshaker",
         "es": "Coctelera secreta",
@@ -7242,7 +7242,7 @@
         "fr": "Octroie <Highlight>1</> à <Highlight>2</> cartes de privilège aléatoires.",
         "id": "Saat memperoleh Memento ini, langsung mendapatkan <Highlight>1</> - <Highlight>2</> Privilege Card secara acak.",
         "pt": "Concede de <Highlight>1</> a <Highlight>2</> Cartões de Privilégio aleatórios.",
-        "ru": "Дает <Highlight>1</>–<Highlight>2</> ед. случайных карт привилегий.",
+        "ru": "Дает <Highlight>1</>–<Highlight>2</> ед. случайных карт привилегий.",
         "th": "เมื่อได้รับของที่ระลึกนี้ จะได้รับบัตรต้อนรับแบบสุ่มทันที <Highlight>1</> - <Highlight>2</> ใบ"
       },
       "brief_descriptions": {
@@ -7323,7 +7323,7 @@
         "fr": "Au début du combat, les DGT finaux de ce personnage augmentent de <Highlight>50%</> et les DGT qu'il subit de <Highlight>50%</>.",
         "id": "Saat memasuki pertempuran, Final DMG yang dihasilkan karakter meningkat <Highlight>50%</>, tetapi DMG yang diterimanya juga meningkat <Highlight>50%</>.",
         "pt": "Ao entrar em batalha, o Dano Final deste personagem aumenta em <Highlight>50%</>, e o Dano recebido aumenta em <Highlight>50%</>.",
-        "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>50%</>, а получаемый урон — на <Highlight>50%</>.",
+        "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>50%</>, а получаемый урон — на <Highlight>50%</>.",
         "th": "เมื่อเริ่มต่อสู้ DMG สุดท้ายที่ตัวละครสร้างจะเพิ่มขึ้น <Highlight>50%</> แต่ DMG ที่ได้รับก็เพิ่มขึ้น <Highlight>50%</> เช่นกัน"
       },
       "brief_descriptions": {
@@ -7404,7 +7404,7 @@
         "fr": "Au début du combat, les DGT finaux de ce personnage augmentent de <Highlight>100%</> et les DGT qu'il subit de <Highlight>100%</>.",
         "id": "Saat memasuki pertempuran, Final DMG yang dihasilkan karakter meningkat <Highlight>100%</>, tetapi DMG yang diterimanya juga meningkat <Highlight>100%</>.",
         "pt": "Ao entrar em batalha, o Dano Final deste personagem aumenta em <Highlight>100%</>, e o Dano recebido aumenta em <Highlight>100%</>.",
-        "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>100%</>, а получаемый урон — на <Highlight>100%</>.",
+        "ru": "При вступлении в бой итоговый урон персонажа повышается на <Highlight>100%</>, а получаемый урон — на <Highlight>100%</>.",
         "th": "เมื่อเริ่มต่อสู้ DMG สุดท้ายที่ตัวละครสร้างจะเพิ่มขึ้น <Highlight>100%</> แต่ DMG ที่ได้รับก็เพิ่มขึ้น <Highlight>100%</> เช่นกัน"
       },
       "brief_descriptions": {
@@ -7727,7 +7727,7 @@
         "fr": "Si vous n'infligez aucun dégât aux ennemis pendant une courte durée, octroie 1 cumul de bonus de DGT de <Highlight>20%</> toutes les <Highlight>1</> s (cumulable <Highlight>10</> fois).",
         "id": "Jika tidak mengakibatkan DMG pada musuh selama kurun waktu tertentu, akan mendapat 1 lapis <Highlight>20%</> setiap berselang <Highlight>1</> dtk, maks. <Highlight>10</> lapis.",
         "pt": "Após ficar um breve período sem causar dano aos inimigos, o personagem recebe 1 acúmulo de Bônus de Dano de <Highlight>20%</> a cada <Highlight>1</> s, até o limite de <Highlight>10</> acúmulos.",
-        "ru": "Если не наносить урон врагам в течение короткого времени, каждые <Highlight>1</> сек. дается 1 уровень бонуса к урону в размере <Highlight>20%</>. Суммируется до <Highlight>10</> раз.",
+        "ru": "Если не наносить урон врагам в течение короткого времени, каждые <Highlight>1</> сек. дается 1 уровень бонуса к урону в размере <Highlight>20%</>. Суммируется до <Highlight>10</> раз.",
         "th": "หากไม่ได้สร้าง DMG ต่อศัตรูในช่วงเวลาหนึ่ง จะได้รับโบนัส DMG <Highlight>20%</> 1 ชั้น ทุก <Highlight>1</> วินาที รับได้สูงสุด <Highlight>10</> ชั้น"
       },
       "brief_descriptions": {
@@ -7967,10 +7967,10 @@
         "ja": "会心率が<Highlight>50%</>上昇し、会心ダメージが<Highlight>100%</>上昇する。VIPカード<popuplink id=\"429\">「アブサンに火を」</>を持っている場合、会心ダメージがさらに<Highlight>100%</>上昇する（記念品とVIPカードの上昇効果は1回のみ有効）。",
         "de": "Erhöht die KT um <Highlight>50%</> und den KSCH um <Highlight>100%</>. Mit der Privilegienkarte <popuplink id=\"429\">Brennender Absinth</> erhöht sich der KSCH um weitere <Highlight>100%</> (die Effekte des Andenkens und der Privilegienkarte sind nicht stapelbar).",
         "es": "Aumenta la Prob. CRIT en <Highlight>50%</> y el Daño CRIT en <Highlight>100%</>. Con la Carta de privilegio <popuplink id=\"429\">Absenta en llamas</>, el Daño CRIT aumenta en <Highlight>100%</> más (los efectos del Recuerdo y la Carta de privilegio no se acumulan).",
-        "fr": "Augmente le taux CRIT de <Highlight>50%</> et les DGT CRIT de <Highlight>100%</>. Avec la carte de privilège <popuplink id=\"429\">Absinthe brûlante</>, le bonus augmente de <Highlight>100%</> supplémentaires (les effets du souvenir et de la carte de privilège ne se cumulent pas).",
+        "fr": "Augmente le taux CRIT de <Highlight>50%</> et les DGT CRIT de <Highlight>100%</>. Avec la carte de privilège <popuplink id=\"429\">Absinthe brûlante</>, les DGT CRIT augmentent de <Highlight>100%</> supplémentaires (les effets du souvenir et de la carte de privilège ne se cumulent pas).",
         "id": "CRIT Rate meningkat <Highlight>50%</> dan CRIT DMG meningkat <Highlight>100%</>. Jika memiliki Privilege Card <popuplink id=\"429\">Flaming Absinthe</>, CRIT DMG akan meningkat <Highlight>100%</> lagi. (Efek peningkatan dari Privilege Card dan Memento hanya bisa berlaku 1 kali.)",
         "pt": "Aumenta em <Highlight>50%</> a Taxa de Crítico e em <Highlight>100%</> o Dano Crítico. Com o Cartão de Privilégio <popuplink id=\"429\">Absinto em Chamas</>, aumenta em mais <Highlight>100%</> o Dano Crítico (os efeitos da Recordação e do Cartão de Privilégio não se acumulam).",
-        "ru": "Повышает шанс крит. удара на <Highlight>50%</>, а крит. урон — на <Highlight>100%</>. С картой привилегий <popuplink id=\"429\">Пылающий абсент</> крит. урон дополнительно возрастает на <Highlight>100%</> (эффекты сувенира и карты привилегий не суммируются).",
+        "ru": "Повышает шанс крит. удара на <Highlight>50%</>, а крит. урон — на <Highlight>100%</>. С картой привилегий <popuplink id=\"429\">Пылающий абсент</> крит. урон дополнительно возрастает на <Highlight>100%</> (эффекты сувенира и карты привилегий не суммируются).",
         "th": "CRIT Rate เพิ่มขึ้น <Highlight>50%</> CRIT DMG เพิ่มขึ้น <Highlight>100%</> หากมีบัตรต้อนรับ <popuplink id=\"429\">[จุดไฟแอบซินท์]</> ร่วมด้วย CRIT DMG จะเพิ่มขึ้นอีก <Highlight>100%</> (เอฟเฟกต์เพิ่มพลังของของที่ระลึกและบัตรต้อนรับจะมีผลเพียง 1 ครั้ง)"
       },
       "brief_descriptions": {
@@ -8047,12 +8047,12 @@
         "ko": "지속 피해의 최대 중첩 스택이 기존의 <Highlight>2</>배로 증가한다.",
         "zhtw": "持續傷害的可疊層數上限增加至原先的<Highlight>2</>倍。",
         "ja": "持続ダメージのスタック数の上限が本来の<Highlight>2</>倍に増加する。",
-        "de": "Erhöht das Limit für Dauerschadensstapel auf das <Highlight>2</>-fache des Originals.",
-        "es": "Aumenta el límite de acumulaciones del Daño continuo a <Highlight>2</> veces el valor original.",
+        "de": "Erhöht die Stapelgrenze für Dauerschaden auf das <Highlight>2</>-Fache des ursprünglichen Werts.",
+        "es": "Aumenta el máximo de acumulaciones de Daño continuo a <Highlight>2</> veces el original.",
         "fr": "Multiplie la limite de cumuls de dégâts sur la durée par <Highlight>2</>.",
         "id": "Limit tumpukan DoT bertambah menjadi <Highlight>2</> kali lipat dari limit semula.",
         "pt": "Aumenta o limite de acúmulos de Dano Contínuo para <Highlight>2</> vezes o limite original.",
-        "ru": "Увеличивает предел уровней периодического урона в <Highlight>2</> 2|plural(one=раз,few=раза,many=раз,other=раза) от исходного.",
+        "ru": "Увеличивает предел уровней периодического урона в <Highlight>2</> 2|plural(one=раз,few=раза,many=раз,other=раза) от исходного.",
         "th": "จำนวนชั้นสะสมสูงสุดของ DMG ต่อเนื่องเพิ่มขึ้นเป็น <Highlight>2</> เท่า"
       },
       "brief_descriptions": {
@@ -8062,11 +8062,11 @@
         "zhtw": "持續傷害的層數上限增加。",
         "ja": "持続ダメージのスタック数の上限が増加する。",
         "de": "Erhöht die Stapelgrenze für Dauerschaden.",
-        "es": "Aumenta el límite de acumulaciones de daño continuo.",
+        "es": "Aumenta el máximo de acumulaciones de Daño continuo.",
         "fr": "Augmente la limite de cumul des dégâts sur la durée.",
         "id": "Limit tumpukan DoT bertambah.",
         "pt": "Aumenta o limite de acúmulos de dano contínuo.",
-        "ru": "Повышает макс. число уровней периодического урона.",
+        "ru": "Увеличивает предел уровней периодического урона.",
         "th": "เพิ่มจำนวนชั้นสูงสุดของ DMG ต่อเนื่อง"
       },
       "desc_values": [
@@ -8287,13 +8287,13 @@
         "en": "When the Main Character has an active shield, each attack they perform deals additional <popuplink id=\"409\">True</> DMG equal to (Shield Strength ×<Highlight>50%</>). CD: <Highlight>2</>s.",
         "ko": "메인 캐릭터에게 보호막이 있을 때 공격할 때마다 (보호막 수치*<Highlight>50%</>)의 <popuplink id=\"409\">[고정]</> 피해를 추가로 준다, 재사용 대기시간: <Highlight>2</>초.",
         "zhtw": "當主控角色身上有護盾時，每次攻擊會額外造成（護盾值×<Highlight>50%</>）的<popuplink id=\"409\">[真實]</>傷害。該效果的冷卻時間為<Highlight>2</>秒。",
-        "ja": "操作キャラクターがシールドが付与されていると、攻撃するたびに（シールド値×<Highlight>50%</>）分の<popuplink id=\"409\">「確定」</>ダメージを追加で与える（クールダウン時間<Highlight>2</>秒）。",
-        "de": "Wenn der Hauptcharakter einen aktiven Schild hat, verursacht jeder seiner Angriffe zusätzlichen <popuplink id=\"409\">wahren Schaden</> in Höhe von (Schildstärke × <Highlight>50%</>). Dieser Effekt hat eine Abklingzeit von <Highlight>2</> s.",
-        "es": "Mientras el Personaje principal tenga un escudo activo, cada uno de sus ataques inflige Daño <popuplink id=\"409\">verdadero</> adicional equivalente a (Potencia del escudo × <Highlight>50%</>). Este efecto tiene un enfriamiento de <Highlight>2</> s.",
-        "fr": "Quand le personnage principal dispose d'un bouclier actif, chacune de ses attaques inflige des DGT <popuplink id=\"409\">absolus</> supplémentaires équivalant à (capacité de bouclier × <Highlight>50%</>). Recharge : <Highlight>2</> s.",
-        "id": "Ketika karakter utama memiliki Perisai, setiap serangan akan mengakibatkan <popuplink id=\"409\">[True]</> DMG tambahan sebesar nilai Perisai × <Highlight>50%</>. CD efek ini <Highlight>2</> dtk.",
-        "pt": "Quando <Gender M={o} F={a}> Personagem Principal está com um Escudo ativo, cada ataque que realiza causa Dano <popuplink id=\"409\">Verdadeiro</> adicional igual a (Força do Escudo × <Highlight>50%</>). Tempo de Recarga: <Highlight>2</>s.",
-        "ru": "Когда на основного персонажа наложен щит, каждая его атака дополнительно наносит <popuplink id=\"409\">чистый</> урон в размере (прочность щита ×<Highlight>50%</>). Перезарядка: <Highlight>2</> сек.",
+        "ja": "操作キャラクターにシールドが付与されていると、攻撃するたびに（シールド値×<Highlight>50%</>）分の<popuplink id=\"409\">「確定」</>ダメージを追加で与える（クールダウン時間<Highlight>2</>秒）。",
+        "de": "Wenn der Hauptcharakter einen aktiven Schild hat, verursacht jeder seiner Angriffe zusätzlichen <popuplink id=\"409\">wahren Schaden</> in Höhe von (Schildstärke × <Highlight>50%</>). Abklingzeit: <Highlight>2</> s.",
+        "es": "Mientras el Personaje principal tenga un escudo activo, cada uno de sus ataques inflige Daño <popuplink id=\"409\">verdadero</> adicional equivalente a (Potencia del escudo × <Highlight>50%</>). Enfriamiento: <Highlight>2</> s.",
+        "fr": "Quand le personnage principal dispose d'un bouclier actif, chacune de ses attaques inflige des DGT <popuplink id=\"409\">véritables</> supplémentaires équivalant à (capacité de bouclier × <Highlight>50%</>). Recharge : <Highlight>2</> s.",
+        "id": "Ketika karakter utama memiliki Perisai, setiap serangan akan mengakibatkan <popuplink id=\"409\">True</> DMG tambahan sebesar nilai Perisai × <Highlight>50%</>. CD efek ini <Highlight>2</> dtk.",
+        "pt": "Quando <Gender M={o} F={a}> Personagem Principal está com um escudo ativo, cada ataque que realiza causa Dano <popuplink id=\"409\">Verdadeiro</> adicional igual a (Força do Escudo × <Highlight>50%</>). Tempo de Recarga: <Highlight>2</>s.",
+        "ru": "Когда на основного персонажа наложен щит, каждая его атака дополнительно наносит <popuplink id=\"409\">чистый</> урон в размере (прочность щита ×<Highlight>50%</>). Перезарядка: <Highlight>2</> сек.",
         "th": "เมื่อตัวละครหลักมีโล่อยู่ ทุกครั้งที่โจมตีจะสร้าง DMG <popuplink id=\"409\">[จริง]</> (ค่าโล่ x <Highlight>50%</>) เอฟเฟกต์นี้มีเวลาคูลดาวน์ <Highlight>2</> วินาที"
       },
       "brief_descriptions": {
@@ -8302,9 +8302,9 @@
         "ko": "공격할 때마다 보호막 수치의 일정 비율만큼 고정 피해를 추가로 가한다.",
         "zhtw": "每次攻擊時追加護盾值固定比例的真實傷害。",
         "ja": "攻撃するたびに、シールド値の一定の割合に相当する確定ダメージを与える。",
-        "de": "Jeder Angriff verursacht zusätzlichen wahren Schaden in Höhe eines festen Prozentsatzes des Schildwerts.",
+        "de": "Jeder Angriff verursacht zusätzlichen wahren SCH in Höhe eines festen Prozentsatzes des Schildwerts.",
         "es": "Cada ataque inflige Daño verdadero adicional equivalente a un porcentaje fijo del valor del Escudo.",
-        "fr": "Chaque attaque inflige des DGT absolus supplémentaires égaux à un pourcentage fixe de la valeur du bouclier.",
+        "fr": "Chaque attaque inflige des DGT véritables supplémentaires égaux à un pourcentage fixe de la valeur du bouclier.",
         "id": "Setiap serangan akan disertai True DMG sebesar persentase tetap dari nilai Perisai.",
         "pt": "Cada ataque causa Dano Verdadeiro adicional equivalente a uma porcentagem fixa do valor do Escudo.",
         "ru": "Каждая атака дополнительно наносит чистый урон в размере фиксированного процента от прочности щита.",
@@ -8374,22 +8374,22 @@
         "fr": "Toutes les <Highlight>2</> s, l'utilisation d'un assaut tactique a <Highlight>30%</> de chances de recharger l'énergie de réacteur de <Highlight>40</>. Cette probabilité peut être modifiée par différents renforcements et affaiblissements.",
         "id": "Melancarkan Tactical Assault berpeluang <Highlight>30%</> mengembalikan <Highlight>40</> Reactor Energy, CD <Highlight>2</> dtk setelah efek ini terpicu. Peluang ini akan terpengaruh berbagai buff dan debuff.",
         "pt": "Após a ativação, o efeito entra em recarga por <Highlight>2</> s. Cada uso de Ataque Tático tem <Highlight>30%</> de chance de devolver <Highlight>40</> de Energia do Reator. Essa probabilidade pode ser modificada por diversos bônus e debuffs.",
-        "ru": "Раз в <Highlight>2</> сек. применение тактической атаки с вероятностью <Highlight>30%</> возвращает <Highlight>40</> ед. энергии реактора. На эту вероятность могут влиять различные усиления и ослабления.",
+        "ru": "Раз в <Highlight>2</> сек. применение тактической атаки с вероятностью <Highlight>30%</> возвращает <Highlight>40</> ед. энергии реактора. На эту вероятность могут влиять различные усиления и ослабления.",
         "th": "เมื่อใช้สกิลจู่โจม มีโอกาส <Highlight>30%</> ที่จะคืนค่าพลังงานเครื่องปฏิกรณ์ <Highlight>40</> หน่วย หลังเรียกใช้เอฟเฟกต์จะมีเวลาคูลดาวน์ <Highlight>2</> วินาที โอกาสนี้จะได้รับผลกระทบจากเอฟเฟกต์บัฟหรือดีบัฟต่าง ๆ"
       },
       "brief_descriptions": {
         "zh": "释放奇袭技时有一定概率返还反应釜能量值。",
-        "en": "Tactical Assaults have a chance not to consume Reactor Energy.",
-        "ko": "기습기 발동 시 일정 확률로 리액터 에너지를 소모하지 않는다.",
-        "zhtw": "施放奇襲技時有一定機率不消耗反應釜能量值。",
-        "ja": "奇襲を発動しても、一定の確率でリアクターエネルギーを消費しない。",
-        "de": "Taktische Angriffe haben eine Chance, keine Reaktorenergie zu verbrauchen.",
-        "es": "Los Asaltos tácticos tienen una probabilidad de no consumir Energía de reactor.",
-        "fr": "Les assauts tactiques ont une chance de ne pas consommer d'énergie de réacteur.",
-        "id": "Ketika melancarkan Tactical Assault, berpeluang tertentu tidak mengonsumsi Reactor Energy.",
-        "pt": "Ataques Táticos têm chance de não consumir Energia do Reator.",
-        "ru": "Есть шанс не потратить энергию реактора при применении тактических атак.",
-        "th": "เมื่อใช้สกิลจู่โจม มีโอกาสระดับหนึ่งที่จะไม่ใช้ค่าพลังงานเครื่องปฏิกรณ์"
+        "en": "Tactical Assaults have a chance to restore Reactor Energy.",
+        "ko": "기습기 발동 시 일정 확률로 리액터 에너지를 반환한다.",
+        "zhtw": "施放奇襲技時有一定機率歸還反應釜能量值。",
+        "ja": "奇襲を発動すると、一定の確率でリアクターエネルギーが返還される。",
+        "de": "Beim Einsatz eines taktischen Angriffs besteht die Chance, die dafür verbrauchte Reaktorenergie zurückzuerhalten.",
+        "es": "Los Asaltos tácticos tienen una probabilidad de recuperar Energía de reactor.",
+        "fr": "Les assauts tactiques ont une chance de restaurer de l'énergie de réacteur.",
+        "id": "Ketika melancarkan Tactical Assault, berpeluang tertentu mengembalikan Reactor Energy.",
+        "pt": "Ataques Táticos têm chance de restaurar Energia do Reator.",
+        "ru": "Есть шанс восстановить энергию реактора при применении тактических атак.",
+        "th": "เมื่อใช้สกิลจู่โจม มีโอกาสได้รับพลังงานเครื่องปฏิกรณ์คืนจำนวนหนึ่ง"
       },
       "desc_values": [
         "30%",

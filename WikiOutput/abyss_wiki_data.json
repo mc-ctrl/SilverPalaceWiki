@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-11T15:10:43+0800",
+    "generated_at": "2026-12-14T10:12:57+0800",
     "description": "Structured Abyss (假想实验) data for Release wiki consumption (12 languages)"
   },
   "display_name": {
@@ -91,7 +91,7 @@
             "zh": "日常筹备",
             "en": "Daily Routine",
             "ko": "일상 준비",
-            "zhtw": "日常籌備",
+            "zhtw": "日常鍛煉",
             "ja": "デイリータスク",
             "de": "Tagesroutine",
             "es": "Rutina diaria",
@@ -127,12 +127,12 @@
                     "ko": "전투 시작 후 파티 내 모든 캐릭터의 공격력이 30% 증가한다, 지속시간: 60초.",
                     "zhtw": "戰鬥開始後，全隊攻擊力提升30%，持續60秒。",
                     "ja": "戦闘開始後、チーム全員の攻撃力が30%上昇する（60秒間持続）。",
-                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
+                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
                     "es": "Al empezar el combate, el ATQ de todos los personajes del equipo aumenta un 30 % durante 60 s.",
                     "fr": "Au début du combat, l'ATQ de tous les membres de l'équipe augmente de 30 % pendant 60 s.",
                     "id": "Setelah pertempuran dimulai, ATK seluruh anggota tim akan meningkat 30% selama 60 dtk.",
                     "pt": "Quando a batalha começa, aumenta em 30% o ATQ de toda a equipe por 60s.",
-                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
+                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
                     "th": "หลังเริ่มการต่อสู้ ATK ของสมาชิกทั้งหมดในทีมเพิ่มขึ้น 30% เป็นเวลา 60 วินาที"
                   }
                 }
@@ -196,7 +196,7 @@
                           "zhtw": "街頭青年",
                           "ja": "ゴロツキ",
                           "de": "Straßenrowdy",
-                          "es": "Punk callejero",
+                          "es": "Punk callejera",
                           "fr": "Voyou",
                           "id": "Street Punkster",
                           "pt": "Delinquente",
@@ -251,10 +251,10 @@
                     "ja": "残り時間60秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 60 s Restzeit ab.",
                     "es": "Completa el desafío con más de 60 s restantes",
-                    "fr": "Terminer le défi avec plus de 60 s d'avance",
+                    "fr": "Terminer le défi avec plus de 60 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 60 detik",
                     "pt": "Conclua o desafio com mais de 60s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 60 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 60 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 60 วินาที"
                   }
                 },
@@ -271,10 +271,10 @@
                     "ja": "残り時間110秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 110 s Restzeit ab.",
                     "es": "Completa el desafío con más de 110 s restantes",
-                    "fr": "Terminer le défi avec plus de 110 s d'avance",
+                    "fr": "Terminer le défi avec plus de 110 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 110 detik",
                     "pt": "Conclua o desafio com mais de 110s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 110 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 110 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 110 วินาที"
                   }
                 },
@@ -291,10 +291,10 @@
                     "ja": "残り時間150秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 150 s Restzeit ab.",
                     "es": "Completa el desafío con más de 150 s restantes",
-                    "fr": "Terminer le défi avec plus de 150 s d'avance",
+                    "fr": "Terminer le défi avec plus de 150 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 150 detik",
                     "pt": "Conclua o desafio com mais de 150s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 150 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 150 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 150 วินาที"
                   }
                 }
@@ -321,12 +321,12 @@
                     "ko": "전투 시작 후 파티 내 모든 캐릭터의 공격력이 30% 증가한다, 지속시간: 60초.",
                     "zhtw": "戰鬥開始後，全隊攻擊力提升30%，持續60秒。",
                     "ja": "戦闘開始後、チーム全員の攻撃力が30%上昇する（60秒間持続）。",
-                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
+                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
                     "es": "Al empezar el combate, el ATQ de todos los personajes del equipo aumenta un 30 % durante 60 s.",
                     "fr": "Au début du combat, l'ATQ de tous les membres de l'équipe augmente de 30 % pendant 60 s.",
                     "id": "Setelah pertempuran dimulai, ATK seluruh anggota tim akan meningkat 30% selama 60 dtk.",
                     "pt": "Quando a batalha começa, aumenta em 30% o ATQ de toda a equipe por 60s.",
-                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
+                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
                     "th": "หลังเริ่มการต่อสู้ ATK ของสมาชิกทั้งหมดในทีมเพิ่มขึ้น 30% เป็นเวลา 60 วินาที"
                   }
                 }
@@ -387,7 +387,7 @@
                           "zh": "匪帮打手",
                           "en": "Gang Muscle",
                           "ko": "갱단 졸개",
-                          "zhtw": "幫派手下",
+                          "zhtw": "幫派打手",
                           "ja": "ギャングの手先",
                           "de": "Bandenschläger",
                           "es": "Forzudo de la banda",
@@ -438,7 +438,7 @@
                           "zh": "匪帮打手",
                           "en": "Gang Muscle",
                           "ko": "갱단 졸개",
-                          "zhtw": "幫派手下",
+                          "zhtw": "幫派打手",
                           "ja": "ギャングの手先",
                           "de": "Bandenschläger",
                           "es": "Forzudo de la banda",
@@ -496,10 +496,10 @@
                     "ja": "残り時間60秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 60 s Restzeit ab.",
                     "es": "Completa el desafío con más de 60 s restantes",
-                    "fr": "Terminer le défi avec plus de 60 s d'avance",
+                    "fr": "Terminer le défi avec plus de 60 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 60 detik",
                     "pt": "Conclua o desafio com mais de 60s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 60 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 60 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 60 วินาที"
                   }
                 },
@@ -516,10 +516,10 @@
                     "ja": "残り時間110秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 110 s Restzeit ab.",
                     "es": "Completa el desafío con más de 110 s restantes",
-                    "fr": "Terminer le défi avec plus de 110 s d'avance",
+                    "fr": "Terminer le défi avec plus de 110 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 110 detik",
                     "pt": "Conclua o desafio com mais de 110s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 110 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 110 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 110 วินาที"
                   }
                 },
@@ -536,10 +536,10 @@
                     "ja": "残り時間150秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 150 s Restzeit ab.",
                     "es": "Completa el desafío con más de 150 s restantes",
-                    "fr": "Terminer le défi avec plus de 150 s d'avance",
+                    "fr": "Terminer le défi avec plus de 150 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 150 detik",
                     "pt": "Conclua o desafio com mais de 150s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 150 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 150 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 150 วินาที"
                   }
                 }
@@ -566,12 +566,12 @@
                     "ko": "전투 시작 후 파티 내 모든 캐릭터의 공격력이 30% 증가한다, 지속시간: 60초.",
                     "zhtw": "戰鬥開始後，全隊攻擊力提升30%，持續60秒。",
                     "ja": "戦闘開始後、チーム全員の攻撃力が30%上昇する（60秒間持続）。",
-                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
+                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
                     "es": "Al empezar el combate, el ATQ de todos los personajes del equipo aumenta un 30 % durante 60 s.",
                     "fr": "Au début du combat, l'ATQ de tous les membres de l'équipe augmente de 30 % pendant 60 s.",
                     "id": "Setelah pertempuran dimulai, ATK seluruh anggota tim akan meningkat 30% selama 60 dtk.",
                     "pt": "Quando a batalha começa, aumenta em 30% o ATQ de toda a equipe por 60s.",
-                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
+                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
                     "th": "หลังเริ่มการต่อสู้ ATK ของสมาชิกทั้งหมดในทีมเพิ่มขึ้น 30% เป็นเวลา 60 วินาที"
                   }
                 }
@@ -696,7 +696,7 @@
                           "zhtw": "街頭青年",
                           "ja": "ゴロツキ",
                           "de": "Straßenrowdy",
-                          "es": "Punk callejero",
+                          "es": "Punk callejera",
                           "fr": "Voyou",
                           "id": "Street Punkster",
                           "pt": "Delinquente",
@@ -795,7 +795,7 @@
                           "zh": "匪帮打手",
                           "en": "Gang Muscle",
                           "ko": "갱단 졸개",
-                          "zhtw": "幫派手下",
+                          "zhtw": "幫派打手",
                           "ja": "ギャングの手先",
                           "de": "Bandenschläger",
                           "es": "Forzudo de la banda",
@@ -853,10 +853,10 @@
                     "ja": "残り時間60秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 60 s Restzeit ab.",
                     "es": "Completa el desafío con más de 60 s restantes",
-                    "fr": "Terminer le défi avec plus de 60 s d'avance",
+                    "fr": "Terminer le défi avec plus de 60 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 60 detik",
                     "pt": "Conclua o desafio com mais de 60s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 60 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 60 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 60 วินาที"
                   }
                 },
@@ -873,10 +873,10 @@
                     "ja": "残り時間110秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 110 s Restzeit ab.",
                     "es": "Completa el desafío con más de 110 s restantes",
-                    "fr": "Terminer le défi avec plus de 110 s d'avance",
+                    "fr": "Terminer le défi avec plus de 110 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 110 detik",
                     "pt": "Conclua o desafio com mais de 110s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 110 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 110 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 110 วินาที"
                   }
                 },
@@ -893,10 +893,10 @@
                     "ja": "残り時間150秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 150 s Restzeit ab.",
                     "es": "Completa el desafío con más de 150 s restantes",
-                    "fr": "Terminer le défi avec plus de 150 s d'avance",
+                    "fr": "Terminer le défi avec plus de 150 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 150 detik",
                     "pt": "Conclua o desafio com mais de 150s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 150 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 150 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 150 วินาที"
                   }
                 }
@@ -923,12 +923,12 @@
                     "ko": "전투 시작 후 파티 내 모든 캐릭터의 공격력이 30% 증가한다, 지속시간: 60초.",
                     "zhtw": "戰鬥開始後，全隊攻擊力提升30%，持續60秒。",
                     "ja": "戦闘開始後、チーム全員の攻撃力が30%上昇する（60秒間持続）。",
-                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
+                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
                     "es": "Al empezar el combate, el ATQ de todos los personajes del equipo aumenta un 30 % durante 60 s.",
                     "fr": "Au début du combat, l'ATQ de tous les membres de l'équipe augmente de 30 % pendant 60 s.",
                     "id": "Setelah pertempuran dimulai, ATK seluruh anggota tim akan meningkat 30% selama 60 dtk.",
                     "pt": "Quando a batalha começa, aumenta em 30% o ATQ de toda a equipe por 60s.",
-                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
+                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
                     "th": "หลังเริ่มการต่อสู้ ATK ของสมาชิกทั้งหมดในทีมเพิ่มขึ้น 30% เป็นเวลา 60 วินาที"
                   }
                 }
@@ -1098,10 +1098,10 @@
                     "ja": "残り時間60秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 60 s Restzeit ab.",
                     "es": "Completa el desafío con más de 60 s restantes",
-                    "fr": "Terminer le défi avec plus de 60 s d'avance",
+                    "fr": "Terminer le défi avec plus de 60 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 60 detik",
                     "pt": "Conclua o desafio com mais de 60s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 60 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 60 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 60 วินาที"
                   }
                 },
@@ -1118,10 +1118,10 @@
                     "ja": "残り時間110秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 110 s Restzeit ab.",
                     "es": "Completa el desafío con más de 110 s restantes",
-                    "fr": "Terminer le défi avec plus de 110 s d'avance",
+                    "fr": "Terminer le défi avec plus de 110 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 110 detik",
                     "pt": "Conclua o desafio com mais de 110s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 110 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 110 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 110 วินาที"
                   }
                 },
@@ -1138,10 +1138,10 @@
                     "ja": "残り時間150秒以上でクリア",
                     "de": "Schließe die Herausforderung mit mehr als 150 s Restzeit ab.",
                     "es": "Completa el desafío con más de 150 s restantes",
-                    "fr": "Terminer le défi avec plus de 150 s d'avance",
+                    "fr": "Terminer le défi avec plus de 150 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 150 detik",
                     "pt": "Conclua o desafio com mais de 150s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 150 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 150 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 150 วินาที"
                   }
                 }
@@ -1168,12 +1168,12 @@
                     "ko": "전투 시작 후 파티 내 모든 캐릭터의 공격력이 30% 증가한다, 지속시간: 60초.",
                     "zhtw": "戰鬥開始後，全隊攻擊力提升30%，持續60秒。",
                     "ja": "戦闘開始後、チーム全員の攻撃力が30%上昇する（60秒間持続）。",
-                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
+                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
                     "es": "Al empezar el combate, el ATQ de todos los personajes del equipo aumenta un 30 % durante 60 s.",
                     "fr": "Au début du combat, l'ATQ de tous les membres de l'équipe augmente de 30 % pendant 60 s.",
                     "id": "Setelah pertempuran dimulai, ATK seluruh anggota tim akan meningkat 30% selama 60 dtk.",
                     "pt": "Quando a batalha começa, aumenta em 30% o ATQ de toda a equipe por 60s.",
-                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
+                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
                     "th": "หลังเริ่มการต่อสู้ ATK ของสมาชิกทั้งหมดในทีมเพิ่มขึ้น 30% เป็นเวลา 60 วินาที"
                   }
                 }
@@ -1331,7 +1331,7 @@
                           "zh": "咬狂症患者·女性",
                           "en": "Theriomania Afflicted: Female",
                           "ko": "광수병 환자·여성",
-                          "zhtw": "咬狂症患者・女性",
+                          "zhtw": "咬狂症患者·女性",
                           "ja": "狂獣症患者・女性",
                           "de": "Theriomanie-Erkrankte: Weiblich",
                           "es": "Bestiomaníaca afectada",
@@ -1382,7 +1382,7 @@
                           "zh": "咬狂症患者·男性",
                           "en": "Theriomania Afflicted: Male",
                           "ko": "광수병 환자·남성",
-                          "zhtw": "咬狂症患者・男性",
+                          "zhtw": "咬狂症患者·男性",
                           "ja": "狂獣症患者・男性",
                           "de": "Theriomanie-Erkrankter: Männlich",
                           "es": "Bestiomaníaco afectado",
@@ -1435,15 +1435,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -1455,15 +1455,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -1475,15 +1475,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -1510,12 +1510,12 @@
                     "ko": "전투 시작 후 파티 내 모든 캐릭터의 공격력이 30% 증가한다, 지속시간: 60초.",
                     "zhtw": "戰鬥開始後，全隊攻擊力提升30%，持續60秒。",
                     "ja": "戦闘開始後、チーム全員の攻撃力が30%上昇する（60秒間持続）。",
-                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
+                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
                     "es": "Al empezar el combate, el ATQ de todos los personajes del equipo aumenta un 30 % durante 60 s.",
                     "fr": "Au début du combat, l'ATQ de tous les membres de l'équipe augmente de 30 % pendant 60 s.",
                     "id": "Setelah pertempuran dimulai, ATK seluruh anggota tim akan meningkat 30% selama 60 dtk.",
                     "pt": "Quando a batalha começa, aumenta em 30% o ATQ de toda a equipe por 60s.",
-                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
+                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
                     "th": "หลังเริ่มการต่อสู้ ATK ของสมาชิกทั้งหมดในทีมเพิ่มขึ้น 30% เป็นเวลา 60 วินาที"
                   }
                 }
@@ -1724,7 +1724,7 @@
                           "zh": "管家·无编号",
                           "en": "Butler: Numberless",
                           "ko": "집사·무번호",
-                          "zhtw": "管家・無編號",
+                          "zhtw": "管家·無編號",
                           "ja": "執事・無番号",
                           "de": "Butler: Nummernlos",
                           "es": "Mayordomo: Sin Número",
@@ -1828,15 +1828,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -1848,15 +1848,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -1868,15 +1868,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -1903,12 +1903,12 @@
                     "ko": "전투 시작 후 파티 내 모든 캐릭터의 공격력이 30% 증가한다, 지속시간: 60초.",
                     "zhtw": "戰鬥開始後，全隊攻擊力提升30%，持續60秒。",
                     "ja": "戦闘開始後、チーム全員の攻撃力が30%上昇する（60秒間持続）。",
-                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
+                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
                     "es": "Al empezar el combate, el ATQ de todos los personajes del equipo aumenta un 30 % durante 60 s.",
                     "fr": "Au début du combat, l'ATQ de tous les membres de l'équipe augmente de 30 % pendant 60 s.",
                     "id": "Setelah pertempuran dimulai, ATK seluruh anggota tim akan meningkat 30% selama 60 dtk.",
                     "pt": "Quando a batalha começa, aumenta em 30% o ATQ de toda a equipe por 60s.",
-                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
+                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
                     "th": "หลังเริ่มการต่อสู้ ATK ของสมาชิกทั้งหมดในทีมเพิ่มขึ้น 30% เป็นเวลา 60 วินาที"
                   }
                 }
@@ -1974,7 +1974,7 @@
                           "de": "Knappe",
                           "es": "Escudero",
                           "fr": "Écuyer",
-                          "id": "Squire",
+                          "id": "Pengiring Kesatria",
                           "pt": "Escudeiro",
                           "ru": "Оруженосец",
                           "th": "อัศวินฝึกหัด"
@@ -2022,7 +2022,7 @@
                           "ko": "주둔 기사·여",
                           "zhtw": "駐紮騎士・女",
                           "ja": "駐屯騎士・女",
-                          "de": "Garnisonsritterin",
+                          "de": "Garnisonritterin",
                           "es": "Caballera de la guarnición",
                           "fr": "Chevaleresse de la garnison",
                           "id": "Garrison Knight: Wanita",
@@ -2122,7 +2122,7 @@
                           "de": "Knappe",
                           "es": "Escudero",
                           "fr": "Écuyer",
-                          "id": "Squire",
+                          "id": "Pengiring Kesatria",
                           "pt": "Escudeiro",
                           "ru": "Оруженосец",
                           "th": "อัศวินฝึกหัด"
@@ -2221,15 +2221,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -2241,15 +2241,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -2261,15 +2261,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -2296,12 +2296,12 @@
                     "ko": "전투 시작 후 파티 내 모든 캐릭터의 공격력이 30% 증가한다, 지속시간: 60초.",
                     "zhtw": "戰鬥開始後，全隊攻擊力提升30%，持續60秒。",
                     "ja": "戦闘開始後、チーム全員の攻撃力が30%上昇する（60秒間持続）。",
-                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
+                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
                     "es": "Al empezar el combate, el ATQ de todos los personajes del equipo aumenta un 30 % durante 60 s.",
                     "fr": "Au début du combat, l'ATQ de tous les membres de l'équipe augmente de 30 % pendant 60 s.",
                     "id": "Setelah pertempuran dimulai, ATK seluruh anggota tim akan meningkat 30% selama 60 dtk.",
                     "pt": "Quando a batalha começa, aumenta em 30% o ATQ de toda a equipe por 60s.",
-                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
+                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
                     "th": "หลังเริ่มการต่อสู้ ATK ของสมาชิกทั้งหมดในทีมเพิ่มขึ้น 30% เป็นเวลา 60 วินาที"
                   }
                 }
@@ -2490,15 +2490,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -2510,15 +2510,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -2530,15 +2530,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -2565,12 +2565,12 @@
                     "ko": "전투 시작 후 파티 내 모든 캐릭터의 공격력이 30% 증가한다, 지속시간: 60초.",
                     "zhtw": "戰鬥開始後，全隊攻擊力提升30%，持續60秒。",
                     "ja": "戦闘開始後、チーム全員の攻撃力が30%上昇する（60秒間持続）。",
-                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
+                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
                     "es": "Al empezar el combate, el ATQ de todos los personajes del equipo aumenta un 30 % durante 60 s.",
                     "fr": "Au début du combat, l'ATQ de tous les membres de l'équipe augmente de 30 % pendant 60 s.",
                     "id": "Setelah pertempuran dimulai, ATK seluruh anggota tim akan meningkat 30% selama 60 dtk.",
                     "pt": "Quando a batalha começa, aumenta em 30% o ATQ de toda a equipe por 60s.",
-                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
+                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
                     "th": "หลังเริ่มการต่อสู้ ATK ของสมาชิกทั้งหมดในทีมเพิ่มขึ้น 30% เป็นเวลา 60 วินาที"
                   }
                 }
@@ -2620,7 +2620,7 @@
                           "zh": "勋章骑士",
                           "en": "Medallion Knight",
                           "ko": "훈장 기사",
-                          "zhtw": "勛章騎士",
+                          "zhtw": "勳章騎士",
                           "ja": "勲章騎士",
                           "de": "Medaillonritter",
                           "es": "Caballero del Medallón",
@@ -2759,15 +2759,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -2779,15 +2779,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -2799,15 +2799,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -2834,12 +2834,12 @@
                     "ko": "전투 시작 후 파티 내 모든 캐릭터의 공격력이 30% 증가한다, 지속시간: 60초.",
                     "zhtw": "戰鬥開始後，全隊攻擊力提升30%，持續60秒。",
                     "ja": "戦闘開始後、チーム全員の攻撃力が30%上昇する（60秒間持続）。",
-                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
+                    "de": "Zu Kampfbeginn erhalten alle Charaktere im Team für 60 s einen ANG-Bonus von 30 %.",
                     "es": "Al empezar el combate, el ATQ de todos los personajes del equipo aumenta un 30 % durante 60 s.",
                     "fr": "Au début du combat, l'ATQ de tous les membres de l'équipe augmente de 30 % pendant 60 s.",
                     "id": "Setelah pertempuran dimulai, ATK seluruh anggota tim akan meningkat 30% selama 60 dtk.",
                     "pt": "Quando a batalha começa, aumenta em 30% o ATQ de toda a equipe por 60s.",
-                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
+                    "ru": "В начале боя атака всех членов команды повышается на 30% на 60 сек.",
                     "th": "หลังเริ่มการต่อสู้ ATK ของสมาชิกทั้งหมดในทีมเพิ่มขึ้น 30% เป็นเวลา 60 วินาที"
                   }
                 }
@@ -3084,15 +3084,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -3104,15 +3104,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -3124,15 +3124,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -3398,9 +3398,9 @@
                     "ja": "<Title>チーム1が以下の効果を獲得：</>奇襲を発動すると、与ダメージが100%上昇する（20秒間持続）。\n<Title>チーム2が以下の効果を獲得：</>敵への攻撃で会心が発生すると、その敵の燃焼耐性が45%低下する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Nach dem Einsatz eines taktischen Angriffs erhöht sich der SCH für 20 s um 100 %.\n<Title>Team 2 erhält folgenden Effekt:</> Bei einem kritischen Treffer gegen einen Feind sinkt dessen Ignis-WID für 20 s um 45 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> Tras usar un Asalto táctico, el Daño aumenta un 100 % durante 20 s.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Al asestar un golpe CRIT a un enemigo, su Resistencia Ignio se reduce un 45 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Setelah melancarkan Tactical Assault, DMG bertambah 100% selama 20 dtk.\n<Title>Efek Tim 2:</>Ketika mengakibatkan CRIT terhadap musuh, Ignis RES musuh berkurang 45% selama 20 dtk.",
-                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES de Ignis dele por 20s.",
+                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES Ignis dele por 20s.",
                     "ru": "<Title>Эффект для команды 1</> После тактической атаки урон увеличивается на 100% на 20 сек.\n<Title>Эффект для команды 2</> Критическое попадание снижает сопротивление врага к Игнис на 45% на 20 сек.",
                     "th": "<Title>ทีม 1 ได้รับเอฟเฟกต์: </>หลังใช้สกิลจู่โจม จะเพิ่ม DMG 100% เป็นเวลา 20 วินาที\n<Title>ทีม 2 ได้รับเอฟเฟกต์: </>เมื่อสร้าง CRIT แก่ศัตรู จะลดต้านทานเผาไหม้ของศัตรู 45% เป็นเวลา 20 วินาที"
                   }
@@ -3454,7 +3454,7 @@
                           "zhtw": "街頭青年",
                           "ja": "ゴロツキ",
                           "de": "Straßenrowdy",
-                          "es": "Punk callejero",
+                          "es": "Punk callejera",
                           "fr": "Voyou",
                           "id": "Street Punkster",
                           "pt": "Delinquente",
@@ -3590,15 +3590,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -3610,15 +3610,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -3630,15 +3630,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -3667,9 +3667,9 @@
                     "ja": "<Title>チーム1が以下の効果を獲得：</>奇襲を発動すると、与ダメージが100%上昇する（20秒間持続）。\n<Title>チーム2が以下の効果を獲得：</>敵への攻撃で会心が発生すると、その敵の燃焼耐性が45%低下する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Nach dem Einsatz eines taktischen Angriffs erhöht sich der SCH für 20 s um 100 %.\n<Title>Team 2 erhält folgenden Effekt:</> Bei einem kritischen Treffer gegen einen Feind sinkt dessen Ignis-WID für 20 s um 45 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> Tras usar un Asalto táctico, el Daño aumenta un 100 % durante 20 s.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Al asestar un golpe CRIT a un enemigo, su Resistencia Ignio se reduce un 45 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Setelah melancarkan Tactical Assault, DMG bertambah 100% selama 20 dtk.\n<Title>Efek Tim 2:</>Ketika mengakibatkan CRIT terhadap musuh, Ignis RES musuh berkurang 45% selama 20 dtk.",
-                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES de Ignis dele por 20s.",
+                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES Ignis dele por 20s.",
                     "ru": "<Title>Эффект для команды 1</> После тактической атаки урон увеличивается на 100% на 20 сек.\n<Title>Эффект для команды 2</> Критическое попадание снижает сопротивление врага к Игнис на 45% на 20 сек.",
                     "th": "<Title>ทีม 1 ได้รับเอฟเฟกต์: </>หลังใช้สกิลจู่โจม จะเพิ่ม DMG 100% เป็นเวลา 20 วินาที\n<Title>ทีม 2 ได้รับเอฟเฟกต์: </>เมื่อสร้าง CRIT แก่ศัตรู จะลดต้านทานเผาไหม้ของศัตรู 45% เป็นเวลา 20 วินาที"
                   }
@@ -3915,15 +3915,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -3935,15 +3935,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -3955,15 +3955,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -3992,9 +3992,9 @@
                     "ja": "<Title>チーム1が以下の効果を獲得：</>奇襲を発動すると、与ダメージが100%上昇する（20秒間持続）。\n<Title>チーム2が以下の効果を獲得：</>敵への攻撃で会心が発生すると、その敵の燃焼耐性が45%低下する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Nach dem Einsatz eines taktischen Angriffs erhöht sich der SCH für 20 s um 100 %.\n<Title>Team 2 erhält folgenden Effekt:</> Bei einem kritischen Treffer gegen einen Feind sinkt dessen Ignis-WID für 20 s um 45 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> Tras usar un Asalto táctico, el Daño aumenta un 100 % durante 20 s.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Al asestar un golpe CRIT a un enemigo, su Resistencia Ignio se reduce un 45 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Setelah melancarkan Tactical Assault, DMG bertambah 100% selama 20 dtk.\n<Title>Efek Tim 2:</>Ketika mengakibatkan CRIT terhadap musuh, Ignis RES musuh berkurang 45% selama 20 dtk.",
-                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES de Ignis dele por 20s.",
+                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES Ignis dele por 20s.",
                     "ru": "<Title>Эффект для команды 1</> После тактической атаки урон увеличивается на 100% на 20 сек.\n<Title>Эффект для команды 2</> Критическое попадание снижает сопротивление врага к Игнис на 45% на 20 сек.",
                     "th": "<Title>ทีม 1 ได้รับเอฟเฟกต์: </>หลังใช้สกิลจู่โจม จะเพิ่ม DMG 100% เป็นเวลา 20 วินาที\n<Title>ทีม 2 ได้รับเอฟเฟกต์: </>เมื่อสร้าง CRIT แก่ศัตรู จะลดต้านทานเผาไหม้ของศัตรู 45% เป็นเวลา 20 วินาที"
                   }
@@ -4184,15 +4184,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -4204,15 +4204,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -4224,15 +4224,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -4261,9 +4261,9 @@
                     "ja": "<Title>チーム1が以下の効果を獲得：</>奇襲を発動すると、与ダメージが100%上昇する（20秒間持続）。\n<Title>チーム2が以下の効果を獲得：</>敵への攻撃で会心が発生すると、その敵の燃焼耐性が45%低下する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Nach dem Einsatz eines taktischen Angriffs erhöht sich der SCH für 20 s um 100 %.\n<Title>Team 2 erhält folgenden Effekt:</> Bei einem kritischen Treffer gegen einen Feind sinkt dessen Ignis-WID für 20 s um 45 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> Tras usar un Asalto táctico, el Daño aumenta un 100 % durante 20 s.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Al asestar un golpe CRIT a un enemigo, su Resistencia Ignio se reduce un 45 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Setelah melancarkan Tactical Assault, DMG bertambah 100% selama 20 dtk.\n<Title>Efek Tim 2:</>Ketika mengakibatkan CRIT terhadap musuh, Ignis RES musuh berkurang 45% selama 20 dtk.",
-                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES de Ignis dele por 20s.",
+                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES Ignis dele por 20s.",
                     "ru": "<Title>Эффект для команды 1</> После тактической атаки урон увеличивается на 100% на 20 сек.\n<Title>Эффект для команды 2</> Критическое попадание снижает сопротивление врага к Игнис на 45% на 20 сек.",
                     "th": "<Title>ทีม 1 ได้รับเอฟเฟกต์: </>หลังใช้สกิลจู่โจม จะเพิ่ม DMG 100% เป็นเวลา 20 วินาที\n<Title>ทีม 2 ได้รับเอฟเฟกต์: </>เมื่อสร้าง CRIT แก่ศัตรู จะลดต้านทานเผาไหม้ของศัตรู 45% เป็นเวลา 20 วินาที"
                   }
@@ -4453,15 +4453,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -4473,15 +4473,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -4493,15 +4493,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -4530,9 +4530,9 @@
                     "ja": "<Title>チーム1が以下の効果を獲得：</>奇襲を発動すると、与ダメージが100%上昇する（20秒間持続）。\n<Title>チーム2が以下の効果を獲得：</>敵への攻撃で会心が発生すると、その敵の燃焼耐性が45%低下する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Nach dem Einsatz eines taktischen Angriffs erhöht sich der SCH für 20 s um 100 %.\n<Title>Team 2 erhält folgenden Effekt:</> Bei einem kritischen Treffer gegen einen Feind sinkt dessen Ignis-WID für 20 s um 45 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> Tras usar un Asalto táctico, el Daño aumenta un 100 % durante 20 s.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Al asestar un golpe CRIT a un enemigo, su Resistencia Ignio se reduce un 45 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Setelah melancarkan Tactical Assault, DMG bertambah 100% selama 20 dtk.\n<Title>Efek Tim 2:</>Ketika mengakibatkan CRIT terhadap musuh, Ignis RES musuh berkurang 45% selama 20 dtk.",
-                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES de Ignis dele por 20s.",
+                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES Ignis dele por 20s.",
                     "ru": "<Title>Эффект для команды 1</> После тактической атаки урон увеличивается на 100% на 20 сек.\n<Title>Эффект для команды 2</> Критическое попадание снижает сопротивление врага к Игнис на 45% на 20 сек.",
                     "th": "<Title>ทีม 1 ได้รับเอฟเฟกต์: </>หลังใช้สกิลจู่โจม จะเพิ่ม DMG 100% เป็นเวลา 20 วินาที\n<Title>ทีม 2 ได้รับเอฟเฟกต์: </>เมื่อสร้าง CRIT แก่ศัตรู จะลดต้านทานเผาไหม้ของศัตรู 45% เป็นเวลา 20 วินาที"
                   }
@@ -4583,7 +4583,7 @@
                           "zh": "隐秘协会司事",
                           "en": "Secret Society Steward",
                           "ko": "비밀 협회 집행자",
-                          "zhtw": "隱祕協會司事",
+                          "zhtw": "祕密協會司事",
                           "ja": "秘密結社の管理人",
                           "de": "Verwalter der Geheimgesellschaft",
                           "es": "Responsable de la Sociedad Secreta",
@@ -4722,15 +4722,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -4742,15 +4742,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -4762,15 +4762,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -4799,9 +4799,9 @@
                     "ja": "<Title>チーム1が以下の効果を獲得：</>奇襲を発動すると、与ダメージが100%上昇する（20秒間持続）。\n<Title>チーム2が以下の効果を獲得：</>敵への攻撃で会心が発生すると、その敵の燃焼耐性が45%低下する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Nach dem Einsatz eines taktischen Angriffs erhöht sich der SCH für 20 s um 100 %.\n<Title>Team 2 erhält folgenden Effekt:</> Bei einem kritischen Treffer gegen einen Feind sinkt dessen Ignis-WID für 20 s um 45 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> Tras usar un Asalto táctico, el Daño aumenta un 100 % durante 20 s.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Al asestar un golpe CRIT a un enemigo, su Resistencia Ignio se reduce un 45 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Setelah melancarkan Tactical Assault, DMG bertambah 100% selama 20 dtk.\n<Title>Efek Tim 2:</>Ketika mengakibatkan CRIT terhadap musuh, Ignis RES musuh berkurang 45% selama 20 dtk.",
-                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES de Ignis dele por 20s.",
+                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES Ignis dele por 20s.",
                     "ru": "<Title>Эффект для команды 1</> После тактической атаки урон увеличивается на 100% на 20 сек.\n<Title>Эффект для команды 2</> Критическое попадание снижает сопротивление врага к Игнис на 45% на 20 сек.",
                     "th": "<Title>ทีม 1 ได้รับเอฟเฟกต์: </>หลังใช้สกิลจู่โจม จะเพิ่ม DMG 100% เป็นเวลา 20 วินาที\n<Title>ทีม 2 ได้รับเอฟเฟกต์: </>เมื่อสร้าง CRIT แก่ศัตรู จะลดต้านทานเผาไหม้ของศัตรู 45% เป็นเวลา 20 วินาที"
                   }
@@ -4852,7 +4852,7 @@
                           "zh": "管家·无编号",
                           "en": "Butler: Numberless",
                           "ko": "집사·무번호",
-                          "zhtw": "管家・無編號",
+                          "zhtw": "管家·無編號",
                           "ja": "執事・無番号",
                           "de": "Butler: Nummernlos",
                           "es": "Mayordomo: Sin Número",
@@ -4991,15 +4991,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -5011,15 +5011,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -5031,15 +5031,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -5068,9 +5068,9 @@
                     "ja": "<Title>チーム1が以下の効果を獲得：</>奇襲を発動すると、与ダメージが100%上昇する（20秒間持続）。\n<Title>チーム2が以下の効果を獲得：</>敵への攻撃で会心が発生すると、その敵の燃焼耐性が45%低下する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Nach dem Einsatz eines taktischen Angriffs erhöht sich der SCH für 20 s um 100 %.\n<Title>Team 2 erhält folgenden Effekt:</> Bei einem kritischen Treffer gegen einen Feind sinkt dessen Ignis-WID für 20 s um 45 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> Tras usar un Asalto táctico, el Daño aumenta un 100 % durante 20 s.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Al asestar un golpe CRIT a un enemigo, su Resistencia Ignio se reduce un 45 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> après un assaut tactique, les DGT augmentent de 100 % pendant 20 s.\n<Title>L'équipe 2 gagne les effets suivants :</> quand un CRIT est infligé à l'ennemi, sa RÉS à l'Ignis diminue de 45 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Setelah melancarkan Tactical Assault, DMG bertambah 100% selama 20 dtk.\n<Title>Efek Tim 2:</>Ketika mengakibatkan CRIT terhadap musuh, Ignis RES musuh berkurang 45% selama 20 dtk.",
-                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES de Ignis dele por 20s.",
+                    "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Após usar um Ataque Tático, aumenta em 100% o Dano por 20s.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Ao acertar um golpe crítico em um inimigo, reduz em 45% a RES Ignis dele por 20s.",
                     "ru": "<Title>Эффект для команды 1</> После тактической атаки урон увеличивается на 100% на 20 сек.\n<Title>Эффект для команды 2</> Критическое попадание снижает сопротивление врага к Игнис на 45% на 20 сек.",
                     "th": "<Title>ทีม 1 ได้รับเอฟเฟกต์: </>หลังใช้สกิลจู่โจม จะเพิ่ม DMG 100% เป็นเวลา 20 วินาที\n<Title>ทีม 2 ได้รับเอฟเฟกต์: </>เมื่อสร้าง CRIT แก่ศัตรู จะลดต้านทานเผาไหม้ของศัตรู 45% เป็นเวลา 20 วินาที"
                   }
@@ -5207,7 +5207,7 @@
                           "zh": "勋章骑士",
                           "en": "Medallion Knight",
                           "ko": "훈장 기사",
-                          "zhtw": "勛章騎士",
+                          "zhtw": "勳章騎士",
                           "ja": "勲章騎士",
                           "de": "Medaillonritter",
                           "es": "Caballero del Medallón",
@@ -5260,15 +5260,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -5280,15 +5280,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -5300,15 +5300,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -5514,10 +5514,10 @@
                     "en": "<Title>Team 1 gains the following effects:</> Increase ATK by 100% while over 80% HP.\n<Title>Team 2 gains the following effects:</> Increase Ignis DMG by 120% for 20s after using an Ultimate.",
                     "ko": "<Title>파티 1 획득 효과:</> HP가 80% 이상이면 공격력이 100% 증가한다.\n<Title>파티 2 획득 효과:</> 필살기 발동 시 연소 속성 피해가 120% 증가한다, 지속시간: 20초.",
                     "zhtw": "<Title>隊伍1獲得效果：</>生命值在80%以上時，攻擊力提升100%。\n<Title>隊伍2獲得效果：</>施放絕技後，燃燒傷害增加120%，持續20秒。",
-                    "ja": "<Title>チーム1の効果：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2の効果：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
+                    "ja": "<Title>チーム1が以下の効果を獲得：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2が以下の効果を獲得：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Erhöht den ANG um 100 %, solange die LP über 80 % liegen.\n<Title>Team 2 erhält folgenden Effekt:</> Nach dem Einsatz einer Ultimate erhöht sich der Ignis-SCH für 20 s um 120 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> El ATQ aumenta un 100 % mientras los PV estén por encima del 80 %.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Tras usar una Definitiva, el Daño Ignio aumenta un 120 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Ketika HP lebih dari 80%, ATK meningkat 100%.\n<Title>Efek Tim 2:</>Setelah melancarkan Ultimate, Ignis DMG akan bertambah 120% selama 20 dtk. ",
                     "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Enquanto os PV estiverem acima de 80%, aumenta em 100% o ATQ.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Após usar uma Ultimate, aumenta em 120% o Dano de Ignis por 20s.",
                     "ru": "<Title>Эффект для команды 1</> Пока у персонажа больше 80% ОЗ, его АТК увеличена на 100%.\n<Title>Эффект для команды 2</> После применения сверхспособности урон от Игнис увеличивается на 120% на 20 сек.",
@@ -5658,7 +5658,7 @@
                           "ko": "주둔 기사·여",
                           "zhtw": "駐紮騎士・女",
                           "ja": "駐屯騎士・女",
-                          "de": "Garnisonsritterin",
+                          "de": "Garnisonritterin",
                           "es": "Caballera de la guarnición",
                           "fr": "Chevaleresse de la garnison",
                           "id": "Garrison Knight: Wanita",
@@ -5709,15 +5709,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -5729,15 +5729,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -5749,15 +5749,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -5783,10 +5783,10 @@
                     "en": "<Title>Team 1 gains the following effects:</> Increase ATK by 100% while over 80% HP.\n<Title>Team 2 gains the following effects:</> Increase Ignis DMG by 120% for 20s after using an Ultimate.",
                     "ko": "<Title>파티 1 획득 효과:</> HP가 80% 이상이면 공격력이 100% 증가한다.\n<Title>파티 2 획득 효과:</> 필살기 발동 시 연소 속성 피해가 120% 증가한다, 지속시간: 20초.",
                     "zhtw": "<Title>隊伍1獲得效果：</>生命值在80%以上時，攻擊力提升100%。\n<Title>隊伍2獲得效果：</>施放絕技後，燃燒傷害增加120%，持續20秒。",
-                    "ja": "<Title>チーム1の効果：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2の効果：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
+                    "ja": "<Title>チーム1が以下の効果を獲得：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2が以下の効果を獲得：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Erhöht den ANG um 100 %, solange die LP über 80 % liegen.\n<Title>Team 2 erhält folgenden Effekt:</> Nach dem Einsatz einer Ultimate erhöht sich der Ignis-SCH für 20 s um 120 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> El ATQ aumenta un 100 % mientras los PV estén por encima del 80 %.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Tras usar una Definitiva, el Daño Ignio aumenta un 120 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Ketika HP lebih dari 80%, ATK meningkat 100%.\n<Title>Efek Tim 2:</>Setelah melancarkan Ultimate, Ignis DMG akan bertambah 120% selama 20 dtk. ",
                     "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Enquanto os PV estiverem acima de 80%, aumenta em 100% o ATQ.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Após usar uma Ultimate, aumenta em 120% o Dano de Ignis por 20s.",
                     "ru": "<Title>Эффект для команды 1</> Пока у персонажа больше 80% ОЗ, его АТК увеличена на 100%.\n<Title>Эффект для команды 2</> После применения сверхспособности урон от Игнис увеличивается на 120% на 20 сек.",
@@ -5841,7 +5841,7 @@
                           "ko": "주둔 기사·여",
                           "zhtw": "駐紮騎士・女",
                           "ja": "駐屯騎士・女",
-                          "de": "Garnisonsritterin",
+                          "de": "Garnisonritterin",
                           "es": "Caballera de la guarnición",
                           "fr": "Chevaleresse de la garnison",
                           "id": "Garrison Knight: Wanita",
@@ -5978,15 +5978,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -5998,15 +5998,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -6018,15 +6018,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -6052,10 +6052,10 @@
                     "en": "<Title>Team 1 gains the following effects:</> Increase ATK by 100% while over 80% HP.\n<Title>Team 2 gains the following effects:</> Increase Ignis DMG by 120% for 20s after using an Ultimate.",
                     "ko": "<Title>파티 1 획득 효과:</> HP가 80% 이상이면 공격력이 100% 증가한다.\n<Title>파티 2 획득 효과:</> 필살기 발동 시 연소 속성 피해가 120% 증가한다, 지속시간: 20초.",
                     "zhtw": "<Title>隊伍1獲得效果：</>生命值在80%以上時，攻擊力提升100%。\n<Title>隊伍2獲得效果：</>施放絕技後，燃燒傷害增加120%，持續20秒。",
-                    "ja": "<Title>チーム1の効果：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2の効果：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
+                    "ja": "<Title>チーム1が以下の効果を獲得：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2が以下の効果を獲得：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Erhöht den ANG um 100 %, solange die LP über 80 % liegen.\n<Title>Team 2 erhält folgenden Effekt:</> Nach dem Einsatz einer Ultimate erhöht sich der Ignis-SCH für 20 s um 120 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> El ATQ aumenta un 100 % mientras los PV estén por encima del 80 %.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Tras usar una Definitiva, el Daño Ignio aumenta un 120 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Ketika HP lebih dari 80%, ATK meningkat 100%.\n<Title>Efek Tim 2:</>Setelah melancarkan Ultimate, Ignis DMG akan bertambah 120% selama 20 dtk. ",
                     "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Enquanto os PV estiverem acima de 80%, aumenta em 100% o ATQ.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Após usar uma Ultimate, aumenta em 120% o Dano de Ignis por 20s.",
                     "ru": "<Title>Эффект для команды 1</> Пока у персонажа больше 80% ОЗ, его АТК увеличена на 100%.\n<Title>Эффект для команды 2</> После применения сверхспособности урон от Игнис увеличивается на 120% на 20 сек.",
@@ -6110,7 +6110,7 @@
                           "ko": "무장 경찰",
                           "zhtw": "武裝警員",
                           "ja": "武装警官",
-                          "de": "Bewaffneter Beamter",
+                          "de": "Bewaffneter Wachtmeister",
                           "es": "Agente armado",
                           "fr": "Officier armé",
                           "id": "Armed Officer",
@@ -6194,7 +6194,7 @@
                           "zh": "勋章骑士",
                           "en": "Medallion Knight",
                           "ko": "훈장 기사",
-                          "zhtw": "勛章騎士",
+                          "zhtw": "勳章騎士",
                           "ja": "勲章騎士",
                           "de": "Medaillonritter",
                           "es": "Caballero del Medallón",
@@ -6247,15 +6247,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -6267,15 +6267,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -6287,15 +6287,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -6321,10 +6321,10 @@
                     "en": "<Title>Team 1 gains the following effects:</> Increase ATK by 100% while over 80% HP.\n<Title>Team 2 gains the following effects:</> Increase Ignis DMG by 120% for 20s after using an Ultimate.",
                     "ko": "<Title>파티 1 획득 효과:</> HP가 80% 이상이면 공격력이 100% 증가한다.\n<Title>파티 2 획득 효과:</> 필살기 발동 시 연소 속성 피해가 120% 증가한다, 지속시간: 20초.",
                     "zhtw": "<Title>隊伍1獲得效果：</>生命值在80%以上時，攻擊力提升100%。\n<Title>隊伍2獲得效果：</>施放絕技後，燃燒傷害增加120%，持續20秒。",
-                    "ja": "<Title>チーム1の効果：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2の効果：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
+                    "ja": "<Title>チーム1が以下の効果を獲得：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2が以下の効果を獲得：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Erhöht den ANG um 100 %, solange die LP über 80 % liegen.\n<Title>Team 2 erhält folgenden Effekt:</> Nach dem Einsatz einer Ultimate erhöht sich der Ignis-SCH für 20 s um 120 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> El ATQ aumenta un 100 % mientras los PV estén por encima del 80 %.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Tras usar una Definitiva, el Daño Ignio aumenta un 120 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Ketika HP lebih dari 80%, ATK meningkat 100%.\n<Title>Efek Tim 2:</>Setelah melancarkan Ultimate, Ignis DMG akan bertambah 120% selama 20 dtk. ",
                     "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Enquanto os PV estiverem acima de 80%, aumenta em 100% o ATQ.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Após usar uma Ultimate, aumenta em 120% o Dano de Ignis por 20s.",
                     "ru": "<Title>Эффект для команды 1</> Пока у персонажа больше 80% ОЗ, его АТК увеличена на 100%.\n<Title>Эффект для команды 2</> После применения сверхспособности урон от Игнис увеличивается на 120% на 20 сек.",
@@ -6382,7 +6382,7 @@
                           "de": "Knappe",
                           "es": "Escudero",
                           "fr": "Écuyer",
-                          "id": "Squire",
+                          "id": "Pengiring Kesatria",
                           "pt": "Escudeiro",
                           "ru": "Оруженосец",
                           "th": "อัศวินฝึกหัด"
@@ -6516,15 +6516,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -6536,15 +6536,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -6556,15 +6556,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -6590,10 +6590,10 @@
                     "en": "<Title>Team 1 gains the following effects:</> Increase ATK by 100% while over 80% HP.\n<Title>Team 2 gains the following effects:</> Increase Ignis DMG by 120% for 20s after using an Ultimate.",
                     "ko": "<Title>파티 1 획득 효과:</> HP가 80% 이상이면 공격력이 100% 증가한다.\n<Title>파티 2 획득 효과:</> 필살기 발동 시 연소 속성 피해가 120% 증가한다, 지속시간: 20초.",
                     "zhtw": "<Title>隊伍1獲得效果：</>生命值在80%以上時，攻擊力提升100%。\n<Title>隊伍2獲得效果：</>施放絕技後，燃燒傷害增加120%，持續20秒。",
-                    "ja": "<Title>チーム1の効果：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2の効果：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
+                    "ja": "<Title>チーム1が以下の効果を獲得：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2が以下の効果を獲得：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Erhöht den ANG um 100 %, solange die LP über 80 % liegen.\n<Title>Team 2 erhält folgenden Effekt:</> Nach dem Einsatz einer Ultimate erhöht sich der Ignis-SCH für 20 s um 120 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> El ATQ aumenta un 100 % mientras los PV estén por encima del 80 %.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Tras usar una Definitiva, el Daño Ignio aumenta un 120 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Ketika HP lebih dari 80%, ATK meningkat 100%.\n<Title>Efek Tim 2:</>Setelah melancarkan Ultimate, Ignis DMG akan bertambah 120% selama 20 dtk. ",
                     "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Enquanto os PV estiverem acima de 80%, aumenta em 100% o ATQ.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Após usar uma Ultimate, aumenta em 120% o Dano de Ignis por 20s.",
                     "ru": "<Title>Эффект для команды 1</> Пока у персонажа больше 80% ОЗ, его АТК увеличена на 100%.\n<Title>Эффект для команды 2</> После применения сверхспособности урон от Игнис увеличивается на 120% на 20 сек.",
@@ -6732,7 +6732,7 @@
                           "zh": "雷可司·督察",
                           "en": "Rex | Superintendent",
                           "ko": "렉스·감독관",
-                          "zhtw": "雷可司・督察",
+                          "zhtw": "雷可司·督察",
                           "ja": "レックス・監察官",
                           "de": "Rex | Polizeirat",
                           "es": "Rex | Superintendente",
@@ -6785,15 +6785,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -6805,15 +6805,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -6825,15 +6825,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -6859,10 +6859,10 @@
                     "en": "<Title>Team 1 gains the following effects:</> Increase ATK by 100% while over 80% HP.\n<Title>Team 2 gains the following effects:</> Increase Ignis DMG by 120% for 20s after using an Ultimate.",
                     "ko": "<Title>파티 1 획득 효과:</> HP가 80% 이상이면 공격력이 100% 증가한다.\n<Title>파티 2 획득 효과:</> 필살기 발동 시 연소 속성 피해가 120% 증가한다, 지속시간: 20초.",
                     "zhtw": "<Title>隊伍1獲得效果：</>生命值在80%以上時，攻擊力提升100%。\n<Title>隊伍2獲得效果：</>施放絕技後，燃燒傷害增加120%，持續20秒。",
-                    "ja": "<Title>チーム1の効果：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2の効果：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
+                    "ja": "<Title>チーム1が以下の効果を獲得：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2が以下の効果を獲得：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Erhöht den ANG um 100 %, solange die LP über 80 % liegen.\n<Title>Team 2 erhält folgenden Effekt:</> Nach dem Einsatz einer Ultimate erhöht sich der Ignis-SCH für 20 s um 120 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> El ATQ aumenta un 100 % mientras los PV estén por encima del 80 %.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Tras usar una Definitiva, el Daño Ignio aumenta un 120 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Ketika HP lebih dari 80%, ATK meningkat 100%.\n<Title>Efek Tim 2:</>Setelah melancarkan Ultimate, Ignis DMG akan bertambah 120% selama 20 dtk. ",
                     "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Enquanto os PV estiverem acima de 80%, aumenta em 100% o ATQ.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Após usar uma Ultimate, aumenta em 120% o Dano de Ignis por 20s.",
                     "ru": "<Title>Эффект для команды 1</> Пока у персонажа больше 80% ОЗ, его АТК увеличена на 100%.\n<Title>Эффект для команды 2</> После применения сверхспособности урон от Игнис увеличивается на 120% на 20 сек.",
@@ -7054,15 +7054,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -7074,15 +7074,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -7094,15 +7094,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }
@@ -7128,10 +7128,10 @@
                     "en": "<Title>Team 1 gains the following effects:</> Increase ATK by 100% while over 80% HP.\n<Title>Team 2 gains the following effects:</> Increase Ignis DMG by 120% for 20s after using an Ultimate.",
                     "ko": "<Title>파티 1 획득 효과:</> HP가 80% 이상이면 공격력이 100% 증가한다.\n<Title>파티 2 획득 효과:</> 필살기 발동 시 연소 속성 피해가 120% 증가한다, 지속시간: 20초.",
                     "zhtw": "<Title>隊伍1獲得效果：</>生命值在80%以上時，攻擊力提升100%。\n<Title>隊伍2獲得效果：</>施放絕技後，燃燒傷害增加120%，持續20秒。",
-                    "ja": "<Title>チーム1の効果：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2の効果：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
+                    "ja": "<Title>チーム1が以下の効果を獲得：</>HPが80%以上の時、攻撃力が100%上昇する。\n<Title>チーム2が以下の効果を獲得：</>必殺技を発動した後、燃焼ダメージが120%上昇する（20秒間持続）。",
                     "de": "<Title>Team 1 erhält folgenden Effekt:</> Erhöht den ANG um 100 %, solange die LP über 80 % liegen.\n<Title>Team 2 erhält folgenden Effekt:</> Nach dem Einsatz einer Ultimate erhöht sich der Ignis-SCH für 20 s um 120 %.",
                     "es": "<Title>El equipo 1 obtiene los siguientes efectos:</> El ATQ aumenta un 100 % mientras los PV estén por encima del 80 %.\n<Title>El equipo 2 obtiene los siguientes efectos:</> Tras usar una Definitiva, el Daño Ignio aumenta un 120 % durante 20 s.",
-                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
+                    "fr": "<Title>L'équipe 1 gagne les effets suivants :</> augmente l'ATQ de 100 % quand les PV sont supérieurs à 80 %.\n<Title>L'équipe 2 gagne les effets suivants :</> après une attaque ultime, augmente les DGT d'Ignis de 120 % pendant 20 s.",
                     "id": "<Title>Efek Tim 1:</>Ketika HP lebih dari 80%, ATK meningkat 100%.\n<Title>Efek Tim 2:</>Setelah melancarkan Ultimate, Ignis DMG akan bertambah 120% selama 20 dtk. ",
                     "pt": "<Title>A equipe 1 recebe os seguintes efeitos:</> Enquanto os PV estiverem acima de 80%, aumenta em 100% o ATQ.\n<Title>A equipe 2 recebe os seguintes efeitos:</> Após usar uma Ultimate, aumenta em 120% o Dano de Ignis por 20s.",
                     "ru": "<Title>Эффект для команды 1</> Пока у персонажа больше 80% ОЗ, его АТК увеличена на 100%.\n<Title>Эффект для команды 2</> После применения сверхспособности урон от Игнис увеличивается на 120% на 20 сек.",
@@ -7323,15 +7323,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于120秒",
                     "en": "Complete the challenge with more than 120s to spare",
-                    "ko": "120초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 120초 초과",
                     "zhtw": "攻克剩餘時間大於120秒",
                     "ja": "残り時間120秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 120s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 120 s Restzeit ab.",
                     "es": "Completa el desafío con más de 120 s restantes",
-                    "fr": "Terminer le défi avec plus de 120 s d'avance",
+                    "fr": "Terminer le défi avec plus de 120 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 120 detik",
                     "pt": "Conclua o desafio com mais de 120s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 120 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 120 วินาที"
                   }
                 },
@@ -7343,15 +7343,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于220秒",
                     "en": "Complete the challenge with more than 220s to spare",
-                    "ko": "220초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 220초 초과",
                     "zhtw": "攻克剩餘時間大於220秒",
                     "ja": "残り時間220秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 220s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 220 s Restzeit ab.",
                     "es": "Completa el desafío con más de 220 s restantes",
-                    "fr": "Terminer le défi avec plus de 220 s d'avance",
+                    "fr": "Terminer le défi avec plus de 220 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 220 detik",
                     "pt": "Conclua o desafio com mais de 220s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 220 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 220 วินาที"
                   }
                 },
@@ -7363,15 +7363,15 @@
                   "Description": {
                     "zh": "攻克剩余时间大于300秒",
                     "en": "Complete the challenge with more than 300s to spare",
-                    "ko": "300초 이상 남기고 클리어",
+                    "ko": "공략 완료 남은 시간 300초 초과",
                     "zhtw": "攻克剩餘時間大於300秒",
                     "ja": "残り時間300秒以上でクリア",
-                    "de": "Schließe die Herausforderung mit mehr als 300s Restzeit ab.",
+                    "de": "Schließe die Herausforderung mit mehr als 300 s Restzeit ab.",
                     "es": "Completa el desafío con más de 300 s restantes",
-                    "fr": "Terminer le défi avec plus de 300 s d'avance",
+                    "fr": "Terminer le défi avec plus de 300 s d'avance",
                     "id": "Sisa waktu saat menyelesaikan tantangan lebih dari 300 detik",
                     "pt": "Conclua o desafio com mais de 300s restantes",
-                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
+                    "ru": "Завершите испытание, когда до конца останется больше 300 сек.",
                     "th": "เวลาพิชิตที่เหลือมากกว่า 300 วินาที"
                   }
                 }

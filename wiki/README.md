@@ -35,4 +35,4 @@ npm run check:links   # 校验内链、og:image、manifest JSON 与 CF Pages 规
 2. 在 `wiki/` 目录执行 `npm run copy-icons && npm run check && npm run build`。
 3. 递增 `public/version.json`，确认 `npm run preview` 验收无误后提交 `WikiOutput/` 与 `wiki/` 推送至 `main`。
 
-当前数据版本：`1.0.0.17`（记录于 `public/version.json`）。
+当前数据版本：`1.0.0.25`（记录于 `public/version.json`）。

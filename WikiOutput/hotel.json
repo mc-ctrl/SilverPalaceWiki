@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-11T15:10:40+0800",
+    "generated_at": "2026-12-14T10:12:53+0800",
     "description": "Structured Hilbert Hotel (Wanted Poster) data for Release wiki consumption (12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/p/wproomtable.json (P_WPRoomTable)",
@@ -957,7 +957,7 @@
         "de": "Fundbüro",
         "es": "Objetos perdidos",
         "fr": "Objets trouvés",
-        "id": "Layanan Barang Hilang",
+        "id": "Lost and Found",
         "pt": "Achados e Perdidos",
         "ru": "Бюро находок",
         "th": "ของหายได้คืน"
@@ -1453,7 +1453,7 @@
         "fr": "Un membre du personnel récite le règlement d'un ton raide et inquiétant, comme s'il racontait une histoire de fantômes.",
         "id": "Pelayan hotel menjelaskan hal-hal yang perlu diperhatikan saat menginap di hotel ini. Gaya bicaranya membuat aturan-aturan itu terdengar seperti cerita horor.",
         "pt": "Um funcionário do hotel recita as regras em um tom rígido e inquietante, como se contasse uma história de fantasmas.",
-        "ru": "Служащая отеля зачитывает правила проживания с пугающей механической интонацией — словно рассказывает страшную сказку на ночь.",
+        "ru": "Служащая отеля зачитывает правила проживания с пугающей механической интонацией — словно рассказывает страшную сказку на ночь.",
         "th": "พนักงานโรงแรมกล่าวอธิบายข้อควรระวังในการเข้าพัก โดยใช้รูปแบบคล้ายเรื่องหลอนตามกฎ"
       },
       "content_head_id": 20501,
@@ -1524,7 +1524,7 @@
         "ko": "신시아 1세가 의문의 실험을 하고 있다는 소문",
         "zhtw": "關於馨西亞一世在做神祕實驗的傳聞",
         "ja": "シンシア1世が謎の実験を行っているという噂について",
-        "de": "Es kursieren Gerüchte, Lady Cynthia I. führe hinter verschlossenen Türen verbotene Experimente durch.",
+        "de": "Es kursieren Gerüchte, Lady Cynthia I führe hinter verschlossenen Türen verbotene Experimente durch.",
         "es": "Abundan los rumores de que Cynthia I realiza experimentos prohibidos a puerta cerrada.",
         "fr": "Des rumeurs circulent selon lesquelles dame Cynthia effectuerait des expériences interdites en secret.",
         "id": "Rumor tentang eksperimen misterius yang sedang dilakukan Cynthia.",
@@ -1643,7 +1643,7 @@
         "fr": "Un indigent des Bas-Fonds maladif et confus tient des propos incohérents sur un cratère laissé par une explosion colossale et des abominations rampantes, qui étaient en réalité des habitants des Bas-Fonds contaminés par l'explosion du Trou bleu.",
         "id": "Orang miskin yang sakit parah, linglung, dan omongannya tidak jelas menceritakan tentang ledakan besar yang meninggalkan lubang besar dan monster (dia sebenarnya menyaksikan ledakan Azure Cave dan penduduk Gravelkin yang terpengaruh dampaknya).",
         "pt": "Um indigente enfermo e delirante da Cascalheira balbucia incoerentemente sobre uma cratera deixada por uma explosão colossal e abominações rastejantes que, na verdade, também eram moradores da Cascalheira contaminados pela explosão do Buraco Azul.",
-        "ru": "Ослабевший бедняк из Трущоб в бреду бессвязно бормочет о кратере от чудовищного взрыва и ползучих тварях — которые на деле оказываются такими же жителями Трущоб, пораженными взрывом Синей дыры.",
+        "ru": "Ослабевший бедняк из Трущоб в бреду бессвязно бормочет о кратере от чудовищного взрыва и ползучих тварях — которые на деле оказываются такими же жителями Трущоб, пораженными взрывом Синей дыры.",
         "th": "คนยากจนที่ป่วยหนักและสติเลอะเลือนบรรยายอย่างคลุมเครือเกี่ยวกับภาพการระเบิดครั้งใหญ่ที่ทิ้งหลุมขนาดยักษ์กับสัตว์ประหลาดเอาไว้ (ที่จริงแล้วเป็นชาวบ้านเขต Gravelkin ผู้เห็นเหตุการณ์บลูโฮลระเบิดและถูกกัดกร่อน)"
       },
       "content_head_id": 21501,
@@ -3848,7 +3848,7 @@
         "fr": "Vous écoutez attentivement. Ce qui ressemble à du tambour est en fait quelqu'un qui tape sur un bureau. Ce qui ressemble à du violon n'est qu'un bruit de chaise qu'on traîne...",
         "id": "Kamu mencermati melodi itu: tabuhan drum itu ternyata suara orang yang mengetuk meja, gesekan senar yang mirip biola itu ternyata suara orang yang terus-menerus menggeser kursi ...",
         "pt": "Você aguça os ouvidos: o som grave do bumbo vem de alguém batendo numa mesa; o que soa como um violino é apenas alguém se remexendo na cadeira...",
-        "ru": "Вы прислушиваетесь: глубокий звук бас-барабана — это лишь стук по столу, а то, что кажется скрипкой, — просто повизгивающий под кем-то стул.",
+        "ru": "Вы прислушиваетесь: глубокий звук бас-барабана — это лишь стук по столу, а то, что кажется скрипкой, — просто повизгивающий под кем-то стул.",
         "th": "คุณเงี่ยหูฟังอย่างตั้งใจ เสียงกลองที่หนักหน่วงนั่นก็แค่เสียงเคาะโต๊ะ ส่วนเสียงที่ฟังเหมือนไวโอลินก็เป็นเพียงเสียงใครสักคนลากเก้าอี้ไปมา..."
       }
     },
@@ -3980,7 +3980,7 @@
         "fr": "Le premier ravira les amateurs de viande : le fabuleux « festin des carnivores », qui vous mettra l'âme en joie ! Le second est la « salade légère » pleine de fraîcheur, qui vous rassasiera tout en vous aidant à garder l'esprit clair. Que choisissez-vous ?",
         "id": "Yang pertama adalah \"Carnivore's Delight\", aroma dagingnya bisa membuat jiwa bergetar! Yang kedua adalah \"Light Salad\", kesegarannya bisa menjernihkan pikiran. Anda pilih yang mana?",
         "pt": "Primeiro, uma opção irresistível para qualquer amante de carne: o tentador Banquete Carnívoro, que com certeza fará sua alma vibrar! A segunda opção é uma refrescante Salada Leve, que sacia por completo, mas mantém a mente alerta. Qual será a sua escolha?",
-        "ru": "Первый — настоящая находка для любителей мяса; соблазнительное блюдо «Восторг хищника», которое зажжет огонь в душе любого мясоеда! А второй — освежающий «Легкий салат», который прекрасно утоляет голод, но при этом оставляет разум кристально чистым. Что выберете?",
+        "ru": "Первый — настоящая находка для любителей мяса; соблазнительное блюдо «Восторг хищника», которое зажжет огонь в душе любого мясоеда! А второй — освежающий «Легкий салат», который прекрасно утоляет голод, но при этом оставляет разум кристально чистым. Что выберете?",
         "th": "ชุดที่ 1 คือชุด \"มหกรรมคนรักเนื้อ\" ที่หอมกรุ่นไปด้วยกลิ่นเนื้อจนทำให้จิตวิญญาณของคุณสั่นสะท้าน! ชุดที่ 2 คือชุด \"สลัดสูตรลดไขมัน\" สดชื่นเบาสบาย กินแล้วสมองปลอดโปร่งไม่ง่วง คุณจะเลือกแบบไหนดี?"
       }
     },
@@ -4145,7 +4145,7 @@
         "fr": "Il est difficile d'adopter une telle discipline, mais croyez-moi : votre corps vous remerciera pour votre détermination sans faille.",
         "id": "Pola hidup sehat memang menyiksa, tapi percayalah, tubuh Anda akan berterima kasih atas kesabaran Anda.",
         "pt": "A autodisciplina não é um caminho fácil de trilhar. Mas acredite em mim: seu corpo há de agradecer por tamanha força de vontade, <Gender M={meu amigo} F={minha amiga}>.",
-        "ru": "Самодисциплина — путь не из легких. Но поверьте: ваше тело скажет вам спасибо за стальную волю.",
+        "ru": "Самодисциплина — путь не из легких. Но поверьте: ваше тело скажет вам спасибо за стальную волю.",
         "th": "เส้นทางของคนมีวินัยนั้นเจ็บปวดเสมอ แต่โปรดเชื่อเถอะ ท้ายที่สุดแล้วร่างกายของคุณจะต้องขอบคุณที่คุณอดทนไว้ได้แน่นอน"
       }
     },
@@ -4308,7 +4308,7 @@
         "de": "...",
         "es": "...",
         "fr": "...",
-        "id": "......",
+        "id": "....",
         "pt": "...",
         "ru": "...",
         "th": "..."
@@ -4640,7 +4640,7 @@
         "fr": "Le premier est une valise ornée d'élégantes armoiries familiales. L'autre est une valise usée en cuir épais. Puis-je vous demander lequel de ces bagages vous appartient ?",
         "id": "Yang satu koper mahal dengan emblem keluarga, yang satu lagi koper usang yang dibungkus kulit sapi. Koper Anda yang mana?",
         "pt": "A primeira é uma mala elegante com um brasão de família gravada. A outra é uma maleta de couro grosso e gasto. Qual delas você reportou como perdida?",
-        "ru": "Первый — элегантный чемодан с гравировкой в виде фамильного герба. Второй — потертый кожаный саквояж. Могу я узнать, о потере какой именно вещи вы заявляли?",
+        "ru": "Первый — элегантный чемодан с гравировкой в виде фамильного герба. Второй — потертый кожаный саквояж. Могу я узнать, о потере какой именно вещи вы заявляли?",
         "th": "ใบหนึ่งเป็นกระเป๋าเดินทางหรูประดับภาพสลักนูนรูปตราประจำตระกูล อีกใบหนึ่งเป็นกระเป๋าเดินทางเก่าโทรมที่หุ้มด้วยหนังวัวหนา ไม่ทราบว่าใบไหนที่คุณทำหาย?"
       }
     },
@@ -4739,7 +4739,7 @@
         "fr": "Vous comprenez vite que cette valise n'est pas la vôtre. C'était sûrement l'autre. Enfin... maintenant que vous y réfléchissez, vous n'avez jamais signalé la perte d'un bagage !",
         "id": "Kamu langsung sadar kalau itu bukan kopermu, mungkin yang satu lagi baru kopermu. Tidak, kamu tiba-tiba ingat ... kamu sama sekali tidak pernah kehilangan koper!",
         "pt": "Logo você percebe que essa mala não é sua. Então deve ser a outra. Não, pensando bem... você nem chegou a comunicar a perda de uma mala!",
-        "ru": "Вы понимаете, что это вовсе не ваши вещи. Наверное, надо было выбрать другой саквояж. Хотя нет: если подумать... вы вообще не заявляли о пропаже багажа!",
+        "ru": "Вы понимаете, что это вовсе не ваши вещи. Наверное, надо было выбрать другой чемодан. Хотя нет: если подумать... вы вообще не заявляли о пропаже багажа!",
         "th": "แล้วคุณก็นึกขึ้นได้ว่านี่ไม่ใช่สัมภาระของคุณ อีกใบต่างหากที่น่าจะใช่ ไม่สิ... คุณเพิ่งนึกออก คุณไม่เคยทำสัมภาระหายเลยสักครั้ง!"
       }
     },
@@ -4772,7 +4772,7 @@
         "fr": "Une valise usée, sans doute pleine d'anecdotes et d'histoires. Idéale pour les personnes qui rêvent d'aventure, comme moi.",
         "id": "Koper usang yang sudah termakan usia, cocok sekali buat orang yang penuh kisah hidup seperti aku.",
         "pt": "Uma mala desgastada. Sem dúvida, cheia de histórias para contar. Combina com alguém que já viveu tanto quanto eu.",
-        "ru": "Потертый саквояж. Наверняка он хранит немало тайн — прямо как моя собственная судьба.",
+        "ru": "Потертый саквояж. Наверняка он хранит немало тайн — прямо как моя собственная судьба.",
         "th": "กระเป๋าเก่าที่ผ่านร้อนผ่านหนาวมาอย่างโชกโชน เหมาะเจาะกับคนที่เต็มไปด้วยเรื่องราวอย่าง<Gender M={ผม} F={ฉัน}>พอดี"
       }
     },
@@ -4805,7 +4805,7 @@
         "fr": "Peu après, une valise usée en cuir épais est déposée dans votre chambre. Après avoir retiré plusieurs couches de cuir de vachette, vous prenez conscience que cette valise vaut certainement plus que son contenu.",
         "id": "Tak lama kemudian, sebuah koper usang yang dibungkus kulit sapi diantarkan ke kamarmu. Ketika kamu melepas lapisan-lapisan kulit itu seperti mengupas bawang, kamu baru sadar kalau ternyata kopernya malah lebih berharga dari isinya.",
         "pt": "Pouco depois, uma mala surrada de couro grosso é entregue ao seu quarto. Destravando camada após camada daquele pesado couro de bezerro, você logo percebe que a mala provavelmente vale mais do que seu conteúdo.",
-        "ru": "Вскоре в номер приносят потрепанный саквояж. Заглянув внутрь, вы осознаете, что самая дорогая вещь из всего этого — сам саквояж.",
+        "ru": "Вскоре в номер приносят потрепанный саквояж. Заглянув внутрь, вы осознаете, что самая дорогая вещь из всего этого — сам саквояж.",
         "th": "ไม่นานนัก กระเป๋าเก่าที่หุ้มด้วยหนังวัวหนาก็ถูกส่งมาถึงห้อง เมื่อคุณแกะหนังวัวออกทีละชั้นราวกับปอกหัวหอม คุณก็ได้พบว่าสิ่งที่มีค่าที่สุดกลับเป็นตัวกระเป๋าเอง"
       }
     },
@@ -4871,7 +4871,7 @@
         "fr": "Le téléphone de l'hôtel sonne et vous décrochez. La voix au bout du fil se présente comme étant madame Daphné, employée à la boutique de fleurs de l'hôtel. Dans sa voix, vous percevez de l'angoisse, voire de la peur.",
         "id": "Telepon kamar berdering. Kamu mengangkatnya dan mendengar suara orang yang memperkenalkan dirinya sebagai Nyonya Daphne, staf bagian floris Hilbert's Hotel. Nada bicaranya terdengar cemas dan panik.",
         "pt": "O telefone do quarto toca. Você atende e, do outro lado da linha, uma mulher se apresenta como Madame Daphne, funcionária da floricultura do hotel. Sua voz está carregada de ansiedade e medo.",
-        "ru": "Вы отвечаете на телефонный звонок в номере отеля, и голос на другом конце провода представляется мадам Дафной — флористом отеля. В ее тоне сквозит сильная тревога и даже страх.",
+        "ru": "Вы отвечаете на телефонный звонок в номере отеля, и голос на другом конце провода представляется мадам Дафной — флористом отеля. В ее тоне сквозит сильная тревога и даже страх.",
         "th": "โทรศัพท์ในห้องพักดังขึ้น คุณยกหูขึ้นรับ อีกฝ่ายแนะนำตัวว่าชื่อ คุณนาย Daphne เจ้าหน้าที่เรือนดอกไม้ของโรงแรม Hilbert น้ำเสียงของเธอเต็มไปด้วยความตื่นตระหนกและรู้สึกผิด"
       }
     },
@@ -5069,7 +5069,7 @@
         "fr": "J'aime les fleurs élégantes et pleines de caractère, même si elles sont épineuses.",
         "id": "Aku lebih suka yang unik, tertusuk durinya juga tidak apa-apa.",
         "pt": "Gosto de flores bonitas e com um pouco de personalidade, mesmo que sejam um tanto espinhosas.",
-        "ru": "Мне нравится, когда цветы не просто красивые, а с характером — даже если он колючий.",
+        "ru": "Мне нравится, когда цветы не просто красивые, а с характером — даже если он колючий.",
         "th": "<Gender M={ผม} F={ฉัน}>ชอบความงามที่มีเอกลักษณ์ ต่อให้โดนหนามตำสักทีก็ไม่เป็นไร"
       }
     },
@@ -5432,7 +5432,7 @@
         "fr": "En raccrochant, vous voyez quelque chose bouger dans l'obscurité de la penderie, puis sauter par la fenêtre en un éclair. Le fugitif a laissé un cadeau sur la table en sortant, comme pour vous remercier de votre « bonté ».",
         "id": "Setelah kamu menutup telepon, sebuah bayangan hitam mendadak keluar dari dalam lemari. Untuk berterima kasih atas \"kebaikanmu\", dia meninggalkan bingkisan kecil di meja, lalu kabur melalui jendela.",
         "pt": "Assim que você desliga o telefone, um vulto se move na escuridão do guarda-roupa e escapa pela janela num piscar de olhos. Ao sair, deixa um presente sobre a mesa, talvez em agradecimento por seu ato de \"caridade\".",
-        "ru": "Вы кладете трубку и замечаете, как кто-то шевелится в темноте шкафа, а затем молниеносно выпрыгивает в окно. На столе остается лежать подарок — возможно, в качестве благодарности за проявленное «милосердие».",
+        "ru": "Вы кладете трубку и замечаете, как кто-то шевелится в темноте шкафа, а затем молниеносно выпрыгивает в окно. На столе остается лежать подарок — возможно, в качестве благодарности за проявленное «милосердие».",
         "th": "ทันทีที่คุณวางสาย เงาดำร่างหนึ่งก็มุดพรวดออกมาจากตู้เสื้อผ้า เพื่อตอบแทน \"น้ำใจ\" ของคุณเมื่อครู่ เขาทิ้งถุงของกำนัลใบเล็ก ๆ ไว้บนโต๊ะ ก่อนจะปีนหน้าต่างหายลับไป"
       }
     },
@@ -5498,7 +5498,7 @@
         "fr": "Merci beaucoup. Nous allons fouiller votre chambre, ça ne devrait pas prendre trop longtemps.",
         "id": "Terima kasih atas kerja samanya. Mohon tunggu sebentar, kami akan melakukan pemeriksaan di kamar.",
         "pt": "Agradeço. Vamos vasculhar o quarto. Isso não deve demorar nada.",
-        "ru": "Благодарю. Мы осмотрим номер — это не займет много времени.",
+        "ru": "Благодарю. Мы осмотрим номер — это не займет много времени.",
         "th": "ขอบคุณที่ให้ความร่วมมือ ขอรบกวนรอสักครู่นะครับ เราจะเข้าตรวจค้นในห้อง"
       }
     },
@@ -5927,7 +5927,7 @@
         "fr": "Peu après, on vous apporte un nouveau matelas, dur comme la pierre. Malgré votre mal de dos et votre inconfort, vous sentez l'inspiration vous envahir.",
         "id": "Tidak lama kemudian, pelayan itu membawa kasur yang sekeras batu. Waktu berbaring di atasnya, rasa pegal di punggungmu malah membuat pikiranmu jadi segar dan mendapat banyak inspirasi.",
         "pt": "Pouco depois, um funcionário traz um novo colchão duro como uma rocha. Basta se deitar para sentir as costas doerem, mas é desse desconforto que surge uma ideia atrás da outra.",
-        "ru": "Вскоре вам приносят новый матрас — твердый, как камень. Тело от него ломит, зато в голову приходят вдохновляющие мысли — и неважно, что их источником послужил дискомфорт.",
+        "ru": "Вскоре вам приносят новый матрас — твердый, как камень. Тело от него ломит, зато в голову приходят вдохновляющие мысли — и неважно, что их источником послужил дискомфорт.",
         "th": "ไม่นานนัก พนักงานก็หามที่นอนที่แข็งราวกับแผ่นหินเข้ามา คุณเอนตัวลงนอน ความปวดที่ระบมขึ้นมาจากแผ่นหลังกลับทำให้สมองตื่นตัวผิดปกติ แล้วแรงบันดาลใจก็พรั่งพรูออกมานับไม่ถ้วน"
       }
     },
@@ -6513,7 +6513,7 @@
       "content": {
         "zh": "你主动拨通了希尔伯特旅馆维修部的电话。过了好一会儿，一个穿着深蓝色旧制服的男人提着沉重的工具箱出现在门口。",
         "en": "You decide to give the hotel maintenance services a call. Eventually, a man in a worn navy uniform, heaving a large toolbox, arrives at the door.",
-        "ko": "직접 힐베르트 호텔 시설 관리부에 전화를 건다. 한참 뒤, 낡은 남색 제복을 입은 남자가 묵직한 공구함을 들고 나타난다.",
+        "ko": "직접 힐베르트 호텔 시설 관리부에 전화를 걸자 한참 뒤, 낡은 남색 제복을 입은 남자가 묵직한 공구함을 들고 나타난다.",
         "zhtw": "你主動撥通了希爾伯特旅館維修部的電話。過了好一陣子，一個穿著深藍色舊制服的男人提著沉重的工具箱出現在門口。",
         "ja": "あなたは自らヒルベルトホテルのメンテナンス部へ電話を入れた。しばらくして、色あせた濃紺の制服を着た男が、重そうな工具箱を提げて部屋の前に現れた。",
         "de": "Du beschließt, den Hausmeisterdienst des Hotels anzurufen. Schließlich erscheint ein Mann in einer abgetragenen marineblauen Uniform mit einem schweren Werkzeugkasten an der Tür.",
@@ -6535,7 +6535,7 @@
         "zhtw": "維修部員工",
         "ja": "メンテナンス部員",
         "de": "Techniker",
-        "es": "Técnico",
+        "es": "Técnica",
         "fr": "Technicien",
         "id": "Teknisi",
         "pt": "Técnica",
@@ -6601,7 +6601,7 @@
         "zhtw": "維修部員工",
         "ja": "メンテナンス部員",
         "de": "Techniker",
-        "es": "Técnico",
+        "es": "Técnica",
         "fr": "Technicien",
         "id": "Teknisi",
         "pt": "Técnica",
@@ -6776,7 +6776,7 @@
       "speaker_type": 1,
       "content": {
         "zh": "男人的扳手刚吃上劲，只听“砰”的一声，断裂的水管瞬间喷出冰冷的激流。你被淋成了落汤鸡，而对方已经收起工具，退出了变成水塘的客房。",
-        "en": "As he takes to the piping with his wrench, there sounds a loud BANG: freezing water starts spurting out, right at you. Now soaked and shivering, you're left standing there while he hurries to appease your neighbour (whose room is more of a pond by this point than a hotel room).",
+        "en": "As he takes to the piping with his wrench, there sounds a loud BANG: freezing water starts spurting out, right at you. Now soaked and shivering, you're left standing there while he packs away his tools and departs the guest room, which had been transformed into a veritable pond by this point.",
         "ko": "그의 렌치에 힘이 실리는 순간, 수도관이 터지며 차가운 물줄기가 뿜어져 나온다. 당신은 물에 빠진 생쥐 꼴이 되었고, 그는 이미 공구를 챙겨 물바다가 된 방을 빠져나간다.",
         "zhtw": "男人的扳手剛扳動起來，只聽「砰」的一聲，斷裂的水管瞬間噴出冰冷的激流。你被淋成了落湯雞，而對方已經收起工具，退出了變成水池的客房。",
         "ja": "男がレンチに力をかけた次の瞬間、ぼん、と嫌な音がした。折れた水管から氷のような激流が噴き出し、あなたはたちまちずぶ濡れになった。相手は工具をさっさとしまい込み、水浸しになった客室をあとにした。",
@@ -6832,7 +6832,7 @@
         "zhtw": "維修部員工",
         "ja": "メンテナンス部員",
         "de": "Techniker",
-        "es": "Técnico",
+        "es": "Técnica",
         "fr": "Technicien",
         "id": "Teknisi",
         "pt": "Técnica",
@@ -6931,7 +6931,7 @@
         "zhtw": "維修部員工",
         "ja": "メンテナンス部員",
         "de": "Techniker",
-        "es": "Técnico",
+        "es": "Técnica",
         "fr": "Technicien",
         "id": "Teknisi",
         "pt": "Técnica",
@@ -6983,7 +6983,7 @@
         "fr": "Le technicien actionne l'interrupteur et le lustre éclate dans une pluie d'étincelles. Soudain, il tombe et s'écrase au sol avec fracas. Vous voilà dans un état d'angoisse profonde... et dans le noir total.",
         "id": "Begitu sakelar dinyalakan, muncul percikan api yang menyilaukan. Lampu gantung itu jatuh dengan suara keras dan mendarat tepat di samping kakimu. Kamu langsung berkeringat dingin, kamarmu pun menjadi gelap gulita.",
         "pt": "Ele aciona o interruptor, que estala com uma chuva de faíscas. O lustre despenca de súbito, caindo com um estrondo retumbante. Você fica em completa escuridão, sem conseguir conter o pavor.",
-        "ru": "Он щелкает выключателем — раздается треск и вырывается сноп искр. Люстра падает с оглушительным грохотом, и наступает кромешная тьма. Вы ошарашены.",
+        "ru": "Он щелкает выключателем — раздается треск и вырывается сноп искр. Люстра падает с оглушительным грохотом, и наступает кромешная тьма. Вы ошарашены.",
         "th": "วินาทีที่สวิตช์ถูกสับ ประกายไฟแยงตาก็แตกกระจายออกมา โคมระย้าร่วงลงมาพร้อมเสียงดังเปรี้ยง มันตกลงข้างเท้าคุณพอดี คุณตกใจจนเหงื่อแตกพลั่ก ขณะที่ทั้งห้องก็มืดสนิทราวกับความตาย"
       }
     },
@@ -7115,7 +7115,7 @@
         "fr": "La voix troublante et fantomatique semble résonner, comme si la femme appelait depuis les profondeurs d'un tombeau. Votre instinct vous dit d'ignorer ses propos... et de vous cacher au plus vite.",
         "id": "Suara itu seperti muncul dari sebuah makam tua. Nalurimu mengatakan kamu harus segera bersembunyi sebelum dia \"datang\".",
         "pt": "A voz é fantasmagórica e inquietante, como se ecoasse das profundezas de um túmulo ancestral. Seu instinto de sobrevivência grita: não dê ouvidos às suas palavras. Esconda-se depressa.",
-        "ru": "Этот голос звучит потусторонне и пугающе, словно эхо из глубин древней гробницы. Инстинкт самосохранения кричит: не слушайте ее слова. Прячьтесь — и побыстрее.",
+        "ru": "Этот голос звучит потусторонне и пугающе, словно эхо из глубин древней гробницы. Инстинкт самосохранения кричит: не слушайте ее слова. Прячьтесь — и побыстрее.",
         "th": "เหมือนว่าเสียงนี้ลอยขึ้นมาจากหลุมศพที่ผุพังตามกาลเวลา สัญชาตญาณเอาตัวรอดกลบเหตุผลจนหมด คุณต้องหาที่ซ่อนให้ได้ก่อนที่มันจะ \"มาถึง\""
       }
     },
@@ -7478,7 +7478,7 @@
         "fr": "Ça faisait longtemps, vieille branche ! Alors, je t'ai manqué ? J'ai une affaire en or pour toi. C'est du tout cuit ! Ça t'intéresse ?",
         "id": "Ini aku, teman lamamu. Sudah lama nih kita tidak ketemu! Aku punya bisnis yang pasti cuan nih, kamu tertarik tidak?",
         "pt": "Faz tanto tempo, <Gender M={velho amigo} F={velha amiga}>! Sentiu minha falta? Tenho uma oportunidade lucrativa para você. É de aceitar sem pensar duas vezes! Quer participar?",
-        "ru": "Давно не виделись, дружище! Как жизнь? У меня тут наклевывается невероятно выгодное дельце — беспроигрышный вариант! Как насчет того, чтобы войти в долю?",
+        "ru": "Давно не виделись, дружище! Как жизнь? У меня тут наклевывается невероятно выгодное дельце — беспроигрышный вариант! Как насчет того, чтобы войти в долю?",
         "th": "เพื่อนเก่า ไม่เจอกันนานเลยนะ คิดถึงฉันรึเปล่า! ฉันมีดีลที่ได้กำไรแน่นอนไม่มีขาดทุนอยู่ด้วยล่ะ สนใจจะมาแบ่งเค้กกันสักชิ้นไหม?"
       }
     },
@@ -7577,7 +7577,7 @@
         "fr": "Tu préfères y aller prudemment ? Pas de problème ! Tu ne deviendras pas millionnaire, mais tu ne perdras rien non plus !",
         "id": "Tidak masalah. Kalau begitu, pilih yang risikonya rendah saja. Memang keuntungannya tidak terlalu besar, tapi dijamin tidak bakal rugi!",
         "pt": "Prefere investir com cautela? Isso não é problema algum! Você não vai ganhar milhões, mas também não vai sair no prejuízo, não!",
-        "ru": "Консервативный подход — всегда самый надежный! Миллионы вы не заработаете, но и в убытке точно не останетесь!",
+        "ru": "Консервативный подход — всегда самый надежный! Миллионы вы не заработаете, но и в убытке точно не останетесь!",
         "th": "ไม่มีปัญหา งั้นเลือกพันธบัตรแบบมั่นคงไปเลย ผลตอบแทนอาจไม่หวือหวา แต่รับรองว่าไม่มีทางขาดทุนแน่นอน!"
       }
     },
@@ -7642,7 +7642,7 @@
         "es": "¡Vaya, qué buena idea! ¡Tus arcas te lo agradecerán, te lo aseguro!",
         "fr": "Oh, sage décision ! Tes comptes vont être renfloués, promis !",
         "id": "Haha, pilihan yang tepat! Saldo rekeningmu langsung melejit!",
-        "pt": "Oho, uma decisão sábia! Seu bolso vai agradecer, posso lhe garantir!",
+        "pt": "Oho, uma decisão sábia! Seu bolso vai agradecer, posso te garantir!",
         "ru": "Ого, мудрый шаг! Уж поверьте мне, ваш кошелек скажет вам спасибо!",
         "th": "ฮ่า ๆ สายตาไม่เลวนี่! ยอดเงินในบัญชีของคุณเพิ่งตีลังกาเพิ่มขึ้นอย่างสวยงามเลย"
       }
@@ -7799,7 +7799,7 @@
       "speaker_type": 1,
       "content": {
         "zh": "由于供应侧突然崩盘，期货价格应声暴跌，你那百倍杠杆的空单直接在平仓瞬间让你财富自由。",
-        "en": "He was right in that regard. A sudden supply collapse sent your stock rocketing, and in mere moments, you found yourself set for life.",
+        "en": "He was right in that regard. Following a sudden collapse in supply, futures prices plummeted. Your 100x leveraged short position closed at precisely the right moment, securing you a fortune overnight.",
         "ko": "공급 측이 갑자기 붕괴하면서 선물 가격이 폭락한다. 백 배 레버리지를 건 당신의 숏 포지션은 포지션을 정리하는 순간 경제적 자유를 안겨준다.",
         "zhtw": "由於供應側突然崩盤，期貨價格應聲暴跌，你那百倍杠桿的空單直接在平倉瞬間讓你財富自由。",
         "ja": "供給側が突如崩れ、先物価格は一気に暴落した。百倍レバレッジの空売りは決済の瞬間に炸裂し、あなたは一夜にして金の心配がいらぬ身となった。",
@@ -7898,7 +7898,7 @@
       "speaker_type": 1,
       "content": {
         "zh": "期货价格强力拉升，你的账户在几秒钟内就彻底爆仓。",
-        "en": "Your stock prices plummeted, and within seconds, your accounts were left all but empty.",
+        "en": "Futures prices surged dramatically, and within mere seconds, your accounts were left all but empty.",
         "ko": "선물 가격이 거세게 치솟고, 당신의 계좌는 몇 초 만에 완전히 청산당한다.",
         "zhtw": "期貨價格強力拉升，你的帳戶在幾秒鐘內就徹底爆倉。",
         "ja": "【選択結果：先物価格が急騰し、あなたの口座は数秒で完全に吹き飛んだ】",
@@ -7955,7 +7955,7 @@
         "ja": "見知らぬ老人",
         "de": "Geheimnisvoller alter Mann",
         "es": "Anciano misterioso",
-        "fr": "Vieil homme mystérieux",
+        "fr": "Vieil homme inconnu",
         "id": "Pria Tua Misterius",
         "pt": "Ancião Misterioso",
         "ru": "Таинственный старик",
@@ -8021,7 +8021,7 @@
         "ja": "見知らぬ老人",
         "de": "Geheimnisvoller alter Mann",
         "es": "Anciano misterioso",
-        "fr": "Vieil homme mystérieux",
+        "fr": "Vieil homme inconnu",
         "id": "Pria Tua Misterius",
         "pt": "Ancião Misterioso",
         "ru": "Таинственный старик",
@@ -8237,7 +8237,7 @@
         "fr": "Chaque appel vous met en relation avec quelqu'un d'une autre époque : certains ont assisté à la création d'Argentia, d'autres sont des commerçants de l'ère des découvertes. La plupart n'ont jamais entendu parler de l'Union Minière Industrielle...",
         "id": "Setiap kali tersambung, orang yang menyambut telepon selalu berasal dari zaman yang berbeda. Ada yang pernah menyaksikan berdirinya Silvernia, ada juga yang pernah ikut perdagangan maritim. Anehnya, hampir tidak ada satu pun yang tahu tentang United Mining Industry ...",
         "pt": "Cada ligação coloca você em contato com alguém de uma era inteiramente diferente: alguns testemunharam a fundação de Silvernia com os próprios olhos, outros eram comerciantes da era dos descobrimentos. A maioria nunca sequer ouviu falar da Indústria Mineradora Unida...",
-        "ru": "Каждый звонок соединяет вас с людьми из совершенно разных эпох: одни были очевидцами основания Сильвернии, другие — торговцами времен Великих географических открытий. Большинство из них даже не слышали о Единой добывающей компании...",
+        "ru": "Каждый звонок соединяет вас с людьми из совершенно разных эпох: одни были очевидцами основания Сильвернии, другие — торговцами времен Великих географических открытий. Большинство из них даже не слышали о Единой добывающей компании...",
         "th": "ทุกครั้งที่สายต่อติด ปลายสายล้วนเป็นคนต่างยุคต่างสมัย: บางคนเคยเห็นการก่อตั้ง Silvernia กับตา บางคนเคยร่วมค้าขายทางทะเลในยุคสำรวจ และคนส่วนใหญ่ไม่เคยได้ยินแม้แต่ชื่อบริษัท United Mining Industry..."
       }
     },
@@ -8270,7 +8270,7 @@
         "fr": "Vous vous trouvez à la croisée de différentes lignes temporelles, dans une dimension supérieure qui dépasse le cadre de la causalité telle que vous la connaissez.",
         "id": "Seketika itu juga, semua ruang dan waktu seakan menyatu di tempat ini. Kamu berhasil memahami semua hubungan sebab akibat dan akhirnya mampu melihat seluruh rangkaian peristiwa itu dengan jelas.",
         "pt": "Você se encontra em um cruzamento de linhas do tempo, existindo numa dimensão superior que transcende a estrutura de causa e efeito como você a conhece.",
-        "ru": "Вы оказываетесь на перекрестке временных линий — в высшем измерении, которое выходит за привычные рамки причинно-следственных связей.",
+        "ru": "Вы оказываетесь на перекрестке временных линий — в высшем измерении, которое выходит за привычные рамки причинно-следственных связей.",
         "th": "ในเสี้ยววินาทีนั้น ห้วงเวลาและสถานที่นับไม่ถ้วนมาบรรจบกันตรงนี้ คุณมองทะลุหมอกหนาของเหตุและผล แล้วก้าวขึ้นไปยืนบนมิติที่สูงกว่า"
       }
     },
@@ -8426,7 +8426,7 @@
       "speaker_type": 1,
       "content": {
         "zh": "听起来他似乎是位来自邻国的走私者，错把你当成了他派来旅馆与人交接取货的手下。",
-        "en": "You can only assume it's a smuggler from some distant land, one who's mistaken your room number with that of his henchman, sent here to make some delivery.",
+        "en": "He appears to be a smuggler from a neighbouring country, having mistaken you for one of his own men, sent here to collect a shipment.",
         "ko": "상대는 이웃 나라에서 온 밀수업자인 듯하며, 당신을 호텔에서 물건을 건네받기로 한 부하로 착각한 모양이다.",
         "zhtw": "聽起來他似乎是位來自鄰國的走私者，錯把你當成了他派來旅館與人交接取貨的手下。",
         "ja": "どうやら相手は隣国から来た密輸業者らしい。ホテルで荷を受け取る手下と、あなたを取り違えているようだ。",
@@ -8468,7 +8468,7 @@
         "fr": "C'est pas trop tôt ! T'as enfin compris comment décrocher le téléphone, imbécile ? Me dis pas que t'as paumé la marchandise ! Si c'est le cas, tu vas finir en bouffe pour les poissons ! Parce que je compte bien te balancer dans la rivière quand j'en aurai fini avec toi !",
         "id": "Syukurlah, akhirnya kamu angkat telepon juga! Jangan bilang barangnya hilang? Kalau aku sampai di sana dan barangnya belum ada, kamu siap-siap jadi makanan ikan ya!",
         "pt": "Graças aos céus! Finalmente aprendeu a atender o telefone, seu idiota? Não me venha dizer que perdeu a remessa! Se perdeu, é melhor fazer o check-out e dormir no rio! Porque é lá que vou jogar o seu corpo quando acabar com você!",
-        "ru": "Наконец-то! Хватило ума снять трубку, бестолочь? Даже не начинай втирать, что груз потерялся! Тогда можешь сразу из номера своего выписываться и манатки собирать — на дно реки поедешь! Я как раз туда твой труп сброшу!",
+        "ru": "Наконец-то! Хватило ума снять трубку, бестолочь? Даже не начинай втирать, что груз потерялся! Тогда можешь сразу из номера своего выписываться и манатки собирать — на дно реки поедешь! Я как раз туда твой труп сброшу!",
         "th": "ขอบคุณสวรรค์ ในที่สุดก็ยอมรับสายเสียที! อย่าบอกนะว่าแกทำของหาย! ถ้าข้าไปถึงแล้วยังไม่เห็นแม้แต่เงาของสินค้า แกเตรียมตัวโยนตัวเองลงแม่น้ำ Flocculent ไปเป็นอาหารปลาได้เลย!"
       }
     },
@@ -8666,7 +8666,7 @@
         "fr": "Quel panorama à couper le souffle ! La nature est plus précieuse que n'importe quel butin de contrebandier.",
         "id": "Pemandangan di luar sana memang indah. Maksudku harta apa yang bisa kalahkan keindahan alam?",
         "pt": "Que paisagem de tirar o fôlego. A Mãe Natureza é, eu diria, um tesouro muito maior do que qualquer contrabando.",
-        "ru": "Какой потрясающий вид! Воистину мать-природа — настоящее сокровище, контрабанда и рядом не стояла.",
+        "ru": "Какой потрясающий вид! Воистину мать-природа — настоящее сокровище, контрабанда и рядом не стояла.",
         "th": "วิวข้างนอกสวยจริง ๆ จะมีเงินทองสมบัติอะไรล้ำค่าไปกว่าทิวทัศน์อันงดงามของธรรมชาติได้ล่ะ?"
       }
     },
@@ -8779,11 +8779,11 @@
         "zhtw": "主持人",
         "ja": "司会者",
         "de": "Moderator",
-        "es": "Presentador",
-        "fr": "Présentateur",
+        "es": "Anfitriona",
+        "fr": "Hôte",
         "id": "Pembawa Acara",
         "pt": "Apresentador",
-        "ru": "Ведущий",
+        "ru": "Распорядитель",
         "th": "พิธีกร"
       },
       "speaker_type": 1,
@@ -9029,7 +9029,7 @@
         "fr": "Vous décrochez le téléphone de l'hôtel, qui s'est soudain mis à sonner. Une voix tonitruante retentit, si rocailleuse que vous pouvez presque sentir son haleine chargée de tabac.",
         "id": "Telepon kamar berdering. Kamu mengangkatnya dan mendengar teriakan yang beraroma tembakau.",
         "pt": "Você atende ao telefone do hotel e ouve um homem aos berros, com a voz tão rouca que quase dá para sentir o cheiro de tabaco em seu hálito.",
-        "ru": "Вы отвечаете на телефонный звонок в номере отеля и слышите ревущий мужской голос — настолько хриплый, что вы почти чувствуете запах табака, исходящий от его владельца.",
+        "ru": "Вы отвечаете на телефонный звонок в номере отеля и слышите ревущий мужской голос — настолько хриплый, что вы почти чувствуете запах табака, исходящий от его владельца.",
         "th": "โทรศัพท์ในห้องพักดังขึ้น พอคุณยกหูรับสาย ปลายสายก็ระเบิดเสียงคำรามที่คละคลุ้งด้วยกลิ่นยาสูบออกมาทันที"
       }
     },
@@ -9161,7 +9161,7 @@
         "fr": "À mon avis, les poèmes, c'est ce qu'il y a de plus court à écrire. Et ce n'est pas bien compliqué. Une ligne, un retour à la ligne, une autre ligne, et ainsi de suite...",
         "id": "Aku dengar tulis puisi itu yang paling gampang dari semua jenis karya sastra. Satu-satunya teknik yang harus dikuasai cuma ... pindah baris.",
         "pt": "Acho que poemas são a forma mais curta de escrita, mesmo. Coisa simples. Só uma frase, depois uma quebra de linha, e assim por diante...",
-        "ru": "Пожалуй, стихи — самое быстрое, что можно сочинить. Проще простого. Коротенькая строфа, за ней другая — и так по накатанной...",
+        "ru": "Пожалуй, стихи — самое быстрое, что можно сочинить. Проще простого. Коротенькая строфа, за ней другая — и так по накатанной...",
         "th": "ฉันได้ยินมาว่าในบรรดางานเขียนทั้งปวง การแต่งกลอนง่ายที่สุด เพราะทักษะเดียวที่ต้องเชี่ยวชาญก็คือ การขึ้นบรรทัดใหม่"
       }
     },
@@ -9290,7 +9290,7 @@
         "ja": "あなたは筆を走らせ、長編小説『二都物語』を書き上げた。原稿が編集者に渡ってから一週間もしないうちに、街じゅうの書店には売り切れの札が貼られていた。",
         "de": "Deine Feder fliegt über das Papier, und am Ende hältst du einen Roman in Händen, den du <i>Eine Geschichte aus zwei Städten</> nennst. Nur etwa eine Woche, nachdem der Lektor deinen Entwurf erhalten hat, veröffentlichst du die fertige Version, die in ganz Silvernia innerhalb weniger Tage ausverkauft ist.",
         "es": "Tu pluma vuela sobre el papel y terminas una novela que titulas <i>Historia de dos ciudades</>. Apenas una semana después de que el editor reciba tu borrador, publicas la versión final, que se agota en pocos días en las librerías de toda Silvernia.",
-        "fr": "Votre stylo glisse sur la page et de l'encre naît un roman intitulé <i>Un conte de deux villes</>. Une semaine environ après la réception de votre manuscrit, l'éditeur publie la version finale, que les lecteurs s'arrachent en quelques jours dans toutes les librairies d'Argentia.",
+        "fr": "Votre stylo glisse sur la page et de l'encre naît un roman intitulé <i>Le Conte de deux cités</>. Une semaine environ après la réception de votre manuscrit, l'éditeur publie la version finale, que les lecteurs s'arrachent en quelques jours dans toutes les librairies d'Argentia.",
         "id": "Kamu terus menulis dan berhasil menyelesaikan sebuah novel panjang yang berjudul [Kisah Kota Kembar]. Kurang dari seminggu setelah naskah diserahkan kepada editor, buku itu sudah habis terjual di semua toko buku.",
         "pt": "Sua pena corre pelo papel, e o resultado é um romance que você intitula <i>Um Conto de Duas Cidades</>. Cerca de uma semana após o editor receber seu rascunho, você publica a versão final, que se esgota nas livrarias de toda Silvernia em questão de dias.",
         "ru": "Ваше перо легко скользит по бумаге, и в итоге на свет рождается роман, которому вы даете название <i>«Повесть о двух городах»</>. Всего через неделю после того, как редактор получает ваш черновик, вы публикуете законченную версию, которую за считаные дни раскупают в книжных магазинах по всей Сильвернии.",
@@ -9323,7 +9323,7 @@
         "ja": "偉大な文学は文豪に任せておけばいい。私が書くべきものは、もっと現実に役立つ作品だ——『シルバニアで外せない名所100選！』とかね。",
         "de": "Die hohe Literatur überlasse ich den Profis. Nein, ich werde ein Werk von praktischem Wert verfassen, etwas Nützliches ... Ja! <i>Hundert Dinge, die man in Silvernia tun sollte</>!",
         "es": "La literatura de calidad se la dejo a los profesionales. No, yo escribiré una obra con valor práctico, algo útil... ¡Sí! ¡<i>Cien cosas que hacer en Silvernia</>!",
-        "fr": "Laissons la littérature aux belles plumes. Je vais plutôt écrire une œuvre avant tout pratique, utile... Oui ! <i>Cent lieux à découvrir à Argentia</> !",
+        "fr": "Laissons la littérature aux belles plumes. Je vais plutôt écrire une œuvre avant tout pratique, utile... Oui ! <i>100 choses à faire à Argentia</> !",
         "id": "Biar sastrawan besar saja yang tulis karya sastra. Aku mau tulis sesuatu yang lebih berguna. Hmm ... [100 Tempat yang Wajib Dikunjungi di Silvernia!]",
         "pt": "Deixo a alta literatura para os profissionais. Não, vou escrever uma obra de valor prático, algo útil... Isso! <i>Cem Coisas para Fazer em Silvernia</>!",
         "ru": "Оставлю высокую литературу профессионалам. Нет, я напишу труд практической ценности, нечто полезное... Да! <i>«Сто вещей, которые нужно сделать в Сильвернии»</>!",
@@ -9388,7 +9388,7 @@
         "zhtw": "這本《白銀城必去的100個重要景點！》因其極高的推薦價值迅速爆紅，成為了人手一冊的旅行聖經。",
         "ja": "こうして生まれた『シルバニアで外せない名所100選！』は、実用性の高さからたちまち大評判となり、誰もが一冊は持つ旅の聖典となった。",
         "de": "<i>Hundert Dinge, die man in Silvernia tun sollte</> ist ein durchschlagender Erfolg und eine Fundgrube nützlicher Informationen über die Stadt. Das Buch wird zu einem unverzichtbaren Reisebegleiter, der in keinem Touristenrucksack mehr fehlen darf.",
-        "es": "<i>Cien cosas que hacer en Silvernia</> es un éxito instantáneo, un tesoro de información útil sobre la ciudad. Se convierte en algo imprescindible para viajar y nunca falta en la mochila de los turistas.",
+        "es": "<i>Cien cosas que hacer en Silvernia</> es un éxito instantáneo, un tesoro de datos útiles sobre la ciudad. Se convierte en un imprescindible para viajar y no falta en la mochila de ningún turista.",
         "fr": "Véritable mine d'informations sur la ville, <i>100 choses à faire à Argentia</> est un best-seller immédiat et devient rapidement un incontournable de tout voyageur, à glisser dans tous les sacs à dos.",
         "id": "Buku [100 Tempat yang Wajib Dikunjungi di Silvernia!] langsung viral berkat rekomendasinya yang sangat berguna. Buku ini bahkan menjadi panduan wajib bagi para wisatawan.",
         "pt": "<i>Cem Coisas para Fazer em Silvernia</> faz sucesso imediato com suas inúmeras dicas úteis sobre a cidade. O livro se torna praticamente indispensável para quem visita Silvernia e ganha um lugar na mochila de todo turista.",
@@ -9455,7 +9455,7 @@
         "ja": "保険会社にしては、社名があまりにも不吉じゃないか……",
         "de": "Sensenversicherung? Ein merkwürdiger Name ... da denke ich gleich an den Sensenmann. Klingt für mich nach Unglück.",
         "es": "¿\"Seguros La Parca\"? Qué nombre más raro... Me recuerda a la muerte. Me da mala espina.",
-        "fr": "Les assurances Mortis ? Un choix de nom bien étrange, à la connotation macabre. Ça doit porter malheur.",
+        "fr": "Les assurances Mortis ? Un choix de nom bien étrange, à la connotation macabre. Ça doit porter malheur.",
         "id": "Katanya perusahaan asuransi, tapi kok namanya seram sekali ...",
         "pt": "Seguro da Foice? Uma escolha estranha de nome... Me faz pensar no Ceifador. Parece má sorte para mim.",
         "ru": "«Жнец»? Странный выбор названия... Навевает мысли о Мрачном Жнеце. По-моему, это дурная примета.",
@@ -9953,7 +9953,7 @@
         "fr": "Peu importe. C'est gratuit, je ne vais pas me plaindre. C'est toujours mangeable. Enfin, je crois.",
         "id": "Sudahlah. Namanya juga gratis, yang penting bisa dimakan saja.",
         "pt": "Tanto faz. É de graça, quem sou eu pra reclamar? Ainda dá pra comer. Eu acho.",
-        "ru": "Да какая разница. Бесплатно же — чего жаловаться? Есть еще можно. Наверное.",
+        "ru": "Да какая разница. Бесплатно же — чего жаловаться? Есть еще можно. Наверное.",
         "th": "เอาเถอะ ของฟรีจะเรียกร้องอะไรได้อีก? กินได้ก็พอแล้ว"
       }
     },
@@ -10047,12 +10047,12 @@
         "ko": "물론입니다. 만약 두 가지 혜택 모두 고객님의 니즈에 맞지 않으신다면, 세 번째 선택지도 준비했습니다. 바로 상품권입니다. 선물 상점에서 기념품을 구매하실 때 사용하실 수 있습니다.",
         "zhtw": "當然，如果這兩項優惠都不符合您的需求，我們還準備了第三種選擇：商品代金券。您可以在禮品商店購買紀念品時使用。",
         "ja": "もちろん、いずれもご希望ではない場合は、第三の選択肢もご用意しております——こちらの記念品クーポンでございます。ギフトショップで記念品をお求めの際にご利用いただけます。",
-        "de": "Falls Ihnen beides nicht zusagt, haben wir noch eine dritte Möglichkeit: eine Gutscheinkarte für unseren eigenen Geschenkladen mit seinen erlesenen Andenken.",
+        "de": "Falls Ihnen beides nicht zusagt, haben wir noch eine dritte Möglichkeit: eine Gutscheinkarte für unseren eigenen Geschenkeladen mit seinen erlesenen Andenken.",
         "es": "Si no le gusta ninguna, tenemos una tercera opción: una tarjeta de regalo que puede usar en nuestra tienda de regalos con recuerdos espectaculares.",
         "fr": "Si aucune des deux options ne vous plaît, nous vous en proposons une troisième : une carte cadeau, à utiliser dans notre boutique de cadeaux qui offre de superbes souvenirs.",
         "id": "Tapi, kalau kedua pilihan ini tidak sesuai dengan harapan Anda, kami juga sudah menyiapkan pilihan yang ketiga—voucer produk yang bisa Anda gunakan untuk membeli Memento di Toko Suvenir.",
-        "pt": "Se nenhuma das duas lhe agradar, temos uma terceira opção: um cartão-presente, para ser usado em nossa própria Loja de Presentes, abastecida com belas Recordações.",
-        "ru": "Если ни один из вариантов вам не по душе, у нас есть третий — подарочная карта нашего собственного магазина подарков, где продаются чудесные сувениры.",
+        "pt": "Se nenhuma das duas te agradar, temos uma terceira opção: um cartão-presente, para ser usado em nossa própria Loja de Presentes, abastecida com belas Recordações.",
+        "ru": "Если ни один из вариантов вам не по душе, у нас есть третий — подарочная карта нашего собственного магазина подарков, где продаются чудесные сувениры.",
         "th": "แน่นอนว่าหากสิทธิพิเศษทั้งสองรายการนี้ไม่ตรงกับความต้องการของคุณ ทางเรายังเตรียมทางเลือกที่สามไว้ให้... ก็คือบัตรกำนัลสินค้า คุณสามารถใช้เมื่อซื้อของที่ระลึกในร้านของขวัญ"
       }
     },
@@ -10245,7 +10245,7 @@
         "ko": "상품권을 손에 쥔 당신은 선물 상점에서 마음껏 쇼핑을 즐겼다. 묵직한 쇼핑백을 손에 든 채, 어떻게든 이번 쇼핑은 충분히 본전을 뽑았다고 스스로를 납득시키려 애썼다.",
         "zhtw": "拿到代金券後，你去禮品商店痛快採購了一番。感受著手中沉甸甸的購物袋，你努力說服自己這是一趟物超所值的購物。",
         "ja": "クーポンを受け取り、ギフトショップで思い切り買い物を楽しんだ。両手にずっしりとショッピングバッグの重みを感じながら、いい買い物をしたと自分に言い聞かせた。",
-        "de": "Bald klopft es, und du erhältst deine Belohnungen. Kaum hast du die Gutscheinkarte in der Tasche, stöberst du schon im Geschenkladen und schleppst anschließend eine prall gefüllte Tüte zurück auf dein Zimmer. Lauter lohnende Käufe, redest du dir ein.",
+        "de": "Bald klopft es, und du erhältst deine Belohnungen. Kaum hast du die Gutscheinkarte in der Tasche, stöberst du schon im Geschenkeladen und schleppst anschließend eine prall gefüllte Tüte zurück auf dein Zimmer. Lauter lohnende Käufe, redest du dir ein.",
         "es": "Al poco tiempo escuchas llamar a tu puerta y recibes tu recompensa. Apenas la guardas en tu bolsillo sales corriendo a la tienda de regalos, y regresas a tu habitación con una bolsa repleta de regalos. Son todas compras que valieron la pena. Al menos eso te dices para consolarte.",
         "fr": "On toque bientôt à votre porte et vous recevez votre récompense. La carte cadeau n'a pas le temps de prendre la poussière : vous vous ruez à la boutique de cadeaux et revenez à votre chambre en titubant sous un sac rempli à craquer. Vous tentez de vous persuader que tous ces achats auront une utilité.",
         "id": "Setelah mendapat voucer, kamu pun berbelanja sepuasnya di Toko Suvenir. Sambil menenteng kantong belanjaan yang berat, kamu meyakinkan dirimu sendiri kalau semua yang kamu beli benar-benar sepadan dengan harganya.",
@@ -10448,7 +10448,7 @@
         "fr": "La sonnerie stridente du téléphone retentit dans votre chambre d'hôtel. Lorsque vous décrochez, vous entendez quelqu'un respirer au bout du fil. C'est un son à la fois doux et... éthéré, comme s'il venait de très loin, traversant l'espace et le temps pour parvenir à votre oreille.",
         "id": "Telepon di kamar berdering—Begitu mengangkatnya, kamu langsung mendengar suara helaan napas yang samar dan lembut, seolah-olah sudah melintasi ratusan tahun sebelum terdengar di telingamu.",
         "pt": "O toque estridente do telefone atravessa o seu quarto. Ao atender, você ouve uma respiração do outro lado da linha. É um som suave, porém... etéreo. Parecia ter viajado pelo tempo e pelo espaço até chegar a você.",
-        "ru": "Пронзительный звук телефонного звонка разрывает тишину вашего номера. Едва сняв трубку, вы слышите дыхание собеседника — тихое и... неземное. Оно словно преодолело огромный путь сквозь пространство и время, прежде чем коснуться вашего слуха.",
+        "ru": "Пронзительный звук телефонного звонка разрывает тишину вашего номера. Едва сняв трубку, вы слышите дыхание собеседника — тихое и... неземное. Оно словно преодолело огромный путь сквозь пространство и время, прежде чем коснуться вашего слуха.",
         "th": "โทรศัพท์ภายในห้องพักดังขึ้น... วินาทีที่ยกหูโทรศัพท์ขึ้นมานั้น คุณก็ได้ยินเสียงถอนหายใจที่ทั้งนุ่มนวลและล่องลอย ราวกับเดินทางข้ามกาลเวลานับศตวรรษกว่าจะมาถึงหูคุณ"
       }
     },
@@ -10459,9 +10459,9 @@
         "zh": "神秘的女声",
         "en": "Mysterious Voice",
         "ko": "신비로운 여성 목소리",
-        "zhtw": "神祕的女聲",
+        "zhtw": "神秘的女聲",
         "ja": "謎の女性の声",
-        "de": "Geheimnisvolle Stimme",
+        "de": "Mysteriöse Frauenstimme",
         "es": "Voz misteriosa",
         "fr": "Voix mystérieuse",
         "id": "Suara Perempuan Misterius",
@@ -10492,9 +10492,9 @@
         "zh": "神秘的女声",
         "en": "Mysterious Voice",
         "ko": "신비로운 여성 목소리",
-        "zhtw": "神祕的女聲",
+        "zhtw": "神秘的女聲",
         "ja": "謎の女性の声",
-        "de": "Geheimnisvolle Stimme",
+        "de": "Mysteriöse Frauenstimme",
         "es": "Voz misteriosa",
         "fr": "Voix mystérieuse",
         "id": "Suara Perempuan Misterius",
@@ -10525,9 +10525,9 @@
         "zh": "神秘的女声",
         "en": "Mysterious Voice",
         "ko": "신비로운 여성 목소리",
-        "zhtw": "神祕的女聲",
+        "zhtw": "神秘的女聲",
         "ja": "謎の女性の声",
-        "de": "Geheimnisvolle Stimme",
+        "de": "Mysteriöse Frauenstimme",
         "es": "Voz misteriosa",
         "fr": "Voix mystérieuse",
         "id": "Suara Perempuan Misterius",
@@ -10646,7 +10646,7 @@
         "fr": "Plutôt l'éternité. Elle offre des possibilités infinies, et tout vient à point à qui sait attendre.",
         "id": "Waktu yang tidak terbatas berarti kemungkinan yang tidak terbatas. Asalkan bisa bertahan, cepat atau lambat kebahagiaan pasti akan datang.",
         "pt": "A eternidade é o caminho. Com ela vêm infinitas possibilidades, e quem espera sempre alcança.",
-        "ru": "Вечность — вот верный путь. Она открывает безграничные возможности, а тем, кто умеет ждать, непременно улыбнется удача.",
+        "ru": "Вечность — вот верный путь. Она открывает безграничные возможности, а тем, кто умеет ждать, непременно улыбнется удача.",
         "th": "ห้วงเวลาไร้ที่สิ้นสุด ก็หมายถึงความเป็นไปได้ไม่มีที่สิ้นสุด ตราบใดที่อดทนรอต่อไป ย่อมต้องมีเรื่องดี ๆ เข้ามาอย่างแน่นอน"
       }
     },
@@ -10976,7 +10976,7 @@
         "fr": "Dring, dring. Dring, dring. Le téléphone de votre chambre se met à sonner et vous décrochez le combiné : c'est le gérant de l'hôtel Hilbert à l'appareil.",
         "id": "*Kring, kring, kring* Kamu mengangkat telepon yang berdering di kamar dan mendengar suara orang yang memperkenalkan dirinya sebagai manajer di Hilbert's Hotel.",
         "pt": "Trim-trim. Trim-trim. O telefone do seu quarto toca, e você o coloca no ouvido: o gerente do Hotel Hilbert está do outro lado da linha.",
-        "ru": "*Звук телефонного звонка.* Телефон в вашем номере оживает. Вы подносите трубку к уху — звонит управляющий отелем «У Гильберта».",
+        "ru": "*Звук телефонного звонка.* Телефон в вашем номере оживает. Вы подносите трубку к уху — звонит управляющий отелем «У Гильберта».",
         "th": "กริ๊งงงง... เสียงโทรศัพท์ในห้องพักดังขึ้น คุณยกหูโทรศัพท์ขึ้นฟัง อีกฝ่ายเรียกตนเองว่าเป็นผู้จัดการโรงแรม Hilbert"
       }
     },
@@ -11009,7 +11009,7 @@
         "fr": "Je vous présente mes plus sincères excuses. Certaines de vos informations semblent nous manquer, à la réception : quelle chambre avez-vous réservée, la 217 ou la 237 ?",
         "id": "Maaf, nomor kamar Anda sepertinya tertukar oleh resepsionis kami. Anda pesan kamar nomor 217 atau 237?",
         "pt": "Apresento minhas mais profundas desculpas. Nossa recepção parece estar sem alguns de seus dados: qual quarto você reservou, 217 ou 237?",
-        "ru": "Приношу глубочайшие извинения. На стойке регистрации, похоже, потеряли часть ваших данных. Какой номер вы бронировали: 217 или 237?",
+        "ru": "Приношу глубочайшие извинения. На стойке регистрации, похоже, потеряли часть ваших данных. Какой номер вы бронировали: 217 или 237?",
         "th": "ขออภัยจริง ๆ ดูเหมือนว่าทางเคาน์เตอร์จะแจ้งหมายเลขห้องพักของคุณผิดไป ไม่ทราบว่าห้องที่คุณจองคือหมายเลข 217 หรือหมายเลข 237?"
       }
     },
@@ -11075,7 +11075,7 @@
         "fr": "Peu après, vous recevez la nouvelle clé de la chambre. Elle vous est livrée sur un plateau avec un souvenir, probablement en guise d'excuses pour le dérangement occasionné.",
         "id": "Kunci kamar yang baru langsung tiba dalam sekejap. Nampan yang digunakan untuk mengantarkan kunci itu juga berisi Memento yang diberikan pihak hotel sebagai tanda permintaan maaf.",
         "pt": "Logo você recebe a nova chave do quarto. Ela é entregue em uma bandeja, junto com uma Recordação, provavelmente um pedido de desculpas pelo incômodo causado.",
-        "ru": "Вскоре вам приносят новый ключ от номера. Он лежит на подносе вместе с сувениром — вероятно, в знак извинения за причиненные неудобства.",
+        "ru": "Вскоре вам приносят новый ключ от номера. Он лежит на подносе вместе с сувениром — вероятно, в знак извинения за причиненные неудобства.",
         "th": "กุญแจห้องใหม่ถูกส่งมาถึงอย่างรวดเร็ว และยังมีของที่ระลึกเพื่อแสดงความขอโทษวางไว้อยู่บนถาดพร้อมกับกุญแจอีกด้วย"
       }
     },
@@ -11141,7 +11141,7 @@
         "fr": "Lorsque l'on toque à votre porte quelques minutes plus tard, vous ouvrez et vous trouvez face à un concierge à l'air nerveux. Il vous explique qu'il n'existe tout simplement pas de chambre 237 dans cet hôtel.",
         "id": "Namun, beberapa menit kemudian, seorang pelayan memencet bel kamarmu dengan tergesa-gesa. Dia mengatakan kalau di hotel ini sama sekali tidak ada kamar nomor 237.",
         "pt": "Alguns minutos depois, ao ouvir batidas na porta, você a abre e encontra um concierge com expressão ansiosa. Ele explica que, na verdade, não existe o quarto 237 neste hotel.",
-        "ru": "Спустя несколько минут раздается стук в дверь. Открыв ее, вы видите встревоженного портье. Он объясняет, что номера 237 в этом отеле на самом деле нет.",
+        "ru": "Спустя несколько минут раздается стук в дверь. Открыв ее, вы видите встревоженного портье. Он объясняет, что номера 237 в этом отеле на самом деле нет.",
         "th": "แต่ไม่กี่นาทีต่อมา พนักงานก็เคาะประตูห้องคุณด้วยความไม่สบายใจ เพื่อแจ้งว่าโรงแรมไม่เคยมีห้องพักหมายเลข 237 มาตั้งแต่แรกแล้ว"
       }
     },
@@ -11174,7 +11174,7 @@
         "fr": "Peut-être avez-vous fait une erreur lors de votre réservation, ou bien la réception s'est trompée. En tout cas, le gérant vous a envoyé un petit cadeau pour s'excuser de vous avoir fait perdre votre temps.",
         "id": "Entah kamu yang salah ingat atau resepsionis hotel yang salah catat, tapi biar bagaimanapun juga, manajer hotel ini tetap memberikan sebuah bingkisan kecil sebagai tanda permintaan maaf karena telah mengganggu waktumu.",
         "pt": "Talvez você tenha cometido um erro na reserva, ou talvez tenha sido uma falha da recepção. Em todo caso, o gerente te dá um pequeno presente como pedido de desculpas pelo tempo perdido.",
-        "ru": "Возможно, вы ошиблись при бронировании — а может, оплошность допустили на стойке регистрации. Как бы то ни было, управляющий присылает вам небольшой подарок в качестве извинения за потраченное время.",
+        "ru": "Возможно, вы ошиблись при бронировании — а может, оплошность допустили на стойке регистрации. Как бы то ни было, управляющий присылает вам небольшой подарок в качестве извинения за потраченное время.",
         "th": "ไม่รู้ว่าคุณจำผิด หรือพนักงานต้อนรับที่เคาน์เตอร์เข้าใจผิดกันแน่ แต่ผู้จัดการโรงแรมก็ยังมอบของขวัญเล็ก ๆ น้อย ๆ ให้คุณ เพื่อเป็นการชดเชยเวลาที่คุณเสียไป"
       }
     },
@@ -11306,7 +11306,7 @@
         "fr": "Enfin, c'est plutôt un petit jeu que j'aimerais vous proposer. J'ai beaucoup voyagé dans ma jeunesse et j'ai appris des tours de passe-passe plutôt impressionnants. Je dirais même que mon niveau est supérieur à celui de Picatrix l'Insaisissable.",
         "id": "Harus aku akui, ini sebenarnya lebih mirip taruhan—Waktu masih muda, aku sering berkelana ke mana-mana dan belajar berbagai keterampilan. Kalau soal kecepatan jari, aku yakin aku tidak kalah hebat dari Rogue Picatrix.",
         "pt": "Ou uma aposta, acho que é uma palavra melhor. Na minha juventude, viajei por todos os cantos e peguei ótimos truques de mão. Ouso dizer que sou melhor do que o Picatrix, o Renegado.",
-        "ru": "Или, пожалуй, точнее будет назвать это пари. На мою юность пришлось немало странствий, в которых мне удалось овладеть недюжинной ловкостью рук. Осмелюсь утверждать, что превзойду даже Разбойника по имени Пикатрикс.",
+        "ru": "Или, пожалуй, точнее будет назвать это пари. На мою юность пришлось немало странствий, в которых мне удалось овладеть недюжинной ловкостью рук. Осмелюсь утверждать, что превзойду даже Разбойника по имени Пикатрикс.",
         "th": "จะว่าไป นี่น่าจะเหมือนการพนันมากกว่า... สมัยหนุ่ม ๆ ผมเดินทางไปทั่ว ได้เรียนรู้ฝีมือมาหลายอย่าง ถ้าเป็นเรื่องความคล่องแคล่วของนิ้วมือ ผมมั่นใจว่าไม่แพ้จอมโจร Picatrix คนนั้นแน่นอน"
       }
     },
@@ -11339,7 +11339,7 @@
         "fr": "Je vais faire disparaître une pièce sous vos yeux. Devinez dans quelle main elle se trouve et je vous offre une récompense. Qu'en dites-vous ? Je vous laisserai même choisir le niveau de difficulté. Plus c'est corsé, plus la récompense sera grande.",
         "id": "Asalkan kamu bisa tebak koinnya ada di tangan yang mana, aku bakal kasih kamu satu barang. Kamu boleh pilih tingkat kesulitannya. Makin tinggi tingkat kesulitannya, makin berharga barang yang kamu dapat. Bagaimana?",
         "pt": "Então olha só: Vou esconder uma moeda aqui nas minhas mãos pra você ver. Se acertar qual é a certa, eu te dou uma recompensa, fechado? E vou deixar você escolher a dificuldade. Quanto mais difícil for o desafio, melhor vai ser o prêmio.",
-        "ru": "Итак, смотрите внимательно: я спрячу монету в одной из рук. Угадаете, в какой именно, — получите награду. Как вам такое? Я даже позволю вам выбрать уровень сложности. Если решитесь на настоящее испытание, то и награда окажется куда ценнее.",
+        "ru": "Итак, смотрите внимательно: я спрячу монету в одной из рук. Угадаете, в какой именно, — получите награду. Как вам такое? Я даже позволю вам выбрать уровень сложности. Если решитесь на настоящее испытание, то и награда окажется куда ценнее.",
         "th": "ขอแค่คุณเดาถูกว่าผมซ่อนเหรียญไว้ในมือข้างไหน ผมก็จะให้ของคุณอย่างนึง คุณเลือกความยากในการท้าทายเองได้เลย ยิ่งยากเท่าไหร่ ของที่ได้ก็จะยิ่งมีมูลค่า คิดว่าไงครับ?"
       }
     },
@@ -11471,7 +11471,7 @@
         "fr": "La lueur malicieuse dans son regard indique qu'il prend les choses au sérieux, mais vous vous concentrez sur ses mains qui s'affairent à toute vitesse, sans quitter la pièce des yeux un seul instant. Ainsi, vous remportez le jeu sans grande difficulté.",
         "id": "Ekspresinya langsung berubah menjadi serius, tapi triknya tetap tidak bisa mengelabui ketajaman matamu, kamu pun berhasil memenangkan taruhan ini dengan mudah.",
         "pt": "O olhar dele brilha, e está claro que a pessoa está levando isso mais a sério agora. Mas seu foco continua nas mãos em movimento, sem perder a moeda à vista. E assim, você vence a aposta sem muita dificuldade.",
-        "ru": "Глаза торговца блестят — очевидно, теперь он подходит к делу куда серьезнее. Однако вы пристально следите за мелькающими руками, не упуская монету из виду. Вы без особого труда выигрываете пари.",
+        "ru": "Глаза торговца блестят — очевидно, теперь он подходит к делу куда серьезнее. Однако вы пристально следите за мелькающими руками, не упуская монету из виду. Вы без особого труда выигрываете пари.",
         "th": "ดูจากสีหน้าแล้ว อีกฝ่ายเริ่มเอาจริงขึ้นมาอย่างเห็นได้ชัด... แต่ด้วยสายตาอันเฉียบคมของคุณ กลเม็ดเล็ก ๆ น้อย ๆ ที่เขาแอบทำก็ไม่อาจรอดพ้นสายตาไปได้ คุณจึงชนะการเดิมพันครั้งนี้อย่างง่ายดาย"
       }
     },
@@ -11537,7 +11537,7 @@
         "fr": "La lueur malicieuse dans son regard indique qu'il prend les choses au sérieux. Ses mains bougent de plus en plus vite, à tel point que vous peinez à les suivre. Au bout d'un moment, vous n'avez plus aucune idée de quelle main renferme la pièce. Vous perdez donc le jeu.",
         "id": "Ekspresinya langsung berubah menjadi serius. Saking cepatnya, gerakannya hampir tidak meninggalkan jejak. Kamu yang tidak bisa mengikuti kecepatan tangannya pun kalah dalam taruhan kali ini.",
         "pt": "O olhar dele brilha, e está claro que a pessoa está levando isso mais a sério agora. As mãos dele se movem cada vez mais rápido, virando um verdadeiro borrão. No fim, você fica sem saber em qual mão a moeda está. E assim, você perde a aposta.",
-        "ru": "Глаза торговца блестят — очевидно, теперь он подходит к делу куда серьезнее. Его руки движутся все быстрее и быстрее, сливаясь в сплошное размытое пятно. В итоге вы понятия не имеете, в какой руке монета, и проигрываете пари.",
+        "ru": "Глаза торговца блестят — очевидно, теперь он подходит к делу куда серьезнее. Его руки движутся все быстрее и быстрее, сливаясь в сплошное размытое пятно. В итоге вы понятия не имеете, в какой руке монета, и проигрываете пари.",
         "th": "ดูจากสีหน้าแล้ว อีกฝ่ายเริ่มเอาจริงขึ้นมาอย่างเห็นได้ชัด การเคลื่อนไหวรวดเร็วจนแทบจะไม่ทิ้งร่องรอยเอาไว้เลย คุณจับไต๋ที่ซ่อนอยู่ไม่ได้ สุดท้ายจึงแพ้การเดิมพันรอบนี้ไปตามคาด"
       }
     },
@@ -11682,7 +11682,7 @@
         "ko": "선물 상점 직원",
         "zhtw": "禮品商店服務員",
         "ja": "ギフトショップの店員",
-        "de": "Assistenz im Geschenkladen",
+        "de": "Assistenz im Geschenkeladen",
         "es": "Asistente de la tienda de regalos",
         "fr": "Vendeur de la boutique de cadeaux",
         "id": "Pelayan Toko Suvenir",
@@ -11697,7 +11697,7 @@
         "ko": "트렌드에 뒤처지지 않기 위해, 힐베르트 선물 상점에서도 최근 색다른 판매 방식을 시도하고 있습니다.",
         "zhtw": "為了跟上年輕人的潮流，希爾伯特禮品商店最近也在嘗試更加新穎的銷售方式。",
         "ja": "ヒルベルト・ギフトショップは最新のトレンドを取り入れ、斬新な販売方法を試みております。",
-        "de": "Wir von Hilberts Hotel sind stolz darauf, mit den neuesten Trends Schritt zu halten. Selbst unser Geschenkladen richtet sich nach den Vorlieben unserer jungen, fortschrittlichen Kundschaft. Beeindruckend, nicht wahr?",
+        "de": "Wir von Hilberts Hotel sind stolz darauf, mit den neuesten Trends Schritt zu halten. Selbst unser Geschenkeladen richtet sich nach den Vorlieben unserer jungen, fortschrittlichen Kundschaft. Beeindruckend, nicht wahr?",
         "es": "En el Hotel Hilbert nos enorgullece estar al día con las últimas tendencias. Incluso nuestra tienda de regalos recibe las actualizaciones de nuestros clientes jóvenes y con proyecciones. Es impresionante, ¿verdad?",
         "fr": "À l'hôtel Hilbert, nous mettons un point d'honneur à nous tenir au courant des dernières tendances. Même notre boutique de cadeaux prend en compte les préférences de notre jeune clientèle dans le coup. Impressionnant, n'est-ce pas ?",
         "id": "Untuk mengikuti tren anak muda zaman sekarang, Toko Suvenir Hilbert's Hotel belakangan ini juga mencoba metode penjualan yang lebih inovatif.",
@@ -11715,7 +11715,7 @@
         "ko": "선물 상점 직원",
         "zhtw": "禮品商店服務員",
         "ja": "ギフトショップの店員",
-        "de": "Assistenz im Geschenkladen",
+        "de": "Assistenz im Geschenkeladen",
         "es": "Asistente de la tienda de regalos",
         "fr": "Vendeur de la boutique de cadeaux",
         "id": "Pelayan Toko Suvenir",
@@ -11735,7 +11735,7 @@
         "fr": "C'est pourquoi, après mûre réflexion, nous avons décidé de proposer des boîtes mystères contenant nos produits phares comme les pieux pour tuer des vampires et les boussoles enchantées pour la navigation.",
         "id": "Setelah melalui pertimbangan yang matang, kami memutuskan untuk menjual produk-produk klasik seperti pasak yang bisa membunuh vampire dan kompas navigasi yang tidak bakal tersesat, dalam bentuk blind box.",
         "pt": "Pois bem, após cuidadosa consideração, decidimos pegar algumas de nossas ofertas clássicas: estacas para matar vampiros, bússolas encantadas para alto-mar e afins, e colocá-las em caixas-surpresa.",
-        "ru": "Поэтому, все тщательно обдумав, мы решили поместить некоторые традиционные товары — колья для убийства вампиров, зачарованные морские компасы и тому подобное — в коробки с сюрпризами.",
+        "ru": "Поэтому, все тщательно обдумав, мы решили поместить некоторые традиционные товары — колья для убийства вампиров, зачарованные морские компасы и тому подобное — в коробки с сюрпризами.",
         "th": "หลังจากพิจารณาอย่างถี่ถ้วน ทางเราก็ตัดสินใจนำสินค้าคลาสสิกบางอย่าง เช่น ลิ่ลิ่มไม้ที่สังหารแวมไพร์ได้ เข็มทิศที่ช่วยไม่ให้หลงทางขณะเดินเรือ... จะนำมาจัดจำหน่ายในรูปแบบกล่องสุ่มทั้งหมด"
       }
     },
@@ -11781,7 +11781,7 @@
         "ko": "선물 상점 직원",
         "zhtw": "禮品商店服務員",
         "ja": "ギフトショップの店員",
-        "de": "Assistenz im Geschenkladen",
+        "de": "Assistenz im Geschenkeladen",
         "es": "Asistente de la tienda de regalos",
         "fr": "Vendeur de la boutique de cadeaux",
         "id": "Pelayan Toko Suvenir",
@@ -11798,9 +11798,9 @@
         "ja": "信じられないかもしれませんが、数百年前の大ヒット商品ですから……とにかく、こちらは当店の革新的な試みであり、決して在庫処分が目的ではありません。",
         "de": "Ich höre da ein wenig Sarkasmus heraus. Dabei waren das vor Jahrhunderten allesamt bewährte Verkaufsschlager! Sie machen in jedem Fall ein gutes Geschäft. Und ich versichere Ihnen, das ist keineswegs ein geschickter Versuch, alte Lagerbestände loszuwerden. Keineswegs.",
         "es": "Siento un dejo de sarcasmo en tu voz. ¡Hace siglos que son un éxito en las ventas! Estás haciendo una buena compra, y te aseguro que esto no es una forma astuta de sacarme el inventario viejo de encima. Para nada.",
-        "fr": "Je décèle une note de sarcasme dans votre intonation. Sachez que le public se les arrache, et ce, depuis des siècles ! Le rapport qualité-prix est excellent, et je vous assure que ce n'est en rien une combine pour écouler du vieux stock. Détrompez-vous.",
+        "fr": "Je décèle une note de sarcasme dans votre intonation. Sachez que le public se les arrache, et ce, depuis des siècles ! Le rapport qualité-prix est excellent, et je vous assure que ce n'est en rien une combine pour écouler du vieux stock. Détrompez-vous.",
         "id": "Anda mungkin tidak percaya, tapi ini produk-produk yang laris manis beberapa ratus tahun lalu ... Intinya ini inovasi bisnis dengan niat yang baik, bukan trik toko ini untuk menghabiskan stok lama yang sudah tidak laku.",
-        "pt": "Percebo um toque de sarcasmo no seu tom. Bem, todos são campeões de venda comprovados, há séculos! Você está fazendo um bom negócio de qualquer forma, e eu asseguro que isso de modo algum é uma forma engenhosa de escoar estoque antigo. De jeito nenhum.",
+        "pt": "Percebo um toque de sarcasmo no seu tom. Bem, todos fizeram sucesso de vendas séculos atrás! Você está fazendo um bom negócio de qualquer forma, e eu asseguro que isso de modo algum é uma forma engenhosa de escoar estoque antigo. De jeito nenhum.",
         "ru": "Улавливаю в вашем тоне нотку сарказма. А ведь это признанные хиты продаж уже несколько веков! Вы при любом раскладе останетесь в выигрыше, и уверяю вас: это вовсе не хитроумный способ сбыть залежавшийся товар. Ни в коем случае.",
         "th": "คุณอาจจะไม่เชื่อ แต่สินค้าพวกนี้ขายดีมากเมื่อหลายร้อยปีก่อน... เอาเป็นว่านี่เป็นการสร้างสรรค์สิ่งใหม่เชิงพาณิชย์ที่เกิดจากเจตนาดีของทางร้านเรา ไม่ใช่เพื่อฉวยโอกาสโละสินค้าค้างสต๊อกเก่า ๆ บางส่วนออกไปแน่นอน"
       }
@@ -11847,7 +11847,7 @@
         "ko": "선물 상점 직원",
         "zhtw": "禮品商店服務員",
         "ja": "ギフトショップの店員",
-        "de": "Assistenz im Geschenkladen",
+        "de": "Assistenz im Geschenkeladen",
         "es": "Asistente de la tienda de regalos",
         "fr": "Vendeur de la boutique de cadeaux",
         "id": "Pelayan Toko Suvenir",
@@ -11867,7 +11867,7 @@
         "fr": "Plus le prix est élevé, plus vous avez de chances d'acquérir un bel objet, certes, mais il y a aussi des pépites dans les options moins chères. Voulez-vous tenter votre chance ?",
         "id": "Jadi, apa Anda berminat untuk mencobanya? Anda lebih berpeluang mendapat barang bagus dari blind box yang harganya lebih mahal, tapi yang harganya murah juga bisa berisi edisi terbatas.",
         "pt": "As opções mais caras têm chances melhores, sim, mas também há alguns tesouros escondidos nas mais baratas. Por que não tentar a sorte?",
-        "ru": "Если взять подороже, шансы выше — это верно, но и в дешевых вариантах попадаются настоящие сокровища. Не желаете испытать удачу?",
+        "ru": "Если взять подороже, шансы выше — это верно, но и в дешевых вариантах попадаются настоящие сокровища. Не желаете испытать удачу?",
         "th": "สนใจลองดูไหมครับ? กล่องที่ราคาแพงมีโอกาสได้ของดีมากกว่า แต่กล่องราคาถูกก็อาจมีของล้ำค่าซ่อนอยู่เหมือนกัน"
       }
     },
@@ -11880,7 +11880,7 @@
         "ko": "선물 상점 직원",
         "zhtw": "禮品商店服務員",
         "ja": "ギフトショップの店員",
-        "de": "Assistenz im Geschenkladen",
+        "de": "Assistenz im Geschenkeladen",
         "es": "Asistente de la tienda de regalos",
         "fr": "Vendeur de la boutique de cadeaux",
         "id": "Pelayan Toko Suvenir",
@@ -11946,7 +11946,7 @@
         "ko": "선물 상점 직원",
         "zhtw": "禮品商店服務員",
         "ja": "ギフトショップの店員",
-        "de": "Assistenz im Geschenkladen",
+        "de": "Assistenz im Geschenkeladen",
         "es": "Asistente de la tienda de regalos",
         "fr": "Vendeur de la boutique de cadeaux",
         "id": "Pelayan Toko Suvenir",
@@ -12012,7 +12012,7 @@
         "ko": "선물 상점 직원",
         "zhtw": "禮品商店服務員",
         "ja": "ギフトショップの店員",
-        "de": "Assistenz im Geschenkladen",
+        "de": "Assistenz im Geschenkeladen",
         "es": "Asistente de la tienda de regalos",
         "fr": "Vendeur de la boutique de cadeaux",
         "id": "Pelayan Toko Suvenir",
@@ -12032,7 +12032,7 @@
         "fr": "Vous ne dépensez pas votre argent sur un coup de tête, à ce que je vois. Eh bien, si la chance vous sourit, faites-moi plaisir et revenez vite !",
         "id": "Kami menghargai ketelitian Anda dalam berbelanja ... Jangan lupa berkunjung lagi kalau Anda mendapatkan barang bagus.",
         "pt": "Estou vendo que você gasta com cuidado. Olha, se der sorte e encontrar algo de valor, me faça o favor de voltar em breve!",
-        "ru": "Умеете считать деньги, как я погляжу. Что ж, если вам улыбнется удача, сделайте одолжение — загляните к нам снова!",
+        "ru": "Умеете считать деньги, как я погляжу. Что ж, если вам улыбнется удача, сделайте одолжение — загляните к нам снова!",
         "th": "เป็นประเภทใช้จ่ายอย่างระมัดระวังเหรอ... สมมติถ้าสุ่มได้ของดีละก็ วันหลังก็แวะมาอุดหนุนร้านเราบ่อย ๆ นะ~"
       }
     },
@@ -12078,7 +12078,7 @@
         "ko": "선물 상점 직원",
         "zhtw": "禮品商店服務員",
         "ja": "ギフトショップの店員",
-        "de": "Assistenz im Geschenkladen",
+        "de": "Assistenz im Geschenkeladen",
         "es": "Asistente de la tienda de regalos",
         "fr": "Vendeur de la boutique de cadeaux",
         "id": "Pelayan Toko Suvenir",
@@ -12098,7 +12098,7 @@
         "fr": "Vous ne dépensez pas votre argent sur un coup de tête, à ce que je vois. Eh bien, si la chance vous sourit, faites-moi plaisir et revenez vite !",
         "id": "Kami menghargai ketelitian Anda dalam berbelanja ... Jangan lupa berkunjung lagi kalau Anda mendapatkan barang bagus.",
         "pt": "Estou vendo que você gasta com cuidado. Olha, se der sorte e encontrar algo de valor, me faça o favor de voltar em breve!",
-        "ru": "Умеете считать деньги, как я погляжу. Что ж, если вам улыбнется удача, сделайте одолжение — загляните к нам снова!",
+        "ru": "Умеете считать деньги, как я погляжу. Что ж, если вам улыбнется удача, сделайте одолжение — загляните к нам снова!",
         "th": "เป็นประเภทใช้จ่ายอย่างระมัดระวังเหรอ... สมมติถ้าสุ่มได้ของดีละก็ วันหลังก็แวะมาอุดหนุนร้านเราบ่อย ๆ นะ~"
       }
     },
@@ -12144,7 +12144,7 @@
         "ko": "선물 상점 직원",
         "zhtw": "禮品商店服務員",
         "ja": "ギフトショップの店員",
-        "de": "Assistenz im Geschenkladen",
+        "de": "Assistenz im Geschenkeladen",
         "es": "Asistente de la tienda de regalos",
         "fr": "Vendeur de la boutique de cadeaux",
         "id": "Pelayan Toko Suvenir",
@@ -12326,7 +12326,7 @@
         "ja": "やぁ、私が最も信頼する投資顧問である君に、聞きたいことがある。デヴィンの自動化工場には大いに興味があるが、ロジャーの自動車製造プロジェクトにも将来性がありそうだ……どちらに投資すべきだろうか？君の意見を聞かせてくれ。",
         "de": "Ah, <Gender M={mein alter Freund und vertrautester Anlageberater} F={meine alte Freundin und vertrauteste Anlageberaterin}>! Ich rufe an, weil ich vor einem Dilemma stehe. Edwins Automatisierungsunternehmen interessiert mich, doch Rogers Fahrzeugbauprojekte stecken voller Potenzial. Also ... in wen soll ich investieren?",
         "es": "Ah, viejo amigo, ¡mi agente de inversiones más fiable! Llamo porque estoy en un dilema. Me interesa el negocio de automatización de Edwin, pero los proyectos de fabricación de vehículos de Roger tienen mucho potencial. Dime... ¿en cuál invierto?",
-        "fr": "Ah, vieille branche, j'ai besoin de conseils en investissement ! Je suis comme qui dirait face à un dilemme. D'un côté, l'entreprise d'automatisation d'Edwin m'intéresse, mais de l'autre, les projets de fabrication d'automobiles de Roger m'ont l'air bien prometteurs. Alors... chez qui investir ?",
+        "fr": "Ah, vieille branche, j'ai besoin de conseils en investissement ! Je suis comme qui dirait face à un dilemme. D'un côté, l'entreprise d'automatisation d'Edwin m'intéresse, mais de l'autre, les projets de fabrication d'automobiles de Roger m'ont l'air bien prometteurs. Alors... chez qui investir ?",
         "id": "Sobat, kamu itu konsultan investasi yang paling aku percaya. Aku benar-benar tertarik sama pabrik automasi Edwin, tapi proyek manufaktur mobil Roger juga prospeknya cerah ... Menurut kamu, aku inves yang mana ya?",
         "pt": "Ah, velho amigo, meu consultor de investimentos de maior confiança! Estou ligando porque tenho um dilema. O negócio de automação de Edwin me interessa, mas os projetos de fabricação de veículos de Roger transbordam potencial. Então... Em quem devo investir?",
         "ru": "О, старый друг, мой самый надежный инвестиционный советник! Звоню, потому что передо мной встала дилемма. Автоматизированное производство Эдвина выглядит многообещающе, но и у проекта Роджера по выпуску автомобилей огромный потенциал. Так... куда же мне вложить деньги?",
@@ -12362,7 +12362,7 @@
         "fr": "Mieux vaut miser sur Roger. Les automobiles sont les montures de demain, aucun doute là-dessus.",
         "id": "Sudah pasti Roger. Mobil pasti bakal jadi pengganti kereta kuda.",
         "pt": "Roger é a melhor aposta. Automóvel é o transporte do futuro, sem dúvida.",
-        "ru": "Лучше выбрать Роджера. Автомобили — скакуны будущего, в этом нет никаких сомнений.",
+        "ru": "Лучше выбрать Роджера. Автомобили — скакуны будущего, в этом нет никаких сомнений.",
         "th": "ก็ต้อง Roger อยู่แล้ว การที่รถยนต์เข้ามาแทนที่รถม้าถือเป็นกระแสที่ไม่มีใครต้านทานได้"
       }
     },
@@ -12524,7 +12524,7 @@
         "ja": "なあ、そうだろ？",
         "de": "Bin ich das? Vermutlich schon.",
         "es": "Supongo que sí...",
-        "fr": "Dites-moi ! Oui, forcément...",
+        "fr": "Est-ce le cas ? J'imagine que oui.",
         "id": "Betul? Betul, kan?",
         "pt": "É mesmo? Acho que sim.",
         "ru": "Пожалуй, да...",
@@ -12557,10 +12557,10 @@
         "ja": "ここは一体どこなんだ？馬車に乗って、気づいたらここにいたんだ。いくら歩いても出られそうにないし、どのドアを開けても部屋ばかりで、全然出口がないんだ！",
         "de": "Wo um Himmels willen sind wir hier!? Ich habe eine Droschke angehalten, und im nächsten Augenblick wurde ich hier abgesetzt. Diese verdammten Flure hören nie auf! Jede Tür führt in ein weiteres Schlafzimmer! Nirgends ist ein Ausgang zu sehen!",
         "es": "¿¡Dónde demonios estamos!? Pedí un taxi y, en un abrir y cerrar de ojos, acabé en este lugar. ¡Los malditos pasillos no tienen fin y todas las puertas dan a otro dormitorio! ¡No hay ninguna salida a la vista!",
-        "fr": "Mais où sommes-nous, bon sang ?! J'ai hélé un taxi et, en un éclair, je me suis retrouvé dans cet hôtel infernal. Ces fichus couloirs n'en finissent pas. Chaque porte s'ouvre sur une nouvelle chambre ! Il n'y a pas une issue en vue !",
+        "fr": "Mais où sommes-nous, bon sang ?! J'ai hélé un taxi et, en un éclair, je me suis retrouvé dans cet hôtel infernal. Ces fichus couloirs n'en finissent pas. Chaque porte s'ouvre sur une nouvelle chambre ! Il n'y a pas une issue en vue !",
         "id": "Ini tempat apa?! Tadi aku naik kereta kuda, terus tiba-tiba ada di sini. Aku sudah putar-putar, tapi tidak bisa keluar dari sin. Setiap pintu di sini isinya kamar, sama sekali tidak ada pintu keluarnya!",
         "pt": "Onde é que nós estamos?! Peguei uma carruagem e, num piscar de olhos, fui parar neste lugar. Estes malditos corredores não acabam nunca — cada porta dá em outro quarto! Não há saída alguma à vista!",
-        "ru": "О великие силы, куда нас занесло?! Стоило мне сесть в экипаж — и в мгновение ока я очутился в этом проклятом месте. Чертовым коридорам нет конца — за каждой дверью лишь очередная спальня! Выхода нигде нет!",
+        "ru": "О великие силы, куда нас занесло?! Стоило мне сесть в экипаж — и в мгновение ока я очутился в этом проклятом месте. Чертовым коридорам нет конца — за каждой дверью лишь очередная спальня! Выхода нигде нет!",
         "th": "นี่คือที่ไหนเนี่ย?! ผมขึ้นรถม้าคันนึง พอรู้ตัวอีกทีก็มาถึงที่นี่แล้ว ไอ้ที่เฮงซวยนี่เดินยังไงก็ไม่จบไม่สิ้นสักที เปิดประตูบานไหนก็มีแต่ห้อง ไม่มีทางออกเลยด้วยซ้ำ!"
       }
     },
@@ -12755,7 +12755,7 @@
         "ja": "ドアを通ったら左に曲がって、十三番目の部屋で右に曲がる。そして六番目の部屋で左に曲がってから階段を上って、六十六番目の部屋……おかしいな、ここじゃない……",
         "de": "Am Eingang nach links. Nimm die dreizehnte Tür rechts, dann die sechste Tür links. Die Treppe hoch, das 66. Zimmer ... Seltsam. Hier ist es nicht ...",
         "es": "A la izquierda en la entrada principal... Decimotercera puerta a la derecha... Sexta puerta a la izquierda... Subir las escaleras, habitación sesenta y seis... Qué raro. No está aquí...",
-        "fr": "À gauche depuis l'entrée principale... La treizième porte à droite... La sixième porte à gauche... En haut de l'escalier, la soixante-sixième chambre... Bizarre. Ce n'est pas là...",
+        "fr": "Tournez à gauche depuis l'entrée. Prenez la treizième porte à droite, puis la sixième porte à gauche. En haut de l'escalier, la soixante-sixième chambre... Bizarre. Ce n'est pas là...",
         "id": "Begitu masuk, belok kiri. Belok kanan setelah lewati kamar ke-13, belok kiri setelah lewati kamar ke-6, naik tangga, kamar ke-16 ... Aneh, bukan di sini ....",
         "pt": "À esquerda na entrada... Décima terceira porta à direita... Sexta porta à esquerda... Subindo as escadas, quarto de número sessenta e seis... Estranho. Não é aqui...",
         "ru": "От главного входа налево... Тринадцатая дверь направо... Шестая дверь налево... Вверх по лестнице, шестьдесят шестой номер... Странно. Его здесь нет...",
@@ -12824,7 +12824,7 @@
         "fr": "La chambre que j'avais la dernière fois. J'ai mémorisé tout le parcours par cœur, mais j'ai beau chercher, impossible de la retrouver...",
         "id": "Aku lagi cari kamarku waktu terakhir kali menginap di sini. Aku jelas-jelas ingat jalannya, tapi tidak ketemu juga ....",
         "pt": "O mesmo quarto em que fiquei da última vez. Decorei cada curva do caminho, mas, por mais que eu ande, não consigo encontrar ele...",
-        "ru": "Тот самый номер, в котором я останавливался в прошлый раз. Я запомнил дорогу наизусть, но сколько ни пытаюсь — никак не могу его отыскать...",
+        "ru": "Тот самый номер, в котором я останавливался в прошлый раз. Я запомнил дорогу наизусть, но сколько ни пытаюсь — никак не могу его отыскать...",
         "th": "ผมกำลังหาห้องที่เคยพักคราวก่อนน่ะ ผมจำทางที่เดินมาได้แม่นมาก แต่หายังไงก็หาไม่เจอสักที..."
       }
     },
@@ -13085,10 +13085,10 @@
         "ja": "大変な問題だぞ！我々の記憶も、ここの空間も、すべてが混乱している！何もかもおかしいんだ！",
         "de": "Was spielt das für eine Rolle!? Unsere Erinnerungen, der Grundriss, dieses ganze verdammte Gebäude ... Alles ist völlig verdreht! Das ist doch Wahnsinn!",
         "es": "¿¡Cómo que qué importa!? Nuestros recuerdos, la distribución del edificio, todo este maldito lugar... ¡Todo está distorsionado! ¡Es una locura!",
-        "fr": "Qu'est-ce que ça peut faire ?! Nos souvenirs, l'agencement de l'hôtel, tout ce fichu bâtiment... Ça n'a ni queue ni tête ! C'est de la folie !",
+        "fr": "Qu'est-ce que ça peut faire ?! Nos souvenirs, l'agencement de l'hôtel, tout ce fichu bâtiment... Ça n'a ni queue ni tête ! C'est de la folie !",
         "id": "Masalahnya besar sekali! Ingatan kita dan struktur ruang tempat ini semuanya kacau! Semuanya aneh sekali!",
         "pt": "Que diferença faz?! Nossas memórias, a planta dos andares, este maldito prédio inteiro — está tudo completamente distorcido! É loucura!",
-        "ru": "Какая разница?! Наша память, планировка этажей, все это чертово здание — здесь все вывернуто наизнанку! Это же чистое безумие!",
+        "ru": "Какая разница?! Наша память, планировка этажей, все это чертово здание — здесь все вывернуто наизнанку! Это же чистое безумие!",
         "th": "ปัญหาใหญ่เลยแหละ! ทั้งความทรงจำของพวกเรา โครงสร้างเชิงพื้นที่ของที่นี่ ทุกอย่างมันผิดเพี้ยนไปหมด แล้วก็แปลกไปหมดเลยเนี่ย!"
       }
     },
@@ -13154,7 +13154,7 @@
         "fr": "Bon sang, on ne peut pas discuter avec vous ! Hé, vous, là... Vous avez tout entendu, pas vrai ? Aidez-moi un peu. Vous ne trouvez pas que quelque chose cloche ici ?",
         "id": "Ah, tidak nyambung ngomong sama kamu! Hei, kamu dengar sendiri, kan? Menurutmu tempat ini aneh tidak?",
         "pt": "Céus, não adianta tentar argumentar com você! Ei, você aí, ouviu tudo isso, né? Me dê uma força aqui. Não tem algo profundamente errado com este maldito lugar?",
-        "ru": "Да с вами невозможно разговаривать! Эй вы — вы ведь все слышали? Поддержите же меня! Ясно ведь, что с этим проклятым местом творится какая-то чертовщина!",
+        "ru": "Да с вами невозможно разговаривать! Эй вы — вы ведь все слышали? Поддержите же меня! Ясно ведь, что с этим проклятым местом творится какая-то чертовщина!",
         "th": "เฮ้อ คุยกับคนคนนี้ไม่รู้เรื่องสักที! นี่ คุณได้ยินหมดแล้วสินะ คุณช่วยตัดสินทีว่าที่นี่แปลกมากหรือเปล่า?"
       }
     },
@@ -13286,7 +13286,7 @@
         "fr": "Vous balayez les soupçons du client, qui en vient à remettre en doute sa santé mentale. Vous êtes <Gender M={pris} F={prise}> d'un léger vertige et, l'espace d'un instant, vous avez l'impression troublante que l'hôtel lui-même sourit, étrangement satisfait.",
         "id": "Setelah kamu menyangkal pendapat tamu yang menginap sebentar, dia pun mulai merasa ragu terhadap dirinya sendiri. Pandangan matamu tiba-tiba berkunang-kunang, kamu seperti melihat penginapan itu tersenyum puas.",
         "pt": "Você descarta as suspeitas dele, fazendo-o questionar a própria sanidade. Uma breve onda de tontura toma conta de você e, por um instante, surge a inquietante sensação de que o próprio hotel sorri em silenciosa satisfação.",
-        "ru": "Вы отметаете подозрения бедняги, заставляя его усомниться в собственном здравомыслии. Внезапно у вас кружится голова — и в этот момент словно сам отель перед вашими глазами расплывается в довольной усмешке.",
+        "ru": "Вы отметаете подозрения бедняги, заставляя его усомниться в собственном здравомыслии. Внезапно у вас кружится голова — и в этот момент словно сам отель перед вашими глазами расплывается в довольной усмешке.",
         "th": "คุณคัดค้านความคิดเห็นของผู้เข้าพักชั่วคราว ทำให้เขานึกสงสัยในตัวเองขึ้นมา ทันใดนั้นภาพตรงหน้าคุณก็หมุนคว้างไปชั่วขณะ ดูคล้ายกับมองเห็นโรงแรมกำลังคลี่ยิ้มออกมาอย่างพึงพอใจ"
       }
     },
@@ -13913,7 +13913,7 @@
         "fr": "Le téléphone posé sur la table de chevet sonne. C'est une sonnerie mécanique, presque archaïque, un bruit d'un autre temps. Vous décrochez et entendez une dispute enflammée à l'autre bout du fil.",
         "id": "Telepon kamarmu berdering, tapi suaranya tidak seperti yang biasa kamu dengar. Kamu samar-samar ingat kalau suara itu cuma terdengar dari mesin telepon antik ... Kamu mengangkatnya dan mendengar suara orang-orang yang sedang berdebat.",
         "pt": "O telefone na mesa de cabeceira toca. É um tilintar mecânico e arcaico, um som de outra era. Você pega o fone e ouve uma discussão acalorada do outro lado da linha.",
-        "ru": "На прикроватном столике звонит телефон. Раздается старинный механический перезвон — звук из давно минувшей эпохи. Вы снимаете трубку и слышите на линии жаркий спор.",
+        "ru": "На прикроватном столике звонит телефон. Раздается старинный механический перезвон — звук из давно минувшей эпохи. Вы снимаете трубку и слышите на линии жаркий спор.",
         "th": "โทรศัพท์ภายในห้องพักดังขึ้น แต่เสียงเรียกเข้ากลับต่างไปจากเสียงที่คุณคุ้นเคย คุณจำได้ราง ๆ ว่ามันเป็นเสียงเรียกเข้าแบบที่ต้องเป็นโทรศัพท์รุ่นโบราณถึงจะมี... คุณยกหูโทรศัพท์ขึ้นฟัง เสียงโต้เถียงดังมาจากปลายสาย"
       }
     },
@@ -14210,7 +14210,7 @@
         "fr": "Le téléphone posé sur la table de chevet sonne. C'est une sonnerie mécanique, presque archaïque, un bruit d'un autre temps. Lorsque vous décrochez le combiné, vous entendez une voix rauque et fatiguée.",
         "id": "Telepon kamarmu berdering, tapi suaranya tidak seperti yang biasa kamu dengar. Kamu samar-samar ingat kalau suara itu cuma terdengar dari mesin telepon antik ... Kamu mengangkatnya dan mendengar suara orang tua.",
         "pt": "O telefone na mesa de cabeceira toca. É um tilintar mecânico e arcaico, um som de outra era. Você pega o fone e ouve uma voz rouca e envelhecida.",
-        "ru": "На прикроватном столике звонит телефон. Раздается старинный механический перезвон — звук из давно минувшей эпохи. Вы снимаете трубку и слышите хриплый, надтреснутый старческий голос.",
+        "ru": "На прикроватном столике звонит телефон. Раздается старинный механический перезвон — звук из давно минувшей эпохи. Вы снимаете трубку и слышите хриплый, надтреснутый старческий голос.",
         "th": "โทรศัพท์ภายในห้องพักดังขึ้น แต่เสียงเรียกเข้ากลับต่างไปจากเสียงที่คุณคุ้นเคย คุณจำได้ราง ๆ ว่ามันเป็นเสียงเรียกเข้าแบบที่ต้องเป็นโทรศัพท์รุ่นโบราณถึงจะมี... คุณยกหูโทรศัพท์ขึ้นฟัง เสียงคนชราคนหนึ่งดังมาจากปลายสาย"
       }
     },
@@ -14342,7 +14342,7 @@
         "fr": "Sage décision, mon enfant. Les esprits rationnels sont les plus utiles.",
         "id": "Bagus, Nak. Pilihan yang bijaksana.",
         "pt": "Uma escolha sábia, criança. Uma mente racional é sempre a melhor guia.",
-        "ru": "Мудрый выбор, дитя. Трезвый ум — лучший советчик.",
+        "ru": "Мудрый выбор, дитя. Трезвый ум — лучший советчик.",
         "th": "ดีมาก เด็กน้อย การเลือกของเธอสมเหตุสมผลแล้ว"
       }
     },
@@ -14441,7 +14441,7 @@
         "fr": "Vous repliez vos ailes et choisissez de défendre le vieux nid. L'ancêtre vous confie un vieux trésor, témoignage d'un lien qui transcende les espèces.",
         "id": "Kamu memutuskan untuk tinggal dan menjaga sarangmu. Sang bijak pun menyerahkan harta yang sudah diwariskan turun-temurun itu kepadamu. Harta itu adalah bukti nyata ikatan persahabatan lintas spesies.",
         "pt": "Você recolhe as asas e decide defender o velho ninho. O ancião te confia um tesouro ancestral, um testemunho de um vínculo que transcende as espécies.",
-        "ru": "Вы складываете крылья и решаете защищать старое гнездо. Старец вверяет вам родовое сокровище — живое свидетельство уз, неподвластных различиям видов.",
+        "ru": "Вы складываете крылья и решаете защищать старое гнездо. Старец вверяет вам родовое сокровище — живое свидетельство уз, неподвластных различиям видов.",
         "th": "คุณตัดสินใจหุบปีกและอยู่เฝ้ารังเก่า นักปราชญ์ได้มอบสมบัติที่เป็นมรดกตกทอดมาให้คุณช่วยเฝ้าดูแล นั่นเป็นเครื่องยืนยันถึงสายใยมิตรภาพข้ามเผ่าพันธุ์"
       }
     },
@@ -15033,7 +15033,7 @@
         "de": "Du entdeckst eine jahrhundertealte Zeitung, die von der Herrschaft von Rosemary, der Ahnmutter, berichtet. Sie erzählt, wie sie Silverium entdeckte und nutzbar machte und Silvernia damit zu nie dagewesener Pracht verhalf.",
         "es": "Encuentras una gaceta de varios siglos de antigüedad que relata el reinado de Rosemary la Madre Primigenia: cómo descubrió y aprovechó el silverio y llevó a Silvernia a un esplendor sin precedentes.",
         "fr": "Vous dénichez une gazette vieille de plusieurs siècles qui retrace le règne de Rosemary « la Progénitrice ». Elle raconte comment la reine a découvert l'argentium et en a exploité la puissance, ouvrant à Argentia une ère de splendeur sans précédent.",
-        "id": "Kamu menemukan koran dari ratusan tahun lalu. Koran itu memuat jasa-jasa Ratu Rosemary \"The Progenitor\"—Setelah menemukan dan menguasai Silverium, dia mengantarkan Silvernia menuju masa kejayaannya.  ",
+        "id": "Kamu menemukan koran dari ratusan tahun lalu. Koran itu memuat jasa-jasa Ratu Rosemary \"The Progenitor\"—Setelah menemukan dan menguasai Silverium, dia mengantarkan Silvernia menuju masa kejayaannya. ",
         "pt": "Você encontra um periódico de séculos atrás narrando o reinado de Rosemary \"A Progenitora”: como ela descobriu e dominou o Silverium, conduzindo Silvernia a um esplendor sem precedentes.",
         "ru": "Вы находите газету, которой минул не первый век. В ней описано правление королевы Розмари Праматери. Она открыла и обуздала сильвериум, приведя Сильвернию к небывалому расцвету.",
         "th": "คุณพบหนังสือพิมพ์และวารสารของหลายร้อยปีก่อน บนนั้นบันทึกวีรกรรมอันยิ่งใหญ่ของ \"มารดาแห่งปฐมกาล\" องค์ราชินี Rosemary กล่าวเอาไว้... พระองค์ค้นพบและครอบครอง Silverium ทำให้ Silvernia มุ่งหน้าไปสู่ความเจริญรุ่งเรืองอย่างที่ไม่เคยมีมาก่อน"
@@ -15497,7 +15497,7 @@
         "fr": "Oh, c'est bien dommage ! Mais c'est en s'exerçant qu'on s'améliore, mon <Gender M={ami} F={amie}>.",
         "id": "Mana boleh begitu? Kamu harus sering-sering pakai dan biasakan diri.",
         "pt": "Ora, assim não pode ser! A prática leva à perfeição, meu amigo.",
-        "ru": "Ох, так дело не пойдет! Повторение — мать учения, дружище.",
+        "ru": "Ох, так дело не пойдет! Повторение — мать учения, дружище.",
         "th": "แบบนี้ไม่ดีนะ คุณต้องหมั่นใช้บ่อย ๆ ฝึกให้ชินมากขึ้นให้ได้"
       }
     },
@@ -15662,7 +15662,7 @@
         "fr": "Ça fait une éternité que je travaille ici. À mon embauche, ils ont fait tout un discours sur la loyauté. « Si vous quittez votre poste, ne comptez jamais revenir », qu'ils disaient. Mais les conditions n'étaient pas mauvaises, alors je n'ai jamais eu envie d'aller voir ailleurs.",
         "id": "Aku sudah lama kerja di sini. Waktu baru masuk, mereka sudah peringatkan kalau aku harus setia. Begitu mengundurkan diri, mereka juga tidak bakal rekrut aku lagi. Gaji di sini lumayan sih, jadi aku juga tidak punya rencana pindah kerjaan.",
         "pt": "Trabalho aqui faz anos. Quando me contrataram, fizeram o maior alarde sobre lealdade eterna. Se sair uma vez, as portas se fecham para sempre. Mas os benefícios não eram nada ruins, então nunca pensei em procurar outro emprego.",
-        "ru": "Я служу здесь уже целую вечность. Когда меня брали, то устроили целый спектакль о беззаветной преданности. Якобы уйдешь раз — и двери для тебя закрыты навсегда. Но условия были неплохими, так что искать другое место не хотелось.",
+        "ru": "Я служу здесь уже целую вечность. Когда меня брали, то устроили целый спектакль о беззаветной преданности. Якобы уйдешь раз — и двери для тебя закрыты навсегда. Но условия были неплохими, так что искать другое место не хотелось.",
         "th": "ฉันทำงานที่นี่มาตลอด ตอนเริ่มงานพวกเขาย้ำว่าต้องซื่อสัตย์และจงรักภักดี ถ้าเกิดลาออกไปแล้วจะไม่มีวันจ้างกลับมาทำงานอีก แต่ค่าตอบแทนที่นี่ก็ดีอยู่ ยังไงซะฉันก็ไม่ได้คิดจะเปลี่ยนงานอยู่แล้ว"
       }
     },
@@ -15956,7 +15956,7 @@
         "ja": "待て！お前……リアクター持ってんのか？ま、まさか工場の……？！く、来るな！",
         "de": "Moment ... Sie tragen einen Reaktor! Sie kommen aus der Fabrik, oder!? Bleiben Sie zurück! Halten Sie sich von mir fern!",
         "es": "Un momento... ¡Llevas un Reactor! ¿¡Vienes de la fábrica!? ¡Atrás! ¡No te acerques!",
-        "fr": "Attendez... C'est un réacteur que vous avez là ! Vous venez de l'usine, c'est ça ?! Arrière ! Ne vous approchez pas de moi !",
+        "fr": "Attendez... C'est un réacteur que vous avez là ! Vous venez de l'usine, c'est ça ?! Arrière ! Ne vous approchez pas de moi !",
         "id": "Tunggu dulu! Kamu bawa reaktor? Ka-kamu orang pabrik ya?! Jangan mendekat!",
         "pt": "Espere — você está carregando um Reator! Você é da fábrica, não é?! Fique longe! Não chegue perto de mim!",
         "ru": "Постойте... у вас реактор! Вы с фабрики, да?! Не подходите! Не трогайте меня!",
@@ -16551,7 +16551,7 @@
         "de": "Im verlassenen Heizraum ertönt leise ein Telefon. Sein Läuten klingt dumpf und erstickt, als käme es aus tiefem Wasser. Du hebst ab und hörst qualvolles Stöhnen und keuchende Hilferufe.",
         "es": "Un teléfono suena débilmente en la sala de calderas desierta, como un timbre sordo y ahogado bajo aguas profundas. Levantas el auricular y oyes gemidos de agonía, entrecortados por el dolor y las súplicas de ayuda.",
         "fr": "Dans la chaufferie déserte résonne une sonnerie de téléphone étouffée, comme si elle émanait des profondeurs de l'océan. Vous portez le combiné à votre oreille et entendez les grognements agonisants d'un individu appelant douloureusement à l'aide.",
-        "id": "Telepon berdering di tengah ruang ketel yang kosong. Bunyinya terdengar samar seperti terendam di dalam air ... Kamu mengangkatnya dan mendengar suara rintihan pasien yang sepertinya sedang meminta bantuan.  ",
+        "id": "Telepon berdering di tengah ruang ketel yang kosong. Bunyinya terdengar samar seperti terendam di dalam air ... Kamu mengangkatnya dan mendengar suara rintihan pasien yang sepertinya sedang meminta bantuan. ",
         "pt": "Um telefone toca fracamente na sala de caldeiras deserta, com um som abafado e sufocante, como um sino vindo das profundezas. Você pega o fone e ouve gemidos agonizantes, entrecortados por pedidos de socorro.",
         "ru": "В безлюдной котельной еле слышно дребезжит телефон. Звук глухой и сдавленный, словно доносится из-под толщи воды. Вы снимаете трубку и слышите мучительные стоны и прерывистые мольбы о помощи.",
         "th": "เสียงโทรศัพท์ดังขึ้นภายในห้องหม้อไอน้ำที่ไร้ผู้คน แต่เสียงเรียกเข้ากลับไม่ชัดและอู้อี้คล้ายกับกำลังแช่อยู่ในน้ำ... คุณยกหูโทรศัพท์ขึ้นฟัง เสียงครวญครางของผู้ป่วยดังมาจากปลายสาย ดูเหมือนกำลังขอความช่วยเหลืออยู่"
@@ -17063,7 +17063,7 @@
         "zhtw": "委婉拒絕",
         "ja": "やんわり断る",
         "de": "Ablehnen",
-        "es": "Rechazar",
+        "es": "Rechazar.",
         "fr": "Refuser",
         "id": "Tolak",
         "pt": "Recusar",
@@ -17403,7 +17403,7 @@
         "fr": "Investir à faible risque",
         "id": "Risiko rendah",
         "pt": "Fazer um investimento de baixo risco",
-        "ru": "Сделать продуманное вложение",
+        "ru": "Сделать вложение с низким риском",
         "th": "พันธบัตรความเสี่ยงต่ำ"
       },
       "icon": "/icons/Navigation_Hud/T_Navigation_Hud_Dialogue.png",
@@ -17800,7 +17800,7 @@
         "de": "Ich hätte gern die Privilegienkarte.",
         "es": "Quiero la carta de privilegio.",
         "fr": "J'aimerais la carte de privilège.",
-        "id": "Aku pilih Privilege Card",
+        "id": "Privilege Card",
         "pt": "Quero o Cartão de Privilégio.",
         "ru": "Мне карту привилегий",
         "th": "บัตรต้อนรับ"
@@ -17879,7 +17879,7 @@
         "zh": "开启战斗",
         "en": "Start Battle",
         "ko": "전투 시작",
-        "zhtw": "開啟戰鬥",
+        "zhtw": "開始戰鬥",
         "ja": "戦闘開始",
         "de": "Kampf starten",
         "es": "Iniciar batalla",
@@ -17900,7 +17900,7 @@
         "zh": "开启战斗",
         "en": "Start Battle",
         "ko": "전투 시작",
-        "zhtw": "開啟戰鬥",
+        "zhtw": "開始戰鬥",
         "ja": "戦闘開始",
         "de": "Kampf starten",
         "es": "Iniciar batalla",
@@ -17928,7 +17928,7 @@
         "fr": "Un bonheur fugace est le bon choix.",
         "id": "Sebentar tapi bahagia",
         "pt": "A felicidade passageira é a escolha certa.",
-        "ru": "Мимолетное счастье — верный выбор",
+        "ru": "Мимолетное счастье — верный выбор",
         "th": "แสนสั้นแต่มีความสุข"
       },
       "icon": "/icons/Navigation_Hud/T_Navigation_Hud_Dialogue.png",
@@ -18033,7 +18033,7 @@
         "fr": "Chambre 217.",
         "id": "217",
         "pt": "Quarto 217.",
-        "ru": "Номер 217",
+        "ru": "Номер 217",
         "th": "หมายเลข 217"
       },
       "icon": "/icons/Navigation_Hud/T_Navigation_Hud_Dialogue.png",
@@ -18054,7 +18054,7 @@
         "fr": "Chambre 237.",
         "id": "237",
         "pt": "Quarto 237.",
-        "ru": "Номер 237",
+        "ru": "Номер 237",
         "th": "หมายเลข 237"
       },
       "icon": "/icons/Navigation_Hud/T_Navigation_Hud_Dialogue.png",
@@ -18156,7 +18156,7 @@
         "ja": "安ければ損はしない",
         "de": "Eine günstige, bitte. Ich denke, es wäre nicht so schlimm, wenn ich einen nutzlosen Gegenstand bekomme.",
         "es": "Que sea barato, por favor. Supongo que no importará si resulta ser una basura.",
-        "fr": "Une boîte pas trop chère, s'il vous plaît. Si je ne dépense pas beaucoup, au moins, je n'aurai pas de regrets si elle contient de la camelote.",
+        "fr": "Une boîte pas trop chère, s'il vous plaît. Au moins, je n'aurai pas de regrets si elle contient de la camelote.",
         "id": "Yang murah biar tidak rugi",
         "pt": "Uma bem baratinha, por favor. Acho que não vai fazer diferença se eu acabar com um item ruim, desde que não custe muito.",
         "ru": "Мне подешевле, пожалуйста. За сущие гроши получить безделушку не так уж и обидно.",
@@ -18635,7 +18635,7 @@
         "zh": "开启战斗",
         "en": "Start Battle",
         "ko": "전투 시작",
-        "zhtw": "開啟戰鬥",
+        "zhtw": "開始戰鬥",
         "ja": "戦闘開始",
         "de": "Kampf starten",
         "es": "Iniciar batalla",
@@ -18656,7 +18656,7 @@
         "zh": "开启战斗",
         "en": "Start Battle",
         "ko": "전투 시작",
-        "zhtw": "開啟戰鬥",
+        "zhtw": "開始戰鬥",
         "ja": "戦闘開始",
         "de": "Kampf starten",
         "es": "Iniciar batalla",
@@ -18954,8 +18954,8 @@
         "ja": "問い詰める",
         "de": "Nachfragen",
         "es": "Exigir respuestas",
-        "fr": "L'interroger",
-        "id": "Tanya lebih jelas",
+        "fr": "Exiger des réponses",
+        "id": "Tanya lebih lanjut.",
         "pt": "Pressionar por respostas",
         "ru": "Потребовать ответов",
         "th": "เค้นถาม"
@@ -19015,14 +19015,14 @@
       "descriptions": {
         "zh": "最大生命值提升<Highlight>{0}</>。",
         "en": "Increases Max HP by <Highlight>{0}</>.",
-        "ko": "최대 HP <Highlight>{0}</> 증가.",
+        "ko": "최대 HP가 <Highlight>{0}</> 증가한다.",
         "zhtw": "生命值上限提升<Highlight>{0}</>。",
         "ja": "最大HPが<Highlight>{0}</>上昇する。",
         "de": "Erhöht die max. LP um <Highlight>{0}</>.",
         "es": "Aumenta los PV Máx. en <Highlight>{0}</>.",
         "fr": "Augmente les PV max de <Highlight>{0}</>.",
         "id": "Max HP meningkat <Highlight>{0}</>.",
-        "pt": "Aumenta o PV Máximo em <Highlight>{0}</>.",
+        "pt": "Aumenta o PV Máx. em <Highlight>{0}</>.",
         "ru": "Повышает макс. ОЗ на <Highlight>{0}</>.",
         "th": "Max HP เพิ่มขึ้น <Highlight>{0}</>"
       },
@@ -19067,11 +19067,11 @@
       "descriptions": {
         "zh": "初始获得<Highlight>{0}</>张入住招待券。",
         "en": "Grants <Highlight>{0}</> starting Hospitality {0}|plural(one=Voucher,other=Vouchers).",
-        "ko": "시작 시 투숙 초대권 <Highlight>{0}</>장 획득.",
+        "ko": "시작 시 투숙 초대권을 <Highlight>{0}</>장 획득한다.",
         "zhtw": "初始獲得<Highlight>{0}</>張入住招待券。",
         "ja": "開始時に宿泊招待券を<Highlight>{0}</>枚獲得する。",
         "de": "Zu Beginn erhältst du <Highlight>{0}</> {0}|plural(one=Aufenthaltsgutschein,other=Aufenthaltsgutscheine).",
-        "es": "Otorga <Highlight>{0}</> {0}|plural(one=Vale de cortesía inicial, other=Vales de cortesía iniciales).",
+        "es": "Otorga <Highlight>{0}</> {0}|plural(one=Vale de cortesía inicial,other=Vales de cortesía iniciales).",
         "fr": "Vous gagnez <Highlight>{0}</> bons d'hospitalité au départ.",
         "id": "Mendapat <Highlight>{0}</> Hospitality Voucher di awal permainan.",
         "pt": "Concede <Highlight>{0}</> {0}|plural(one=Vale de Hospedagem inicial,other=Vales de Hospedagem iniciais).",
@@ -19121,7 +19121,7 @@
       "descriptions": {
         "zh": "攻击力提升<Highlight>{0}</>。",
         "en": "Increases ATK by <Highlight>{0}</>.",
-        "ko": "공격력 <Highlight>{0}</> 증가.",
+        "ko": "공격력이 <Highlight>{0}</> 증가한다.",
         "zhtw": "攻擊力提升<Highlight>{0}</>。",
         "ja": "攻撃力が<Highlight>{0}</>上昇する。",
         "de": "Erhöht ANG um <Highlight>{0}</>.",
@@ -19175,7 +19175,7 @@
       "descriptions": {
         "zh": "防御力提升<Highlight>{0}</>。",
         "en": "Increases DEF by <Highlight>{0}</>.",
-        "ko": "방어력 <Highlight>{0}</> 증가.",
+        "ko": "방어력이 <Highlight>{0}</> 증가한다.",
         "zhtw": "防禦力提升<Highlight>{0}</>。",
         "ja": "防御力が<Highlight>{0}</>上昇する。",
         "de": "Erhöht VTD um <Highlight>{0}</>.",
@@ -19229,14 +19229,14 @@
       "descriptions": {
         "zh": "解锁催化剂的刷新功能。",
         "en": "Unlocks the ability to refresh Catalysts.",
-        "ko": "촉매제 새로고침 기능 해제.",
+        "ko": "촉매제의 새로고침 기능이 해제된다.",
         "zhtw": "解鎖催化劑的重置功能。",
         "ja": "触媒の更新機能を解放する。",
         "de": "Schaltet die Möglichkeit frei, Katalysatoren zu aktualisieren.",
         "es": "Desbloquea la renovación de Catalizadores.",
         "fr": "Permet d'actualiser les catalyseurs.",
         "id": "Membuka fitur pembaruan Catalyst.",
-        "pt": "Desbloqueia a habilidade de atualizar Catalisadores.",
+        "pt": "Desbloqueia a opção de renovar Catalisadores.",
         "ru": "Разблокирует функцию обновления катализаторов.",
         "th": "ปลดล็อกฟังก์ชันรีเฟรชตัวเร่งปฏิกิริยา"
       },
@@ -19281,14 +19281,14 @@
       "descriptions": {
         "zh": "最大生命值提升<Highlight>{0}</>。",
         "en": "Increases Max HP by <Highlight>{0}</>.",
-        "ko": "최대 HP <Highlight>{0}</> 증가.",
+        "ko": "최대 HP가 <Highlight>{0}</> 증가한다.",
         "zhtw": "生命值上限提升<Highlight>{0}</>。",
         "ja": "最大HPが<Highlight>{0}</>上昇する。",
         "de": "Erhöht die max. LP um <Highlight>{0}</>.",
         "es": "Aumenta los PV Máx. en <Highlight>{0}</>.",
         "fr": "Augmente les PV max de <Highlight>{0}</>.",
         "id": "Max HP meningkat <Highlight>{0}</>.",
-        "pt": "Aumenta o PV Máximo em <Highlight>{0}</>.",
+        "pt": "Aumenta o PV Máx. em <Highlight>{0}</>.",
         "ru": "Повышает макс. ОЗ на <Highlight>{0}</>.",
         "th": "Max HP เพิ่มขึ้น <Highlight>{0}</>"
       },
@@ -19389,14 +19389,14 @@
       "descriptions": {
         "zh": "最大生命值提升<Highlight>{0}</>。",
         "en": "Increases Max HP by <Highlight>{0}</>.",
-        "ko": "최대 HP <Highlight>{0}</> 증가.",
+        "ko": "최대 HP가 <Highlight>{0}</> 증가한다.",
         "zhtw": "生命值上限提升<Highlight>{0}</>。",
         "ja": "最大HPが<Highlight>{0}</>上昇する。",
         "de": "Erhöht die max. LP um <Highlight>{0}</>.",
         "es": "Aumenta los PV Máx. en <Highlight>{0}</>.",
         "fr": "Augmente les PV max de <Highlight>{0}</>.",
         "id": "Max HP meningkat <Highlight>{0}</>.",
-        "pt": "Aumenta o PV Máximo em <Highlight>{0}</>.",
+        "pt": "Aumenta o PV Máx. em <Highlight>{0}</>.",
         "ru": "Повышает макс. ОЗ на <Highlight>{0}</>.",
         "th": "Max HP เพิ่มขึ้น <Highlight>{0}</>"
       },
@@ -19430,7 +19430,7 @@
         "ko": "로비 특선",
         "zhtw": "前廳限定",
         "ja": "フロントサービス",
-        "de": "Empfangsvorteile",
+        "de": "Vorteile an der Rezeption",
         "es": "Ventajas de recepción",
         "fr": "Atouts de la réception",
         "id": "Front Desk Perks",
@@ -19443,12 +19443,12 @@
       "descriptions": {
         "zh": "首次进入希尔伯特旅馆时，立即获得<Highlight>{0}</>个催化剂。",
         "en": "Grants <Highlight>{0}</> {0}|plural(one=Catalyst,other=Catalysts) upon first entry to Hilbert's Hotel.",
-        "ko": "처음으로 힐베르트 호텔에 진입 시, 촉매제 <Highlight>{0}</>개 즉시 획득.",
+        "ko": "처음으로 힐베르트 호텔에 진입 시, 촉매제 <Highlight>{0}</>개를 즉시 획득한다.",
         "zhtw": "首次進入希爾伯特旅館時，立即獲得<Highlight>{0}</>個催化劑。",
         "ja": "初めてヒルベルトホテルに入ると、すぐに触媒を<Highlight>{0}</>個獲得する。",
         "de": "Beim ersten Betreten von Hilberts Hotel erhältst du <Highlight>{0}</> {0}|plural(one=Katalysator,other=Katalysatoren).",
-        "es": "Otorga <Highlight>{0}</> {0}|plural(one=Catalizador, other=Catalizadores) al entrar por primera vez al Hotel Hilbert.",
-        "fr": "Vous gagnez <Highlight>{0}</> catalyseur(s) la première fois que vous entrez dans l'hôtel Hilbert.",
+        "es": "Otorga <Highlight>{0}</> {0}|plural(one=Catalizador,other=Catalizadores) al entrar por primera vez al Hotel Hilbert.",
+        "fr": "Octroie <Highlight>{0}</> {0}|plural(one=catalyseur,other=catalyseurs) en entrant dans l'hôtel Hilbert pour la première fois.",
         "id": "Ketika memasuki Hilbert's Hotel untuk pertama kalinya, langsung mendapat <Highlight>{0}</> Catalyst.",
         "pt": "Concede <Highlight>{0}</> {0}|plural(one=Catalisador,other=Catalisadores) ao entrar no Hotel Hilbert pela primeira vez.",
         "ru": "При первом входе в отель «У Гильберта» получите <Highlight>{0}</> {0}|plural(one=катализатор,few=катализатора,many=катализаторов,other=катализатора).",
@@ -19497,7 +19497,7 @@
       "descriptions": {
         "zh": "暴击率提升<Highlight>{0}</>。",
         "en": "Increases CRIT Rate by <Highlight>{0}</>.",
-        "ko": "치명타 확률 <Highlight>{0}</> 증가.",
+        "ko": "치명타 확률이 <Highlight>{0}</> 증가한다.",
         "zhtw": "暴擊率提升<Highlight>{0}</>。",
         "ja": "会心率が<Highlight>{0}</>上昇する。",
         "de": "Erhöht KT um <Highlight>{0}</>.",
@@ -19551,7 +19551,7 @@
       "descriptions": {
         "zh": "战斗胜利后的入住招待券获得量提高<Highlight>{0}</>。",
         "en": "Increases the number of Hospitality Vouchers obtained from winning battles by <Highlight>{0}</>.",
-        "ko": "전투 승리 후 투숙 초대권 획득량 <Highlight>{0}</> 증가.",
+        "ko": "전투 승리 후 투숙 초대권 획득량이 <Highlight>{0}</> 증가한다.",
         "zhtw": "戰鬥勝利後的入住招待券獲得量提高<Highlight>{0}</>。",
         "ja": "戦闘勝利後、獲得できる宿泊招待券が<Highlight>{0}</>枚増加する。",
         "de": "Erhöht die Anzahl der nach gewonnenen Kämpfen erhaltenen Aufenthaltsgutscheine um <Highlight>{0}</>.",
@@ -19605,7 +19605,7 @@
       "descriptions": {
         "zh": "礼宾卡的刷新次数+<Highlight>{0}</>。",
         "en": "Increases the number of Privilege Card refreshes by <Highlight>{0}</>.",
-        "ko": "컨시어지 카드 새로고침 횟수 <Highlight>{0}</> 증가.",
+        "ko": "컨시어지 카드 새로고침 횟수+<Highlight>{0}</>.",
         "zhtw": "禮賓卡的重置次數+<Highlight>{0}</>。",
         "ja": "VIPカードの更新回数が<Highlight>{0}</>回増える。",
         "de": "Erhöht die Anzahl der Aktualisierungen für Privilegienkarten um <Highlight>{0}</>.",
@@ -19659,11 +19659,11 @@
       "descriptions": {
         "zh": "初始获得<Highlight>{0}</>张入住招待券。",
         "en": "Grants <Highlight>{0}</> starting Hospitality {0}|plural(one=Voucher,other=Vouchers).",
-        "ko": "시작 시 투숙 초대권 <Highlight>{0}</>장 획득.",
+        "ko": "시작 시 투숙 초대권을 <Highlight>{0}</>장 획득한다.",
         "zhtw": "初始獲得<Highlight>{0}</>張入住招待券。",
         "ja": "開始時に宿泊招待券を<Highlight>{0}</>枚獲得する。",
         "de": "Zu Beginn erhältst du <Highlight>{0}</> {0}|plural(one=Aufenthaltsgutschein,other=Aufenthaltsgutscheine).",
-        "es": "Otorga <Highlight>{0}</> {0}|plural(one=Vale de cortesía inicial, other=Vales de cortesía iniciales).",
+        "es": "Otorga <Highlight>{0}</> {0}|plural(one=Vale de cortesía inicial,other=Vales de cortesía iniciales).",
         "fr": "Vous gagnez <Highlight>{0}</> bons d'hospitalité au départ.",
         "id": "Mendapat <Highlight>{0}</> Hospitality Voucher di awal permainan.",
         "pt": "Concede <Highlight>{0}</> {0}|plural(one=Vale de Hospedagem inicial,other=Vales de Hospedagem iniciais).",
@@ -19713,7 +19713,7 @@
       "descriptions": {
         "zh": "攻击力提升<Highlight>{0}</>。",
         "en": "Increases ATK by <Highlight>{0}</>.",
-        "ko": "공격력 <Highlight>{0}</> 증가.",
+        "ko": "공격력이 <Highlight>{0}</> 증가한다.",
         "zhtw": "攻擊力提升<Highlight>{0}</>。",
         "ja": "攻撃力が<Highlight>{0}</>上昇する。",
         "de": "Erhöht ANG um <Highlight>{0}</>.",
@@ -19767,7 +19767,7 @@
       "descriptions": {
         "zh": "防御力提升<Highlight>{0}</>。",
         "en": "Increases DEF by <Highlight>{0}</>.",
-        "ko": "방어력 <Highlight>{0}</> 증가.",
+        "ko": "방어력이 <Highlight>{0}</> 증가한다.",
         "zhtw": "防禦力提升<Highlight>{0}</>。",
         "ja": "防御力が<Highlight>{0}</>上昇する。",
         "de": "Erhöht VTD um <Highlight>{0}</>.",
@@ -19821,7 +19821,7 @@
       "descriptions": {
         "zh": "解锁礼宾卡的刷新功能。",
         "en": "Unlocks the ability to refresh Privilege Cards.",
-        "ko": "컨시어지 카드 새로고침 기능 해제.",
+        "ko": "컨시어지 카드의 새로고침 기능이 해제된다.",
         "zhtw": "解鎖禮賓卡的重置功能。",
         "ja": "VIPカードの更新機能を解放する。",
         "de": "Schaltet die Aktualisierung von Privilegienkarten frei.",
@@ -19875,14 +19875,14 @@
       "descriptions": {
         "zh": "最大生命值提升<Highlight>{0}</>。",
         "en": "Increases Max HP by <Highlight>{0}</>.",
-        "ko": "최대 HP <Highlight>{0}</> 증가.",
+        "ko": "최대 HP가 <Highlight>{0}</> 증가한다.",
         "zhtw": "生命值上限提升<Highlight>{0}</>。",
         "ja": "最大HPが<Highlight>{0}</>上昇する。",
         "de": "Erhöht die max. LP um <Highlight>{0}</>.",
         "es": "Aumenta los PV Máx. en <Highlight>{0}</>.",
         "fr": "Augmente les PV max de <Highlight>{0}</>.",
         "id": "Max HP meningkat <Highlight>{0}</>.",
-        "pt": "Aumenta o PV Máximo em <Highlight>{0}</>.",
+        "pt": "Aumenta o PV Máx. em <Highlight>{0}</>.",
         "ru": "Повышает макс. ОЗ на <Highlight>{0}</>.",
         "th": "Max HP เพิ่มขึ้น <Highlight>{0}</>"
       },
@@ -19927,7 +19927,7 @@
       "descriptions": {
         "zh": "解锁本赛季限定纪念品。",
         "en": "Unlocks the exclusive Memento for the current season.",
-        "ko": "이번 시즌 한정 기념품 해제.",
+        "ko": "이번 시즌 한정 기념품이 해제된다.",
         "zhtw": "解鎖本賽季限定紀念品。",
         "ja": "今シーズン限定の記念品を解放する。",
         "de": "Schaltet das exklusive Andenken der aktuellen Saison frei.",
@@ -19982,7 +19982,7 @@
       "descriptions": {
         "zh": "攻击力提升<Highlight>{0}</>。",
         "en": "Increases ATK by <Highlight>{0}</>.",
-        "ko": "공격력 <Highlight>{0}</> 증가.",
+        "ko": "공격력이 <Highlight>{0}</> 증가한다.",
         "zhtw": "攻擊力提升<Highlight>{0}</>。",
         "ja": "攻撃力が<Highlight>{0}</>上昇する。",
         "de": "Erhöht ANG um <Highlight>{0}</>.",
@@ -20036,8 +20036,8 @@
       "descriptions": {
         "zh": "忽略防御力影响提升<Highlight>{0}</>。",
         "en": "Increases DEF Ignore effects by <Highlight>{0}</>.",
-        "ko": "방어력 무시 효과 <Highlight>{0}</> 증가.",
-        "zhtw": "防禦力影響忽略提升<Highlight>{0}</>。",
+        "ko": "방어력 무시 효과가 <Highlight>{0}</> 증가한다.",
+        "zhtw": "防禦影響忽略提升<Highlight>{0}</>。",
         "ja": "防御力無視が<Highlight>{0}</>上昇する。",
         "de": "Erhöht die VTD-Ignorierung um <Highlight>{0}</>.",
         "es": "Aumenta los efectos de Ignoración de DEF en <Highlight>{0}</>.",
@@ -20090,7 +20090,7 @@
       "descriptions": {
         "zh": "防御力提升<Highlight>{0}</>。",
         "en": "Increases DEF by <Highlight>{0}</>.",
-        "ko": "방어력 <Highlight>{0}</> 증가.",
+        "ko": "방어력이 <Highlight>{0}</> 증가한다.",
         "zhtw": "防禦力提升<Highlight>{0}</>。",
         "ja": "防御力が<Highlight>{0}</>上昇する。",
         "de": "Erhöht VTD um <Highlight>{0}</>.",
@@ -20142,7 +20142,7 @@
       "descriptions": {
         "zh": "解锁本赛季限定催化剂。",
         "en": "Unlocks the exclusive Catalyst for the current season.",
-        "ko": "이번 시즌 한정 촉매제 해제.",
+        "ko": "이번 시즌 한정 촉매제가 해제된다.",
         "zhtw": "解鎖本賽季限定催化劑。",
         "ja": "今シーズン限定の触媒を解放する。",
         "de": "Schaltet den exklusiven Katalysator der aktuellen Saison frei.",
@@ -20183,7 +20183,7 @@
         "ko": "객실 응급처치",
         "zhtw": "客房急救",
         "ja": "客室エマージェンシー",
-        "de": "Notfalleinsatz",
+        "de": "Erste Hilfe auf dem Zimmer",
         "es": "Respuesta de emergencia",
         "fr": "Intervention d'urgence",
         "id": "Emergency Response",
@@ -20196,7 +20196,7 @@
       "descriptions": {
         "zh": "受治疗效果加成提升<Highlight>{0}</>。",
         "en": "Increases Healing Received Bonus by <Highlight>{0}</>.",
-        "ko": "받는 치료 효과 보너스 <Highlight>{0}</> 증가.",
+        "ko": "받는 치료 효과 보너스가 <Highlight>{0}</> 증가한다.",
         "zhtw": "治療受益加成提升<Highlight>{0}</>。",
         "ja": "受ける回復量が<Highlight>{0}</>上昇する。",
         "de": "Erhöht den passiven Heilungsbonus um <Highlight>{0}</>.",
@@ -20250,12 +20250,12 @@
       "descriptions": {
         "zh": "首次战斗胜利后，额外获得<Highlight>{0}</>个催化剂。",
         "en": "Grants <Highlight>{0}</> extra {0}|plural(one=Catalyst,other=Catalysts) on the first battle won.",
-        "ko": "첫 전투 승리 후, 촉매제 <Highlight>{0}</>개 추가 획득.",
+        "ko": "첫 전투 승리 후, 촉매제 <Highlight>{0}</>개를 추가로 획득한다.",
         "zhtw": "首次戰鬥勝利後，額外獲得<Highlight>{0}</>個催化劑。",
         "ja": "初回戦闘勝利後、追加で触媒を<Highlight>{0}</>個獲得する。",
         "de": "Der erste gewonnene Kampf gewährt <Highlight>{0}</> {0}|plural(one=zusätzlichen Katalysator,other=zusätzliche Katalysatoren).",
-        "es": "Otorga <Highlight>{0}</> {0}|plural(one=Catalizador adicional, other=Catalizadores adicionales) al ganar el primer combate.",
-        "fr": "Le premier combat réussi octroie <Highlight>{0}</> catalyseur(s) de plus.",
+        "es": "Otorga <Highlight>{0}</> {0}|plural(one=Catalizador adicional,other=Catalizadores adicionales) al ganar el primer combate.",
+        "fr": "Octroie <Highlight>{0}</> {0}|plural(one=catalyseur,other=catalyseurs) de plus après le premier combat remporté.",
         "id": "Setelah memenangkan pertempuran untuk pertama kalinya, mendapat tambahan <Highlight>{0}</> Catalyst.",
         "pt": "Concede <Highlight>{0}</> {0}|plural(one=Catalisador extra,other=Catalisadores extras) na primeira batalha vencida.",
         "ru": "За первую победу в бою получите <Highlight>{0}</> {0}|plural(one=дополнительный катализатор,few=дополнительных катализатора,many=дополнительных катализаторов,other=дополнительных катализатора).",
@@ -20304,7 +20304,7 @@
       "descriptions": {
         "zh": "暴击伤害提升<Highlight>{0}</>。",
         "en": "Increases CRIT DMG by <Highlight>{0}</>.",
-        "ko": "치명타 피해 <Highlight>{0}</> 증가.",
+        "ko": "치명타 피해가 <Highlight>{0}</> 증가한다.",
         "zhtw": "暴擊傷害提升<Highlight>{0}</>。",
         "ja": "会心ダメージが<Highlight>{0}</>上昇する。",
         "de": "Erhöht KSCH um <Highlight>{0}</>.",
@@ -20356,7 +20356,7 @@
       "descriptions": {
         "zh": "解锁本赛季限定礼宾卡。",
         "en": "Unlocks exclusive Privilege Cards for the current season.",
-        "ko": "이번 시즌 한정 컨시어지 카드 해제.",
+        "ko": "이번 시즌 한정 컨시어지 카드가 해제된다.",
         "zhtw": "解鎖本賽季限定禮賓卡。",
         "ja": "今シーズン限定のVIPカードを解放する。",
         "de": "Schaltet exklusive Privilegienkarten der aktuellen Saison frei.",
@@ -20410,7 +20410,7 @@
       "descriptions": {
         "zh": "防御力提升<Highlight>{0}</>。",
         "en": "Increases DEF by <Highlight>{0}</>.",
-        "ko": "방어력 <Highlight>{0}</> 증가.",
+        "ko": "방어력이 <Highlight>{0}</> 증가한다.",
         "zhtw": "防禦力提升<Highlight>{0}</>。",
         "ja": "防御力が<Highlight>{0}</>上昇する。",
         "de": "Erhöht VTD um <Highlight>{0}</>.",
@@ -20464,7 +20464,7 @@
       "descriptions": {
         "zh": "最终伤害提升<Highlight>{0}</>。",
         "en": "Increases Final DMG by <Highlight>{0}</>.",
-        "ko": "최종 피해 <Highlight>{0}</> 증가.",
+        "ko": "최종 피해가 <Highlight>{0}</> 증가한다.",
         "zhtw": "最終傷害提升<Highlight>{0}</>。",
         "ja": "最終ダメージが<Highlight>{0}</>上昇する。",
         "de": "Erhöht den Endschaden um <Highlight>{0}</>.",
@@ -20518,7 +20518,7 @@
       "descriptions": {
         "zh": "攻击力提升<Highlight>{0}</>。",
         "en": "Increases ATK by <Highlight>{0}</>.",
-        "ko": "공격력 <Highlight>{0}</> 증가.",
+        "ko": "공격력이 <Highlight>{0}</> 증가한다.",
         "zhtw": "攻擊力提升<Highlight>{0}</>。",
         "ja": "攻撃力が<Highlight>{0}</>上昇する。",
         "de": "Erhöht ANG um <Highlight>{0}</>.",
@@ -20570,7 +20570,7 @@
       "descriptions": {
         "zh": "解锁更多的本赛季限定催化剂。",
         "en": "Unlocks even more exclusive Catalysts for the current season.",
-        "ko": "이번 시즌 한정 촉매제 추가 해제.",
+        "ko": "이번 시즌 한정 촉매제가 추가 해제된다.",
         "zhtw": "解鎖更多的本賽季限定催化劑。",
         "ja": "今シーズン限定の触媒をより多く解放する。",
         "de": "Schaltet weitere exklusive Katalysatoren der aktuellen Saison frei.",
@@ -20624,14 +20624,14 @@
       "descriptions": {
         "zh": "异常伤害伤害加深<Highlight>{0}</>。",
         "en": "Amplifies Anomaly DMG taken by <Highlight>{0}</>.",
-        "ko": "이상 피해 <Highlight>{0}</> 증폭.",
+        "ko": "이상 피해가 <Highlight>{0}</> 증폭한다.",
         "zhtw": "異常傷害加深<Highlight>{0}</>。",
         "ja": "状態異常ダメージに<Highlight>{0}</>のダメージブーストを付与する",
         "de": "Verstärkt den erlittenen Anomalieschaden um <Highlight>{0}</>.",
         "es": "Amplifica el Daño anómalo recibido en <Highlight>{0}</>.",
-        "fr": "Amplifie les DGT d'anomalie subis de <Highlight>{0}</>.",
+        "fr": "Augmente les DGT d'anomalie subis de <Highlight>{0}</>.",
         "id": "Anomaly DMG meningkat <Highlight>{0}</>.",
-        "pt": "Amplifica o Dano de Anomalia recebido em <Highlight>{0}</>.",
+        "pt": "Amplifica em <Highlight>{0}</> o Dano de Anomalia recebido.",
         "ru": "Увеличивает получаемый урон от аномалий на <Highlight>{0}</>.",
         "th": "โบนัส DMG ผิดปกติเพิ่มขึ้น <Highlight>{0}</>"
       },
@@ -20676,7 +20676,7 @@
       "descriptions": {
         "zh": "解锁更多的本赛季限定催化剂。",
         "en": "Unlocks even more exclusive Catalysts for the current season.",
-        "ko": "이번 시즌 한정 촉매제 추가 해제.",
+        "ko": "이번 시즌 한정 촉매제 추가 해제된다.",
         "zhtw": "解鎖更多的本賽季限定催化劑。",
         "ja": "今シーズン限定の触媒をより多く解放する。",
         "de": "Schaltet weitere exklusive Katalysatoren der aktuellen Saison frei.",
@@ -20731,14 +20731,14 @@
       "descriptions": {
         "zh": "最大生命值提升<Highlight>{0}</>。",
         "en": "Increases Max HP by <Highlight>{0}</>.",
-        "ko": "최대 HP <Highlight>{0}</> 증가.",
+        "ko": "최대 HP가 <Highlight>{0}</> 증가한다.",
         "zhtw": "生命值上限提升<Highlight>{0}</>。",
         "ja": "最大HPが<Highlight>{0}</>上昇する。",
         "de": "Erhöht die max. LP um <Highlight>{0}</>.",
         "es": "Aumenta los PV Máx. en <Highlight>{0}</>.",
         "fr": "Augmente les PV max de <Highlight>{0}</>.",
         "id": "Max HP meningkat <Highlight>{0}</>.",
-        "pt": "Aumenta o PV Máximo em <Highlight>{0}</>.",
+        "pt": "Aumenta o PV Máx. em <Highlight>{0}</>.",
         "ru": "Повышает макс. ОЗ на <Highlight>{0}</>.",
         "th": "Max HP เพิ่มขึ้น <Highlight>{0}</>"
       },
@@ -20785,7 +20785,7 @@
       "descriptions": {
         "zh": "异常伤害穿透提升<Highlight>{0}</>。",
         "en": "Increases Anomaly DMG Penetration by <Highlight>{0}</>.",
-        "ko": "이상 피해 관통 <Highlight>{0}</> 증가.",
+        "ko": "이상 피해 관통이 <Highlight>{0}</> 증가한다.",
         "zhtw": "異常傷害穿透提升<Highlight>{0}</>。",
         "ja": "状態異常耐性貫通が<Highlight>{0}</>上昇する。",
         "de": "Erhöht die Anomalie-SCH-Durchdringung um <Highlight>{0}</>.",
@@ -20839,7 +20839,7 @@
       "descriptions": {
         "zh": "催化剂升华的触发概率提升<Highlight>{0}</>。",
         "en": "Increases the chance that a Catalyst will be Boosted by <Highlight>{0}</>.",
-        "ko": "촉매제 승화 발동 확률 <Highlight>{0}</> 증가.",
+        "ko": "촉매제 승화의 발동 확률이 <Highlight>{0}</> 증가한다.",
         "zhtw": "催化劑昇華的觸發機率提升<Highlight>{0}</>。",
         "ja": "触媒昇華の発動確率が<Highlight>{0}</>上昇する。",
         "de": "Erhöht die Wahrscheinlichkeit, dass ein Katalysator einen Schub erhält, um <Highlight>{0}</>.",
@@ -20892,7 +20892,7 @@
       "descriptions": {
         "zh": "解锁更多的本赛季限定礼宾卡。",
         "en": "Unlocks even more exclusive Privilege Cards for the current season.",
-        "ko": "이번 시즌 한정 컨시어지 카드 추가 해제.",
+        "ko": "이번 시즌 한정 컨시어지 카드가 추가 해제된다.",
         "zhtw": "解鎖更多的本賽季限定禮賓卡。",
         "ja": "今シーズン限定のVIPカードをさらに解放する。",
         "de": "Schaltet noch mehr exklusive Privilegienkarten der aktuellen Saison frei.",
@@ -20946,7 +20946,7 @@
       "descriptions": {
         "zh": "防御力提升<Highlight>{0}</>。",
         "en": "Increases DEF by <Highlight>{0}</>.",
-        "ko": "방어력 <Highlight>{0}</> 증가.",
+        "ko": "방어력이 <Highlight>{0}</> 증가한다.",
         "zhtw": "防禦力提升<Highlight>{0}</>。",
         "ja": "防御力が<Highlight>{0}</>上昇する。",
         "de": "Erhöht VTD um <Highlight>{0}</>.",
@@ -20998,7 +20998,7 @@
       "descriptions": {
         "zh": "解锁更多的本赛季限定礼宾卡。",
         "en": "Unlocks even more exclusive Privilege Cards for the current season.",
-        "ko": "이번 시즌 한정 컨시어지 카드 추가 해제.",
+        "ko": "이번 시즌 한정 컨시어지 카드가 추가 해제된다.",
         "zhtw": "解鎖更多的本賽季限定禮賓卡。",
         "ja": "今シーズン限定のVIPカードをさらに解放する。",
         "de": "Schaltet noch mehr exklusive Privilegienkarten der aktuellen Saison frei.",
@@ -21052,7 +21052,7 @@
       "descriptions": {
         "zh": "最大生命值提升<Highlight>{0}</>。",
         "en": "Increases Max HP by <Highlight>{0}</>.",
-        "ko": "최대 HP <Highlight>{0}</> 증가.",
+        "ko": "최대 HP가 <Highlight>{0}</> 증가한다.",
         "zhtw": "生命值上限提升<Highlight>{0}</>。",
         "ja": "最大HPが<Highlight>{0}</>上昇する。",
         "de": "Erhöht die max. LP um <Highlight>{0}</>.",
@@ -21106,8 +21106,8 @@
       "descriptions": {
         "zh": "忽略防御力影响提升<Highlight>{0}</>。",
         "en": "Increases DEF Ignore effects by <Highlight>{0}</>.",
-        "ko": "방어력 무시 효과 <Highlight>{0}</> 증가.",
-        "zhtw": "防禦力影響忽略提升<Highlight>{0}</>。",
+        "ko": "방어력 무시 효과가 <Highlight>{0}</> 증가한다.",
+        "zhtw": "防禦影響忽略提升<Highlight>{0}</>。",
         "ja": "防御力無視が<Highlight>{0}</>上昇する。",
         "de": "Erhöht die VTD-Ignorierung um <Highlight>{0}</>.",
         "es": "Aumenta los efectos de Ignoración de DEF en <Highlight>{0}</>.",
@@ -21160,7 +21160,7 @@
       "descriptions": {
         "zh": "电激伤害加成提升<Highlight>{0}</>，纯化伤害加成提升<Highlight>{1}</>。",
         "en": "Fulmen DMG Bonus +<Highlight>{0}</>, Alba DMG Bonus +<Highlight>{1}</>.",
-        "ko": "전격 피해 보너스 <Highlight>{0}</> 증가, 정화 피해 보너스 <Highlight>{1}</> 증가.",
+        "ko": "전격 피해 보너스가 <Highlight>{0}</> 증가하고, 정화 피해 보너스가 <Highlight>{1}</> 증가한다.",
         "zhtw": "電激傷害加成提升<Highlight>{0}</>、純化傷害加成提升<Highlight>{1}</>。",
         "ja": "電撃ダメージが<Highlight>{0}</>、純化ダメージが<Highlight>{1}</>上昇する。",
         "de": "Fulmen-SCH-Bonus +<Highlight>{0}</>, Alba-SCH-Bonus +<Highlight>{1}</>.",
@@ -21215,7 +21215,7 @@
       "descriptions": {
         "zh": "电激属性伤害加深<Highlight>{0}</>，纯化属性伤害加深<Highlight>{1}</>。",
         "en": "Fulmen DMG Amplification +<Highlight>{0}</>, Alba DMG Amplification +<Highlight>{1}</>.",
-        "ko": "전격 속성 피해 <Highlight>{0}</> 증폭, 정화 속성 피해 <Highlight>{1}</> 증폭.",
+        "ko": "전격 속성 피해가 <Highlight>{0}</> 증폭하고, 정화 속성 피해가 <Highlight>{1}</> 증폭한다.",
         "zhtw": "電激屬性傷害加深<Highlight>{0}</>、純化屬性傷害加深<Highlight>{1}</>。",
         "ja": "<Highlight>{0}</>の電撃ダメージブースト、<Highlight>{1}</>の純化ダメージブーストを獲得する。",
         "de": "Fulmen-SCH-Verstärkung +<Highlight>{0}</>, Alba-SCH-Verstärkung +<Highlight>{1}</>.",
@@ -21270,7 +21270,7 @@
       "descriptions": {
         "zh": "电激抗性穿透提升<Highlight>{0}</>，纯化抗性穿透提升<Highlight>{1}</>。",
         "en": "Fulmen RES Penetration +<Highlight>{0}</>, Alba RES Penetration +<Highlight>{1}</>.",
-        "ko": "전격 내성 관통 <Highlight>{0}</> 증가, 정화 내성 관통 <Highlight>{1}</> 증가.",
+        "ko": "전격 내성 관통이 <Highlight>{0}</> 증가하고, 정화 내성 관통이 <Highlight>{1}</> 증가한다.",
         "zhtw": "電激抗性穿透提升<Highlight>{0}</>、純化抗性穿透提升<Highlight>{1}</>。",
         "ja": "電撃耐性貫通が<Highlight>{0}</>、純化耐性貫通が<Highlight>{1}</>上昇する。",
         "de": "Fulmen-WID-Durchdringung +<Highlight>{0}</>, Alba-WID-Durchdringung +<Highlight>{1}</>.",
@@ -21325,7 +21325,7 @@
       "descriptions": {
         "zh": "重力伤害加成提升<Highlight>{0}</>，辐射伤害加成提升<Highlight>{1}</>。",
         "en": "Gravitas DMG Bonus +<Highlight>{0}</>, Radiatio DMG Bonus +<Highlight>{1}</>.",
-        "ko": "중력 피해 보너스 <Highlight>{0}</> 증가, 방사 피해 보너스 <Highlight>{1}</> 증가.",
+        "ko": "중력 피해 보너스가 <Highlight>{0}</> 증가하고, 방사 피해 보너스가 <Highlight>{1}</> 증가한다.",
         "zhtw": "重力傷害加成提升<Highlight>{0}</>、輻射傷害加成提升<Highlight>{1}</>。",
         "ja": "重力ダメージが<Highlight>{0}</>、輝核ダメージが<Highlight>{1}</>上昇する。",
         "de": "Gravitas-SCH-Bonus +<Highlight>{0}</>, Radiatio-SCH-Bonus +<Highlight>{1}</>.",
@@ -21380,7 +21380,7 @@
       "descriptions": {
         "zh": "重力属性伤害加深<Highlight>{0}</>，辐射属性伤害加深<Highlight>{1}</>。",
         "en": "Gravitas DMG Amplification +<Highlight>{0}</>, Radiatio DMG Amplification +<Highlight>{1}</>.",
-        "ko": "중력 속성 피해 <Highlight>{0}</> 증폭, 방사 속성 피해 <Highlight>{1}</> 증폭.",
+        "ko": "중력 속성 피해가 <Highlight>{0}</> 증폭하고, 방사 속성 피해가 <Highlight>{1}</> 증폭한다.",
         "zhtw": "重力屬性傷害加深<Highlight>{0}</>、輻射屬性傷害加深<Highlight>{1}</>。",
         "ja": "<Highlight>{0}</>の重力ダメージブースト、<Highlight>{1}</>の輝核ダメージブーストを獲得する。",
         "de": "Gravitas-SCH-Verstärkung +<Highlight>{0}</>, Radiatio-SCH-Verstärkung +<Highlight>{1}</>.",
@@ -21435,7 +21435,7 @@
       "descriptions": {
         "zh": "重力抗性穿透提升<Highlight>{0}</>，辐射抗性穿透提升<Highlight>{1}</>。",
         "en": "Gravitas RES Penetration +<Highlight>{0}</>, Radiatio RES Penetration +<Highlight>{1}</>.",
-        "ko": "중력 내성 관통 <Highlight>{0}</> 증가, 방사 내성 관통 <Highlight>{1}</> 증가.",
+        "ko": "중력 내성 관통이 <Highlight>{0}</> 증가하고, 방사 내성 관통이 <Highlight>{1}</> 증가한다.",
         "zhtw": "重力抗性穿透提升<Highlight>{0}</>、輻射抗性穿透提升<Highlight>{1}</>。",
         "ja": "重力耐性貫通が<Highlight>{0}</>、輝核耐性貫通が<Highlight>{1}</>上昇する。",
         "de": "Gravitas-WID-Durchdringung +<Highlight>{0}</>, Radiatio-WID-Durchdringung +<Highlight>{1}</>.",
@@ -21490,7 +21490,7 @@
       "descriptions": {
         "zh": "腐化伤害加成提升<Highlight>{0}</>，凝结伤害加成提升<Highlight>{1}</>。",
         "en": "Ferrugo DMG Bonus +<Highlight>{0}</>, Glacies DMG Bonus +<Highlight>{1}</>.",
-        "ko": "부식 피해 보너스 <Highlight>{0}</> 증가, 응결 피해 보너스 <Highlight>{1}</> 증가.",
+        "ko": "부식 피해 보너스가 <Highlight>{0}</> 증가하고, 응결 피해 보너스가 <Highlight>{1}</> 증가한다.",
         "zhtw": "腐化傷害加成提升<Highlight>{0}</>、凝結傷害加成提升<Highlight>{1}</>。",
         "ja": "腐食ダメージが<Highlight>{0}</>、凍結ダメージが<Highlight>{1}</>上昇する。",
         "de": "Ferrugo-SCH-Bonus +<Highlight>{0}</>, Glacies-SCH-Bonus +<Highlight>{1}</>.",
@@ -21545,7 +21545,7 @@
       "descriptions": {
         "zh": "腐化属性伤害加深<Highlight>{0}</>，凝结属性伤害加深<Highlight>{1}</>。",
         "en": "Amplifies Ferrugo DMG by <Highlight>{0}</> and Glacies DMG by <Highlight>{1}</>.",
-        "ko": "부식 속성 피해 <Highlight>{0}</> 증폭, 응결 속성 피해 <Highlight>{1}</> 증폭.",
+        "ko": "부식 속성 피해가 <Highlight>{0}</> 증폭하고, 응결 속성 피해가 <Highlight>{1}</> 증폭한다.",
         "zhtw": "腐化屬性傷害加深<Highlight>{0}</>、凝結屬性傷害加深<Highlight>{1}</>。",
         "ja": "<Highlight>{0}</>の腐食ダメージブースト、<Highlight>{1}</>の凍結ダメージブーストを獲得する。",
         "de": "Verstärkt den Ferrugo-SCH um <Highlight>{0}</> und den Glacies-SCH um <Highlight>{1}</>.",
@@ -21553,7 +21553,7 @@
         "fr": "Augmente les DGT de Ferrugo de <Highlight>{0}</> et les DGT de Glacies de <Highlight>{1}</>.",
         "id": "Ferrugo DMG Amp +<Highlight>{0}</>, Glacies DMG Amp +<Highlight>{1}</>",
         "pt": "Amplifica em <Highlight>{0}</> o Dano de Ferrugo e em <Highlight>{1}</> o Dano de Glacies.",
-        "ru": "Повышает урон от Ферруго на <Highlight>{0}</>, а урон от Гляцио — на <Highlight>{1}</>.",
+        "ru": "Повышает урон от Ферруго на <Highlight>{0}</>, а урон от Гляцио — на <Highlight>{1}</>.",
         "th": "เสริมพลัง DMG กัดกร่อน <Highlight>{0}</> เสริมพลัง DMG เยือกแข็ง <Highlight>{1}</>"
       },
       "desc_values": [
@@ -21600,7 +21600,7 @@
       "descriptions": {
         "zh": "腐化抗性穿透提升<Highlight>{0}</>，凝结抗性穿透提升<Highlight>{1}</>。",
         "en": "Ferrugo RES Penetration +<Highlight>{0}</>, Glacies RES Penetration +<Highlight>{1}</>.",
-        "ko": "부식 내성 관통이 <Highlight>{0}</> 증가하고, 응결 내성 관통 <Highlight>{1}</> 증가한다.",
+        "ko": "부식 내성 관통이 <Highlight>{0}</> 증가하고, 응결 내성 관통이 <Highlight>{1}</> 증가한다.",
         "zhtw": "腐化抗性穿透提升<Highlight>{0}</>、凝結抗性穿透提升<Highlight>{1}</>。",
         "ja": "腐食耐性貫通が<Highlight>{0}</>、凍結耐性貫通が<Highlight>{1}</>上昇する。",
         "de": "Ferrugo-WID-Durchdringung +<Highlight>{0}</>, Glacies-WID-Durchdringung +<Highlight>{1}</>.",
@@ -21655,7 +21655,7 @@
       "descriptions": {
         "zh": "燃烧伤害加成提升<Highlight>{0}</>，燃烧属性伤害加深<Highlight>{1}</>，燃烧抗性穿透提升<Highlight>{1}</>。",
         "en": "Ignis DMG Bonus +<Highlight>{0}</>, Ignis DMG Amplification +<Highlight>{1}</>, Ignis RES Penetration +<Highlight>{1}</>.",
-        "ko": "연소 피해 보너스 <Highlight>{0}</> 증가, 연소 속성 피해 <Highlight>{1}</> 증폭, 연소 내성 관통 <Highlight>{1}</> 증가.",
+        "ko": "연소 피해 보너스가 <Highlight>{0}</> 증가하고, 연소 속성 피해가 <Highlight>{1}</> 증폭하며, 연소 내성 관통이 <Highlight>{1}</> 증가한다.",
         "zhtw": "燃燒傷害加成提升<Highlight>{0}</>、燃燒屬性傷害加深<Highlight>{1}</>、燃燒抗性穿透提升<Highlight>{1}</>。",
         "ja": "<Highlight>{0}</>の燃焼ダメージ上昇効果と、<Highlight>{1}</>の燃焼ダメージブーストを獲得し、燃焼耐性貫通が<Highlight>{1}</>上昇する。",
         "de": "Ignis-SCH-Bonus +<Highlight>{0}</>, Ignis-SCH-Verstärkung +<Highlight>{1}</>, Ignis-WID-Durchdringung +<Highlight>{1}</>.",
@@ -21713,7 +21713,7 @@
       "descriptions": {
         "zh": "奇袭技能伤害加成提升<Highlight>{0}</>。",
         "en": "Tactical Assault Skill DMG Bonus +<Highlight>{0}</>.",
-        "ko": "기습기 피해 보너스 <Highlight>{0}</> 증가.",
+        "ko": "기습기 피해 보너스가 <Highlight>{0}</> 증가한다.",
         "zhtw": "奇襲技能傷害加成提升<Highlight>{0}</>。",
         "ja": "奇襲スキルダメージが<Highlight>{0}</>上昇する。",
         "de": "Fähigkeits-SCH-Bonus (Taktischer Angriff) +<Highlight>{0}</>.",
@@ -21767,7 +21767,7 @@
       "descriptions": {
         "zh": "伤害加成提升<Highlight>{0}</>。",
         "en": "DMG Bonus +<Highlight>{0}</>.",
-        "ko": "피해 보너스 <Highlight>{0}</> 증가.",
+        "ko": "피해 보너스가 <Highlight>{0}</> 증가한다.",
         "zhtw": "傷害加成提升<Highlight>{0}</>。",
         "ja": "与えるダメージが<Highlight>{0}</>上昇する。",
         "de": "SCH-Bonus +<Highlight>{0}</>.",
@@ -21821,7 +21821,7 @@
       "descriptions": {
         "zh": "晕眩效率伤害系数提升<Highlight>{0}</>。",
         "en": "Stun Buildup Multiplier +<Highlight>{0}</>.",
-        "ko": "그로기 효율 피해 계수 <Highlight>{0}</> 증가.",
+        "ko": "그로기 효율 피해 계수가 <Highlight>{0}</> 증가한다.",
         "zhtw": "暈眩效率傷害係數提升<Highlight>{0}</>。",
         "ja": "ブレイク値蓄積効率の係数が<Highlight>{0}</>上昇する。",
         "de": "Betäubungsaufbau-Multiplikator +<Highlight>{0}</>.",
@@ -21875,7 +21875,7 @@
       "descriptions": {
         "zh": "技能攻击倍率加成提升<Highlight>{0}</>。",
         "en": "Skill Attack Multiplier +<Highlight>{0}</>.",
-        "ko": "스킬 공격 배율 보너스 <Highlight>{0}</> 증가.",
+        "ko": "스킬 공격 배율 보너스가 <Highlight>{0}</> 증가한다.",
         "zhtw": "技能攻擊倍率加成提升<Highlight>{0}</>。",
         "ja": "スキル攻撃倍率が<Highlight>{0}</>上昇する。",
         "de": "Fähigkeitsangriffsmultiplikator +<Highlight>{0}</>.",
@@ -21941,12 +21941,12 @@
         "ko": "치명적이지 않은 전류를 방출해 <S_Increase22>전격 속성 피해</>를 주고 침입자의 적대행위를 효과적으로 제압하여 중단시킨다.\n피해를 주면 파티 내 모든 캐릭터의 공격력이 <S_Increase22>{0}</> 증가한다, 지속시간: <S_Increase22>{1}</>초.\n<S_Grey_22>{2}년 전 <성채법> 제정 이후, 사유지를 지키는 것은 모든 시민의 권리가 되었다.</>",
         "zhtw": "射出一道非致命電湧，造成<S_Increase22>電激傷害</>，有效震懾和停止擅闖者的敵意行為。\n造成傷害時，全隊角色攻擊力提升<S_Increase22>{0}</>，持續<S_Increase22>{1}</>秒。\n<S_Grey_22>自{2}年前《城堡法》通過後，保衛私人領地便成為每一個公民的權利。</>",
         "ja": "致命傷に至らない電流を放ち、<S_Increase22>電撃ダメージ</>を与えることで、侵入者の敵対行為を効果的に抑制する。\nダメージを与えると、チーム全員の攻撃力が<S_Increase22>{0}</>上昇し、効果が<S_Increase22>{1}</>秒間持続する。\n<S_Grey_22>{2}年前の『私有地法』の制定により、私有地を守る権利はすべての市民に付与された。</>",
-        "de": "Feuert einen nicht-tödlichen Ionenstoß ab, der <S_Increase22>Fulmen-SCH</> verursacht. Bietet wirksame Einschüchterung und hält unerwünschte Eindringlinge von feindseligen Handlungen ab.\nJedes Mal, wenn SCH verursacht wird, erhalten alle Charaktere im Team für <S_Increase22>{1}</> s einen ANG-Bonus von <S_Increase22>{0}</>.\n<S_Grey_22>Seit Verabschiedung des Schlossgesetzes vor {2} Jahren hat jeder Bürger das Recht, seine eigenen Wohnsitze und Grundstücke zu schützen.</>",
+        "de": "Feuert einen nicht-tödlichen Ionenstoß ab, der <S_Increase22>Fulmen-SCH</> verursacht. Bietet wirksame Einschüchterung und hält unerwünschte Eindringlinge von feindseligen Handlungen ab.\nJedes Mal, wenn SCH verursacht wird, erhalten alle Charaktere im Team für <S_Increase22>{1}</> s einen ANG-Bonus von <S_Increase22>{0}</>.\n<S_Grey_22>Seit Verabschiedung des Schlossgesetzes vor {2} Jahren hat jeder Bürger das Recht, seine eigenen Wohnsitze und Grundstücke zu schützen.</>",
         "es": "Dispara una sobrecarga iónica no letal que inflige <S_Increase22>Daño Fulmio</>. Resulta muy eficaz para intimidar y disuadir a intrusos hostiles.\nAl infligir daño, todos los personajes del equipo obtienen ATQ +<S_Increase22>{0}</> durante <S_Increase22>{1}</> s.\n<S_Grey_22>Desde la aprobación de la Ley del Castillo hace {2} años, todo ciudadano tiene derecho a defender su residencia y sus propiedades.</>",
         "fr": "Tire un rayon ionique non létal qui inflige des <S_Increase22>DGT de Fulmen</>. Intimide efficacement les intrus et décourage tout comportement hostile.\nChaque fois que des DGT sont infligés, l'ATQ de tous les membres de l'équipe augmente de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Depuis la promulgation de la Loi du château il y a {2} ans, tous les citoyens ont le droit de protéger eux-mêmes leurs habitations et leurs biens.</>",
         "id": "Menembakkan gelombang ionik yang tidak mematikan dan mengakibatkan <S_Increase22>Fulmen DMG</> yang efektif untuk mengintimidasi dan menghentikan tindakan agresif penyusup.\nKetika mengakibatkan DMG, ATK semua karakter dalam tim akan meningkat <S_Increase22>{0}</> selama <S_Increase22>{1}</> dtk.\n<S_Grey_22>Sejak disetujuinya [Hukum Kastel] {2} tahun lalu, setiap penduduk berhak untuk melindungi properti pribadinya.</>",
         "pt": "Dispara um Surto Iônico não letal que causa <S_Increase22>Dano de Fulmen</>. Serve para intimidar intrusos indesejados e dissuadi-los de agir de forma hostil.\nAo causar dano, aumenta em <S_Increase22>{0}</> o ATQ de todos os personagens da equipe por <S_Increase22>{1}</>s.\n<S_Grey_22>Desde que a Lei do Castelo foi aprovada, há {2} anos, todo cidadão tem o direito de proteger sua residência e suas propriedades.</>",
-        "ru": "Выпускает несмертельный ионный импульс, наносящий <S_Increase22>урон от Фульмен</>. Эффективно отпугивает незваных гостей и пресекает любые враждебные действия с их стороны.\nПри нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к атаке на <S_Increase22>{1}</> сек.\n<S_Grey_22>Согласно принятому {2} {2}|plural(one=год,few=года,many=лет,other=года) назад «Закону о крепости», все граждане имеют право защищать свое жилье и имущество.</>",
+        "ru": "Выпускает несмертельный ионный импульс, наносящий <S_Increase22>урон от Фульмен</>. Эффективно отпугивает незваных гостей и пресекает любые враждебные действия с их стороны.\nПри нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к атаке на <S_Increase22>{1}</> сек.\n<S_Grey_22>Согласно принятому {2} {2}|plural(one=год,few=года,many=лет,other=года) назад «Закону о крепости», все граждане имеют право защищать свое жилье и имущество.</>",
         "th": "ยิงกระแสไฟฟ้าที่ไม่ทำให้ตาย สร้าง <S_Increase22>DMG ไฟฟ้า</> ข่มขวัญและยับยั้งพฤติกรรมมุ่งร้ายของผู้บุกรุกได้อย่างมีประสิทธิภาพ\nเมื่อสร้าง DMG พลัง ATK ของตัวละครทั้งทีมจะเพิ่มขึ้น <S_Increase22>{0}</> เป็นเวลา <S_Increase22>{1}</> วินาที\n<S_Grey_22>นับตั้งแต่ \"กฎหมายปราสาท\" ผ่านร่างเมื่อ {2} ปีก่อน การปกป้องพื้นที่ส่วนบุคคลก็กลายเป็นสิทธิของพลเมืองทุกคน</>"
       },
       "skill_preview_attrs": [
@@ -21996,12 +21996,12 @@
         "ko": "짧은 충전 후 강력한 전류를 방출해 <S_Increase22>전격 속성 피해</>를 주고 침입자의 적대행위를 효과적으로 제압해서 중단시킨다.\n피해를 주면 파티 내 모든 캐릭터의 공격력이 <S_Increase22>{0}</> 증가한다, 지속시간: <S_Increase22>{1}</>초.\n<S_Grey_22>{2}년 전 <성채법> 제정 이후, 사유지를 지키는 것은 모든 시민의 권리가 되었다.</>\n<S_Grey_22>면책 조항: 본 상품이 방출하는 전류는 인명 피해를 유발할 가능성이 있습니다. 구매 시 사용자는 이 사실을 인지한 것으로 간주되며, 이로 인한 모든 손해에 대해 회사는 배상 책임을 지지 않습니다.</>",
         "zhtw": "在短暫充能後，射出一道強力電湧，造成<S_Increase22>電激傷害</>，有效震懾和停止擅闖者的敵意行為。\n造成傷害時，全隊角色攻擊力提升<S_Increase22>{0}</>，持續<S_Increase22>{1}</>秒。\n<S_Grey_22>自{2}年前《城堡法》通過後，保衛私人領地便成為每一個公民的權利。</>\n<S_Grey_22>免責聲明：本商品發射的電湧有機率造成人員傷亡，購買本產品意味著使用者已經知悉該情況。因此本產品造成的一切損失本公司概不賠付。</>",
         "ja": "エネルギーをチャージした後、強力な電流を発射して<S_Increase22>電撃ダメージ</>を与え、侵入者の敵対行為を効果的に抑制する。\nダメージを与えると、チーム全員の攻撃力が<S_Increase22>{0}</>上昇し、効果が<S_Increase22>{1}</>秒間持続する。\n<S_Grey_22>{2}年前の『私有地法』の制定以来、私有地を守る権利はすべての市民に付与された。</>\n<S_Grey_22>免責事項：本製品が発射する電流は、人身傷害や死亡の原因となる可能性がある。使用者は購入時点でこれらのリスクを了承したものとみなされる。当社は、本製品の使用によって生じたあらゆる損害について、一切の責任を負わない。</>",
-        "de": "Lädt sich schnell auf, um einen kraftvollen Ionenstoß abzufeuern, der <S_Increase22>Fulmen-SCH</> verursacht. Bietet wirksame Einschüchterung und hält unerwünschte Eindringlinge von feindseligen Handlungen ab.\nJedes Mal, wenn SCH verursacht wird, erhalten alle Charaktere im Team für <S_Increase22>{1}</> s einen ANG-Bonus von <S_Increase22>{0}</>.\n<S_Grey_22>Seit Verabschiedung des Schlossgesetzes vor {2} Jahren hat jeder Bürger das Recht, seine eigenen Wohnsitze und Grundstücke zu schützen.</>\n<S_Grey_22>Haftungsausschluss: Der von diesem Produkt abgefeuerte Ionenstoß kann Personen zu Schaden bringen. Mit dem Kauf dieses Produkts bestätigt der Benutzer, sich dieses Risikos bewusst zu sein. Daher haftet dieses Unternehmen nicht für Schäden, die durch dieses Produkt verursacht werden.</>",
+        "de": "Lädt sich schnell auf, um einen kraftvollen Ionenstoß abzufeuern, der <S_Increase22>Fulmen-SCH</> verursacht. Bietet wirksame Einschüchterung und hält unerwünschte Eindringlinge von feindseligen Handlungen ab.\nJedes Mal, wenn SCH verursacht wird, erhalten alle Charaktere im Team für <S_Increase22>{1}</> s einen ANG-Bonus von <S_Increase22>{0}</>.\n<S_Grey_22>Seit Verabschiedung des Schlossgesetzes vor {2} Jahren hat jeder Bürger das Recht, seine eigenen Wohnsitze und Grundstücke zu schützen.</>\n<S_Grey_22>Haftungsausschluss: Der von diesem Produkt abgefeuerte Ionenstoß kann Personen zu Schaden bringen. Mit dem Kauf dieses Produkts bestätigt der Benutzer, sich dieses Risikos bewusst zu sein. Daher haftet dieses Unternehmen nicht für Schäden, die durch dieses Produkt verursacht werden.</>",
         "es": "Acumula energía rápidamente y dispara una potente sobrecarga iónica que inflige <S_Increase22>Daño Fulmio</>. Resulta muy eficaz para intimidar y disuadir a intrusos hostiles.\nAl infligir daño, todos los personajes del equipo obtienen ATQ +<S_Increase22>{0}</> durante <S_Increase22>{1}</> s.\n<S_Grey_22>Desde la aprobación de la Ley del Castillo hace {2} años, todo ciudadano tiene derecho a defender su residencia y sus propiedades.</>\n<S_Grey_22>AVISO LEGAL: La sobrecarga iónica que dispara este producto puede causar víctimas. Al adquirirlo, el usuario declara conocer este riesgo. Por lo tanto, la compañía no se responsabiliza por los daños ocasionados por el producto.</>",
         "fr": "Se charge rapidement avant de tirer un puissant rayon ionique qui inflige des <S_Increase22>DGT de Fulmen</>. Intimide efficacement les intrus et décourage tout comportement hostile.\nChaque fois que des DGT sont infligés, l'ATQ de tous les membres de l'équipe augmente de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Depuis la promulgation de la Loi du château il y a {2} ans, tous les citoyens ont le droit de protéger eux-mêmes leurs habitations et leurs biens.</>\n<S_Grey_22>AVERTISSEMENT : Le rayon ionique peut infliger des blessures. En achetant ce produit, l'utilisateur reconnaît être conscient de ce risque. Le fabricant décline toute responsabilité en cas de dommages causés par ce produit.</>",
         "id": "Mengisi energi dengan cepat, lalu menembakkan gelombang ionik yang dahsyat dan mengakibatkan <S_Increase22>Fulmen DMG</> yang efektif untuk mengintimidasi dan menghentikan tindakan agresif penyusup.\nKetika mengakibatkan DMG, ATK semua karakter dalam tim akan meningkat <S_Increase22>{0}</> selama <S_Increase22>{1}</> detik.\n<S_Grey_22>Sejak disetujuinya [Hukum Kastel] {2} tahun lalu, setiap penduduk berhak untuk melindungi properti pribadinya.</>\n<S_Grey_22>DISCLAIMER: Gelombang ionik yang ditembakkan produk ini dapat menimbulkan korban jiwa. Dengan membeli produk ini, pengguna dianggap telah mengetahui risiko tersebut. Oleh karena itu, perusahaan tidak bertanggung jawab atas segala bentuk kerugian yang disebabkan oleh produk ini.</>",
         "pt": "Carrega rapidamente para disparar um poderoso Surto Iônico que causa <S_Increase22>Dano de Fulmen</>. Serve para intimidar intrusos e dissuadi-los de agir de forma hostil.\nAo causar dano, aumenta em <S_Increase22>{0}</> o ATQ de todos os personagens da equipe por <S_Increase22>{1}</>s.\n<S_Grey_22>Desde que a Lei do Castelo foi aprovada, há {2} anos, todo cidadão tem o direito de proteger sua residência e suas propriedades.</>\n<S_Grey_22>AVISO LEGAL: O Surto Iônico disparado por este produto pode causar ferimentos ou mortes. Ao adquirir este produto, o usuário declara estar ciente desse risco. Portanto, esta empresa não se responsabiliza por quaisquer danos causados por este produto.</>",
-        "ru": "Быстро заряжается и выпускает мощный ионный импульс, наносящий <S_Increase22>урон от Фульмен</>. Эффективно отпугивает незваных гостей и пресекает любые враждебные действия с их стороны.\nПри нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к атаке на <S_Increase22>{1}</> сек.\n<S_Grey_22>Согласно принятому {2} {2}|plural(one=год,few=года,many=лет,other=года) назад «Закону о крепости», все граждане имеют право защищать свое жилье и имущество.</>\n<S_Grey_22>ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ: ионный импульс, выпускаемый данным изделием, может привести к травмам и гибели людей. Совершая покупку, потребитель подтверждает, что осведомлен об этом риске. Компания не несет ответственности за ущерб, причиненный данным изделием.</>",
+        "ru": "Быстро заряжается и выпускает мощный ионный импульс, наносящий <S_Increase22>урон от Фульмен</>. Эффективно отпугивает незваных гостей и пресекает любые враждебные действия с их стороны.\nПри нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к атаке на <S_Increase22>{1}</> сек.\n<S_Grey_22>Согласно принятому {2} {2}|plural(one=год,few=года,many=лет,other=года) назад «Закону о крепости», все граждане имеют право защищать свое жилье и имущество.</>\n<S_Grey_22>ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ: ионный импульс, выпускаемый данным изделием, может привести к травмам и гибели людей. Совершая покупку, потребитель подтверждает, что осведомлен об этом риске. Компания не несет ответственности за ущерб, причиненный данным изделием.</>",
         "th": "หลังจากชาร์จพลังชั่วครู่ จะยิงกระแสไฟฟ้าความแรงสูง สร้าง <S_Increase22>DMG ไฟฟ้า</> ข่มขวัญและยับยั้งพฤติกรรมมุ่งร้ายของผู้บุกรุกได้อย่างมีประสิทธิภาพ\nเมื่อสร้าง DMG พลัง ATK ของตัวละครทั้งทีมจะเพิ่มขึ้น <S_Increase22>{0}</> เป็นเวลา <S_Increase22>{1}</> วินาที\n<S_Grey_22>นับตั้งแต่ \"กฎหมายปราสาท\" ผ่านร่างเมื่อ {2} ปีก่อน การปกป้องพื้นที่ส่วนบุคคลก็กลายเป็นสิทธิของพลเมืองทุกคน</>\n<S_Grey_22>ข้อจำกัดความรับผิดชอบ: กระแสไฟฟ้าที่ปล่อยจากสินค้าชิ้นนี้อาจทำให้เกิดการบาดเจ็บหรือเสียชีวิตได้ การซื้อผลิตภัณฑ์ถือว่าผู้ใช้รับทราบเงื่อนไขดังกล่าวแล้ว ทางบริษัทจะไม่รับผิดชอบต่อความเสียหายใดๆ ที่เกิดขึ้นจากผลิตภัณฑ์นี้</>"
       },
       "skill_preview_attrs": [
@@ -22025,7 +22025,7 @@
         "ja": "「サイレンス」致命型バズウィング",
         "de": "Tödlicher Summer Stille",
         "es": "Zumbador letal \"Silencio\"",
-        "fr": "Sonnette létale Silence",
+        "fr": "Sonnette létale Silence",
         "id": "\"Silence\" Lethal Buzzer",
         "pt": "Campainha Letal \"Silêncio\"",
         "ru": "Смертельная жужжалка «Тихо!»",
@@ -22051,12 +22051,12 @@
         "ko": "여러 갈래의 치명적인 전류를 방출해 <S_Increase22>전격 속성 피해</>를 준다. 인간과 기계 모두에게 효과적인 살상력을 가진다.\n피해를 주면 파티 내 모든 캐릭터의 공격력이 <S_Increase22>{0}</> 증가한다, 지속시간: <S_Increase22>{1}</>초.\n<S_Grey_22>{2}년 전 <성채법> 제정 이후, 사유지를 지키는 것은 모든 시민의 권리가 되었다.</>\n<S_Grey_22>주의: 본 상품에는 면책 조항이 적용되지 않습니다. <성채법>이 부여하는 권리는 제한적이며, 무단 개조된 이 위험한 장비가 초래할 결과는 사용자 본인이 책임져야 합니다.</>",
         "zhtw": "射出多道致命的電湧，造成<S_Increase22>電激傷害</>，對人員和機械皆能造成有效的殺傷。\n造成傷害時，全隊角色攻擊力提升<S_Increase22>{0}</>，持續<S_Increase22>{1}</>秒。\n<S_Grey_22>自{2}年前《城堡法》通過後，保衛私人領地便成為每一個公民的權利。</>\n<S_Grey_22>免責聲明：好吧，沒有免責聲明。《城堡法》賦予你的權利是有限的，這種私自改造的危險品能闖下多大的禍你自己清楚。</>",
         "ja": "複数の致命的な電流を発射して<S_Increase22>電撃ダメージ</>を与え、人や機械を効果的に攻撃する。\nダメージを与えると、チーム全員の攻撃力が<S_Increase22>{0}</>上昇し、効果が<S_Increase22>{1}</>秒間持続する。\n<S_Grey_22>{2}年前の『私有地法』の制定以来、私有地を守る権利はすべての市民に付与された。</>\n<S_Grey_22>免責事項だと？そんなものは存在しない。『私有地法』によって規定される権利は限定的なものだ。このような無許可の改造武器がどれほどの被害をもたらすか、あなたは一番よくわかっているはずだろう。</>",
-        "de": "Feuert mehrere Bögen tödlicher Ionenstöße ab, die <S_Increase22>Fulmen-SCH</> verursachen. Verursacht wirksamen SCH sowohl an Personen als auch an Maschinen.\nJedes Mal, wenn SCH verursacht wird, erhalten alle Charaktere im Team für <S_Increase22>{1}</> s einen ANG-Bonus von <S_Increase22>{0}</>.\n<S_Grey_22>Seit Verabschiedung des Schlossgesetzes vor {2} Jahren hat jeder Bürger das Recht, seine eigenen Wohnsitze und Grundstücke zu schützen.</>\n<S_Grey_22>Haftungsausschluss: Einen solchen gibt es eigentlich nicht. Beachte, dass das Schlossgesetz dir nur begrenzte Rechte einräumt. Du solltest wissen, wie zerstörerisch eine unrechtmäßige Modifikation dieses gefährlichen Werkzeugs sein kann.</>",
+        "de": "Feuert mehrere Bögen tödlicher Ionenstöße ab, die <S_Increase22>Fulmen-SCH</> verursachen. Verursacht wirksamen SCH sowohl an Personen als auch an Maschinen.\nJedes Mal, wenn SCH verursacht wird, erhalten alle Charaktere im Team für <S_Increase22>{1}</> s einen ANG-Bonus von <S_Increase22>{0}</>.\n<S_Grey_22>Seit Verabschiedung des Schlossgesetzes vor {2} Jahren hat jeder Bürger das Recht, seine eigenen Wohnsitze und Grundstücke zu schützen.</>\n<S_Grey_22>Haftungsausschluss: Einen solchen gibt es eigentlich nicht. Beachte, dass das Schlossgesetz dir nur begrenzte Rechte einräumt. Du solltest wissen, wie zerstörerisch eine unrechtmäßige Modifikation dieses gefährlichen Werkzeugs sein kann.</>",
         "es": "Lanza múltiples arcos de sobrecargas iónicas letales que infligen <S_Increase22>Daño Fulmio</>. Inflige daño efectivo tanto al personal como a la maquinaria.\nAl infligir daño, todos los personajes del equipo obtienen un aumento de ATQ de +<S_Increase22>{0}</> durante <S_Increase22>{1}</> s.\n<S_Grey_22>Desde que se aprobó la Ley del Castillo hace {2} años, todos los ciudadanos han adquirido el derecho a proteger sus propias residencias y propiedades.</>\n<S_Grey_22>AVISO LEGAL: No hay ningún aviso legal propiamente dicho. Dicho esto, ten en cuenta que los derechos otorgados por la Ley del Castillo son de naturaleza limitada. Ten en cuenta que la modificación no autorizada de este peligroso artefacto podría causar graves daños.</>",
         "fr": "Tire plusieurs rayons ioniques létaux qui infligent d'importants <S_Increase22>DGT de Fulmen</> aux humains comme aux machines.\nChaque fois que des DGT sont infligés, l'ATQ de tous les membres de l'équipe augmente de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Depuis la promulgation de la Loi du château il y a {2} ans, tous les citoyens ont le droit de protéger eux-mêmes leurs habitations et leurs biens.</>\n<S_Grey_22>AVERTISSEMENT : Aucun. Sachez simplement que la Loi du château ne vous octroie que des droits limités. Toute modification non autorisée de ce dangereux appareil pourrait avoir des conséquences destructrices.</>",
         "id": "Menembakkan beberapa gelombang ionik yang mematikan dan mengakibatkan <S_Increase22>Fulmen DMG</>. Efektif untuk melumpuhkan personel dan mesin.\nKetika mengakibatkan DMG, ATK semua karakter dalam tim meningkat <S_Increase22>{0}</> selama <S_Increase22>{1}</> detik.\n<S_Grey_22>Sejak disetujuinya [Hukum Kastel] {2} tahun lalu, setiap penduduk berhak untuk melindungi properti pribadinya.</>\n<S_Grey_22>DISCLAIMER: Baiklah, kali ini tidak ada disclaimer. Ingat, hak yang diberikan [Hukum Kastel] bersifat terbatas. Kamu pasti tahu separah apa masalah yang bisa ditimbulkan dari barang berbahaya yang dimodifikasi tanpa izin ini.</>",
         "pt": "Dispara Surtos Iônicos letais em vários arcos, causando <S_Increase22>Dano de Fulmen</>. É eficaz tanto contra pessoas quanto contra máquinas.\nAo causar dano, aumenta em <S_Increase22>{0}</> o ATQ de todos os personagens da equipe por <S_Increase22>{1}</>s.\n<S_Grey_22>Desde que a Lei do Castelo foi aprovada, há {2} anos, todo cidadão tem o direito de proteger sua residência e suas propriedades.</>\n<S_Grey_22>AVISO LEGAL: Não há nenhum aviso legal propriamente dito. Ainda assim, os direitos concedidos pela Lei do Castelo são limitados. Modificações não autorizadas neste dispositivo perigoso podem causar grande destruição.</>",
-        "ru": "Выпускает несколько смертоносных дуговых ионных импульсов, наносящих <S_Increase22>урон от Фульмен</>. Наносит значительный урон как людям, так и технике.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к атаке на <S_Increase22>{1}</> сек.\n<S_Grey_22>Согласно принятому {2} {2}|plural(one=год,few=года,many=лет,other=года) назад «Закону о крепости», все граждане имеют право защищать свое жилье и имущество.</>\n<S_Grey_22>ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ: ладно, нет его. Просто учтите, что «Закон о крепости» предоставляет ограниченные права. Потребитель должен понимать, к каким разрушительным последствиям может привести самовольная модификация столь опасного устройства.</>",
+        "ru": "Выпускает несколько смертоносных дуговых ионных импульсов, наносящих <S_Increase22>урон от Фульмен</>. Наносит значительный урон как людям, так и технике.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к атаке на <S_Increase22>{1}</> сек.\n<S_Grey_22>Согласно принятому {2} {2}|plural(one=год,few=года,many=лет,other=года) назад «Закону о крепости», все граждане имеют право защищать свое жилье и имущество.</>\n<S_Grey_22>ОТКАЗ ОТ ОТВЕТСТВЕННОСТИ: ладно, нет его. Просто учтите, что «Закон о крепости» предоставляет ограниченные права. Потребитель должен понимать, к каким разрушительным последствиям может привести самовольная модификация столь опасного устройства.</>",
         "th": "ยิงกระแสไฟฟ้าปลิดชีพหลายสาย สร้าง <S_Increase22>DMG ไฟฟ้า</> สามารถสังหารทั้งสิ่งมีชีวิตและเครื่องจักรได้อย่างมีประสิทธิภาพ\nเมื่อสร้าง DMG พลัง ATK ของตัวละครทั้งทีมจะเพิ่มขึ้น <S_Increase22>{0}</> เป็นเวลา <S_Increase22>{1}</> วินาที\n<S_Grey_22>นับตั้งแต่ \"กฎหมายปราสาท\" ผ่านร่างเมื่อ {2} ปีก่อน การปกป้องพื้นที่ส่วนบุคคลก็กลายเป็นสิทธิของพลเมืองทุกคน</>\n<S_Grey_22>ข้อจำกัดความรับผิดชอบ: เอาล่ะ ไม่มีข้อจำกัดความรับผิดชอบหรอกนะ \"กฎหมายปราสาท\" ให้สิทธิคุณอย่างจำกัด คุณน่าจะรู้ดีว่าสิ่งดัดแปลงที่อันตรายแบบนี้ จะสร้างเรื่องวุ่นวายได้มากแค่ไหน</>"
       },
       "skill_preview_attrs": [
@@ -22106,12 +22106,12 @@
         "ko": "텅스텐 전구가 지정한 대상으로 돌진해 자폭하여 범위 내 모든 적에게 <S_Increase22>연소 속성 피해</>를 준다.\n피해를 주면 파티 내 모든 캐릭터의 치명타가 <S_Increase22>{0}</> 증가한다, 지속시간: <S_Increase22>{1}</>초.\n<S_Grey_22>흥미로운 사실은, 이 장치는 곤충 모양의 조명기구에 불과하다는 점이다.</>\n<S_Grey_22>초기 기술의 불안정성으로 인해 폭발 사고가 빈번해 조명 용품으로서 많은 불평을 받았지만, 부가된 추적 기능은 당시 기술 수준을 뛰어넘어 후속 여러 기술 개발의 프로토타입이 되었다.</>",
         "zhtw": "鎢絲燈撲向指定目標，隨後引爆自身，對範圍內所有敵人造成<S_Increase22>燃燒傷害</>。\n造成傷害時，全隊角色暴擊增加<S_Increase22>{0}</>，持續<S_Increase22>{1}</>秒。\n<S_Grey_22>有趣的是，它們實際上只是昆蟲造型的照明設備。</>\n<S_Grey_22>由於早期技術的不穩定，該款本用於照明的產品頻頻爆燈遭到使用者大量差評。反而是附帶的追蹤功能領先時代，為後來的多項技術提供了原型。</>",
         "ja": "電球が指定したターゲットに飛び込み、自爆して範囲内の敵に<S_Increase22>燃焼ダメージ</>を与える。\nダメージを与えると、チーム全員の会心率が<S_Increase22>{0}</>上昇し、効果が<S_Increase22>{1}</>秒間持続する。\n<S_Grey_22>興味深いことに、これは元々昆虫型の照明器具だ。</>\n<S_Grey_22>初期技術の不安定さゆえ頻繁に爆発し、照明器具としての評価はさんざんであったが、その追跡機能は時代を先取りし、その後の多くの技術の原型となった。</>",
-        "de": "Diese Wolframlampe kann sich auf das Ziel stürzen und selbst detonieren. Die Explosion fügt allen Feinden im Wirkungsbereich <S_Increase22>SCH (Ignis)</> zu.\nJedes Mal, wenn SCH verursacht wird, erhalten alle Charaktere im Team einen KT-Bonus von <S_Increase22>{0}</> für <S_Increase22>{1}</> s.\n<S_Grey_22>Interessanterweise sind es einfach nur Leuchten in Insektenform.</>\n<S_Grey_22>Aufgrund der Instabilität älterer Technologie und ihrer Neigung zu explodieren, erhielt diese Leuchte zahlreiche negative Nutzerbewertungen. Die integrierte Tracking-Funktion war jedoch ihrer Zeit voraus und machte sie zum Prototyp vieler nachfolgender Technologien.</>",
-        "es": "Esta lámpara de tungsteno puede lanzarse contra el objetivo y detonar automáticamente. La explosión inflige <S_Increase22>Daño Ignio</> a todos los enemigos dentro del área de efecto.\nCada vez que inflige Daño, todos los personajes del equipo obtienen Prob. CRIT +<S_Increase22>{0}</> durante <S_Increase22>{1}</> s.\n<S_Grey_22>Curiosamente, no son más que maquinarias lumínicas diseñadas a semejanza de insectos.</>\n<S_Grey_22>Debido a la inestabilidad de esta antigua tecnología y a su tendencia a explotar, este modelo recibió numerosas críticas negativas. Sin embargo, su función de rastreo integrada se adelantó a su época y sirvió de prototipo para muchas tecnologías posteriores.</>",
-        "fr": "Cette lampe à incandescence peut se propulser sur une cible avant d'exploser, en infligeant des <S_Increase22>DGT d'Ignis</> à tous les ennemis dans la zone d'effet.\nChaque fois que des DGT sont infligés, le taux CRIT de tous les membres de l'équipe augmente de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Au bout du compte, cette lampe n'est rien d'autre qu'une source lumineuse mécanisée conçue pour ressembler à un insecte.</>\n<S_Grey_22>Cette lampe a été particulièrement décriée par ses utilisateurs en raison des risques d'explosion dus à son instabilité. Cependant, sa fonction de pistage, révolutionnaire à l'époque, en a fait un prototype pour un grand nombre de nouvelles technologies.</>",
+        "de": "Diese Wolframlampe kann sich auf das Ziel stürzen und selbst detonieren. Die Explosion fügt allen Feinden in Reichweite <S_Increase22>SCH (Ignis)</> zu.\nJedes Mal, wenn SCH verursacht wird, erhalten alle Charaktere im Team einen KT-Bonus von <S_Increase22>{0}</> für <S_Increase22>{1}</> s.\n<S_Grey_22>Interessanterweise sind es mechanische Leuchten in Insektenform.</>\n<S_Grey_22>Aufgrund der Instabilität älterer Technologie und ihrer Neigung zu explodieren, erhielt diese Leuchte zahlreiche negative Nutzerbewertungen. Die integrierte Tracking-Funktion war jedoch ihrer Zeit voraus und machte sie zum Prototyp vieler nachfolgender Technologien.</>",
+        "es": "Esta lámpara de tungsteno puede lanzarse contra el objetivo y detonar automáticamente. La explosión inflige <S_Increase22>Daño Ignio</> a todos los enemigos dentro del área de efecto.\nCada vez que inflige daño, todos los personajes del equipo obtienen Prob. CRIT +<S_Increase22>{0}</> durante <S_Increase22>{1}</> s.\n<S_Grey_22>Curiosamente, no son más que maquinarias lumínicas diseñadas a semejanza de insectos.</>\n<S_Grey_22>Debido a la inestabilidad de esta antigua tecnología y a su tendencia a explotar, este modelo recibió numerosas críticas negativas. Sin embargo, su función de rastreo integrada se adelantó a su época y sirvió de prototipo para muchas tecnologías posteriores.</>",
+        "fr": "Cette lampe à incandescence peut se propulser sur une cible avant d'exploser, en infligeant des <S_Increase22>DGT d'Ignis</> à tous les ennemis dans la zone d'effet.\nQuand des DGT sont infligés, le taux CRIT de tous les membres de l'équipe augmente de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Au bout du compte, cette lampe n'est rien d'autre qu'une source lumineuse mécanisée conçue pour ressembler à un insecte.</>\n<S_Grey_22>Cette lampe a été particulièrement décriée par ses utilisateurs en raison des risques d'explosion dus à son instabilité. Cependant, sa fonction de pistage, révolutionnaire à l'époque, en a fait un prototype pour un grand nombre de nouvelles technologies.</>",
         "id": "Tungsten Lamp melesat ke arah target, lalu meledakkan diri dan mengakibatkan <S_Increase22>Ignis DMG</> kepada semua musuh dalam area ledakan tersebut.\nKetika mengakibatkan DMG, CRIT semua karakter dalam tim meningkat <S_Increase22>{0}</> selama <S_Increase22>{1}</> detik.\n<S_Grey_22>Menariknya, lampu-lampu ini sebenarnya hanyalah alat penerangan berbentuk serangga.</>\n<S_Grey_22>Ketika baru diproduksi, alat penerangan ini sering mendapat ulasan negatif dari penggunanya karena tidak stabil dan sering meledak, tapi fitur pelacak bawaan yang tercanggih di zamannya justru menjadi prototipe berbagai teknologi di kemudian hari.</>",
         "pt": "Esta lâmpada de tungstênio se lança contra o alvo e explode. A explosão causa <S_Increase22>Dano de Ignis</> a todos os inimigos na área de efeito.\nAo causar dano, aumenta em <S_Increase22>{0}</> a Taxa de Crítico de todos os personagens da equipe por <S_Increase22>{1}</>s.\n<S_Grey_22>Curiosamente, essas lâmpadas são apenas fontes de luz mecânicas em forma de insetos.</>\n<S_Grey_22>A tecnologia da época era instável, e as lâmpadas explodiam com frequência. Por isso, este modelo recebeu muitas avaliações negativas dos usuários. No entanto, o recurso de rastreamento embutido estava à frente do seu tempo e serviu de protótipo para muitas tecnologias posteriores.</>",
-        "ru": "Эта лампа накаливания может броситься на цель и самоликвидироваться. Взрыв наносит <S_Increase22>урон от Игнис</> всем врагам в области действия.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к шансу крит. удара на <S_Increase22>{1}</> сек.\n<S_Grey_22>Интересный факт: на самом деле это просто светильник в форме насекомого.</>\n<S_Grey_22>Из-за нестабильности устаревших технологий и опасности взрыва большинство потребителей отозвались об этой модели негативно. Однако благодаря встроенной функции отслеживания, опередившей свое время, она стала прототипом для многих новых технологий.</>",
+        "ru": "Эта лампа накаливания может броситься на цель и самоликвидироваться. Взрыв наносит <S_Increase22>урон от Игнис</> всем врагам в области действия.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к шансу крит. удара на <S_Increase22>{1}</> сек.\n<S_Grey_22>Интересный факт: на самом деле это просто светильник в форме насекомого.</>\n<S_Grey_22>Из-за нестабильности устаревших технологий и опасности взрыва большинство потребителей отозвались об этой модели негативно. Однако благодаря встроенной функции отслеживания, опередившей свое время, она стала прототипом для многих новых технологий.</>",
         "th": "หลอดไฟทังสเตนที่พุ่งเข้าหาเป้าหมายที่กำหนด จากนั้นระเบิดตัวเอง สร้าง <S_Increase22>DMG เผาไหม้</>แก่ศัตรูทั้งหมดในระยะ\nเมื่อสร้าง DMG จะทำให้ CRIT ของตัวละครทั้งทีมเพิ่มขึ้น <S_Increase22>{0}</> เป็นเวลา <S_Increase22>{1}</> วินาที\n<S_Grey_22>สิ่งที่น่าสนใจคือ จริง ๆ แล้วมันเป็นแค่อุปกรณ์ส่องสว่างรูปร่างเหมือนแมลงเท่านั้น</>\n<S_Grey_22>เนื่องจากความไม่เสถียรของเทคโนโลยีในยุคแรก ผลิตภัณฑ์ที่ควรใช้เพื่อส่องสว่างรุ่นนี้จึงมักจะระเบิดจนได้รับคำวิจารณ์เชิงลบมากมาย ทว่าฟังก์ชันติดตามเป้าหมายที่ติดมาด้วยกลับล้ำยุค และกลายเป็นต้นแบบของเทคโนโลยีมากมายในยุคต่อมา</>"
       },
       "skill_preview_attrs": [
@@ -22161,12 +22161,12 @@
         "ko": "텅스텐 전구가 지정한 대상으로 빠르게 급강하한 뒤 자폭하여 범위 내 모든 적에게 <S_Increase22>연소 속성 피해</>를 준다.\n피해를 주면 파티 내 모든 캐릭터의 치명타가 <S_Increase22>{0}</> 증가한다, 지속시간: <S_Increase22>{1}</>초.\n<S_Grey_22>흥미로운 사실은, 이 장치는 곤충 모양의 조명기구에 불과하다는 점이다.</>\n<S_Grey_22>텅스텐 전구 제조사는 제품의 장점을 살려 램프에 인화성 가스를 주입하는 개조를 가했으며, 건설 현장의 국소적 파괴 작업에서 정밀 폭파용으로 사용되었다.</>",
         "zhtw": "鎢絲燈向指定目標快速俯衝，隨後引爆自身，對範圍內所有敵人造成<S_Increase22>燃燒傷害</>。\n造成傷害時，全隊角色暴擊增加<S_Increase22>{0}</>，持續<S_Increase22>{1}</>秒。\n<S_Grey_22>有趣的是，它們實際上只是昆蟲造型的照明設備。</>\n<S_Grey_22>鎢絲燈生產商根據產品優點做出了合理改裝，在燈泡中加入了易燃氣體，在施工、拆遷等需要局部破壞的工作中執行定點爆破。</>",
         "ja": "電球が指定したターゲットに向かって急降下し、自爆して範囲内の敵に<S_Increase22>燃焼ダメージ</>を与える。\nダメージを与えると、チーム全員の会心率が<S_Increase22>{0}</>上昇し、効果が<S_Increase22>{1}</>秒間持続する。\n<S_Grey_22>興味深いことに、これは元々昆虫型の照明器具だ。</>\n<S_Grey_22>その利点に着目したメーカーが改良を加え、電球内部に可燃性ガスを封入した。その結果、建設現場や解体作業など、局所的な破壊を要する場面での定点爆破に活用されている。</>",
-        "de": "Diese Wolframlampe kann schnell auf ein Ziel stürzen und selbst detonieren. Die Explosion fügt allen Feinden im Wirkungsbereich <S_Increase22>SCH (Ignis)</> zu.\nJedes Mal, wenn SCH verursacht wird, erhalten alle Charaktere im Team einen KT-Bonus von <S_Increase22>{0}</> für <S_Increase22>{1}</> s.\n<S_Grey_22>Interessanterweise sind es einfach nur Leuchten in Insektenform.</>\n<S_Grey_22>Der Hersteller der Wolframlampe erkannte ihr Potenzial und nahm eine sinnvolle Modifikation vor, indem er brennbare Gase in die Glühbirne füllte. Die Lampen können für gezielte Sprengungen bei Bau- und Abrissarbeiten verwendet werden.</>",
-        "es": "Esta lámpara de tungsteno puede lanzarse rápidamente contra un objetivo y detonar automáticamente. La explosión inflige <S_Increase22>Daño Ignio</> a todos los enemigos dentro del área de efecto.\nCada vez que inflige Daño, todos los personajes del equipo obtienen Prob. CRIT +<S_Increase22>{0}</> durante <S_Increase22>{1}</> s.\n<S_Grey_22>Curiosamente, no son más que maquinarias lumínicas diseñadas a semejanza de insectos.</>\n<S_Grey_22>El fabricante de lámparas de tungsteno estudió sus ventajas e introdujo una modificación razonable: agregar gases inflamables dentro de la bombilla. Estas lámparas pueden usarse como explosivos en trabajos de construcción y demolición.</>",
-        "fr": "Cette lampe à incandescence peut se propulser rapidement sur une cible avant d'exploser, en infligeant des <S_Increase22>DGT d'Ignis</> à tous les ennemis dans la zone d'effet.\nChaque fois que des DGT sont infligés, le taux CRIT de tous les membres de l'équipe augmente de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Au bout du compte, cette lampe n'est qu'une source de lumière mécanique conçue pour imiter les insectes.</>\n<S_Grey_22>Le fabricant de ces lampes à incandescence a conservé les points forts de l'ancien modèle, tout en lui apportant une modification parfaitement raisonnable : l'ajout de gaz inflammables dans l'ampoule. Ces nouveaux appareils peuvent servir d'explosifs dans le cadre de travaux de construction ou de démolition.</>",
+        "de": "Diese Wolframlampe kann schnell auf ein Ziel stürzen und selbst detonieren. Die Explosion fügt allen Feinden in Reichweite <S_Increase22>SCH (Ignis)</> zu.\nJedes Mal, wenn SCH verursacht wird, erhalten alle Charaktere im Team einen KT-Bonus von <S_Increase22>{0}</> für <S_Increase22>{1}</> s.\n<S_Grey_22>Interessanterweise sind es mechanische Leuchten in Insektenform.</>\n<S_Grey_22>Der Hersteller der Wolframlampe erkannte ihr Potenzial und nahm eine sinnvolle Modifikation vor, indem er brennbare Gase in die Glühbirne füllte. Die Lampen können für gezielte Sprengungen bei Bau- und Abrissarbeiten verwendet werden.</>",
+        "es": "Esta lámpara de tungsteno puede lanzarse rápidamente contra un objetivo y detonar automáticamente. La explosión inflige <S_Increase22>Daño Ignio</> a todos los enemigos dentro del área de efecto.\nCada vez que inflige daño, todos los personajes del equipo obtienen Prob. CRIT +<S_Increase22>{0}</> durante <S_Increase22>{1}</> s.\n<S_Grey_22>Curiosamente, no son más que maquinarias lumínicas diseñadas a semejanza de insectos.</>\n<S_Grey_22>El fabricante de lámparas de tungsteno estudió sus ventajas e introdujo una modificación razonable: agregar gases inflamables dentro de la bombilla. Estas lámparas pueden usarse como explosivos en trabajos de construcción y demolición.</>",
+        "fr": "Cette lampe à incandescence peut se propulser rapidement sur une cible avant d'exploser, en infligeant des <S_Increase22>DGT d'Ignis</> à tous les ennemis dans la zone d'effet.\nQuand des DGT sont infligés, le taux CRIT de tous les membres de l'équipe augmente de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Au bout du compte, cette lampe n'est qu'une source de lumière mécanique conçue pour imiter les insectes.</>\n<S_Grey_22>Le fabricant de ces lampes à incandescence a conservé les points forts de l'ancien modèle, tout en lui apportant une modification parfaitement raisonnable : l'ajout de gaz inflammables dans l'ampoule. Ces nouveaux appareils peuvent servir d'explosifs dans le cadre de travaux de construction ou de démolition.</>",
         "id": "Tungsten Lamp menukik ke arah target dengan cepat, lalu meledakkan diri dan mengakibatkan <S_Increase22>Ignis DMG</> kepada semua musuh dalam area ledakan tersebut.\nKetika mengakibatkan DMG, CRIT semua karakter dalam tim meningkat <S_Increase22>{0}</> selama <S_Increase22>{1}</> detik.\n<S_Grey_22>Menariknya, lampu-lampu ini sebenarnya hanyalah alat penerangan berbentuk serangga.</>\n<S_Grey_22>Karena keunggulan produk ini, produsennya melakukan modifikasi dengan mengisi bohlamnya dengan gas yang mudah terbakar agar dapat digunakan untuk meledakkan lokasi tertentu pada pekerjaan konstruksi, pembongkaran, dan pekerjaan yang membutuhkan penghancuran.</>",
         "pt": "Esta lâmpada de tungstênio mergulha rapidamente em direção a um alvo e explode. A explosão causa <S_Increase22>Dano de Ignis</> a todos os inimigos na área de efeito.\nAo causar dano, aumenta em <S_Increase22>{0}</> a Taxa de Crítico de todos os personagens da equipe por <S_Increase22>{1}</>s.\n<S_Grey_22>Curiosamente, essas lâmpadas são apenas fontes de luz mecânicas em forma de insetos.</>\n<S_Grey_22>O fabricante da lâmpada de tungstênio aproveitou os pontos fortes do modelo e fez uma adaptação: adicionou gases inflamáveis ao bulbo. As lâmpadas podem ser usadas como explosivos em obras de construção e demolição.</>",
-        "ru": "Эта лампа накаливания может быстро спикировать на цель и самоликвидироваться. Взрыв наносит <S_Increase22>урон от Игнис</> всем врагам в области действия.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к шансу крит. удара на <S_Increase22>{1}</> сек.\n<S_Grey_22>Интересный факт: на самом деле это просто светильник в форме насекомого.</>\n<S_Grey_22>Производитель ламп накаливания проанализировал достоинства этой модели и внес полезную модификацию, добавив в колбу горючий газ. Такие лампы можно использовать в качестве взрывчатки при строительстве и сносе.</>",
+        "ru": "Эта лампа накаливания может быстро спикировать на цель и самоликвидироваться. Взрыв наносит <S_Increase22>урон от Игнис</> всем врагам в области действия.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к шансу крит. удара на <S_Increase22>{1}</> сек.\n<S_Grey_22>Интересный факт: на самом деле это просто светильник в форме насекомого.</>\n<S_Grey_22>Производитель ламп накаливания проанализировал достоинства этой модели и внес полезную модификацию, добавив в колбу горючий газ. Такие лампы можно использовать в качестве взрывчатки при строительстве и сносе.</>",
         "th": "หลอดไฟทังสเตนที่โฉบเข้าหาเป้าหมายที่กำหนดอย่างรวดเร็ว จากนั้นระเบิดตัวเอง สร้าง <S_Increase22>DMG เผาไหม้</>\nเมื่อสร้าง DMG จะทำให้ CRIT ของตัวละครทั้งทีมเพิ่มขึ้น <S_Increase22>{0}</> เป็นเวลา <S_Increase22>{1}</> วินาที\n<S_Grey_22>สิ่งที่น่าสนใจคือ จริง ๆ แล้วมันเป็นแค่อุปกรณ์ส่องสว่างรูปร่างเหมือนแมลงเท่านั้น</>\n<S_Grey_22>ผู้ผลิตหลอดไฟทังสเตนใช้ข้อดีของผลิตภัณฑ์มาดัดแปลงอย่างเหมาะสม โดยเติมก๊าซไวไฟเข้าไปในหลอดไฟ เพื่อใช้สำหรับการระเบิดเฉพาะจุดในงานก่อสร้าง งานรื้อถอน หรือจุดที่ต้องการทำลายเฉพาะพื้นที่</>"
       },
       "skill_preview_attrs": [
@@ -22216,12 +22216,12 @@
         "ko": "공격 범위 내의 적을 찔러 직선 범위 내 모든 적에게 <S_Increase22>전격 속성 피해</>를 준다.\n피해를 주면 파티 내 모든 캐릭터의 치명타 피해가 <S_Increase22>{0}</> 증가한다, 지속시간: <S_Increase22>{1}</>초.\n<S_Grey_22>귀족들이 애용하는 가벼운 편지칼, 위급 시 훌륭한 호신 수단이 되기도 한다.</>\n<S_Grey_22>※ 주의: 날끝이 반드시 적을 향하게 하세요</>",
         "zhtw": "對攻擊範圍內的敵人發動主動戳刺，對直線範圍內的所有敵人造成<S_Increase22>電激傷害</>。\n造成傷害時，全隊角色暴擊傷害增加<S_Increase22>{0}</>，持續<S_Increase22>{1}</>秒。\n<S_Grey_22>貴族愛用的輕便開信刀，關鍵時刻也可用於防身。</>\n<S_Grey_22>注意：尖端向敵</>",
         "ja": "攻撃範囲内の敵を突き刺し、直線上のすべての敵に<S_Increase22>電撃ダメージ</>を与える。\nダメージを与えると、チーム全員の会心ダメージが<S_Increase22>{0}</>上昇し、効果が<S_Increase22>{1}</>秒間持続する。\n<S_Grey_22>貴族が愛用する軽量なレターオープナーであり、いざという時は護身用にもなる。</>\n<S_Grey_22>注意：刃先は必ず敵対者に向けて使用すること。</>",
-        "de": "Durchbohrt Gegner in Angriffsreichweite und fügt allen Gegnern entlang einer geraden Linie <S_Increase22>SCH (Fulmen)</> zu.\nJedes Mal, wenn Schaden verursacht wird, erhalten alle Charaktere im Team für <S_Increase22>{1}</> s einen KSCH-Bonus von <S_Increase22>{0}</>.\n<S_Grey_22>Ein leichter, beim Adel sehr beliebter Brieföffner. Er kann bei Bedarf auch zur Selbstverteidigung eingesetzt werden.</>\n<S_Grey_22>Hinweis: Das spitze Ende sollte auf den Gegner gerichtet sein.</>",
+        "de": "Durchbohrt Gegner in Angriffsreichweite und fügt allen Feinden entlang einer geraden Linie <S_Increase22>SCH (Fulmen)</> zu.\nJedes Mal, wenn Schaden verursacht wird, erhalten alle Charaktere im Team für <S_Increase22>{1}</> s einen KSCH-Bonus von <S_Increase22>{0}</>.\n<S_Grey_22>Ein leichter, beim Adel sehr beliebter Brieföffner. Er kann bei Bedarf auch zur Selbstverteidigung eingesetzt werden.</>\n<S_Grey_22>Hinweis: Das spitze Ende sollte auf den Feind gerichtet sein.</>",
         "es": "Perfora a los enemigos dentro del alcance e inflige <S_Increase22>Daño Fulmio</> a todos los objetivos situados en línea recta.\nCada vez que inflige Daño, todos los personajes del equipo obtienen Daño CRIT +<S_Increase22>{0}</> durante <S_Increase22>{1}</> s.\n<S_Grey_22>Un abrecartas ligero muy apreciado por la nobleza. También puede utilizarse para defenderse cuando sea necesario.</>\n<S_Grey_22>NOTA: El extremo puntiagudo debe apuntar hacia el enemigo.</>",
         "fr": "Transperce les ennemis à portée en infligeant des <S_Increase22>DGT de Fulmen</> à toutes les cibles en ligne droite.\nChaque fois que des DGT sont infligés, les DGT CRIT de tous les membres de l'équipe augmentent de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Un coupe-papier léger, particulièrement plébiscité par la noblesse. Il peut aussi servir à se défendre, en cas de nécessité.</>\n<S_Grey_22>REMARQUE : Utilisez le bout pointu pour frapper vos assaillants.</>",
         "id": "Menusuk musuh dalam jangkauan serangan dan mengakibatkan <S_Increase22>Fulmen DMG</> terhadap semua musuh yang berada dalam garis lurus.\nKetika mengakibatkan DMG, CRIT DMG semua karakter dalam tim meningkat <S_Increase22>{0}</> selama <S_Increase22>{1}</> dtk.\n<S_Grey_22>Pembuka surat favorit para bangsawan ini ringan, praktis, dan bisa digunakan untuk membela diri di saat genting.</>\n<S_Grey_22>CATATAN: Ujung runcingnya diarahkan ke musuh.</>",
         "pt": "Perfura os inimigos ao alcance do ataque, causando <S_Increase22>Dano de Fulmen</> a todos os inimigos na linha do ataque.\nCada vez que a arma causa Dano, todos os personagens da equipe recebem Dano Crítico +<S_Increase22>{0}</> por <S_Increase22>{1}</> s.\n<S_Grey_22>Um abridor de cartas leve, muito apreciado pela nobreza. Também pode ser usado para autodefesa quando necessário.</>\n<S_Grey_22>NOTA: A ponta afiada deve ficar voltada para o inimigo.</>",
-        "ru": "Пронзает врагов в радиусе атаки, нанося <S_Increase22>урон от Фульмен</> всем противникам на прямой линии.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к крит. урону на <S_Increase22>{1}</> сек.\n<S_Grey_22>Легкий нож для писем, горячо любимый аристократией. При необходимости его также можно использовать для самообороны.</>\n<S_Grey_22>ПРИМЕЧАНИЕ: направлять острым концом в сторону врага.</>",
+        "ru": "Пронзает врагов в радиусе атаки, нанося <S_Increase22>урон от Фульмен</> всем противникам на прямой линии.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к крит. урону на <S_Increase22>{1}</> сек.\n<S_Grey_22>Легкий нож для писем, горячо любимый аристократией. При необходимости его также можно использовать для самообороны.</>\n<S_Grey_22>ПРИМЕЧАНИЕ: направлять острым концом в сторону врага.</>",
         "th": "ทำการแทงศัตรูในพื้นที่โจมตีแบบแอคทีฟ สร้าง <S_Increase22>DMG ไฟฟ้า</>แก่ศัตรูทั้งหมดในแนวเส้นตรง\nเมื่อสร้าง DMG จะทำให้ CRIT DMG ของตัวละครทั้งทีมเพิ่มขึ้น <S_Increase22>{0}</> เป็นเวลา <S_Increase22>{1}</> วินาที\n<S_Grey_22>มีดเปิดซองจดหมายน้ำหนักเบาที่เหล่าชนชั้นสูงนิยมใช้ สามารถใช้ป้องกันตัวได้ในยามคับขัน</>\n<S_Grey_22>ข้อควรระวัง: หันปลายแหลมเข้าหาศัตรู</>"
       },
       "skill_preview_attrs": [
@@ -22271,12 +22271,12 @@
         "ko": "공격 범위 내의 적을 찔러 비행 경로상의 모든 적에게 <S_Increase22>전격 속성 피해</>를 준다.\n피해를 주면 파티 내 모든 캐릭터의 치명타 피해가 <S_Increase22>{0}</> 증가한다, 지속시간: <S_Increase22>{1}</>초.\n<S_Grey_22>문명이 발전하면서, 원래 귀족들이 사냥감을 마무리하던 이 단검은 점차 장식품으로 전락했다. 그러나 화려한 외양과 달리 그 살상력은 전혀 줄어들지 않았다.</>\n<S_Grey_22>※ 주의: 날끝이 반드시 적을 향하게 하세요</>",
         "zhtw": "對攻擊範圍內的敵人發動主動戳刺，對飛行路徑上的所有敵人造成<S_Increase22>電激傷害</>。\n造成傷害時，全隊角色暴擊傷害增加<S_Increase22>{0}</>，持續<S_Increase22>{1}</>秒。\n<S_Grey_22>隨著文明的發展，這種原本貴族用於終結獵物生命的匕首逐漸淪為工藝品，但其花哨的設計卻絲毫沒有降低匕首本身的殺傷力。</>\n<S_Grey_22>注意：尖端向敵</>",
         "ja": "攻撃範囲内の敵を突き刺し、進路上のすべての敵に<S_Increase22>電撃ダメージ</>を与える。\nダメージを与えると、チーム全員の会心ダメージが<S_Increase22>{0}</>上昇し、効果が<S_Increase22>{1}</>秒間持続する。\n<S_Grey_22>文明の発展に伴い、かつて貴族が獲物を仕留めるために用いた短剣は、次第に工芸品へと変わっていった。しかし、華麗な意匠をまとった今も、短剣本来の殺傷力は失われていない。</>\n<S_Grey_22>注意：刃先は必ず敵対者に向けて使用すること。</>",
-        "de": "Durchbohrt Feinde in Angriffsreichweite und fügt allen Feinden auf seiner Flugbahn <S_Increase22>SCH (Fulmen)</> zu.\nVerursachter Schaden erhöht den KSCH aller Charaktere im Team um <S_Increase22>{0}</>. Der Bonus hält <S_Increase22>{1}</> s an.\n<S_Grey_22>Mit der zunehmenden Entwicklung der Menschenzivilisation wurden die Jagdmesser, mit denen der Adel einst seine Beute erlegte, immer mehr zu Ziergegenständen. Trotz der prunkvollen und dekorativen Designs sind diese Messer nach wie vor genauso tödlich.</>\n<S_Grey_22>Hinweis: Das spitze Ende sollte auf den Feind gerichtet sein.</>",
+        "de": "Durchbohrt Feinde in Angriffsreichweite und fügt allen Feinden auf seiner Flugbahn <S_Increase22>SCH (Fulmen)</> zu.\nVerursachter Schaden erhöht den KSCH aller Charaktere im Team um <S_Increase22>{0}</>. Der Bonus hält <S_Increase22>{1}</> s an.\n<S_Grey_22>Mit der zunehmenden Entwicklung der Menschenzivilisation wurden die Jagdmesser, mit denen der Adel einst seine Beute erlegte, immer mehr zu Ziergegenständen. Trotz der prunkvollen und dekorativen Designs sind diese Messer nach wie vor genauso tödlich.</>\n<S_Grey_22>Hinweis: Das spitze Ende sollte auf den Feind gerichtet sein.</>",
         "es": "Perfora a los enemigos dentro del alcance e inflige <S_Increase22>Daño Fulmio</> a todos los objetivos en su trayectoria.\nCada vez que inflige Daño, todos los personajes del equipo obtienen Daño CRIT +<S_Increase22>{0}</> durante <S_Increase22>{1}</> s.\n<S_Grey_22>A medida que la sociedad se volvió más civilizada, los cuchillos de caza que la nobleza usaba para rematar a sus presas se hicieron cada vez más ornamentales. Pese a sus diseños llamativos y decorativos, siguen siendo igual de letales.</>\n<S_Grey_22>NOTA: El extremo puntiagudo debe apuntar hacia el enemigo.</>",
-        "fr": "Transperce les ennemis à portée en infligeant des <S_Increase22>DGT de Fulmen</> à toutes les cibles sur sa trajectoire.\nChaque fois que des DGT sont infligés, les DGT CRIT de tous les membres de l'équipe augmentent de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Dans notre société civilisée, les couteaux de chasse autrefois utilisés par la noblesse pour achever leurs proies sont désormais principalement décoratifs. Mais malgré leur aspect tape-à-l'œil, ces lames n'en restent pas moins létales.</>\n<S_Grey_22>REMARQUE : Utilisez le bout pointu pour frapper vos assaillants.</>",
+        "fr": "Transperce les ennemis à portée en infligeant des <S_Increase22>DGT de Fulmen</> à toutes les cibles sur sa trajectoire.\nQuand des DGT sont infligés, les DGT CRIT de tous les membres de l'équipe augmentent de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Dans notre société civilisée, les couteaux de chasse autrefois utilisés par la noblesse pour achever leurs proies sont désormais principalement décoratifs. Mais malgré leur aspect tape-à-l'œil, ces lames n'en restent pas moins létales.</>\n<S_Grey_22>REMARQUE : Utilisez le bout pointu pour frapper vos assaillants.</>",
         "id": "Menusuk musuh dalam jangkauan serangan dan menyebabkan <S_Increase22>Fulmen DMG</> kepada semua musuh di sepanjang lintasan terbangnya.\nSetiap kali menyebabkan DMG, CRIT DMG semua karakter dalam tim meningkat <S_Increase22>{0}</> selama <S_Increase22>{1}</> dtk.\n<S_Grey_22>Seiring makin beradabnya masyarakat, pisau berburu yang dahulu digunakan kaum bangsawan untuk menghabisi buruannya perlahan berubah menjadi hiasan. Meski desainnya mencolok dan penuh hiasan, pisau-pisau ini tetap mematikan.</>\n<S_Grey_22>CATATAN: Ujung yang runcing diarahkan ke musuh.</>",
         "pt": "Perfura os inimigos ao alcance do ataque, causando <S_Increase22>Dano de Fulmen</> a todos os inimigos em sua trajetória de voo.\nAo causar dano, aumenta em <S_Increase22>{0}</> o Dano Crítico de todos os personagens da equipe por <S_Increase22>{1}</>s.\n<S_Grey_22>Com o avanço da civilização, as facas de caça que a nobreza usava para abater suas presas tornaram-se cada vez mais ornamentais. Apesar dos adornos vistosos, essas facas continuam tão letais quanto antes.</>\n<S_Grey_22>NOTA: A ponta afiada deve ficar voltada para o inimigo.</>",
-        "ru": "Пронзает врагов в радиусе атаки, нанося <S_Increase22>урон от Фульмен</> всем противникам на пути полета.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к крит. урону на <S_Increase22>{1}</> сек.\n<S_Grey_22>Некогда охотничьи ножи использовались аристократами для добивания добычи, однако общество становилось все более цивилизованным, и оружие постепенно превратилось в декоративный элемент. Несмотря на броскую отделку, эти ножи по-прежнему смертоносны.</>\n<S_Grey_22>ПРИМЕЧАНИЕ: направлять острым концом в сторону врага.</>",
+        "ru": "Пронзает врагов в радиусе атаки, нанося <S_Increase22>урон от Фульмен</> всем противникам на пути полета.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к крит. урону на <S_Increase22>{1}</> сек.\n<S_Grey_22>Некогда охотничьи ножи использовались аристократами для добивания добычи, однако общество становилось все более цивилизованным, и оружие постепенно превратилось в декоративный элемент. Несмотря на броскую отделку, эти ножи по-прежнему смертоносны.</>\n<S_Grey_22>ПРИМЕЧАНИЕ: направлять острым концом в сторону врага.</>",
         "th": "ทำการแทงศัตรูในพื้นที่โจมตีแบบแอคทีฟ สร้าง <S_Increase22>DMG ไฟฟ้า</>แก่ศัตรูทั้งหมดบนเส้นทางที่พุ่งผ่าน\nเมื่อสร้าง DMG จะทำให้ CRIT DMG ของตัวละครทั้งทีมเพิ่มขึ้น <S_Increase22>{0}</> เป็นเวลา <S_Increase22>{1}</> วินาที\n<S_Grey_22>เมื่ออารยธรรมเจริญก้าวหน้าขึ้น กริชที่เดิมทีชนชั้นสูงใช้สังหารเหยื่อนี้ค่อย ๆ กลายเป็นเครื่องประดับมากขึ้น ทว่าดีไซน์ที่หรูหรานั้นไม่ได้ทำให้ความร้ายแรงของมันลดลงเลยแม้แต่น้อย</>\n<S_Grey_22>ข้อควรระวัง: หันปลายแหลมเข้าหาศัตรู</>"
       },
       "skill_preview_attrs": [
@@ -22326,12 +22326,12 @@
         "ko": "공격 범위 내의 적을 빠르게 <S_Increase22>여러 차례</> 베어, 범위 내 모든 적에게 <S_Increase22>전격 속성 피해</>를 준다.\n피해를 주면 파티 내 모든 캐릭터의 치명타 피해가 <S_Increase22>{0}</> 증가한다, 지속시간: <S_Increase22>{1}</>초.\n<S_Grey_22>두꺼운 칼날 설계로 인해 이 무기는 단검이라기보다는 어떤 전장에서도 사용 가능한 넓은 검에 가까운 특징을 지닌다.</>\n<S_Grey_22>※ 주의: 날끝이 반드시 적을 향하게 하세요</>",
         "zhtw": "對攻擊範圍內的敵人發動<S_Increase22>多次</>快速的主動斬擊，對斬擊範圍內的所有敵人造成<S_Increase22>電激傷害</>。\n造成傷害時，全隊角色暴擊傷害增加<S_Increase22>{0}</>，持續<S_Increase22>{1}</>秒。\n<S_Grey_22>厚重的設計使這把匕首得以具備斬擊的功能。這種程度的刀身設計或許已經不該稱為匕首，而是一把適用於任何戰場的寬刃劍。</>\n<S_Grey_22>注意：尖端向敵</>",
         "ja": "攻撃範囲内の敵に素早い<S_Increase22>連撃</>を放ち、斬撃範囲内のすべての敵に<S_Increase22>電撃ダメージ</>を与える。\nダメージを与えると、チーム全員の会心ダメージが<S_Increase22>{0}</>上昇し、効果が<S_Increase22>{1}</>秒間持続する。\n<S_Grey_22>重厚な設計によって斬撃が可能になった短剣。その刃はもはや短剣ではなく、あらゆる戦場に適したブロードソードそのものだ。</>\n<S_Grey_22>注意：刃先は必ず敵対者に向けて使用すること。</>",
-        "de": "Führt <S_Increase22>mehrere</> schnelle Schnitte gegen Feinde in Angriffsreichweite aus und fügt allen Feinden im Wirkungsbereich der Schnitte <S_Increase22>SCH (Fulmen)</> zu.\nVerursachter Schaden erhöht den KSCH aller Charaktere im Team um <S_Increase22>{0}</>. Der Bonus hält <S_Increase22>{1}</> s an.\n<S_Grey_22>Dank seiner schweren Bauweise eignet sich der Dolch auch zum Hauen und Spalten. Eine derartige Waffe wird wohl kaum noch als Dolch bezeichnet, sondern eher als breite Klinge, die für jedes Schlachtfeld geeignet ist.</>\n<S_Grey_22>Hinweis: Das spitze Ende sollte auf den Feind gerichtet sein.</>",
+        "de": "Führt <S_Increase22>mehrere</> schnelle Schnitte gegen Feinde in Angriffsreichweite aus und fügt allen Feinden im Wirkungsbereich der Schnitte <S_Increase22>SCH (Fulmen)</> zu.\nVerursachter Schaden erhöht den KSCH aller Charaktere im Team um <S_Increase22>{0}</>. Der Bonus hält <S_Increase22>{1}</> s an.\n<S_Grey_22>Dank seiner schweren Bauweise eignet sich der Dolch auch zum Hauen und Spalten. Eine derartige Waffe wird wohl kaum noch als Dolch bezeichnet, sondern eher als breite Klinge, die für jedes Schlachtfeld geeignet ist.</>\n<S_Grey_22>Hinweis: Das spitze Ende sollte auf den Feind gerichtet sein.</>",
         "es": "Ejecuta <S_Increase22>varios</> cortes rápidos contra los enemigos dentro del alcance e inflige <S_Increase22>Daño Fulmio</> a todos los objetivos situados en el área de efecto.\nCada vez que inflige daño, todos los personajes del equipo obtienen Daño CRIT +<S_Increase22>{0}</> durante <S_Increase22>{1}</> s.\n<S_Grey_22>Su diseño más pesado permite que esta daga corte y cercene. Un arma de este tipo quizá ya no pueda llamarse daga, sino una hoja ancha apta para cualquier campo de batalla.</>\n<S_Grey_22>NOTA: El extremo puntiagudo debe apuntar hacia el enemigo.</>",
-        "fr": "Effectue <S_Increase22>plusieurs</> taillades rapides qui infligent des <S_Increase22>DGT de Fulmen</> à tous les ennemis à portée.\nChaque fois que des DGT sont infligés, les DGT CRIT de tous les personnages de l'équipe augmentent de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Plus lourde qu'un modèle ordinaire, cette lame est capable de tailler sa cible en pièces. Ce n'est plus une simple dague, mais une arme imposante qui fera des ravages sur n'importe quel champ de bataille.</>\n<S_Grey_22>REMARQUE : Utilisez le bout pointu pour frapper vos assaillants.</>",
+        "fr": "Effectue <S_Increase22>plusieurs</> taillades rapides qui infligent des <S_Increase22>DGT de Fulmen</> à tous les ennemis à portée.\nQuand des DGT sont infligés, les DGT CRIT de tous les membres de l'équipe augmentent de <S_Increase22>{0}</> pendant <S_Increase22>{1}</> s.\n<S_Grey_22>Plus lourde qu'un modèle ordinaire, cette lame est capable de tailler sa cible en pièces. Ce n'est plus une simple dague, mais une arme imposante qui fera des ravages sur n'importe quel champ de bataille.</>\n<S_Grey_22>REMARQUE : Utilisez le bout pointu pour frapper vos assaillants.</>",
         "id": "Melancarkan <S_Increase22>beberapa</> tebasan cepat ke arah musuh dalam jangkauan serangan dan mengakibatkan <S_Increase22>Fulmen DMG</> terhadap semua musuh dalam jangkauan tebasan.\nKetika mengakibatkan DMG, CRIT DMG semua karakter dalam tim meningkat <S_Increase22>{0}</> selama <S_Increase22>{1}</> detik.\n<S_Grey_22>Belati bisa digunakan untuk menebas berkat desainnya yang berat. Belati dengan bentuk bilah seperti ini mungkin bisa disebut parang yang cocok untuk segala medan pertempuran.</>\n<S_Grey_22>CATATAN: Ujung yang runcing diarahkan ke musuh.</>",
         "pt": "Desfere <S_Increase22>vários</> cortes rápidos nos inimigos ao alcance do ataque, causando <S_Increase22>Dano de Fulmen</> a todos os inimigos na área de efeito dos cortes.\nAo causar dano, aumenta em <S_Increase22>{0}</> o Dano Crítico de todos os personagens da equipe por <S_Increase22>{1}</>s.\n<S_Grey_22>O peso maior permite que esta adaga corte e rache o que atinge. Uma arma desse tipo talvez não devesse mais ser chamada de adaga, mas sim de arma de lâmina larga adequada para qualquer campo de batalha.</>\n<S_Grey_22>NOTA: A ponta afiada deve ficar voltada para o inimigo.</>",
-        "ru": "Совершает <S_Increase22>несколько</> быстрых рубящих ударов по врагам в радиусе атаки, нанося <S_Increase22>урон от Фульмен</> всем противникам в области действия.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к крит. урону на <S_Increase22>{1}</> сек.\n<S_Grey_22>Благодаря утяжеленной конструкции кинжал способен рубить и рассекать. Вероятно, оружие такого типа уместнее называть не кинжалом, а широким клинком, подходящим для любого боя.</>\n<S_Grey_22>ПРИМЕЧАНИЕ: направлять острым концом в сторону врага.</>",
+        "ru": "Совершает <S_Increase22>несколько</> быстрых рубящих ударов по врагам в радиусе атаки, нанося <S_Increase22>урон от Фульмен</> всем противникам в области действия.\nПри каждом нанесении урона все персонажи в команде получают +<S_Increase22>{0}</> к крит. урону на <S_Increase22>{1}</> сек.\n<S_Grey_22>Благодаря утяжеленной конструкции кинжал способен рубить и рассекать. Вероятно, оружие такого типа уместнее называть не кинжалом, а широким клинком, подходящим для любого боя.</>\n<S_Grey_22>ПРИМЕЧАНИЕ: направлять острым концом в сторону врага.</>",
         "th": "ทำการฟันศัตรูในพื้นที่โจมตีแบบแอคทีฟอย่างรวดเร็ว<S_Increase22>หลายครั้ง</> สร้าง <S_Increase22>DMG ไฟฟ้า</>แก่ศัตรูทั้งหมดในระยะฟัน\nเมื่อสร้าง DMG จะทำให้ CRIT DMG ของตัวละครทั้งทีมเพิ่มขึ้น <S_Increase22>{0}</> เป็นเวลา <S_Increase22>{1}</> วินาที\n<S_Grey_22>ดีไซน์ที่หนาและหนักทำให้กริชเล่มนี้สามารถใช้ฟาดฟันได้ การออกแบบใบมีดระดับนี้ อาจไม่เหมาะที่จะเรียกว่ากริชอีกต่อไป แต่มันคือดาบใบกว้างที่เหมาะกับทุกสมรภูมิรบ</>\n<S_Grey_22>ข้อควรระวัง: หันปลายแหลมเข้าหาศัตรู</>"
       },
       "skill_preview_attrs": [
