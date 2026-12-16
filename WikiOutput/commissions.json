@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-14T10:12:55+0800",
+    "generated_at": "2026-12-16T20:11:01+0800",
     "description": "Structured Commission (TaskPanel) data for Release wiki consumption (12 languages, 5-lang task + en fallback)",
     "source_files": [
       "Data/TableData/Binary/Client/c/tasktaskuitable.json (C_TaskTaskUITable)",
@@ -48,7 +48,7 @@
     "localized_names_missing": 0,
     "with_rewards": 123,
     "with_steps": 234,
-    "step_action_count": 2638
+    "step_action_count": 2637
   },
   "task_types": [
     {
@@ -6572,28 +6572,6 @@
                 "pt": "Saia da clínica",
                 "ru": "Покинуть клинику",
                 "th": "ออกจากคลินิก"
-              }
-            }
-          ]
-        },
-        {
-          "id": 11006046,
-          "actions": [
-            {
-              "id": 1100604600,
-              "desc": {
-                "zh": "返回数探事务所",
-                "en": "Return to S.T.A.T.S.",
-                "ko": "탐정 사무소로 돌아가기",
-                "zhtw": "返回數探事務所",
-                "ja": "探偵事務所に戻る",
-                "de": "Kehre zur S.T.A.T.S. zurück.",
-                "es": "Regresa a la R. A. S. T. R. O.",
-                "fr": "Retourner à l'agence STATS",
-                "id": "Kembali ke S. T. A. T. S.",
-                "pt": "Volte à S.T.A.T.S.",
-                "ru": "Вернуться в СТАТС",
-                "th": "กลับสำนักงาน S.T.A.T.S."
               }
             }
           ]

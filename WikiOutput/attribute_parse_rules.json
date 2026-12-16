@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.0",
-    "generated_at": "2026-12-14T10:12:39+0800",
+    "generated_at": "2026-12-16T20:10:42+0800",
     "description": "Attribute value parsing rules for Release wiki display; flat = plain number, percent = per-ten-thousand shown as .2f%",
     "source_files": [
       "WikiOutput/equipment.json (attribute usage incl. EnchantPools)",

@@ -16,4 +16,4 @@ This is a long guide, so feel free to jump straight to what you need:
 
 ## Changelog
 
-- **2026-12-16 (v4.0 · Release 1.0.0.26)**: Aligned with public release 1.0.0.26; fully rewritten in a plain-spoken, player-friendly guide style with readable mainline formulas, **Deep Dive (Advanced)** callouts for edge-case details, and worked examples woven directly into their sections; documented the hidden quality Final DMG on Hilbert's Hotel combat Privilege Cards and 4★ combat Mementos, and updated the *Shears of Golden Boughs* analysis accordingly.
+- **2026-12-16 (v4.0 · Release 1.0.0.26)**: Aligned with public release 1.0.0.26; fully rewritten in a plain-spoken, player-friendly guide style with readable mainline formulas, **Deep Dive (Advanced)** callouts for edge-case details, and worked examples woven directly into their sections; documented the hidden quality Final DMG on Hilbert's Hotel combat Privilege Cards and 4★ combat Mementos, updated the *Shears of Golden Boughs* analysis accordingly, and noted that enemy Stun DMG Vulnerability currently defaults to `0%` with no character buffs yet.

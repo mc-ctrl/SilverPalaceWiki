@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-14T10:12:53+0800",
+    "generated_at": "2026-12-16T20:10:59+0800",
     "description": "Structured Hilbert Hotel (Wanted Poster) data for Release wiki consumption (12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/p/wproomtable.json (P_WPRoomTable)",

@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-14T10:12:35+0800",
+    "generated_at": "2026-12-16T20:10:36+0800",
     "description": "Structured Enemy template data for Release wiki consumption (12 languages)",
     "source_files": [
       "WikiOutput/monster_templates.json (由 export_monster_templates.py 生成)",

@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-14T10:12:37+0800",
+    "generated_at": "2026-12-16T20:10:39+0800",
     "description": "Structured Motive (exclusive weapon) data for Release wiki consumption (12 languages, break skins included)",
     "source_files": [
       "Data/TableData/Binary/Client/p/motivetable.json (P_MotiveTable)",
