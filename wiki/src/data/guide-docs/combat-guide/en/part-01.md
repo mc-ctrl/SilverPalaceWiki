@@ -1,16 +1,19 @@
-An ATK bonus may change your current stats or affect just one hit. To judge its value, find the stat pool it enters and check when the attack reads that pool.
+Two buffs can both say "increases ATK", yet behave completely differently: one updates the numbers on your character screen, another applies only to a single hit, and a third can be locked in when you cast a skill so that every later tick keeps benefiting even after the buff wears off. Before we calculate damage, let us spend one chapter getting stat formulas, hidden decimals, and snapshotting straight.
 
-## 1.1 Combat terminology and character base stats
+## 1.1 Combat Roles, Key Stats and Lv. 80 Base Stats
 
-The seven elements are Ignis, Glacies, Fulmen, Gravitas, Radiatio, Alba and Ferrugo. Conditions such as Motive passives check six identities — Hero, Guardian, Outlaw, Victim, Saviour and Witness. Combat roles include Skill Striker, Resonance Striker, Hybrid Breaker, Skill Breaker, Resonance Breaker, Universal Support, Skill Support, Resonance Support, Sustain Healer, Skill Healer and Resonance Healer.
+*Silver Palace* currently has **7 elements**: Ignis, Glacies, Fulmen, Gravitas, Radiatio, Alba, and Ferrugo. Every playable character also carries one of **6 identities** — Hero, Guardian, Outlaw, Victim, Saviour, or Witness — which determines whether they can activate identity-restricted passives on a Motive. Combat roles break down into Skill Striker, Resonance Striker, Hybrid Breaker, Skill Breaker, Resonance Breaker, Universal Support, Skill Support, Resonance Support, Sustain Healer, Skill Healer, and Resonance Healer.
 
-Base Stats include HP, ATK, DEF, CRIT Rate and CRIT DMG. Advanced Stats such as Resonance CRIT, Resonance CRIT Multiplier, Break DMG, DEF Ignore, Ultimate Charge Efficiency and Healing Bonus each have their own conditions. **Skill DMG Bonus** here applies to active Skills. **Secondary ATK DMG Bonus** requires the hit itself to count as a Secondary ATK. No specific move has been confirmed to qualify. Do not apply the bonus just because a hit follows another attack or comes from a teammate.
+The character attribute screen splits stats into two groups:
 
-The 21 playable profiles represent 20 distinct characters. The two protagonist profiles, Munin and Hugin, share base stats, growth, innate combat constants and Methods. Before her story unlock, Ashley may appear as Cinderella or a masked icon.
+- **Base Stats**: HP, ATK, DEF, CRIT Rate, and CRIT DMG.
+- **Advanced Stats**: Resonance CRIT, Resonance CRIT Multiplier, Break DMG, DEF Ignore, Ultimate Charge Efficiency, Healing Bonus, Healing Received Bonus, plus DMG Bonuses for all seven elements and six attack categories (Basic Attack, Charged Attack, Skill, Execution, Ultimate, and Tactical Assault). Here, **Skill DMG Bonus** applies specifically to active Skills cast by the character.
 
-#### Table 1.1 Lv. 80 base stats after six breakthroughs with all Methods unlocked
+Throughout this guide we count **21 playable profiles representing 20 distinct characters**. The two protagonist profiles, Munin and Hugin, have identical base stats, growth curves, Methods, and innate combat constants, so I combine them into a single row whenever their numbers match. Also, before her story reveal, Ashley may appear as Cinderella or a masked icon in-game.
 
-The table lists HP, ATK and DEF in that order, retaining four decimal places after growth for recalculation. Munin and Hugin count as two profiles.
+#### Table 1.1 Lv. 80 base stats after six breakthroughs and all Methods unlocked
+
+The table below lists each character's unequipped Lv. 80 (six breakthroughs) base stats in `HP / ATK / DEF` order, kept to four decimal places so you can reproduce calculations cleanly.
 
 | Character | Rarity · Element · Identity | Combat role | HP / ATK / DEF | All Methods unlocked |
 | :---: | :---: | :---: | :---: | :---: |
@@ -35,124 +38,158 @@ The table lists HP, ATK and DEF in that order, retaining four decimal places aft
 | Morgane | 5★ · Ferrugo · Victim | Resonance Support | 5460.2496 / 380.0000 / 721.1331 | HP +8%, Ultimate Charge Efficiency +15%, DEF +6% |
 | Tinsley | 5★ · Alba · Guardian | Resonance Breaker | 5040.2304 / 545.0000 / 780.6762 | Break Exploit +250, Break DMG +14%, Alba DMG +8% |
 
-## 1.2 Fixed-point precision and rounding
-
-The character screen uses two formats for its 27 attributes. It rounds the base, bonus and total down separately.
-
-- **Whole points.** HP, ATK, DEF and Break Exploit appear in points. ATK of 1664.3586 displays as 1664. A Break Exploit value of 550 means 550 points. Percentage affixes for HP, ATK and DEF display separately as percentages.
-- **Percentages to two decimal places.** This covers CRIT Rate, CRIT DMG, Resonance CRIT, Resonance CRIT Multiplier, Break DMG, DMG Bonus, Ultimate Charge Efficiency, Healing Bonus, Healing Received Bonus, DEF Ignore and bonuses for seven elements and six attack categories. Enter 5.00% CRIT Rate as 0.05. At 50.00% CRIT DMG the base critical multiplier is 1.50.
-
-The six categories are Basic Attack, Charged Attack, Skill, Execution, Ultimate and Tactical Assault. Resonance damage has a separate critical check. Resonance CRIT determines the trigger chance. Resonance CRIT Multiplier sets the probabilities of the individual damage multipliers after a trigger.
-
-> **[Precision & Edge-Case Details]**
+> **Deep Dive (Advanced)**
 >
-> - Combat stats use four decimal places. Conversion rounds to the nearest value, taking the higher value on a tie. Fixed-point multiplication and division truncate towards zero, so $-1.23456$ becomes $-1.2345$.
-> - Combat stats saturate at the signed numeric limits and clamp to their individual bounds before stat locks apply. A lock can preserve the previous value.
-> - Calculate with hidden decimals first and check the display last. Damage rounds up at the final stage. Healing retains fractions. Countdowns, resource bars and skill descriptions each have their own display rules.
+> - **Unused reserved stat — Secondary ATK DMG Bonus**: The attribute panel also lists **Secondary ATK DMG Bonus**, which applies only to hits explicitly tagged as Secondary ATKs. No playable move currently uses that tag (ordinary off-field assists and follow-up derivatives do not count), so stacking it gives zero value right now and you can safely ignore it.
 
-## 1.3 Eight stat sources, equipment and enemy growth
+## 1.2 Panel Rounding and Hidden Decimals
 
-HP, ATK and DEF each have a base value built from the character, experience, potential and Motive contributions. Methods, Simulations, buffs and Psyche feed the percentage or flat bonus pools. Motive secondary attributes also enter the appropriate bonus pool.
+The Character Details screen displays 27 attributes in total, and it **rounds the base value, bonus value, and final total down separately** in two formats:
 
-$$V=B(1+P_{\text{out of combat}}+P_{\text{in combat}}+P_{\text{isolated}})+A_{\text{out of combat}}+A_{\text{in combat}}+A_{\text{isolated}}+A_{\text{direct}}$$
+- **Whole numbers**: HP, ATK, DEF, and Break Exploit. For instance, an actual ATK of `1,664.3586` displays as `1,664`, and a Break Exploit of `550` means `550` points. Percentage affixes for HP, ATK, and DEF are shown separately as percentages.
+- **Percentages to two decimal places**: CRIT Rate, CRIT DMG, Resonance CRIT, Resonance CRIT Multiplier, Break DMG, DMG Bonus, Ultimate Charge Efficiency, Healing Bonus, Healing Received Bonus, DEF Ignore, plus the seven elemental and six attack-category DMG Bonuses. For example, `5.00%` CRIT Rate enters formulas as `0.05`, and `50.00%` CRIT DMG means a critical hit deals `1.50×` damage.
 
-Here $B$ is the base value, $P$ a percentage bonus and $A$ a flat bonus. Add the percentages from all three sources, multiply the base once, then add flat bonuses. Rates such as CRIT Rate, DMG Bonus, RES and Ultimate Charge Efficiency generally add directly. Psyche can also grant permanent stats. Cynthia II gains 30% Ultimate Charge Efficiency at rank two and 30% Ultimate DMG at rank four. Rex gains 8% and 15% Resonance RES Penetration at ranks two and six respectively.
+One quick reminder: Resonance damage ignores ordinary CRIT Rate and CRIT DMG, using its own separate system instead. **Resonance CRIT** controls the chance to trigger, while **Resonance CRIT Multiplier** controls how large the multiplier roll can go — we break down the exact distribution in [PART 03](/guides/mechanics/combat-guide/part-03/#en-sec-3-3).
+
+Because base stats, flat bonuses, and totals are each floored on screen, plugging displayed integers straight into your calculator will often leave you 1–2 points short of the real panel. Here is a classic example:
+
+Take a Lv. 70 (five breakthroughs) **Gratia** equipping a Lv. 70 (five breakthroughs) 5★ Motive *The Cinderella Mystery*, two 5★ Lv. 70 Refinement 1 Simulations (*The Monarch as State* and *Fox's Cunning, Lion's Might*), and a 5★ Epiphany *The Last Leaf*.
+
+- **Using the rounded numbers shown on screen**: The panel displays `371` character base ATK, `412` Motive base ATK, `+194` and `+325` flat ATK from the two pieces, and `+46%` total ATK %. Plugging those straight in gives:
+  $$(371 + 412) \times (1 + 46\%) + 194 + 325 = 1662.18 \to 1662$$
+  That comes out to `1,662`, yet the in-game panel shows **`1,664`** — 2 full points higher, which makes it look like the formula is off.
+- **Restoring the hidden decimals**: Under the hood, none of those pieces are whole numbers. Gratia's true base ATK is $341 \times 1.0883 = 371.1103$, the Motive's is $399 \times 1.0345 = 412.7655$ (combined base `783.8758`), and the two flat ATK bonuses are actually `194.4000` and `325.5000` (totalling `519.9000`). Multiplying the base by `0.46` gives $783.8758 \times 0.46 = 360.582868$, which truncates after the fourth decimal place to `360.5828`. Adding everything up:
+  $$783.8758 + 360.5828 + 519.9000 = 1664.3586 \to \text{rounded down to } \mathbf{1664}$$
+  An exact match. Whenever your hand-calculated panel is off by a point or two, these hidden decimals are almost always why.
+
+> **Deep Dive (Advanced)**
+>
+> - **Four-decimal precision and truncation**: Combat stats are stored to four decimal places (ten-thousandths). Writing a stat rounds to the nearest fourth decimal place (ties up), whereas multiplication and division truncate towards zero — so $-1.23456$ truncates to $-1.2345$.
+> - **Safety bounds and stat locks**: Every stat update first clamps the result within safe lower and upper limits, then checks whether the stat is locked — if locked, the previous value stays untouched.
+> - **Display rules by UI element**: Panel stats compute with full decimals and round down for display; combat damage numbers **round up** at the end of resolution; healing retains fractions internally; countdowns, resource gauges, and skill tooltips each follow their own rounding rules.
+
+## 1.3 How ATK, HP and DEF Scale, Plus Equipment and Enemy Growth
+
+HP, ATK, and DEF all follow the same straightforward formula:
+
+$$\text{Final Stat} = \text{Base Stat} \times (1 + \text{Total Percentage Bonus}) + \text{Total Flat Bonus}$$
+
+Numbers feed into this formula from **eight sources**:
+
+- **Four base-stat sources**: character base, experience base, potential base, and Motive base.
+- **Four bonus sources (percentage or flat)**: Methods, Simulations (including Epiphanies and Epiphany Upgrades), in-combat buffs, and Psyche (Motive secondary attributes also enter the matching bonus pool).
+
+No matter whether a percentage bonus comes from gear, Methods, or combat buffs, every percentage bonus is **added together first**, applied once to the combined base stat, and then flat bonuses are added on top. Rate stats such as CRIT Rate, elemental DMG Bonus, RES, and Ultimate Charge Efficiency also generally add directly.
+
+Note that **Psyche** ranks add directly to your static panel too — for example, Cynthia II gains `+30%` Ultimate Charge Efficiency at rank 2 and `+30%` Ultimate DMG at rank 4, while Rex gains `+8%` and `+15%` Resonance RES Penetration at ranks 2 and 6 respectively.
 
 ### Characters and Motives
 
-Each stat has a fixed growth base. At Lv. 1 before any breakthroughs, HP is 10.00% of that base. At Lv. 80 after six breakthroughs it reaches 72.92%, or 7.292 times the starting HP. Motive HP and ATK follow the same principle. Attune scales the relevant affix or effect, typically through 100%, 125%, 150%, 175% and 200%. Universal materials work too. An identity mismatch retains the Motive's base stats but disables identity-specific passives. A Lv. 80 Motive can unlock its breakthrough appearance after seven breakthroughs.
+Character and Motive base stats equal `Growth Base × Level & Breakthrough Multiplier`. For HP, a Lv. 1 character before breakthroughs takes `10.00%` of their growth base; by Lv. 80 (six breakthroughs) that climbs to `72.92%`, meaning Lv. 80 HP is `7.292×` Lv. 1 HP.
 
-#### Table 1.2 Growth multipliers at maximum level
+Motive **Attune** tiers usually scale through `100% / 125% / 150% / 175% / 200%` and can be upgraded with universal Attune materials. If a character's identity does not match the Motive's requirement, **you still keep 100% of the Motive's base stats** — only the identity-locked passive turns off. Taking a Motive to Lv. 80 seven breakthroughs also unlocks its breakthrough appearance and bumps its base stats one tier higher:
 
-| Source | HP | ATK | DEF |
+#### Table 1.2 Maximum-level character and Motive growth multipliers
+
+| Target | HP | ATK | DEF |
 | :---: | :---: | :---: | :---: |
-| Character, Lv. 80, six breakthroughs | 72.92% | 125.00% | 220.53% |
-| Motive, Lv. 80, six breakthroughs | 207.80% | 118.75% | — |
-| Motive, Lv. 80, seven breakthroughs | 218.75% | 125.00% | — |
+| Character (Lv. 80, 6 breakthroughs) | 72.92% | 125.00% | 220.53% |
+| Motive (Lv. 80, 6 breakthroughs) | 207.80% | 118.75% | — |
+| Motive (Lv. 80, 7 breakthroughs) | 218.75% | 125.00% | — |
 
 ![Figure 1.1 Character, Motive and enemy growth curves](/guides/combat-guide/en/fig1_1_growth_curves_1_80_120.webp)
 
-*Figure 1.1 Growth multipliers for characters and Motives at Lv. 1–80 and enemies at Lv. 1–120.*
+*Figure 1.1 Growth multipliers for characters and Motives across Lv. 1–80 and enemies across Lv. 1–120.*
+
+Let us see how much ATK a **7th Motive breakthrough actually adds over 6 breakthroughs** at Lv. 80. Take a Lv. 80 (six breakthroughs) **Munin / Hugin** carrying *The Doppelganger Mystery* (Attune 1), all Methods unlocked, maxed 5★ Lv. 70 Head and Neck pieces, *The Last Leaf*, plus Lv. 4 flat ATK and ATK % Epiphany Upgrades. Total ATK % bonus is $16\% + 8\% + 30\% + 14\% + 34\% = 102\%$, and total flat ATK is $324 + 325.5 + 85 = 734.5$.
+
+- **Rough check with displayed integers**: Character base ATK shows `535`, the Motive shows `523` (6 breakthroughs) or `551` (7 breakthroughs), and displayed flat ATK sums to `734`. That gives $(535 + 523) \times 2.02 + 734 = 2871.16$ and $(535 + 551) \times 2.02 + 734 = 2927.72$.
+- **Exact calculation with hidden decimals**: The Motive's true base ATK is $441 \times 1.1875 = 523.6875$ at 6 breakthroughs and $441 \times 1.25 = 551.2500$ at 7 breakthroughs, giving combined bases of `1,058.6875` and `1,086.2500`. Multiplying by `2.02` (truncated to four decimals) and adding `734.5000` yields **`2,873.0487`** and **`2,928.7250`** (displaying as **`2,873`** and **`2,928`**) — an actual gain of **`55.6763` ATK** from the 7th breakthrough.
 
 ### Simulations, Epiphanies and Upgrades
 
-- **Simulations** occupy the Head, Neck, Secondary Weapon and Accessory slots and drop at Lv. 20, 40, 60 and 70. At 5★ Lv. 70, the primary stat takes 10.00% of the base value for that slot. The Neck slot starts from 3255 ATK, giving 325.5 ATK even though the panel shows +325. Head and Secondary Weapon each grant 1764 HP, and Accessory grants 248 DEF. Standard Accessory secondary attributes start at 10.00% CRIT DMG and 24.00% Resonance CRIT Multiplier respectively. Across 1–5★, secondary attributes scale by 30%, 45%, 60%, 80% and 100%. Each refinement adds 20% of the initial value, reaching 2× at maximum refinement. All 16 sets have four-piece effects.
-- **Epiphanies** occupy the fifth slot. Across 1–5★, primary attributes scale by 50%, 60%, 70%, 85% and 100%, and secondary attributes by 40%, 48%, 60%, 72% and 100%. Secondary attribute refinement scales through 100%, 160%, 220%, 280%, 340% and 400%. The primary attribute of 5★ *The Last Leaf* is ATK +14%.
-- **Epiphany Upgrades** offer 22 universal 4★ affixes. The 17 numerical ones cover flat and percentage HP, ATK and DEF, CRIT Rate, CRIT DMG, Resonance CRIT, Resonance CRIT Multiplier, five attack categories' damage, Break DMG and Ultimate Charge Efficiency. Across Lv. 0–4 they scale from 1× to 5×. Five skill-level affixes reach +3, raising Basic Attack, Skill, Ultimate, Tactical Assault or all four together. Each attempt costs 10 materials and 10,000 Ounces. The fifth draws from that Epiphany's guaranteed pool. The four slots cannot repeat an affix. Dismantling returns 30%, rounded up.
+- **Simulations (first four slots: Head, Neck, Secondary Weapon, Accessory)**: Drop at Lv. 20, 40, 60, and 70. A maxed 5★ Lv. 70 piece has a primary attribute equal to `10.00%` of its slot base — for instance, Neck ATK has a base of `3,255`, so a maxed Neck gives `325.5` ATK (displaying as `+325`); Head and Secondary Weapon each grant `1,764` HP; Accessory grants `248` DEF. Standard Accessory secondary attributes start at `10.00%` CRIT DMG and `24.00%` Resonance CRIT Multiplier. Across 1–5★, secondary attributes scale by `30% / 45% / 60% / 80% / 100%`, and each refinement adds `20%` of the starting value, doubling (`2×`) at max refinement. All 16 Simulation sets have four-piece effects.
+- **Epiphanies (fifth slot)**: Primary attributes scale across 1–5★ by `50% / 60% / 70% / 85% / 100%`, and secondary attributes by `40% / 48% / 60% / 72% / 100%`. Secondary attribute refinement steps are `100% / 160% / 220% / 280% / 340% / 400%`. For example, a 5★ *The Last Leaf* grants `+14%` ATK as its primary attribute.
+- **Epiphany Upgrades**: Draw from 22 universal 4★ affixes. Seventeen are stat affixes (flat and percentage HP/ATK/DEF, CRIT Rate, CRIT DMG, Resonance CRIT, Resonance CRIT Multiplier, five attack-category DMG Bonuses, Break DMG, and Ultimate Charge Efficiency), scaling `1×–5×` across Lv. 0–4. The remaining five are skill-level affixes up to `+3`, raising Basic Attack, Skill, Ultimate, Tactical Assault, or all four together. Each upgrade costs 10 materials and `10,000` Ounces, with the 5th attempt entering that Epiphany's guaranteed pool. The four slots cannot roll duplicate affixes, and dismantling an Epiphany refunds `30%` of materials rounded up.
 
-### Enemy level growth and room scaling
+### Enemy Level Growth and Room Scaling
 
-Multiply enemy HP, ATK and DEF by level growth, then by room scaling. Other combat stats use their own room multipliers. On one example curve, Lv. 80 HP, ATK and DEF scale by 124.0584, 24.3886 and 5.0000 respectively. From Lv. 1 to Lv. 120 the DEF multiplier is $1+0.05L$, where $L$ is enemy level.
+Enemy HP, ATK, and DEF are calculated in two steps: first multiply the enemy's base stat by its **level growth multiplier**, then multiply by the stage's **room scaling multiplier** (other combat stats use their own room multipliers).
 
-> **[Precision & Edge-Case Details]** Each step truncates towards zero to four decimal places and clamps the result. Battlefield adjustments can further modify room scaling. The battlefield supplies the starting stats. Known multipliers let you recalculate from a given base value. Without one, they give only a relative scale.
+On the most common enemy growth curve, Lv. 80 HP, ATK, and DEF multiply by `124.0584`, `24.3886`, and `5.0000` respectively. Across Lv. 1–120, enemy DEF growth is especially clean:
 
-## 1.4 Buff stacks, affixes and internal cooldowns
+$$\text{Enemy DEF Growth Multiplier} = 1 + 0.05 \times \text{Enemy Level}$$
 
-When several characters apply the same buff, they can share a stack count and timer while retaining ownership of their individual stacks. With linear scaling, $n$ stacks grant $n$ times the bonus of one stack. Different buffs normally work independently. If they share an exclusion tag, higher priority wins and equal priorities can coexist. Switching removes some buffs immediately. Others only work on field but keep counting down off field. An effect tied to another buff can disappear when that buff ends.
+For example, take a Lv. 80 enemy with `5,000` base HP and `200` base DEF inside a room with `1.10×` HP scaling and `1.00×` DEF scaling:
 
-#### Table 1.3 Timers for limited-duration buffs
+- Final HP: $5000 \times 124.0584 \times 1.10 = \mathbf{682{,}321.2000}$
+- Final DEF: $200 \times 5.0000 \times 1.00 = \mathbf{1{,}000}$
 
-| Successful stack or replacement | Shared timer expires |
+> **Deep Dive (Advanced)**
+>
+> - **Compact stat aggregation formula** (separating out-of-combat, regular in-combat, isolated, and direct pools):
+>   $$V = B\,(1 + P_{\text{out of combat}} + P_{\text{in combat}} + P_{\text{isolated}}) + A_{\text{out of combat}} + A_{\text{in combat}} + A_{\text{isolated}} + A_{\text{direct}}$$
+>   Here $B$ is the four-source base value, $P$ the percentage pools, and $A$ the flat pools.
+> - **Enemy stat truncation**: Both the level-growth step and the room-scaling step truncate towards zero to four decimal places and clamp within bounds; some modes also stack battlefield adjustment affixes on top of room scaling.
+
+## 1.4 Buff Stacking, Mutual Exclusion and Internal Cooldowns
+
+A few universal rules govern how combat buffs and debuffs behave:
+
+- **Shared stacks and mutual exclusion**: Copies of the same buff from different characters can share a single stack cap and countdown timer while still tracking who applied each stack. When an effect scales linearly with stacks, $n$ stacks simply grant $n\times$ the single-stack value. Unrelated buffs coexist freely; only buffs sharing the same exclusion tag compare priority — higher priority overwrites lower priority, equal priority coexists, and lower priority cannot overwrite higher priority.
+- **Switching off-field**: When a character swaps out, some buffs vanish immediately, some pause their effect while their timer keeps ticking, and derived buffs attached to a parent buff expire together with the parent.
+- **Countdown behaviour**: Timed stackable buffs follow four timer patterns. The biggest rotation pitfall is knowing whether hitting again at max stacks refreshes the duration:
+
+#### Table 1.3 Timed buff stack and duration rules
+
+| On gaining a stack or replacing at max stacks | When the timer hits zero |
 | :---: | :---: |
-| Reset duration | Clear all stacks |
-| Reset duration | Remove one stack and restart the full timer |
-| Keep remaining time | Clear all stacks |
-| Keep remaining time | Remove one stack and restart the full timer |
+| Refresh duration to full | Clear all stacks at once |
+| Refresh duration to full | Drop 1 stack and restart a full timer |
+| Keep remaining time (no refresh) | Clear all stacks at once |
+| Keep remaining time (no refresh) | Drop 1 stack and restart a full timer |
 
-> **[Precision & Edge-Case Details]** Gradual stack loss uses a single timer. At the cap, a buff may replace its oldest stack or reject the application. Rejection preserves the count, timer and snapshot. When planning a rotation, check whether another hit at full stacks actually refreshes the duration.
+- **Internal cooldown (ICD)**: Applying the same effect multiple times can create independent instances. An independent ICD can trigger on the very first qualifying event; if a proc includes a probability roll, **a failed roll does not waste the cooldown**, and cooldowns keep ticking normally while off-field.
+- **Anti-loop safeguard (isolated bonuses)**: Some effects convert one stat into another (e.g., "gain ATK equal to 15% of Max HP"). To prevent endless stat-conversion loops, converted HP, ATK, or DEF bonuses go into an **isolated pool**: they **count normally for damage, healing, and snapshots**, but **other conversion effects cannot read them** when querying your stats. Directly additive rate stats such as elemental DMG Bonus bypass this isolated pool, so later conversion checks still see them in full.
 
-Repeated copies of an affix can operate independently. Effects may accumulate, switch on and off with conditions, replace the previous modifier as a source stat changes or alter a buff's duration, stack cap or tick interval. Cooldowns can run per condition, per affix instance, across a character's shared timing window or on a periodic trigger. An independent internal cooldown (ICD) allows the first eligible trigger. A failed chance roll consumes no cooldown. The timer continues off field.
+> **Deep Dive (Advanced)**
+>
+> - **Reject-at-max vs. single-stack decay**: All stacks under single-stack decay share one timer. When triggered at max stacks, a buff set to "replace oldest stack" follows the refresh and snapshot rules above; one set to "reject when full" leaves existing stacks, remaining duration, and snapshots completely untouched.
+> - **Dynamic affix refreshes**: Beyond ordinary stacking, some affixes toggle dynamically with conditions, live-replace their previous delta whenever the source stat changes, or directly alter another buff's duration, stack cap, or tick interval. Cooldowns may track per condition, per affix instance, on a character-wide window, or on a periodic trigger.
 
-**Feedback prevention** includes certain bonuses derived from existing stats in combat totals while excluding them from affix conversion calculations. Isolated ATK, DEF and HP modifiers still affect damage, healing and snapshots. Additive rates such as elemental DMG Bonus can return to the direct bonus pool, where later conversions can read them.
+## 1.5 Stat Snapshotting and Read Timing
 
-## 1.5 Stat snapshots and timing
+When checking whether a hit benefits from a buff you just gained, remember one simple priority order from highest to lowest: **per-hit temporary bonus > frozen snapshot > current live stats**. Whichever layer matches first wins.
 
-The game checks **per-hit override, frozen snapshot, then live stats**, stopping at the first match. An override can change a stat or isolated modifier for the current hit until the event ends. A frozen snapshot preserves the attacker's stats at capture. The calculation uses the target's available stats at the time of resolution.
+**Snapshotting** simply means the game takes a photo of the **attacker's** stats at the moment a skill is cast or a status is applied, and uses that saved photo for later hits or DoT ticks. The **defender's** stats (DEF, RES, Vulnerability, and so on) are **never snapshotted** — they are always read live every time a hit lands.
 
-#### Table 1.4 Snapshot timing in common combat situations
+#### Table 1.4 Stat read timing across common combat paths
 
-| Event | Attacker or source | Defender or healing recipient |
+| Combat event | Attacker (or healer) stats | Defender (or recipient) stats |
 | :---: | :---: | :---: |
-| Standard multi-hit direct DMG | Read on each hit | Read on each hit |
-| One-off instant affix | Per-hit override takes priority | Per-hit overrides also possible |
-| DoT or healing over time | Freeze on application, refresh on successful stacking or replacement at the cap | Read on each tick |
-| Ordinary skill summon | Freeze on spawn, allow temporary per-hit overrides | Read on each hit |
-| Elemental Resonance | Weight contributor snapshots when the full gauge triggers | Read at each resolution |
-| Knockback into a wall | Lock when knockback starts | Read on collision |
-| Silvercraft | Use its own combat stats | Read at each resolution |
+| Multi-hit standard direct DMG | Read live on every hit | Read live on every hit |
+| Single-hit instant affix (e.g. "+ATK on this hit") | Per-hit bonus takes top priority | Can also be overridden for that hit |
+| Standard DoT / Heal-over-Time | Snapshotted on first application; **re-snapshotted on gaining a stack or replacing at max stacks** | Read live on every tick |
+| Ordinary skill summons | Snapshotted on summon (individual hits can still gain per-hit bonuses) | Read live on every hit |
+| Elemental Resonance | Contribution-weighted snapshot when the gauge fills | Read live on every hit or tick |
+| Wall-collision knockback | Snapshotted on entering knockback | Read live on impact |
+| Silvercraft | Uses the Silvercraft's own live stats | Read live on every hit |
 
 ![Figure 1.2 Stat aggregation, feedback prevention and snapshot reads](/guides/combat-guide/en/fig1_2_stat_aggregation_and_snapshot.webp)
 
-*Figure 1.2 Combat and affix calculations and the priority of per-hit overrides, frozen snapshots and live stats.*
+*Figure 1.2 Combat stats versus conversion queries, and the priority order of per-hit bonuses, snapshots, and live stats.*
 
-Apply a periodic effect while your stats are high and later ticks can retain those stats. Natural stack loss preserves the snapshot. A successful stack or replacement after a buff expires takes a fresh snapshot and can reduce subsequent damage or healing per stack.
+Here is a subtle rotation trap that can quietly cost you damage: if you apply a DoT while fully buffed, it keeps that high snapshot even after your buffs expire and even as stacks decay naturally. **However, if you add a stack or overwrite at max stacks after your buffs have dropped, the game takes a fresh snapshot at your lower current stats** — dragging down the damage of every stack on every remaining tick!
+
+Let us run one quick numerical walkthrough tying together **isolated bonuses, summon snapshots, and DoT re-snapshotting**:
+
+- Suppose a character has `1,000` base ATK, `+40%` regular ATK, and `+20%` isolated ATK. For dealing damage, their combat ATK is **`1,600`**; if another stat-conversion affix queries their ATK, it skips the isolated `+20%` and sees only $1000 \times (1 + 40\%) = \mathbf{1{,}400}$. By contrast, directly additive Ignis DMG Bonus (say `20% + 15% = 35%`) is not isolated, so conversion queries read the full `35%`.
+- If you drop an ordinary summon while sitting at unbuffed `1,000` ATK, it locks in `1,000` ATK. Even if one specific hit gets a per-hit temporary boost up to **`1,200`** ATK, the very next hit drops right back to the snapshotted `1,000`.
+- If you apply a DoT at your full buffed **`1,600`** ATK, it locks in `1,600`. Once the `+40%` buff expires and your live ATK falls to **`1,200`**, letting stacks decay naturally keeps every tick running on `1,600` — whereas adding a stack or refreshing at max stacks overwrites the snapshot down to `1,200`.
 
 ## 1.6 Summons and Silvercraft
 
-Ordinary skill summons snapshot the caster's stats when they appear. Each summon has its own rules for inherited HP, hit limits and invincibility. On hit, a summon can add its own multiplier to the attack's base rate and pass eligible Ultimate charge to the caster. Effects triggered by dealing damage can also transfer to the caster, while on-hit and on-CRIT effects still check the unit that attacked.
+Helpers that fight alongside you fall into two very different categories:
 
-Silvercraft uses independent stats and follows whoever is on field. Its standard attacks forward neither Ultimate charge nor damage-dealt triggers to the controlled character. Mode rules restrict where you can bring Silvercraft, so the standard combat examples use characters and ordinary skill summons.
-
-## 1.7 Three-step checks (Case Studies 1.1–1.3)
-
-### Case Study 1.1 Gratia's hidden decimals
-
-Gratia is Lv. 70 with five breakthroughs. Equip 5★ *The Cinderella Mystery* at the same level and stage, 5★ Lv. 70 *The Monarch as State* and *Fox's Cunning, Lion's Might* at refinement level 1, and 5★ *The Last Leaf*.
-
-1. **Estimate from displayed components.** Use 371 and 412 base ATK from character and Motive, 194 and 325 flat ATK and a combined 46% bonus. This gives $(371+412)\times1.46+194+325=1662.18$, suggesting **1662** ATK.
-2. **Recalculate at full precision.** Character base ATK is $341\times1.0883=371.1103$ and Motive base ATK is $399\times1.0345=412.7655$, totalling 783.8758. Flat bonuses give $194.4000+325.5000=519.9000$. Truncating the percentage contribution towards zero gives 360.5828 for **1664.3586** total ATK.
-3. **Check the display.** Rounding down at the end gives **1664**. Dropping each fraction separately underestimated ATK by 2 points.
-
-### Case Study 1.2 Six versus seven Motive breakthroughs at the same level
-
-Use Lv. 80 Munin / Hugin (Protagonist) after six breakthroughs with *The Doppelganger Mystery* at Attune rank 1, all Methods unlocked, fully refined 5★ Lv. 70 Head and Neck pieces, *The Last Leaf* and Lv. 4 flat and percentage ATK Upgrades. Bonuses total $16\%+8\%+30\%+14\%+34\%=102\%$ and flat additions total $324+325.5+85=734.5$.
-
-1. **Estimate from displayed values.** Motive base ATK displays as 523 and 551 after six and seven breakthroughs respectively. Character base ATK is 535. Individually rounded flat values total 734. The estimates are $(535+523)\times2.02+734=2871.16$ and $(535+551)\times2.02+734=2927.72$.
-2. **Recalculate at full precision.** Motive base ATK is $441\times1.1875=523.6875$ and $441\times1.25=551.2500$. Adding the character gives 1058.6875 and 1086.2500. Multiply by 2.02, truncate and add 734.5000 for **2873.0487** and **2928.7250**, a difference of 55.6763.
-3. **Check the display and compare enemy scaling.** The character screen shows **2873** and **2928**. Separately, assume a Lv. 80 enemy starts with 5000 HP and 200 DEF. Apply growth of 124.0584 and 5, then room scaling of 1.10 and 1.00 respectively for **682,321.2000 HP** and **1000 DEF**. These starting values are illustrative only.
-
-### Case Study 1.3 Two readings of the same stats and a summon snapshot
-
-1. **Estimate from the screen.** With 1000 base ATK, regular ATK +40% and isolated ATK +20%, the total is **1600**. Using this directly overestimates the input to a conversion affix.
-2. **Trace the stat read.** The conversion sees only $1000(1+0.40)=\mathbf{1400}$. Directly additive Ignis DMG Bonus $20\%+15\%=35\%$ remains visible. An ordinary summon created earlier locks in 1000. After a local override to **1200** for one hit, the next hit starts from the frozen 1000 again.
-3. **Check state changes.** Apply DoT at **1600** ATK to snapshot 1600. When the regular +40% expires, live ATK drops to **1200**. Natural stack loss still uses 1600. Only a successful addition or replacement updates the snapshot to 1200.
+- **Ordinary skill summons**: Snapshot the caster's stats when summoned (some also inherit HP, track hit counts, or are untargetable, and some add their own bonus multiplier onto the attack's base multiplier). Whenever a summon lands a valid hit that carries Ultimate energy gain, **that energy goes straight to its owner** through the normal charging rules, and "on dealing damage" triggers forward to the owner as well. "On hitting a target" and "on a CRIT", however, still belong to the summon itself.
+- **Silvercraft**: Run entirely on **their own independent combat stats** while following whoever is currently on-field. Their normal attacks **do not** generate Ultimate energy for the on-field character and do not forward "on dealing damage" triggers. Silvercraft are only brought into specific modes, so the standard combat examples throughout the rest of this guide focus on playable characters and ordinary skill summons.

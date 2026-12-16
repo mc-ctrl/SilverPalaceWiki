@@ -51,8 +51,11 @@ function parseMonolith(rawText, lang) {
   const preambleLines = lines.slice(0, partIndices[0].lineIdx);
   const rawTitle = (preambleLines.find((l) => l.startsWith('# ')) || '').replace(/^#\s+/, '').trim();
   const seriesTitle = rawTitle.replace(/^\*([^*]+)\*/, '$1');
-  const authorLine = (preambleLines.find((l) => /^(?:作者：|By\s+)/.test(l.trim())) || '').trim();
-  const authors = authorLine.replace(/^(?:作者：|By\s+)/, '').trim();
+  const authorLine = (preambleLines.find((l) => /^(?:作者：|Authors?:\s*|By\s+)/.test(l.trim())) || '').trim();
+  const authors = authorLine.replace(/^(?:作者：|Authors?:\s*|By\s+)/, '').trim();
+  if (!authors) {
+    throw new Error(`[sync-guides] Failed to parse authors line in ${lang}`);
+  }
   const versionLine = (preambleLines.find((l) => l.trim().startsWith('> ')) || '')
     .replace(/^>\s*/, '')
     .trim();
@@ -64,11 +67,8 @@ function parseMonolith(rawText, lang) {
   const prefaceEnd = tocIdx >= 0 ? tocIdx : preambleLines.length;
   const prefaceSlice = preambleLines.slice(prefaceStart, prefaceEnd).join('\n').trim();
 
-  // Extract intro lead paragraph (first non-empty non-heading paragraph)
-  const introLead = prefaceSlice
-    .split(/\n\n+/)
-    .map((p) => p.trim())
-    .find((p) => p && !p.startsWith('#') && !p.startsWith('>')) || '';
+  // Extract intro lead paragraph (first non-empty non-heading paragraph, stripped of inline markdown)
+  const introLead = extractLeadParagraph(prefaceSlice);
 
   const parts = partIndices.map((info, idx) => {
     const start = info.lineIdx + 1;
@@ -158,6 +158,7 @@ function extractLeadParagraph(md) {
     return trimmed
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/\*([^*]+)\*/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
       .replace(/\s+/g, ' ')
       .trim();
@@ -253,6 +254,26 @@ for (let i = 0; i < 8; i += 1) {
   });
 }
 
+function parseVersions(versionNote, lang) {
+  const guideMatch = /\b(v\d+(?:\.\d+)*)\b/i.exec(versionNote);
+  const gameMatch = /\b(\d+\.\d+\.\d+\.\d+)\b/.exec(versionNote);
+  if (!guideMatch || !gameMatch) {
+    throw new Error(`[sync-guides] Failed to parse guide/game version from ${lang} versionNote: ${versionNote}`);
+  }
+  return {
+    guideVersion: guideMatch[1].toLowerCase(),
+    gameVersion: gameMatch[1],
+  };
+}
+
+const zhVersions = parseVersions(zhParsed.versionNote, 'zh');
+const enVersions = parseVersions(enParsed.versionNote, 'en');
+if (zhVersions.guideVersion !== enVersions.guideVersion || zhVersions.gameVersion !== enVersions.gameVersion) {
+  throw new Error(
+    `[sync-guides] Version mismatch between zh (${zhVersions.guideVersion}/${zhVersions.gameVersion}) and en (${enVersions.guideVersion}/${enVersions.gameVersion})`,
+  );
+}
+
 const sourceMtime = new Date(
   Math.max(statSync(zhSourcePath).mtimeMs, statSync(enSourcePath).mtimeMs),
 ).toISOString();
@@ -260,8 +281,8 @@ const sourceMtime = new Date(
 const manifest = {
   slug: SERIES_SLUG,
   column: 'mechanics',
-  guideVersion: 'v3.1',
-  gameVersion: '1.0.0.25',
+  guideVersion: zhVersions.guideVersion,
+  gameVersion: zhVersions.gameVersion,
   updatedAt: sourceMtime.slice(0, 10),
   title: { zh: zhParsed.seriesTitle, en: enParsed.seriesTitle },
   authors: { zh: zhParsed.authors, en: enParsed.authors },

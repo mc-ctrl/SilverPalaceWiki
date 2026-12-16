@@ -196,12 +196,12 @@ export const MECHANICS_ARCHIVE: MechanicsMonograph[] = [
     status: 'live',
     href: guidePartHref('mechanics', 'combat-guide', 'part-01'),
     title: bilingualGuideText(
-      '基础数值、装备成长与词缀快照',
-      'Base stats, equipment growth and affix snapshots',
+      '基础面板、装备成长与锁面板机制',
+      'Base Stats, Equipment Growth and Snapshotting',
     ),
     abstract: bilingualGuideText(
-      '角色白值、定点取整、八源属性聚合、防反馈隔离、快照读取顺序与召唤物归属。',
-      'Character base stats, fixed-point rounding, eight stat sources, feedback prevention, snapshot priority and summons.',
+      '角色白值、隐藏小数取整、八源面板聚合、防反馈隔离、锁面板（快照）读取顺序与召唤物归属。',
+      'Character base stats, hidden decimal rounding, eight stat sources, feedback prevention, snapshotting priority and summons.',
     ),
   },
   {
@@ -210,11 +210,11 @@ export const MECHANICS_ARCHIVE: MechanicsMonograph[] = [
     href: guidePartHref('mechanics', 'combat-guide', 'part-02'),
     title: bilingualGuideText(
       '伤害、治疗与护盾结算体系',
-      'Damage, healing and shields',
+      'Damage, Healing and Shield Calculations',
     ),
     abstract: bilingualGuideText(
-      '七条结算管线、三阶段四层增伤、防御曲线与忽防、暴击破势稀释、抗性、治疗护盾与锁血。',
-      'Seven calculation paths, three stages, four damage layers, DEF scaling, CRIT & Break DMG, RES, healing, shields and HP floors.',
+      '七类伤害与治疗公式、三步结算与四层增伤、防御曲线与忽防、暴击破势稀释、抗性、护盾分摊与锁 1 血。',
+      'Seven damage & healing paths, three stages, four damage layers, DEF scaling, CRIT & Break DMG, RES, shields, sharing and 1-HP floors.',
     ),
   },
   {
@@ -226,8 +226,8 @@ export const MECHANICS_ARCHIVE: MechanicsMonograph[] = [
       'Resonance Effects and Resonance CRIT',
     ),
     abstract: bilingualGuideText(
-      '元素累积与效率指数曲线、多贡献者加权快照、谐振暴击两轮判定与七种谐振吞噬收益。',
-      'Elemental buildup & Resonance Efficiency, weighted contributor snapshots, two-roll Resonance CRIT and all seven effects.',
+      '元素累积与谐振效率、多人灌槽加权快照、谐振暴击触发与倍数分布及七种谐振吞噬收益。',
+      'Elemental buildup & Resonance Efficiency, multi-contributor weighted snapshots, Resonance CRIT distributions and all seven effects.',
     ),
   },
   {
@@ -235,11 +235,11 @@ export const MECHANICS_ARCHIVE: MechanicsMonograph[] = [
     status: 'live',
     href: guideSeriesHref('mechanics', 'combat-guide'),
     title: bilingualGuideText(
-      '动作破韧、索敌牵引、资源循环、旅馆构建与数据附表',
-      'Hit reactions, targeting, energy cycles, Hilbert’s Hotel & data tables',
+      '受击破韧、索敌牵引、资源循环、旅馆构建与数据附表',
+      'Hit Reactions, Targeting, Energy Cycles, Hilbert’s Hotel & Data Tables',
     ),
     abstract: bilingualGuideText(
-      '含九级打击优先级与击破增势、软硬锁与聚怪牵引、绝技与反应釜循环、希尔伯特旅馆及全核心数据附表。',
+      '含九级受击打断与击破增势、软硬锁与聚怪牵引、绝技与反应釜循环、希尔伯特旅馆及全核心数据附表。',
       'Covers hit priority & Break Exploit, Lock-On & grouping, Ultimate & Reactor cycles, Hilbert’s Hotel builds and combat data tables.',
     ),
   },

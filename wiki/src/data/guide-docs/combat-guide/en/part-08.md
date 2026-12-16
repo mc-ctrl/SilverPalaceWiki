@@ -1,10 +1,10 @@
-Look up characters by name for base stats and Reactor recharge, and enemies for size, RES and Stun. For Thought Experiment, identify the period by its environmental effect before looking up the floor and team multipliers.
+This final chapter brings together every reference table used throughout the guide: all 21 character base-stat profiles, Ultimate and Reactor recharge channels, all 52 enemy size and armour entries, and all 44 Thought Experiment rooms across three periods. Whenever you are planning gear, tuning rotations, or double-checking combat numbers, flip straight here.
 
-## 8.1 Character base stats and Break parameters
+## 8.1 Character Base Stats and Break Parameters
 
-The 21 profiles represent 20 characters. Munin and Hugin are the two protagonist profiles with identical base stats, Methods and Hotel adjustments. Skills and resources are listed separately. Ashley appears under her revealed name. Before her story unlock you may see Cinderella or a masked icon.
+The table lists **21 profiles representing 20 distinct characters**. Munin and Hugin are the two protagonist profiles with identical base stats, Methods, and Hotel on-field bonuses, though their skills and resource pools are listed separately; Ashley appears under her revealed name (before that story unlock, you may see Cinderella or a masked icon).
 
-The table gives Lv. 80 base stats after six breakthroughs in **HP, ATK, DEF** order, excluding Motives, equipment and Methods. Multiply starting values by 0.7292, 1.25 and 2.2053 respectively and retain four decimal places. Break Exploit shows innate values and totals with all Methods. Lorin, Captain Kaboom, Cordelia and Tinsley each gain +50 five times. Use the innate Break coefficient in the Break calculation. It does not add directly to general DMG Bonus.
+All base stats are **unequipped Lv. 80 (six breakthroughs)** values in **`HP / ATK / DEF`** order (excluding Motives, Simulations, and Methods), computed by multiplying starting values by `0.7292`, `1.25`, and `2.2053` respectively to four decimal places. Break Exploit shows `innate → all Methods unlocked` (Lorin, Captain Kaboom, Cordelia, and Tinsley each gain `+50` five times). The innate Break coefficient feeds strictly into the Break DMG formula in [§2.5](/guides/mechanics/combat-guide/part-02/#en-sec-2-5) — never add it directly to general DMG Bonus.
 
 #### Table 8.1 Character profiles and maximum-level base stats
 
@@ -32,9 +32,9 @@ The table gives Lv. 80 base stats after six breakthroughs in **HP, ATK, DEF** or
 | Morgane | Ferrugo/Victim/5★ | Resonance Support | 5460.2496/380.0000/721.1331 | 100→100 | 207.23% |
 | Tinsley | Alba/Guardian/5★ | Resonance Breaker | 5040.2304/545.0000/780.6762 | 300→550 | 260.09% |
 
-## 8.2 Ultimate capacity, costs and Reactor recharge
+## 8.2 Ultimate Capacity, Costs and Reactor Recharge
 
-Capacity and cost refer to the permanent Silverdrip cap and base Ultimate cost. Direct Reactor recharge and affixes supply temporary Silverdrips. Values apply per eligible event. Direct recharge refers to the Ultimate unless specified. Do not add different variants together. A dash indicates no effect listed. Hotel Tactical Assaults have a separate base cost of 50.
+`Cap / Cost` lists the permanent Silverdrip cap and base Ultimate cost; **Direct recharge** and **Ultimate affixes** both supply temporary Silverdrips per qualifying cast unless labelled otherwise (do not sum separate variants; `—` means none configured). In Hilbert's Hotel, all base Tactical Assaults cost `50`.
 
 #### Table 8.2 Reactor recharge and character resource caps
 
@@ -62,28 +62,30 @@ Capacity and cost refer to the permanent Silverdrip cap and base Ultimate cost. 
 | Morgane | 100/100 | +5 | +30 | Thoughts | 150 points |
 | Tinsley | 120/120 | unconfirmed | +20 | Triple Steel Shots, Multi-Alloy Heavy Shots | 3 shots / unspecified |
 
-**Reading the table.** Firtho's +5 comes from the first Basic Attack hit and +25.04 from the Ultimate. Grimm's other +22 and +20 belong to combat skills. Ashley's three Ultimate variants each grant +5. Two can also trigger their corresponding affix. Tinsley's direct recharge remains unconfirmed. The separate +20 affix still applies. Actual hits and trigger conditions determine how often a cast restores resources.
+A few quick pointers for reading the table: Firtho's `+5` comes from her Basic Attack opener while her Ultimate grants `+25.04`; Grimm also has `+22` and `+20` tied to his combat Skill; Ashley's three Ultimate variants each grant `+5`, and two of them also trigger the `+26.66` affix; Tinsley's direct Ultimate node is unconfirmed while her `+20` affix applies normally.
 
-**Reading resource caps.** The last column follows the order of the resource names and uses the units in the skill descriptions. Both Munin and Hugin can hold 6 rounds and 100 Gravity Overdrive. Individual moves can use separate pools, so do not add their capacities together. Cynthia II caps at 100 Sweetness and 100 Fluffiness. At 3 steel shots, Tinsley gains 1 heavy shot. The skill leaves the heavy shot cap unspecified. Gratia's shield has a separate cap of 25% of Max HP.
+The final column follows the exact order of the resource names to its left — for instance, both Munin and Hugin hold `6` rounds and `100` Gravity Overdrive, and Cynthia II caps at `100` Sweetness and `100` Fluffiness (individual moves use their own pools, so never add separate pool caps together). Tinsley converts `3` steel shots into `1` heavy shot (her heavy shot cap is unspecified in-game), and Gratia's shield pool scales separately to `25%` of her Max HP.
 
-## 8.3 Enemy size and armour
+## 8.3 Enemy Size and Armour
 
-Enemies sharing a name can have different sizes, resistances or Execution cooldown reductions across encounters. Combining identical names and listed parameters leaves 52 rows. Figure 8.1 and the counts below use those rows.
+Because enemies sharing a name can change size, RES, or Execution cooldown reduction across stages, merging identical name-and-parameter rows leaves **52 entries** (which Figure 8.1 and all counts below track):
 
-- **Size and pulls.** Default pulls require size rounded up to be below 3. The table has 49 entries in class 1, 2 in class 3 and 1 in class 4. Actual pulls also check distance, state and movement restrictions.
-- **Armour.** Each row combines seven identical elemental resistances into one column. All seven are 10% in 51 entries and zero in 1. Normal RES applies to physical damage outside the seven elements, regardless of whether the hit is a Basic Attack. It is zero throughout the table. Ailment resistance is separate.
-- **Stun and stagger.** Stun duration and delay after the last hit are in milliseconds. Decay rate and damage reduction outside Stun are percentages. After the delay, each second removes the Stun cap times the rate. A cap of 8000 at 20% loses 1600 points per second. A star (★) marks enemies that can use three-stage Stun. With $N$ staggers, queue stagger $k$ at $k/(N+1)$ of the cap. Only $N=2$ gives one-third and two-thirds. See [§4.4](/guides/mechanics/combat-guide/part-04/#en-sec-4-4).
-- **Execution cooldown reduction.** The last column gives seconds removed on entering Stun and on death respectively. Unknown values cannot be treated as zero. Default cooldown is 0s. For positive cooldowns see [§6.7](/guides/mechanics/combat-guide/part-06/#en-sec-6-7).
+- **Size and grouping**: Default sustained pulls require size rounded up to be strictly below `3`. Of the 52 entries, 49 sit in class 1, 2 in class 3, and 1 in class 4 (actual grouping still checks range, state, and movement locks).
+- **Armour and RES**: All seven elemental resistances match within every row and merge into one column — 51 rows sit at `10%`, and only 1 (non-boss Soulless Lord) sits at `0%`. Physical RES covers non-elemental Physical DMG regardless of move type and is `0%` across the entire table (ailment RES is separate).
+- **Stun and stagger**: Stun duration and hit-free delay are in milliseconds; decay rate and non-stunned DMG reduction are percentages. Once delay expires, Stun drops by `Stun Cap × Rate` per second (e.g. `8,000` cap at `20%` loses `1,600/s`). A star (`★`) flags enemies supporting three-stage Stun; see [§4.4](/guides/mechanics/combat-guide/part-04/#en-sec-4-4) for evenly spaced stagger queuing.
+- **Execution cooldown reduction**: Lists seconds shaved off on Stun entry and kill respectively (`unconfirmed` does not mean `0`; see [§6.7](/guides/mechanics/combat-guide/part-06/#en-sec-6-7) for the default `0s` cooldown and positive-cooldown rules).
 
-> **[Precision & Edge-Case Details]** Each encounter determines starting HP, ATK, DEF, persistent Resilience, Stun cap, stagger cap and count, ailment resistance and thresholds. Unconfirmed inputs are omitted. Zero Resilience reduction does not imply zero base Resilience. The 950 DEF and 8000 Stun cap in [Case Study 4.1](/guides/mechanics/combat-guide/part-04/#en-sec-4-7) are illustrative only.
+> **Deep Dive (Advanced)**
+>
+> - **Omitted encounter-specific base stats**: Starting HP, ATK, DEF, persistent Resilience, Stun cap, stagger count, and ailment thresholds vary per encounter and are not filled with guessed defaults here; the `950` DEF and `8,000` Stun cap used in §4.5's Lorin walkthrough serve purely as a concrete benchmark profile. Also note that zero Resilience reduction does not mean zero base Resilience.
 
 ![Figure 8.1 Enemy size, armour and Thought Experiment room multipliers](/guides/combat-guide/en/fig8_1_monster_tiers_and_error_decomp.webp)
 
-*Figure 8.1 Size and armour counts use Table 8.3 entries. Multiplier counts use rooms. Multiply each room's Stun factor by the target's base cap.*
+*Figure 8.1 Size and armour counts use Table 8.3 rows; multiplier counts use rooms. Multiply each room's Stun factor by the enemy's base Stun cap.*
 
 #### Table 8.3 Enemy size, resistances and Execution cooldown reductions
 
-With a *very long* delay, natural decay is usually invisible within a single fight.
+Where delay reads *very long*, Stun decay will virtually never trigger during a normal fight.
 
 | Enemy | Boss | Size | Elements / Physical (%) | Stun / Delay / Rate | Reduction outside Stun | Stun / Kill (s) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -140,13 +142,13 @@ With a *very long* delay, natural decay is usually invisible within a single fig
 | Statue of the Nameless Saint | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
 | Paraffin | Yes | 1 | 10/0 | 5000/20,000/20% | 0% | 12/12 |
 
-## 8.4 Thought Experiment periods and final floors
+## 8.4 Thought Experiment Periods and Final Floors
 
-The three periods span 24 floors and 44 rooms. For lookup, we label them by environmental effect as Opening ATK, Tactical Assault and CRIT, and HP and Ultimate, with 10, 7 and 7 floors respectively. Check in-game announcements for availability.
+The three **Thought Experiment** periods cover 24 floors and 44 rooms in total. For quick lookup, they are labelled by their environmental effects as **Opening ATK** (10 floors), **Tactical Assault and CRIT** (7 floors), and **HP and Ultimate** (7 floors); check in-game announcements for exact rotation schedules.
 
-Each room allows 180s, yet the target time plus the stated remaining time totals 240s for one room or 480s for two. See [§2.4](/guides/mechanics/combat-guide/part-02/#en-sec-2-4) for star thresholds. For team one in HP and Ultimate, “while over 80% HP” uses a strict comparison. Exactly 80% fails. Sampling and removal times remain unconfirmed.
+> **Pitfall Note**: Single rooms configure a `180s` timer, yet the star-requirement wording ("target clear time + remaining time") adds up to `240s` for one room or `480s` for two — see [§2.4](/guides/mechanics/combat-guide/part-02/#en-sec-2-4) for details. Also, team 1's *"while over 80% HP"* buff in *HP and Ultimate* uses a **strict greater-than** check, so sitting at exactly `80%` HP misses out on the `+100%` ATK bonus.
 
-The final two columns of Table 8.4 illustrate how the same starting stats change across rooms. They cannot establish the preview enemies' actual stats. Assume 5000 HP, 200 ATK and 200 DEF with the example level curve, no extra adjustments and no environmental effects. Apply level growth before room scaling, truncating at each step as in [Case Study 7.4](/guides/mechanics/combat-guide/part-07/#en-sec-7-7). Damage taken assumes a Lv. 80 attacker with zero DEF Ignore as in [Case Study 2.2](/guides/mechanics/combat-guide/part-02/#en-sec-2-10).
+The last two columns of Table 8.4 apply one common baseline (`5,000` HP, `200` ATK, `200` DEF, no extra environmental modifiers) through level growth and each room's multipliers as a **side-by-side scaling yardstick** across periods — they are not the preview enemy's actual starting stats. Damage taken assumes a Lv. 80 attacker with `0%` DEF Ignore ([§2.4](/guides/mechanics/combat-guide/part-02/#en-sec-2-4)), truncating after level growth and again after room scaling just as in [§7.5](/guides/mechanics/combat-guide/part-07/#en-sec-7-5).
 
 #### Table 8.4 Final floors and environmental effects for both teams across three periods
 
@@ -159,11 +161,15 @@ The final two columns of Table 8.4 illustrate how the same starting stats change
 | HP and Ultimate / 1 | HP above 80%, ATK +100% | Security Captain "Redback Spider" | 3,003,657.3567 / 1650.1808 / 1300 | 43.47% |
 | HP and Ultimate / 2 | Ignis DMG after Ultimate +120%, 20s | The Devourer "Glutton" | 3,659,752.1317 / 1430.1030 / 1300 | 43.47% |
 
-## 8.5 Thought Experiment room multipliers
+> **Deep Dive (Advanced)**
+>
+> - **80% HP sampling timing**: The exact sampling interval and drop-off timing for team 1's `> 80%` HP condition in *HP and Ultimate* still need in-game observation.
 
-Every room has a DEF multiplier of 1. On floor 1 of Opening ATK, for example, Street Punkster has an HP multiplier of 0.6895, retaining 68.95% of HP after level growth. With identical multipliers, base stats and level growth still affect final stats.
+## 8.5 Thought Experiment Room Multipliers
 
-Of 44 rooms, Stun cap multipliers of 1, 2 and 4 occur in 36, 7 and 1 rooms respectively. The only 4× room is team two on floor 1 of Tactical Assault and CRIT. Previews help identify rooms. Check the actual enemies on entry.
+Every room across all three periods uses a `1×` DEF multiplier. HP and ATK multipliers apply *after* level growth — for example, Street Punkster on Floor 1 of *Opening ATK* takes `0.6895` (`68.95%`) of its Lv. 25 post-growth HP.
+
+Out of 44 rooms, Stun cap multipliers of `1×`, `2×`, and `4×` appear in `36`, `7`, and `1` rooms respectively. The **sole `4×` Stun-cap room** is Team 2 on Floor 1 of *Tactical Assault and CRIT* — worth keeping an eye on when building a Resilience-breaking team. The **Enemy Preview** column identifies each room; check actual spawn waves in-stage.
 
 #### Table 8.5 Levels and stat multipliers for all 44 rooms across three periods
 
@@ -213,3 +219,7 @@ Of 44 rooms, Stun cap multipliers of 1, 2 and 4 occur in 36, 7 and 1 rooms respe
 | HP and Ultimate | 6 | 2 | Goods Guardian "Clam-Class" | 100 | 4.5068 | 0.2149 | 2 |
 | HP and Ultimate | 7 | 1 | Security Captain "Redback Spider" | 110 | 1.5918 | 0.2047 | 1 |
 | HP and Ultimate | 7 | 2 | The Devourer "Glutton" | 110 | 1.9395 | 0.1774 | 1 |
+
+---
+
+That wraps up everything in this guide — hope it helps with your builds and rotations, Detectives. Thanks for reading!

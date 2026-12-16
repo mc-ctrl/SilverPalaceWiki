@@ -123,17 +123,95 @@ function createGuideEnhancePlugin(edition: GuideEdition, toc: GuideTocEntry[]) {
       } else if (node.tagName === 'h4') {
         addClass(node, 'guide-table-title');
       } else if (node.tagName === 'blockquote') {
+        const kids = nonWsChildren(node);
+        const firstKid = kids[0];
+        const firstPlain = firstKid?.type === 'element' && firstKid.tagName === 'p'
+          ? extractPlainText(firstKid).trim()
+          : '';
+
+        if (
+          kids.length >= 2 &&
+          (firstPlain === '补充说明（进阶）' || firstPlain === 'Deep Dive (Advanced)')
+        ) {
+          node.tagName = 'details';
+          addClass(node, 'guide-callout', 'guide-callout--precision', 'guide-callout--collapsible');
+          node.children = [
+            {
+              type: 'element',
+              tagName: 'summary',
+              properties: { className: ['guide-callout__summary'] },
+              children: [
+                {
+                  type: 'element',
+                  tagName: 'span',
+                  properties: { className: ['guide-callout__summary-title'] },
+                  children: [{ type: 'text', value: firstPlain }],
+                },
+                {
+                  type: 'element',
+                  tagName: 'span',
+                  properties: { className: ['guide-callout__summary-meta'], 'aria-hidden': 'true' },
+                  children: [
+                    {
+                      type: 'element',
+                      tagName: 'span',
+                      properties: { className: ['guide-callout__hint-open'] },
+                      children: [{ type: 'text', value: edition === 'zh' ? '展开进阶细节' : 'Show details' }],
+                    },
+                    {
+                      type: 'element',
+                      tagName: 'span',
+                      properties: { className: ['guide-callout__hint-close'] },
+                      children: [{ type: 'text', value: edition === 'zh' ? '收起' : 'Hide' }],
+                    },
+                    {
+                      type: 'element',
+                      tagName: 'svg',
+                      properties: {
+                        className: ['guide-callout__chevron'],
+                        viewBox: '0 0 24 24',
+                        fill: 'none',
+                        stroke: 'currentColor',
+                        strokeWidth: '2',
+                        strokeLinecap: 'round',
+                        strokeLinejoin: 'round',
+                      },
+                      children: [
+                        {
+                          type: 'element',
+                          tagName: 'polyline',
+                          properties: { points: '6 9 12 15 18 9' },
+                          children: [],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'element',
+              tagName: 'div',
+              properties: { className: ['guide-callout__body'] },
+              children: kids.slice(1),
+            },
+          ];
+          return;
+        }
+
         const plain = extractPlainText(node).trim();
         if (
-          plain.startsWith('【精度与边界细则】') ||
-          plain.startsWith('[Precision & Edge-Case Details]')
-        ) {
-          addClass(node, 'guide-callout', 'guide-callout--precision');
-        } else if (
+          plain.startsWith('避坑提示') ||
+          plain.startsWith('Pitfall Note') ||
           plain.startsWith('【实装与文案差异】') ||
           plain.startsWith('[Implementation vs. In-Game Text]')
         ) {
           addClass(node, 'guide-callout', 'guide-callout--diff');
+        } else if (
+          plain.startsWith('【精度与边界细则】') ||
+          plain.startsWith('[Precision & Edge-Case Details]')
+        ) {
+          addClass(node, 'guide-callout', 'guide-callout--precision');
         } else {
           addClass(node, 'guide-callout');
         }
@@ -265,13 +343,187 @@ function createGuideEnhancePlugin(edition: GuideEdition, toc: GuideTocEntry[]) {
 
 const CJK_STRONG_OPEN = '\uE000';
 const CJK_STRONG_CLOSE = '\uE001';
+const UNICODE_PUNCT_RE = /\p{P}/u;
+const NON_WORD_OR_PUNCT_RE = /[\s\p{P}]/u;
+
+function isFlankingPunct(ch: string): boolean {
+  return ch !== '' && UNICODE_PUNCT_RE.test(ch);
+}
+
+function isWordLikeChar(ch: string): boolean {
+  return ch !== '' && !NON_WORD_OR_PUNCT_RE.test(ch);
+}
+
+function protectCjkStrongLine(line: string): string {
+  if (!line.includes('**')) return line;
+
+  let out = '';
+  let i = 0;
+  const len = line.length;
+
+  while (i < len) {
+    // Skip inline code spans untouched
+    if (line[i] === '`') {
+      let tickEnd = i;
+      while (tickEnd < len && line[tickEnd] === '`') tickEnd += 1;
+      const ticks = line.slice(i, tickEnd);
+      const closeIdx = line.indexOf(ticks, tickEnd);
+      if (closeIdx >= 0) {
+        out += line.slice(i, closeIdx + ticks.length);
+        i = closeIdx + ticks.length;
+        continue;
+      }
+      out += ticks;
+      i = tickEnd;
+      continue;
+    }
+
+    // Skip inline math $...$ untouched (display $$ handled separately)
+    if (line[i] === '$' && line[i + 1] !== '$' && line[i - 1] !== '\\') {
+      let j = i + 1;
+      while (j < len) {
+        if (line[j] === '\\') {
+          j += 2;
+          continue;
+        }
+        if (line[j] === '$') break;
+        j += 1;
+      }
+      if (j < len && line[j] === '$') {
+        out += line.slice(i, j + 1);
+        i = j + 1;
+        continue;
+      }
+    }
+
+    // Candidate opening ** (not part of *** or escaped)
+    if (
+      line[i] === '*' &&
+      line[i + 1] === '*' &&
+      line[i - 1] !== '*' &&
+      line[i - 1] !== '\\' &&
+      line[i + 2] !== '*'
+    ) {
+      // Find matching closing ** on this line while skipping inline code / inline math
+      let j = i + 2;
+      let closeIdx = -1;
+      while (j < len) {
+        if (line[j] === '`') {
+          let te = j;
+          while (te < len && line[te] === '`') te += 1;
+          const ticks = line.slice(j, te);
+          const ce = line.indexOf(ticks, te);
+          if (ce >= 0) {
+            j = ce + ticks.length;
+            continue;
+          }
+          j = te;
+          continue;
+        }
+        if (line[j] === '$' && line[j + 1] !== '$' && line[j - 1] !== '\\') {
+          let mj = j + 1;
+          while (mj < len) {
+            if (line[mj] === '\\') {
+              mj += 2;
+              continue;
+            }
+            if (line[mj] === '$') break;
+            mj += 1;
+          }
+          if (mj < len && line[mj] === '$') {
+            j = mj + 1;
+            continue;
+          }
+        }
+        if (
+          line[j] === '*' &&
+          line[j + 1] === '*' &&
+          line[j - 1] !== '*' &&
+          line[j - 1] !== '\\' &&
+          line[j + 2] !== '*'
+        ) {
+          closeIdx = j;
+          break;
+        }
+        j += 1;
+      }
+
+      if (closeIdx > i + 2) {
+        const inner = line.slice(i + 2, closeIdx);
+        const before = i > 0 ? line[i - 1] : '';
+        const first = inner[0] || '';
+        const last = inner[inner.length - 1] || '';
+        const after = closeIdx + 2 < len ? line[closeIdx + 2] : '';
+
+        // CommonMark flanking trap: word-char ** punct ... OR ... punct ** word-char
+        const openingTrap = isWordLikeChar(before) && isFlankingPunct(first);
+        const closingTrap = isFlankingPunct(last) && isWordLikeChar(after);
+
+        if ((openingTrap || closingTrap) && !/^\s|\s$/.test(inner)) {
+          out += `${CJK_STRONG_OPEN}${inner}${CJK_STRONG_CLOSE}`;
+        } else {
+          out += line.slice(i, closeIdx + 2);
+        }
+        i = closeIdx + 2;
+        continue;
+      }
+    }
+
+    out += line[i];
+    i += 1;
+  }
+
+  return out;
+}
 
 function normalizeGuideMarkdown(markdown: string): string {
-  return markdown
-    // 1. Protect CJK punctuation-flanked **【...】** spans from CommonMark's flanking delimiter trap
-    .replace(/\*\*([【「『《（][^\n*]+?[】」』》）])\*\*/g, (_, inner: string) => `${CJK_STRONG_OPEN}${inner}${CJK_STRONG_CLOSE}`)
-    // 2. Expand standalone single-line $$...$$ blocks so remark-math v6 emits true display math
-    .replace(/^[ \t]*\$\$[ \t]*([^\n]+?)[ \t]*\$\$[ \t]*$/gm, (_, expr: string) => `$$\n${expr}\n$$`);
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const out: string[] = [];
+  let inBlockMath = false;
+
+  for (const rawLine of lines) {
+    // 1. Single-line $$...$$ display math (preserving list indentation & blockquote > prefixes)
+    const single = /^((?:[ \t]*>[ \t]*)*[ \t]*)\$\$[ \t]*([^\n]+?)[ \t]*\$\$[ \t]*$/.exec(rawLine);
+    if (!inBlockMath && single) {
+      const [, prefix, expr] = single;
+      out.push(`${prefix}$$`, `${prefix}${expr}`, `${prefix}$$`);
+      continue;
+    }
+
+    // 2. Multi-line $$\begin{aligned} ... \end{aligned}$$ opening line
+    const openWithBody = /^((?:[ \t]*>[ \t]*)*[ \t]*)\$\$[ \t]*([^\n]+)$/.exec(rawLine);
+    if (!inBlockMath && openWithBody && !openWithBody[2].includes('$$')) {
+      const [, prefix, rest] = openWithBody;
+      inBlockMath = true;
+      out.push(`${prefix}$$`, `${prefix}${rest}`);
+      continue;
+    }
+
+    // 3. Bare $$ fence toggle
+    if (/^(?:[ \t]*>[ \t]*)*[ \t]*\$\$[ \t]*$/.test(rawLine)) {
+      inBlockMath = !inBlockMath;
+      out.push(rawLine);
+      continue;
+    }
+
+    // 4. Multi-line display math closing line with trailing $$
+    if (inBlockMath) {
+      const closeWithBody = /^((?:[ \t]*>[ \t]*)*[ \t]*)([^\n]+?)[ \t]*\$\$[ \t]*$/.exec(rawLine);
+      if (closeWithBody) {
+        const [, prefix, rest] = closeWithBody;
+        inBlockMath = false;
+        out.push(`${prefix}${rest}`, `${prefix}$$`);
+        continue;
+      }
+      out.push(rawLine);
+      continue;
+    }
+
+    // 5. Protect CJK punctuation-flanked **...** spans from CommonMark's flanking delimiter trap
+    out.push(protectCjkStrongLine(rawLine));
+  }
+
+  return out.join('\n');
 }
 
 interface MdastNode {
@@ -280,42 +532,108 @@ interface MdastNode {
   children?: MdastNode[];
 }
 
+function remarkSafeLineBreak() {
+  return (tree: MdastNode) => {
+    const walk = (node: MdastNode) => {
+      if (!Array.isArray(node.children)) return;
+      for (let i = 0; i < node.children.length; i += 1) {
+        const child = node.children[i];
+        if (child.type === 'html' && typeof child.value === 'string' && /^<br\s*\/?>$/i.test(child.value.trim())) {
+          node.children[i] = { type: 'break' };
+        } else {
+          walk(child);
+        }
+      }
+    };
+    walk(tree);
+  };
+}
+
 function remarkRestoreCjkStrong() {
   return (tree: MdastNode) => {
-    const re = new RegExp(`${CJK_STRONG_OPEN}([^${CJK_STRONG_CLOSE}]+)${CJK_STRONG_CLOSE}`, 'g');
     const walk = (node: MdastNode) => {
       if (!Array.isArray(node.children)) return;
       if (node.type === 'code' || node.type === 'inlineCode' || node.type === 'math' || node.type === 'inlineMath') {
         return;
       }
-      const next: MdastNode[] = [];
+
+      // First recurse into children
       for (const child of node.children) {
-        if (child.type === 'text' && typeof child.value === 'string' && child.value.includes(CJK_STRONG_OPEN)) {
-          re.lastIndex = 0;
-          let last = 0;
-          let m: RegExpExecArray | null;
-          let matched = false;
-          while ((m = re.exec(child.value)) !== null) {
-            matched = true;
-            if (m.index > last) {
-              next.push({ type: 'text', value: child.value.slice(last, m.index) });
+        walk(child);
+      }
+
+      // Check if any direct text child contains sentinel markers
+      const hasMarker = node.children.some(
+        (c) =>
+          c.type === 'text' &&
+          typeof c.value === 'string' &&
+          (c.value.includes(CJK_STRONG_OPEN) || c.value.includes(CJK_STRONG_CLOSE)),
+      );
+      if (!hasMarker) return;
+
+      // Flatten text nodes around sentinel markers into a token stream
+      type Token = { kind: 'open' } | { kind: 'close' } | { kind: 'node'; node: MdastNode };
+      const tokens: Token[] = [];
+      for (const child of node.children) {
+        if (
+          child.type === 'text' &&
+          typeof child.value === 'string' &&
+          (child.value.includes(CJK_STRONG_OPEN) || child.value.includes(CJK_STRONG_CLOSE))
+        ) {
+          let buf = '';
+          for (const ch of child.value) {
+            if (ch === CJK_STRONG_OPEN) {
+              if (buf) {
+                tokens.push({ kind: 'node', node: { type: 'text', value: buf } });
+                buf = '';
+              }
+              tokens.push({ kind: 'open' });
+            } else if (ch === CJK_STRONG_CLOSE) {
+              if (buf) {
+                tokens.push({ kind: 'node', node: { type: 'text', value: buf } });
+                buf = '';
+              }
+              tokens.push({ kind: 'close' });
+            } else {
+              buf += ch;
             }
-            next.push({
-              type: 'strong',
-              children: [{ type: 'text', value: m[1] }],
-            });
-            last = m.index + m[0].length;
           }
-          if (matched) {
-            if (last < child.value.length) {
-              next.push({ type: 'text', value: child.value.slice(last) });
+          if (buf) {
+            tokens.push({ kind: 'node', node: { type: 'text', value: buf } });
+          }
+        } else {
+          tokens.push({ kind: 'node', node: child });
+        }
+      }
+
+      const next: MdastNode[] = [];
+      let idx = 0;
+      while (idx < tokens.length) {
+        const tok = tokens[idx];
+        if (tok.kind === 'open') {
+          let closeIdx = -1;
+          for (let j = idx + 1; j < tokens.length; j += 1) {
+            if (tokens[j].kind === 'close') {
+              closeIdx = j;
+              break;
             }
+          }
+          if (closeIdx > idx) {
+            const innerNodes: MdastNode[] = [];
+            for (let j = idx + 1; j < closeIdx; j += 1) {
+              const t = tokens[j];
+              if (t.kind === 'node') innerNodes.push(t.node);
+            }
+            next.push({ type: 'strong', children: innerNodes });
+            idx = closeIdx + 1;
             continue;
           }
+        } else if (tok.kind === 'node') {
+          next.push(tok.node);
         }
-        walk(child);
-        next.push(child);
+        idx += 1;
       }
+
       node.children = next;
     };
     walk(tree);
@@ -332,6 +650,7 @@ export async function renderGuideMarkdown(
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkMath)
+    .use(remarkSafeLineBreak)
     .use(remarkRestoreCjkStrong)
     .use(remarkRehype)
     .use(rehypeKatex, { strict: false, throwOnError: false })

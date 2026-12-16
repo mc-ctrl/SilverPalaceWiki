@@ -1,139 +1,164 @@
-One hit can charge an Ultimate, generate temporary Silverdrips and reduce the Execution cooldown by breaking Resilience. Each follows a separate calculation. When planning a rotation, identify who owns each resource, then check generation, credit and spending conditions.
+A single hit often updates three separate ledgers at once: charging Ultimate energy, dropping temporary Silverdrips onto the floor, and shaving time off the Execution cooldown when it breaks Resilience. Before mapping out a rotation, let us separate who owns each resource, how it refills, and what gates spending it.
 
-## 6.1 Who owns each resource and how it is used
+## 6.1 Overview of the Five Combat Resources
 
-#### Table 6.1 Five combat resources
+#### Table 6.1 The five combat resource systems
 
-| Resource | Owner | Main use |
-| :---: | :---: | :---: |
-| Permanent Silverdrips | Individual character | Prepare and cast Ultimates. Eligible teammates can receive an off-field share of hit charge. |
-| Temporary Silverdrips | Personal Reactor in ordinary modes, shared Reactor in Hilbert's Hotel | Pay for Tactical Assaults once enough Reactor Energy accumulates. |
-| Magazines and character-specific resources | Pools bound to the character | Pay for specific actions. Each pool can have its own automatic updates. |
-| Tactical Stamina | Team | Check and pay for certain dodges, defensive actions and movement. |
-| Execution energy | Team | A countdown determines cooldown eligibility for Execution. |
+| Resource | Owner | Primary use |
+| :---: | :---: | :--- |
+| Permanent Silverdrips | Stored per character | Charges and pays for Ultimates; every eligible off-field teammate independently gains `50%` of the raw on-hit charge. |
+| Temporary Silverdrips | Personal Reactor in standard modes; team-shared Reactor in Hilbert's Hotel | Fills Reactor Energy to pay for Tactical Assaults. |
+| Weapon magazines & character pools | Bound to each character | Pays for character-specific moves, each with its own consumption and auto-recovery rules. |
+| Shared Stamina | Shared across the whole team | Checked and spent by Dodges, blocks, Parries, and stamina-draining moves. |
+| Execution energy | Shared across the whole team | Tracks the shared Execution cooldown timer. |
 
-## 6.2 Ultimate capacity, hit charge and off-field shares
+## 6.2 Ultimate Energy (Permanent Silverdrips) and Off-Field Sharing
 
-An Ultimate checks remaining skill cooldown and whether permanent Silverdrips cover the base cost separately. Casting deducts the cost from the current balance. Base capacity equals actual cost for all 21 profiles. Of these, 11 use **100 / 100** and 10 use **120 / 120**. Alf cannot cast at 115 points. Casting at a full 120 leaves 0. See Table 6.2 for each profile.
+Casting an Ultimate requires both its cooldown to be ready and enough permanent Silverdrips to pay its cost, deducting that cost on cast. Across all 21 playable profiles, base capacity and actual cost are always equal and split cleanly into two tiers: **11 profiles sit at `100 / 100`, and 10 profiles sit at `120 / 120`** (see Table 6.2). For example, Alf sitting at `115` points still cannot cast — she must fill all `120` points and drops to `0` on cast.
 
-Ultimate Charge Efficiency affects energy gain. For damage, distinguish the two layers described in [§2.3 on damage layers and attack categories](/guides/mechanics/combat-guide/part-02/#en-sec-2-3). Grimm's sixth Psyche rank grants **+100%** Ultimate DMG Bonus and **+50%** Basic Attack DMG Bonus when a Basic Attack hits a target with Relentless Tail. Each enters its corresponding bonus pool.
+Remember that **Ultimate Charge Efficiency** boosts only energy gain, never Ultimate damage; Ultimate damage bonuses live in Layer 2 of [§2.3](/guides/mechanics/combat-guide/part-02/#en-sec-2-3). For instance, Grimm's rank-6 Psyche bonuses — **`+100%` Ultimate DMG Bonus** and **`+50%` Basic Attack DMG Bonus** against targets with *Relentless Tail* — each enter their matching Layer-2 category pool.
 
-A valid standard direct hit with positive charge first yields a raw amount $H$. The on-field character multiplies $H$ by Ultimate Charge Efficiency, then applies the global recharge multiplier for this path. Each eligible off-field teammate receives **50%** of the raw amount regardless of element. The basis is $H$ before efficiency. Credit teammates individually, excluding the attacker and anyone whose life state makes them ineligible.
+Whenever a standard direct hit grants positive Ultimate energy, on-field and off-field gains follow two clean rules:
 
-Under the ownership rules in [§1.6 on summons and Silvercraft](/guides/mechanics/combat-guide/part-01/#en-sec-1-6), an ordinary skill summon can transfer eligible positive charge to its owner for normal processing. Direct changes to permanent Silverdrips follow a separate path. A skill can also specify temporary and permanent Silverdrips separately in one recharge event.
+- **On-field gain** = `Raw Hit Charge × Ultimate Charge Efficiency × Global Path Charge Multiplier`
+- **Each eligible off-field teammate's gain** = `Raw Hit Charge × 50%` (**awarded independently per teammate, never split by headcount**)
 
-> **[Precision & Edge-Case Details]** Hit number $n$ in one sequence incurs decay $D=(n-1)\Delta$, with a raw minimum of 0. Sufficient decay eliminates hit charge from the second hit onwards. One multi-hit action can include independent sequences. Count hits by their corresponding events. On-field and off-field gains each retain four decimal places before their individual caps apply.
+> **Pitfall Note**: Two rules about off-field Ultimate charging trip players up constantly:
+> 1. **It is NOT a `100%` pool split across your off-field slots**: Whether you have 1, 2, or a full squad of 3 eligible off-field teammates, **each one independently receives `50%` of the raw hit charge** — no dilution for bringing a full four-character team, and both same-element and off-element allies receive the exact same **`50%`**.
+> 2. **Ultimate Charge Efficiency does NOT apply off-field**: Off-field gains always calculate from the raw hit charge *before* multiplying by Ultimate Charge Efficiency — neither the attacker's nor the off-field teammate's Charge Efficiency enters the calculation (and neither the attacker nor ineligible downed teammates double-dip).
 
-![Figure 6.1 Ultimate Charge Efficiency, summon transfers and off-field shares](/guides/combat-guide/en/fig6_1_ultimate_energy_sharing.webp)
+Let us check a full four-character squad (`1` on-field + `3` off-field) on a quick hit: suppose an opening hit has `2` raw charge and the on-field character has `120%` Ultimate Charge Efficiency (global multiplier `1`). The on-field character gains `2 × 120% =` **`2.4`**, while all three off-field teammates do *not* split a single share three ways — each one independently receives `50%` of the raw `2`, gaining `2 × 50% =` **`1`** each (**`2.4 / 1 / 1 / 1`** across the squad; halving the on-field `2.4` by mistake would overestimate off-field gains as `1.2`). On another independent opening hit with `1.5` raw charge, the on-field character gains `1.5 × 120% =` **`1.8`**, and each of the three off-field teammates independently gains `1.5 × 50% =` **`0.75`**.
 
-*Figure 6.1 Each eligible off-field teammate gets 50% of raw hit charge.*
+Per [§1.6](/guides/mechanics/combat-guide/part-01/#en-sec-1-6), valid positive Ultimate charge generated by an ordinary skill summon forwards directly to its owner and follows these exact rules. Direct permanent Silverdrip buffs use a separate entry, and a single skill hit can separately specify both temporary and permanent Silverdrip gains.
 
-## 6.3 Silverdrip generation on hit and two direct Reactor recharge paths
+> **Deep Dive (Advanced)**
+>
+> - **Hit-sequence decay**: Hit $n$ of the same hit sequence subtracts decay $D = (n - 1)\Delta$ before flooring raw gain at `0`. If a sequence configures enough decay to zero out follow-ups (e.g. $\Delta \ge 3.6$), both Ultimate charge and Silverdrip generation drop to `0` from hit 2 onwards. A multi-hit combo can contain multiple independent hit sequences, so a fresh sequence starts back at zero decay.
+> - **Credit precision**: Both on-field and off-field gains retain four decimal places internally before clamping to each character's Ultimate capacity.
 
-Some attacks generate Silverdrips on hit. They enter the Reactor once collected. This is separate from the damage over time dealt by Bleed in §2.8. The amount depends on the attack's base value, target snapshot, generation bonuses and sequence decay. Let $B_0$ be the base amount, $K$ the target coefficient selected by generation type, $P$ the combined percentage modifier from source and target, and $A$ the flat bonus.
+![Figure 6.1 Ultimate Charge Efficiency, summon forwarding and independent off-field sharing](/guides/combat-guide/en/fig6_1_ultimate_energy_sharing.webp)
 
-$$B=\max\!\left(0,B_0K(1+P)+A-D\right).$$
+*Figure 6.1 Every eligible off-field teammate independently gains 50% of raw hit charge — never split by headcount and unaffected by Ultimate Charge Efficiency.*
 
-Kills, successful Parries and certain actions can generate Silverdrips separately. A kill can grant 10 points. For a Parry as in [§4.6 on Parries, clashes and enemy blocks](/guides/mechanics/combat-guide/part-04/#en-sec-4-6), one Munin event has a base of 3. A target with 10 extra Parry points brings generation to 13. Check the target and action separately for Execution generation. See §6.7 for cooldown reductions in seconds.
+## 6.3 Silverdrip Generation on Hit and Direct Recharge
 
-Skills can credit the Reactor directly, bypassing generation and collection. **Skill recharge nodes** add a flat value and a percentage of pool capacity on the corresponding event. **Conditional affixes** check unlock level, matching skill, triggering unit and receiving pool.
+Certain attacks drop temporary Silverdrips onto the battlefield on hit, adding to Reactor Energy once picked up (completely unrelated to the *Bleed* DoT in [§2.8](/guides/mechanics/combat-guide/part-02/#en-sec-2-8)). Each drop depends on four terms:
 
-- **Firtho** gains 5 from the first Basic Attack hit's node. An Ultimate affix provides 25.04 and another skill event 20.05. With the relevant passive, Basic Attack hits can also restore 4 directly on a 0.5s cooldown.
-- **Alf** has an Ultimate node worth 10 and an Ultimate affix nominally worth 30 per event. Each checks its own conditions.
-- **Tinsley** has a confirmed independent Ultimate affix worth 20. The recharge node value remains unconfirmed.
+$$\text{Silverdrips Generated} = \max\!\bigl(0,\ \text{Base Generation} \times \text{Target Type Factor} \times (1 + \text{Combined Silverdrip Gain Bonus}) + \text{Flat Bonus} - \text{Sequence Decay}\bigr)$$
 
-> **[Precision & Edge-Case Details]** $K$ has a minimum of 1 and defaults to 1 without a valid type. Truncate both generation products towards zero to four places separately. Add the flat amount, subtract sequence decay and clamp to non-negative values. A node's percentage uses the receiving pool's cap. Affix amounts in the table are nominal per matching event. Actual gains depend on level, target, timing and available capacity.
+Continuing our opening hit above: with `3` base generation, a `1` target type factor, and `+20%` combined Silverdrip Gain bonus (`0` flat), hit 1 drops `3 × 1 × 1.2 =` **`3.6`** Silverdrips; a separate opening hit with `0` base generation naturally drops `0`.
 
-## 6.4 Reactor tiers, costs and entry snapshots
+Beyond normal attacks and skills, kills, Parries, and Executions also drop Silverdrips:
 
-Natural Reactor growth is 0. Let the current total be $S$ and the internal tier $1+[S>34]+[S>67]$. Exactly 34 still counts as tier one and exactly 67 as tier two. The combat display checks the gap between current amount and capacity to indicate a full Reactor.
+- **Defeating an enemy**: Always drops **`10`** temporary Silverdrips.
+- **Successful Parry**: Taking Munin's Parry from [§4.6](/guides/mechanics/combat-guide/part-04/#en-sec-4-6) (`3` base) against a target granting `10` extra Parry Silverdrips yields **`13`** Silverdrips in one Parry.
+- **Execution**: Uses the specific enemy and Execution action's own drop values (cooldown reduction seconds are covered in [§6.7](#en-sec-6-7)).
 
-In ordinary modes a personal Reactor normally needs a full **100** to pay **100** for a Tactical Assault. Hilbert's Hotel shares one Reactor. All 21 profiles have a base cost of **50**. A full 100 covers two base costs, subject to the other casting conditions each time.
+Many kits skip floor drops altogether and **inject temporary Silverdrips directly into the Reactor** via two paths — **skill recharge nodes** (adding a flat amount plus a fraction of pool capacity on trigger) and **conditional affixes** (checking unlock rank, skill match, target, and receiving pool):
 
-When paying $C$, split the cost proportionally among the seven elemental components. For total $S>0$ and an affordable cost, each component $x$ becomes $x'=\max(0,x-Cx/S)$. Paying 50 from full halves each component.
+- **Firtho**: Basic Attack opener node adds `5`; conditional affixes grant `25.04` on Ultimate, `20.05` on a skill event, and `4` on passive Basic Attack hits (`0.5s` cooldown).
+- **Alf**: Ultimate node adds `10`; Ultimate-linked affix adds `30` per trigger, with each checking its own condition.
+- **Tinsley**: Confirmed `20`-point Ultimate conditional affix.
 
-> **[Precision & Edge-Case Details]** The full indicator has a tolerance of 0.0001 points. The ordinary 100-point payment checks affordability strictly. Silverdrip amounts here are actual points. Post-combat returns round down to four decimal places. On victory, characters with depleted HP have their non-negative Silverdrip returns reset to zero.
+> **Deep Dive (Advanced)**
+>
+> - **Compact generation formula and truncation order**: With base $B_0$, target factor $K$ (minimum `1`, defaulting to `1` when unset), combined Silverdrip Gain bonus $P$, flat bonus $A$, and sequence decay $D$: $B = \max\bigl(0,\ B_0 K(1+P) + A - D\bigr)$. Both products truncate towards zero to four decimal places before adding $A$, subtracting $D$, and clamping at `0`.
+> - **Direct recharge notes**: Percentage portions of skill recharge nodes scale off the receiving pool's cap. Affix values in Table 6.2 are baseline single-trigger amounts; actual gains depend on rank, target, timing, and free capacity. Tinsley's direct Ultimate recharge node value is not yet confirmed.
 
-Practice Drill defaults to **100%** starting HP and **0%** initial permanent and temporary Silverdrips. For a particular run, use the balances you actually see on entry.
+## 6.4 Reactor Tiers and Tactical Assault Costs
 
-## 6.5 Direct recharge and character-specific pools
+Reactor Energy has **no passive regeneration** (`0` per second). Its current total $S$ maps onto three internal tiers: `≤ 34` is Tier 1, `> 34` and `≤ 67` is Tier 2, and `> 67` is Tier 3 — so **exactly `34` stays Tier 1, and exactly `67` stays Tier 2**.
 
-Multiply base energy per shot by its percentage factor, add the flat modifier and apply a minimum of 0. Pools allowing partial loads can accept a positive remaining balance. Off-field updates can follow on-field rules, freeze or use separate parameters. Natural updates also require the pool's own switches and state to allow them.
+Spending Reactor Energy works very differently between standard modes and Hilbert's Hotel:
 
-#### Table 6.2 Ultimate costs, Reactor recharge and sample resource pools
+- **Standard modes (personal Reactor)**: Requires a full **`100` points** to cast a Tactical Assault, draining all `100` points down to `0` at once.
+- **Hilbert's Hotel (team-shared Reactor)**: All 21 profiles have a uniform base Tactical Assault cost of **`50` points**, letting a full `100`-point Reactor fire two base Tactical Assaults back-to-back (subject to other cast requirements).
 
-One number represents equal capacity and actual cost. Recharge values default to nominal amounts per Ultimate event, with other triggers labelled. A dash (—) means no direct recharge effect is confirmed. Pool rates are per second. Table 8.2 lists caps in the units used by skill descriptions. A pool can use a different scale internally.
+Whenever Reactor Energy is spent, all seven stored elemental components **shrink proportionally in lockstep**. Let us trace a full charge-and-spend cycle starting from `26` points: absorbing `3.6` on-hit Silverdrips, `13` from a Parry, `10` from a kill, `10` from an Alf-style Ultimate node, `30` from an independent affix, and `7.4` more steps the balance cleanly through **`29.6 → 42.6 → 52.6 → 62.6 → 92.6 → 100`**. In standard modes, one Tactical Assault spends `100` straight to `0`. In Hilbert's Hotel, if a full `100` Reactor holds elemental components `(40, 25, 15, 10, 5, 3, 2)`, the first `50`-point Tactical Assault halves every element evenly to `(20, 12.5, 7.5, 5, 2.5, 1.5, 1)`, and the second drains it to `0`.
 
-| Character | Capacity and actual cost | Recharge node | Recharge affix | Sample resource pools |
-| :---: | :---: | :---: | :---: | :---: |
-| Munin / Hugin (two profiles) | 120 | 5 | 17.44 | Six shots. Separate 20-point pool, +1 on field and independent −100 off field. |
-| Firtho | 100 | Basic Attack opener 5 | Ultimate 25.04, skill event 20.05, passive Basic Attack 4 | Ten slots of 10 each. Separate 180-point pool, +10. |
-| Alf | 120 | 10 | 30 | Two pools of six slots, 5 each. Separate six-shot magazine. |
-| Grimm | 100 | — | Ultimate 34, two other skill branches 22 and 20 | First-Hand Intel cap 60, +1. Camera Batteries has three slots of 10. Separate 10-point pool, −1. |
-| Lorin | 120 | 5 | Ultimate 20, conditional Stun entry 20 | 60 points, +6. |
-| Argos | 100 | 15 | Ultimate 30, Skill 5 | 6 points. Separate 10-point pool, −1. |
-| Bentham | 120 | — | 19.17 | Two slots of 40, +2. |
-| Captain Kaboom | 120 | — | Ultimate 20, conditional Stun entry 20 | 60 points, +3. |
-| Skink | 100 | — | Ultimate 30, three skill events of 3 each and one of 12.7 | Six Short Darts at 1 each, natural recovery 0. |
-| Cordelia | 120 | — | Ultimate 24, conditional Stun entry 20 | Chainsaw Speed cap 120, −5. |
-| Susan | 100 | — | Ultimate 30, two events of 3 each and one of 5.7 | Delivery cap 8, −1. Separate 6-point pool, +1. |
-| Feys | 100 | — | Ultimate cast 30, conditional gain at full Snooze 39.25, passive Basic Attack 4 | Languor and Snooze each cap at 120. |
-| Gucia | 100 | 5 | Ultimate 24.72, skill event 26.56 | Two pools of 300 each. |
-| Ashley | 120 | Three variants of 5 each | Two matching branches of 26.66 each | Caps 80 and 102, rates +5 and +12. Same policy off field. |
-| Gratia | 100 | — | Ultimate 22.49, two skill branches of 11.4 each, passive Basic Attack 4 | Shield pool based on Max HP. Separate 100-point pool, +5. |
-| Rex | 120 | — | 20 | One pool with two slots of 60 each, +1. |
-| Red Rose | 100 | — | Ultimate 30, Skill 9 | 6 points. Two other pools each have a −1 setting. |
-| Cynthia II | 100 | Two variants of 5 each | 30 | 200 points, +5. |
-| Morgane | 100 | 5 | Ultimate 30, three other events of 11 each | Thoughts cap 150, +3. |
-| Tinsley | 120 | Value unconfirmed | Ultimate 20, conditional Stun entry 20 | Three slots of 1 each, no natural recovery. |
+As a quick note for testing rotations: **Practice Drill** defaults to **`100%` HP, `0%` permanent Silverdrips, and `0%` temporary Silverdrips** on entry, so start your opening calculations right from those entry values.
 
-Both of Ashley's pools retain their on-field policy off field, subject to their own update switches. Rex's two slots of 60 represent capacity. Events determine instant refills.
+> **Deep Dive (Advanced)**
+>
+> - **Tier and proportional spend formulas**: Internal tier equals $1 + [S > 34] + [S > 67]$; spending $C$ (with $S > 0$ and affordable) updates each elemental component $x$ to $x' = \max(0,\ x - C \cdot x / S)$.
+> - **Full-bar tolerance and post-battle write-back**: The UI checks fullness within a `0.0001`-point tolerance, whereas standard `100`-point spending requires strict affordability. Post-battle write-back truncates Silverdrips down to four decimal places, and downed characters reset non-negative write-back Silverdrips to `0` on victory.
 
-Gratia's shield pool uses 25% of Max HP. Spending and recovery each run at roughly 0.033s intervals, costing 20 or restoring 8 per update. A listed rate applies only while its update policy runs. These pools illustrate resource rules. Check each action's events for actual spending and recovery.
+## 6.5 Direct Reactor Recharge Channels and Character Resource Pools
 
-## 6.6 Shared Stamina and skill thresholds
+Alongside Ultimates and the Reactor, characters carry their own magazines, charges, and gauges. Each shot's effective cost equals `max(0, Base Cost per Shot × Rate Modifier + Flat Modifier)`, and pools allowing partial loads can still fire whenever any positive balance remains. When a character swaps off-field, each pool follows one of three policies — **keep on-field behaviour, freeze immediately, or switch to independent off-field rates** — governed by its own active switches.
 
-Shared Stamina caps at **100**. Natural recovery uses the net difference between base recovery of 10 per second and base drain of 0. Action costs and per-frame drain resolve separately. Exhaustion imposes a **2s** wait that an external positive refill can end early.
+#### Table 6.2 Ultimate costs, Reactor recharge and representative resource pools
 
-#### Table 6.3 Four shared Stamina states
+A single figure in "Cap / Cost" means capacity and actual cost are equal. Recharge values refer to single-event Ultimate baselines unless labelled otherwise (`—` means no direct recharge effect). Pool rates are per second. See [Table 8.2](/guides/mechanics/combat-guide/part-08/#en-sec-8-2) for in-game resource names and tooltip caps (internal pool units can differ from displayed units).
 
-| State | Update |
-| :---: | :---: |
-| Normal | Apply net recovery per second and active costs, clamped to 0–100. |
-| Exhaustion delay | Suspend natural recovery until the delay ends or an external positive refill arrives. |
-| Per-frame drain | Limit the initial budget by whole Stamina and requested cost, then advance towards the target each frame. |
-| Paused | Suspend natural updates. |
+| Character | Cap / Cost | Recharge node | Recharge affix | Representative resource pools |
+| :---: | :---: | :---: | :---: | :--- |
+| Munin / Hugin (2 profiles) | 120 | 5 | 17.44 | Six-shot magazine; separate 20-point pool (`+1` on-field, independent `−100` off-field). |
+| Firtho | 100 | Basic Attack opener 5 | Ultimate 25.04, skill event 20.05, passive Basic Attack 4 | Ten 10-point slots; separate 180-point pool (`+10`). |
+| Alf | 120 | 10 | 30 | Two pools of six 5-point slots; separate six-shot magazine. |
+| Grimm | 100 | — | Ultimate 34, two skill branches 22 & 20 | First-Hand Intel cap 60 (`+1`); Camera Batteries three 10-point slots; separate 10-point pool (`−1`). |
+| Lorin | 120 | 5 | Ultimate 20, conditional Stun entry 20 | 60-point pool (`+6`). |
+| Argos | 100 | 15 | Ultimate 30, Skill 5 | 6-point pool; separate 10-point pool (`−1`). |
+| Bentham | 120 | — | 19.17 | Two 40-point slots (`+2`). |
+| Captain Kaboom | 120 | — | Ultimate 20, conditional Stun entry 20 | 60-point pool (`+3`). |
+| Skink | 100 | — | Ultimate 30, three skill events of 3 & one of 12.7 | Six Short Darts at 1 each (`0` natural recovery). |
+| Cordelia | 120 | — | Ultimate 24, conditional Stun entry 20 | Chainsaw Speed cap 120 (`−5`). |
+| Susan | 100 | — | Ultimate 30, two events of 3 & one of 5.7 | Delivery cap 8 (`−1`); separate 6-point pool (`+1`). |
+| Feys | 100 | — | Ultimate cast 30, conditional full Snooze 39.25, passive Basic Attack 4 | Languor and Snooze each cap at 120. |
+| Gucia | 100 | 5 | Ultimate 24.72, skill event 26.56 | Two 300-point pools. |
+| Ashley | 120 | Three variants, 5 each | Two matching branches, 26.66 each | Caps 80 & 102 (`+5`, `+12`), keeping on-field policy off-field. |
+| Gratia | 100 | — | Ultimate 22.49, two skill branches 11.4 each, passive Basic Attack 4 | Shield pool scaled from Max HP; separate 100-point pool (`+5`). |
+| Rex | 120 | — | 20 | One pool with two 60-point slots (`+1`). |
+| Red Rose | 100 | — | Ultimate 30, Skill 9 | 6-point pool; two other pools configured at `−1`. |
+| Cynthia II | 100 | Two variants, 5 each | 30 | 200-point pool (`+5`). |
+| Morgane | 100 | 5 | Ultimate 30, three other events of 11 each | Thoughts cap 150 (`+3`). |
+| Tinsley | 120 | Value unconfirmed | Ultimate 20, conditional Stun entry 20 | Three 1-point slots (no natural recovery). |
 
-Positive Stamina must be **strictly greater than** the skill threshold. At zero the comparison allows equality. Threshold and cost are independent. With a Dodge threshold of 1, a balance of 18 passes but an actual cost of 20 can still exhaust it. A threshold of 25 requires more than 25.
+Three easy-to-misread details from Table 6.2:
 
-Common Stamina changes across the 21 profiles are −20 for a forward or backward dodge and −5 for a stationary parry. A Perfect Dodge or counter can restore 50. Gucia's forward and backward dodges cost 25, as do some dodges by Firtho and Lorin. Firtho has a special dodge costing 15. Lorin has a lateral dodge costing 10 and a special dash attack restoring 15.
+- **Ashley**: Both pools keep their on-field policy off-field, though whether they actually tick up still depends on each pool's active switch.
+- **Rex**: Two 60-point slots represent capacity within one pool; instant refills come from skill events.
+- **Gratia**: Her shield pool equals **`25%` of her Max HP**, updating roughly every **`0.033s`** (`−20` on drain / `+8` on recovery per update).
 
-Tinsley's skill combo can cost 20. Gratia's block and Hotel charged attack can cost 10, and her Hotel block can also restore 10. Morgane's skill includes changes of −10 and +50. Cordelia's dash attack and special charge can restore 10 and 90 respectively. Gratia and Cordelia also have moves that drain Stamina over multiple frames. Check which conditions apply before calculating the net cost.
+## 6.6 Shared Stamina and Skill Thresholds
 
-> **[Precision & Edge-Case Details]** The starting drain budget takes the smaller of the non-negative request and current Stamina truncated towards zero. Updates can use a 0.2-point endpoint tolerance and account for extra deductions during the same period.
+The whole team shares a single **`100`-point** Stamina bar that regenerates passively at **`10` points per second** (zero passive drain), with Dodges, blocks, Parries, and per-frame draining moves updating separately. Hitting `0` triggers a **`2s` exhaustion delay** during which passive recovery pauses — though **any external positive Stamina refill** (such as `+50` from a Perfect Dodge or counter) **immediately ends the delay** and restores normal recovery.
+
+#### Table 6.3 The four states of shared Stamina
+
+| State | How Stamina updates |
+| :---: | :--- |
+| Normal | Applies net passive recovery per second and action costs, clamped to `0–100`. |
+| Exhaustion delay | Suspends passive recovery for `2s` or until an external positive refill arrives. |
+| Per-frame drain | Starts with the smaller of whole current Stamina and requested cost, then drains frame by frame. |
+| Paused | Suspends passive updates. |
+
+> **Pitfall Note**: Two Stamina quirks catch players off guard all the time: **entry threshold and actual cost are separate**, and **while Stamina is positive, checks require strictly GREATER THAN the threshold** (only `0` Stamina allows `≥`)! For example, at `18` Stamina, a forward/back Dodge has an entry threshold of `1` so it fires cleanly, yet its actual cost of `20` bottoms you out at `0` into exhaustion delay. Wait out the `2s` delay plus `2.5s` of passive recovery and you sit at exactly **`25`** Stamina — still *unable* to press a `25`-threshold skill until it ticks past `25` (even **`25.01`** passes)! Conversely, landing a **`+50`** Dodge Counter during exhaustion delay unfreezes your bar instantly.
+
+Across the roster, baseline Stamina costs are **`−20` for forward/back Dodge, `−5` for stationary Parry, and `+50` for a qualifying Perfect Dodge or counter**. Notable per-character exceptions (each triggered by its own condition — do not add them together as one flat move cost):
+
+- **Dodge exceptions**: Gucia's forward/back Dodge costs `−25`, as do several Dodges on Firtho and Lorin; Firtho also has a `−15` special Dodge, while Lorin has a `−10` lateral Dodge and a `+15` special dash attack.
+- **Skills and special moves**: Tinsley's skill combo can cost `20`; Gratia's block and Hotel charged attack can cost `10` (with `+10` on Hotel block); Morgane's Skill has both `−10` and `+50` entries; Cordelia's dash attack restores `+10` and her special charge restores `+90`; both Gratia and Cordelia also have per-frame Stamina-draining moves.
+
+> **Deep Dive (Advanced)**
+>
+> - **Per-frame drain tolerance**: The initial per-frame budget takes the minimum of the non-negative request and current Stamina truncated towards zero, uses a `0.2`-point endpoint tolerance, and accounts for concurrent extra deductions during the drain window.
 
 ![Figure 6.2 Two Reactor cost modes and four shared Stamina states](/guides/combat-guide/en/fig6_2_reactor_orbs_and_stamina_fsm.webp)
 
-*Figure 6.2 Internal Reactor tiers, the full indicator and Tactical Assault costs use separate checks. Stamina updates in its own state machine.*
+*Figure 6.2 Reactor tiers, full-bar checks, and Tactical Assault costs run independently, while shared Stamina steps through its four-state machine.*
 
-## 6.7 Execution energy and the shared Execution cooldown
+## 6.7 Execution Energy and the Shared Execution Cooldown
 
-Execution energy measures **remaining cooldown time shared by the team**. The cooldown starts ready after combat initialisation. A successful Execution by the controlled character resets remaining time to the configured duration $T$. The cooldown check requires the feature to be enabled and remaining time at or below zero. Execution also checks target state and character casting conditions.
+Execution energy is effectively a **team-shared Execution cooldown timer**. It starts ready at the beginning of combat, resets to its configured duration $T$ whenever the active character lands an Execution, and passes its readiness check whenever enabled with remaining cooldown `≤ 0` (alongside target state and cast conditions).
 
-Three routes reduce a positive cooldown. Every 1s of elapsed time removes about 1s. Entering Stun and dying each remove the enemy's corresponding number of seconds. Bosses in Table 8.3 remove **12s** at each event. Some ordinary enemies remove **3s** or **4s** each time. See [§4.5 on Break Exploit and same-hit timing](/guides/mechanics/combat-guide/part-04/#en-sec-4-5) for Stun entry. A kill can also generate temporary Silverdrips. The two results apply separately.
+**Under current default settings, $T = 0\text{s}$** — meaning right after an Execution finishes, the cooldown is immediately ready again without blocking your next Execution. If a mode or encounter ever sets a positive cooldown $T > 0$, remaining time drops through three channels: natural time (`1s` per second), stunning an enemy, and killing an enemy. Per [Table 8.3](/guides/mechanics/combat-guide/part-08/#en-sec-8-3), bosses shave **`12s`** on both Stun entry and kill, while ordinary enemies shave **`3s` or `4s`** each. Stun-entry triggers are covered in [§4.5](/guides/mechanics/combat-guide/part-04/#en-sec-4-5), and kills also drop temporary Silverdrips on a separate ledger.
 
-**The default is $T=0$ seconds.** The cooldown check passes immediately after Execution. Stun and kill reductions shorten only a remaining positive cooldown. Assume $T=15$ seconds. Stun a boss after 1s and 2s remain, displaying 86% progress. Alternatively, kill the boss after waiting 3s and the cooldown reaches zero. This duration is illustrative. Mode-specific cooldowns remain unconfirmed.
+> **Deep Dive (Advanced)**
+>
+> - **Positive-cooldown walkthrough**: Suppose a mode sets $T = 15\text{s}$. Wait `1s` after an Execution and stun a boss (`−12s`) → `2s` remain (`86%` progress bar). On another branch, wait `3s` and kill the boss (`−12s`) → remaining cooldown drops to `0s` and becomes immediately ready. Whether future modes configure non-zero Execution cooldowns remains to be seen.
+> - **Precision and progress bar**: Reset duration and per-frame decrements truncate towards zero to four decimal places. Progress shows `0%` when disabled and `100%` when enabled with remaining time `≤ 0`; during a countdown, it rounds `Remaining / Total × 100` *up* to an integer, subtracts it from `100`, and clamps to `0%–100%`.
 
-> **[Precision & Edge-Case Details]** Truncate both reset duration and per-frame deductions towards zero to four decimal places in seconds. Progress is 0% when disabled and 100% when enabled with no positive time left. During an active countdown divide remaining time by total duration, multiply by 100 and round up. Subtract that value from 100 and clamp to 0%–100%.
+![Figure 6.3 Execution cooldown activation, reductions and reset](/guides/combat-guide/en/fig6_3_pursuit_cooldown.webp)
 
-![Figure 6.3 Execution cooldown activation, reductions and resets](/guides/combat-guide/en/fig6_3_pursuit_cooldown.webp)
-
-*Figure 6.3 With the default 0s only the other Execution conditions remain. The positive cooldown timeline uses hypothetical inputs.*
-
-## 6.8 Three-step check (Case Study 6.1)
-
-### Case Study 6.1 Hit charge shares, Reactor costs and Stamina recovery
-
-1. **Estimate.** Assume initial raw charge 2, base generation 3, Ultimate Charge Efficiency 120%, generation bonus 20% and global recharge multiplier 1. Set the generation coefficient $K=1$ and flat bonus $A=0$. Assume sequence decay $\Delta\ge3.6$ points per subsequent hit, enough to cancel both raw charge and generation from the second hit onwards. The on-field character should gain 2.4. Using that amount as the off-field basis would overestimate each share at 1.2.
-2. **Allocate precisely.** Two eligible teammates each get $2\times50\%=1$, giving **2.4 / 1 / 1** on field and off field respectively, plus **3.6** generated. All four amounts are 0 on the second hit of this sequence. A separate first hit with base 1.5 and generation 0 gives **1.8 / 0.75 / 0.75** and generates 0.
-3. **Check the result.** Start one Reactor at 26 and assume full collection. Add 3.6 on hit, 13 from Parry, 10 from a kill, 10 from a skill node, 30 from an independent affix and a top-up of 7.4 for **29.6 → 42.6 → 52.6 → 62.6 → 92.6 → 100**. The node and affix use Alf's values as separate events. One ordinary payment of 100 or two Hotel base payments of 50 leave zero. At full charge the components are $(40,25,15,10,5,3,2)$. Paying the first 50 leaves $(20,12.5,7.5,5,2.5,1.5,1)$. Separately, start at 18 Stamina, pass the threshold of 1 and spend 20 to reach 0. Wait 2s and recover for 2.5s to reach **25**, still short of passing the 25 threshold. **25.01** passes. An external **+50** during exhaustion restores normal status immediately.
+*Figure 6.3 Current default cooldown is 0s; the lower timeline illustrates how Stun-entry and kill reductions work under a positive cooldown.*

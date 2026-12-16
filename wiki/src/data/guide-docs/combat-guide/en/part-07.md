@@ -1,213 +1,201 @@
-A full Reactor in Hilbert's Hotel pays for two base Tactical Assaults. Who should get the second one? Check what it triggers, how many hits those effects deliver and whether the Main Character can survive until the next recharge. This part starts there and connects choices during a run to progress between runs.
+Step inside **Hilbert's Hotel**, and one full Reactor pays for two base Tactical Assaults. Deciding who gets that second cast, whether your cards actually snowball together, and whether your Main Character can survive until the next recharge are the three keys to clearing high floors. This chapter breaks down both in-run combat and build rules and the between-run grind for Membership Privileges, Rebate Points, and Weekly Merits.
 
-## 7.1 Fixed Main Character and shared Reactor
+## 7.1 Fixed Main Character, Shared Reactor and Hotel Front-Load Buffs
 
-Tiers of Glory, Tiers of Hardship and Tiers of Modernity each require at least two team members. The Main Character stays fixed alongside three Side Character slots. If the Main Character falls without an exemption, defeat resolves immediately. Surviving Side Characters cannot automatically take over. Check first whether survival effects cover the Main Character.
+All three themes — *Tiers of Glory*, *Tiers of Hardship*, and *Tiers of Modernity* — require at least two team members: one **fixed Main Character** plus up to three **Side Characters**. If the Main Character goes down without death prevention, the run fails immediately — even if all three Side Characters are sitting at full HP, they will not automatically swap in. Survival cards should always protect your Main Character first.
 
-All 16 entries start at 100% HP, 0% permanent Silverdrips and 50% temporary Silverdrips. At capacity 100 that covers one base Tactical Assault. Entry synchronisation determines actual starting values. A Tactical Assault selects a Side Character and checks the team balance against that slot's cost. All 21 profiles cost 50, and all 269 Catalysts add 0 at every level. The 66.5 in Figure 7.1 is the starting value before the character adjustment. Budget 50 points per cast. Free casts can separately waive eligibility requirements or payment.
+Every one of the 16 Hotel entries starts at **`100%` HP, `0%` permanent Silverdrips, and `50%` temporary Silverdrips** (`50` points out of a `100`-point Reactor — enough for one base Tactical Assault right out of the gate). All 21 playable profiles cost exactly **`50` points** for a base Tactical Assault, and all 269 Catalysts add `0` extra cost at every level (the `66.5` shown in Figure 7.1 is the pre-adjustment starting base before character reductions fold it cleanly down to `50` — always budget `50` per cast; free-cast effects waive eligibility or payment separately).
 
-Side Characters have a −100% modifier to Silverdrip generation on hit, cancelling the default multiplier. Check independent flat amounts and direct recharge separately. Shared Reactor payments reduce elements proportionally as in [§6.4](/guides/mechanics/combat-guide/part-06/#en-sec-6-4). Spending from 100 down to 50 leaves 20 of an original 40 points in one element.
+One important catch: Side Characters carry a **`−100%`** modifier on Silverdrip generation on hit, zeroing out normal floor-drop multipliers (independent flat drops and direct Reactor recharge skills still work). Just as in [§6.4](/guides/mechanics/combat-guide/part-06/#en-sec-6-4), spending `50` out of a full `100` shared Reactor halves every stored element proportionally — e.g., `40` points in one element drop to `20`.
 
-#### Table 7.1 Hotel bonuses when a character deals damage on field
+To help Supports, Healers, and Breakers hold their own when played as the fixed Main Character, the Hotel also grants **on-field damage bonuses** by character:
 
-| Final DMG bonus | Character | Stun bonus |
+#### Table 7.1 Hilbert's Hotel bonuses when dealing damage on-field
+
+| Final DMG bonus | Characters | Stun Bonus |
 | :---: | :---: | :---: |
 | 0 | Munin, Hugin, Alf, Bentham, Ashley, Rex | None |
 | +10% | Lorin, Captain Kaboom, Cordelia, Tinsley | +100% |
 | +60% | Firtho, Grimm, Argos, Skink, Susan, Feys, Gucia, Gratia, Red Rose, Cynthia II, Morgane | None |
 
-> **[Precision & Edge-Case Details]** The Hotel grants these bonuses on entry. For each hit, check who deals the damage and whether that character is on field at that moment. For example, an on-field hit by Lorin gains +10% Final DMG and +100% Stun. Putting Lorin in a side slot does not grant those bonuses to the Main Character's attacks. Apply any event bonuses separately.
+> **Deep Dive (Advanced)**
+>
+> - **On-field check**: These entry buffs attach per character and check two things on every hit: *who* owns the damage, and *whether that character is currently on-field*. An on-field hit by Lorin gains `+10%` Final DMG and `+100%` Stun Bonus; putting Lorin in a Side Character slot does not pass those bonuses to the Main Character's hits. Extra bonuses from in-run events calculate separately.
 
 ![Figure 7.1 Combat and progression in Hilbert's Hotel](/guides/combat-guide/en/fig7_1_hilbert_combat_and_loop.webp)
 
-*Figure 7.1 Side Characters share temporary Silverdrips. After checkout, Membership Stamps, Rebate Points and Weekly Merits advance separate rewards.*
+*Figure 7.1 Side Characters share the team Reactor; after checkout, Membership Stamps, Rebate Points, and Weekly Merits advance separate reward tracks.*
 
-## 7.2 Catalyst forms, pools and shops
+## 7.2 Catalyst Forms, Candidate Pools and Shops
 
-There are 111 base, 101 reshaped and 57 reformed Catalysts. Of these, 109 cap at level 3 and 160 at level 1. To assess a build, check the entry's candidate pool, then shop and unlock conditions. Catalogue pairs show how forms relate. Whether you can collect both materials to Reform *Butterfly Crystal* in one run depends on actual offers.
+The Hotel holds **269 Catalysts** across three tiers — **111 base, 101 reshaped, and 57 reformed** (109 cap at level 3; 160 cap at level 1). If you want to chase a specific Reformed Catalyst like *Butterfly Crystal*, do not check the recipe catalogue alone — verify first that both prerequisite forms actually exist in your chosen entry's pool and are unlocked.
 
-#### Table 7.2 Base and reshaped forms by entry pool
+#### Table 7.2 Base and reshaped Catalysts by entry candidate pool
 
-| Theme and enemy level | Shared | Tiers of Glory 20–40 | Tiers of Glory 50 | Tiers of Hardship 30–40 | Tiers of Modernity 30–40 | Tiers of Modernity 50 |
+| Theme & enemy level | Shared | Tiers of Glory 20–40 | Tiers of Glory 50 | Tiers of Hardship 30–40 | Tiers of Modernity 30–40 | Tiers of Modernity 50 |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Candidates | 78 | 40 | 64 | 46 | 46 | 60 |
 | Pairs | 39 | 20 | 32 | 23 | 23 | 30 |
 
-The Lv. 60 and 75 entries for all three themes and Lv. 50 Tiers of Hardship use the Shared pool. The six pools contain 334 slots covering **39 pairs and 78 distinct Catalysts**. Shops sell only base forms from these pools. At Lv. 30 and 40, Tiers of Modernity has 23 base forms but lists only 19 in the shop, omitting *Cat's Eye*, *Fire Quartz*, *Smoky Citrine* and *Purpurite Grains*. Pool membership, unlocking and drawing an item are separate conditions. Slot counts alone cannot give draw probabilities.
+All Lv. 60 and Lv. 75 entries across the three themes — plus *Tiers of Hardship* Lv. 50 — draw from the **Shared** 78-Catalyst pool. Across all six pools, 334 total slots cover **39 pairs (78 distinct base/reshaped Catalysts)**. Shops stock only base forms from the active pool and sometimes omit a few: *Tiers of Modernity* Lv. 30 and 40 have 23 base forms in the pool, yet the shop stocks only 19, leaving out *Cat's Eye*, *Fire Quartz*, *Smoky Citrine*, and *Purpurite Grains*.
 
-The effect determines damage type. A Catalyst may change a hit's flat damage according to its source without changing the calculation path. *Fire Quartz* and *Spinel* deal True DMG. For *Molten Sulphur*, separate the ATK and flat terms.
+Damage resolution always follows the Catalyst's actual effect: tweaking a hit's flat damage does not change its calculation path. *Fire Quartz* and *Spinel* deal True DMG, whereas *Molten Sulphur* splits its ATK term and flat term separately. Meanwhile, the Resonance Blessing ***Sublime Resonance*** grants the team **`+7.5%` Final DMG** and attempts a bonus same-element Resonance trigger whenever Resonance fires (still subject to target state).
 
-**Resonance Blessing.** The Hotel Blessing *Sublime Resonance* grants the team **+7.5% Final DMG Bonus** and attempts an extra same-element Resonance trigger whenever Resonance occurs (still subject to the target's state).
-
-**Filtering tip.** These 12 reshaped forms have filter categories that differ from their detail elements — Blazing Alum, Fulgurite Copper, Ultra Vibrathrite, Rhythmite, Rosickýite, Glacimarite, Thunderbolt Ash, Seabed Iron, Matte Gold, Teardrop Tanzanite, Rose Quartz and Antarcticite. The detail element matches the damage. Clear the type filter if an item is missing.
+> **Pitfall Note**: Twelve reshaped Catalysts — *Blazing Alum*, *Fulgurite Copper*, *Ultra Vibrathrite*, *Rhythmite*, *Rosickýite*, *Glacimarite*, *Thunderbolt Ash*, *Seabed Iron*, *Matte Gold*, *Teardrop Tanzanite*, *Rose Quartz*, and *Antarcticite* — have **filter tags that do not match the element listed on their detail page**! Combat damage follows the detail-page element; if you cannot find one via the elemental filter during a run or in the catalogue, clear the filter to spot it immediately.
 
 ![Figure 7.2 Catalyst forms and six candidate pools](/guides/combat-guide/en/fig7_2_catalyst_evolution_and_pool.webp)
 
-*Figure 7.2 Base and reshaped forms enter pools in pairs. Actual Boosted, Reshape and Reform options and weights depend on the run.*
+*Figure 7.2 Base and reshaped Catalysts enter pools in pairs; Boosted, Reshape, and Reform offers depend on the run.*
 
-## 7.3 Privilege Cards, Mementos and damage gains
+## 7.3 Privilege Cards, Mementos and Real Damage Gains
 
-Check character restrictions first when choosing Privilege Cards, then distinguish combat bonuses from benefits between runs. Match character-specific cards to the deployed team. The 54 Mementos divide into 6, 14, 14 and 20 from lowest to highest quality. Shops cover only 25.
+When picking Privilege Cards, first check character locks and separate in-run combat cards from between-run economy cards. The 54 Mementos divide by rarity into `6 / 14 / 14 / 20` from lowest to highest quality, with Hotel shops stocking 25 of them.
 
-*Rainy Night Pursuit*, *Singer of Love*, *Divided Attention* and *Lovely Sugar* each give their designated character +225% to both Ultimate DMG Bonus and Ultimate Charge Efficiency. The former enters the Ultimate damage pool and the latter changes charging. *Lovely Sugar* also switches Cynthia II's Ultimate. The regular Privilege Card shop omits it. How to obtain it remains unconfirmed. The enhanced Ultimate creates two identical moon fields on the same frame. See [§5.6](/guides/mechanics/combat-guide/part-05/#en-sec-5-6) for pull radius, force and duration.
+Before calculating any Hotel buff's true gain, learn one huge hidden rule the UI never mentions: **combat Privilege Cards and 4★ combat Mementos automatically grant hidden quality-based Final DMG!** The exact tiers are:
 
-> **[Implementation vs. In-Game Text]** *Shears of Golden Boughs* and *Hidden Spike* cost 400 each. The Shears grant +50% general DMG Bonus and inflict 50% vulnerability on the holder. The Spike grants +100% general DMG Bonus and inflicts 100% vulnerability. Each grants another +25% Final DMG. Calculate the two damage layers separately and check whether the Main Character can survive the extra damage.
+- **Blue combat Privilege Cards**: hidden **`+5%`** Final DMG.
+- **Purple combat Privilege Cards**: hidden **`+7.5%`** Final DMG.
+- **Gold combat Privilege Cards**: hidden **`+11.25%`** or **`+22.5%`** Final DMG.
+- **All 14 current 4★ combat Mementos** (including *Toxic Whip*, *Lucky Card*, *Lucky Pendant*, *Shears of Golden Boughs*, *Hidden Spike*, and the rest): every single one carries a uniform hidden **`+25%`** Final DMG (non-combat economy or utility Mementos do not).
 
-Suppose you have 60% general and 30% elemental bonuses with no other Final DMG increase. Buying *Shears of Golden Boughs* alone gives relative output $2.40\div1.90\times1.25\approx1.5789$. Choosing *Hidden Spike* instead gives $2.90\div1.90\times1.25\approx1.9079$. With existing Final DMG bonuses, replace the last factor with the ratio of Final DMG multipliers after and before purchase.
+Four character-specific powerhouse cards — *Rainy Night Pursuit*, *Singer of Love*, *Divided Attention*, and *Lovely Sugar* — each give their designated character **`+225%` Ultimate DMG Bonus** (Layer-2 Ultimate pool) and **`+225%` Ultimate Charge Efficiency**. *Lovely Sugar* also switches Cynthia II's Ultimate to its upgraded Hotel form that spawns two identical moon fields on the same frame (see [§5.6](/guides/mechanics/combat-guide/part-05/#en-sec-5-6)).
 
-**Trigger tip.** *Plucking the Strings* converts Resonance CRIT above 100% into Resonance CRIT Multiplier. Below 100% the negative difference may actually reduce the multiplier. The direct-damage chance trigger for *Runaway Carriage* has neither a displacement threshold nor a 0.5s ICD. It deals True DMG equal to 0.5% of current HP. The regular shop omits this card and availability remains unconfirmed.
+> **Pitfall Note**: Both ***Shears of Golden Boughs*** and ***Hidden Spike*** cost `400` Hospitality Vouchers in the shop and state *"this character's Final DMG is increased by 50% / 100%, and their DMG taken is increased by 50% / 100%"*. In reality, their headline bonus goes into **Layer-2 general DMG Bonus (`+50%` / `+100%`)**, while cutting the wearer's Layer-2 damage reduction by `50%` / `100%` (making them take far heavier hits). The **`+25%` Final DMG** they also provide is simply the standard hidden 4★ combat Memento bonus above! With `60%` general DMG Bonus, `30%` elemental DMG Bonus, and zero prior Final DMG, buying *Shears of Golden Boughs* alone multiplies output by `2.40 ÷ 1.90 × 1.25 ≈ 1.5789×` (or `2.90 ÷ 1.90 × 1.25 ≈ 1.9079×` for *Hidden Spike*). By mid-to-late run, however, your stack of combat Privilege Cards and 4★ Mementos already carries hefty Final DMG, diluting that `+25%` additively — so weigh the extra damage taken carefully before buying.
 
-## 7.4 Four Exploit types and trigger counts
+Let us run ***Molten Sulphur*** and ***Exposed Weakness*** alongside *Shears of Golden Boughs* to see how hidden quality Final DMG and Table 7.1 on-field bonuses combine in practice. Take a character with `3,000` ATK, `60%` general DMG Bonus, `30%` Ignis DMG Bonus, and *Shears of Golden Boughs* (Layer-2 total `1 + 60% + 30% + 50% = 2.40`, plus `+25%` hidden 4★ Memento Final DMG), non-CRIT. To keep the DEF Multiplier cleanly at `0.50`, set combat level `90` and enemy DEF `1,100` (Attacker Level Base = `1,100`; character level caps at Lv. 80 in practice, and Lv. 90 simply gives clean proportions here):
 
-Let $B$ be each track's initial value, $a$ the sum of its flat bonuses and $r$ the sum of multiplier bonuses. Only Flurry uses the temporary flat bonus $h$ and only Pummel uses the temporary multiplier $l$. Set unused terms to zero. Each track's final Exploit value is
+- ***Molten Sulphur***: `112.5%` ATK multiplier plus flat damage `Combat Level × 22.5 × Flurry Exploit`. At Flurry Exploit `50`, DEF `0.5` scales only the ATK term (never the flat term), giving pre-Final damage `(3000 × 0.5 × 1.125 + 90 × 22.5 × 50) × 2.40 = 247,050`. With no Table 7.1 on-field bonus, multiplying by the 4★ Memento's `1.25` gives `308,812.5` → displays **`308,813`**; on a **`+60%`** on-field character from Table 7.1, Final DMG reaches `1 + 25% + 60% = 1.85`, jumping to **`457,043`**.
+- ***Exposed Weakness*** (a blue combat Privilege Card, carrying **`+5%`** hidden Final DMG): `0%` ATK multiplier and `100` flat damage per point of Crush Exploit. At Crush Exploit `150`, base flat damage is `100 × 150 = 15,000`, multiplied by `2.40` to `36,000`. With no Table 7.1 bonus, multiplying by `1 + 25% + 5% = 1.30` yields **`46,800`**; on a `+60%` on-field character, multiplying by `1 + 25% + 5% + 60% = 1.90` yields **`68,400`**.
 
-$$
-S=(B+a+h)(1+r+l).
-$$
+Two quirky card triggers worth remembering:
 
-#### Table 7.3 Starting values and main uses of the four tracks
+- ***Plucking the Strings***: Converts Resonance CRIT *above* `100%` into Resonance CRIT Multiplier — **below `100%`, the negative difference can actively reduce your Resonance CRIT Multiplier**, so never pick it on low-CRIT builds.
+- ***Runaway Carriage***: Its direct-damage proc has no movement threshold and no `0.5s` ICD, dealing True DMG equal to `0.5%` of the target's current HP.
 
-| Track | Initial value | What to check |
-| :---: | :---: | :---: |
-| Flurry Exploit | 6.25 | Probability per check and eligibility for extra hits |
-| DoT Exploit | 12.5 | Whether the tick interval is accepted and how stack caps combine |
-| Pummel Exploit | 25 | Effective elapsed time on the timer |
-| Crush Exploit | 62.5 | Flat values of specific effects and the damage window during weakness |
+> **Deep Dive (Advanced)**
+>
+> - **Shop catalogue note**: Neither *Lovely Sugar* nor *Runaway Carriage* appears in standard Privilege Card shop lists; how to obtain them outside regular shops is not yet confirmed.
+> - **Relative gain with existing Final DMG**: When you already hold Final DMG from combat Privilege Cards, other 4★ Mementos, or Table 7.1's on-field bonus, replace the `1.25` factor in the *Shears of Golden Boughs* / *Hidden Spike* ratio with `(Post-Purchase Final DMG Multiplier) ÷ (Pre-Purchase Final DMG Multiplier)`.
 
-*Learning the Ropes* mentions Flurry and Pummel. In practice it adds 2 to the base multiplier term on all four tracks and sharply reduces Resonance Efficiency. Tripling the initial value works only when flat and other multiplier bonuses are zero.
+## 7.4 The Four Exploit Mechanics and Common Pitfalls
 
-### Flurry probabilities by hit
+Hotel builds revolve around four Exploit tracks — **Flurry, DoT, Pummel, and Crush** — all sharing one clean formula:
 
-*Spiritual Amplification* adds $0.0128S$ to trigger chance. *Lucky Card* changes the default probability multiplier from 1 to 2. With base probability $p$ the combined value is $P=2(p+0.0128S)$. Each hit requires a random number strictly below its threshold. Effects linked to *Sustain Pedal* can check $P,P-1,\ldots,P-4$ in turn. The expected hit count per eligible opportunity is
+$$\text{Final Exploit} = (\text{Initial Value} + \text{Flat Bonuses} + \text{Temp Flat}) \times (1 + \text{Multiplier Bonuses} + \text{Temp Multiplier})$$
 
-$$
-E=\sum_{j=0}^{m-1}\min(1,\max(0,P-j)).
-$$
+Only Flurry uses the temporary flat slot and only Pummel uses the temporary multiplier slot; unused terms are `0`.
 
-Use $m=1$ for a single hit and $m=5$ when the linked pedal is active. Only specified effects support extra hits, including some Catalysts outside the pools. *Ovation of the World* requires unlocking and starts at 40% for the first hit. *Lucky Pendant* retains its cooldown and single-hit limit.
+#### Table 7.3 Initial values and core roles of the four Exploit tracks
 
-### DoT intervals and stacks
+| Track | Initial value | What it drives in combat |
+| :---: | :---: | :--- |
+| Flurry Exploit | 6.25 | Trigger probability per check and multi-hit rollovers |
+| DoT Exploit | 12.5 | Whether shortened tick intervals write cleanly, plus DoT stack caps |
+| Pummel Exploit | 25 | Effective elapsed time on Pummel timers |
+| Crush Exploit | 62.5 | Flat damage on Crush effects and Weakened-window extensions |
 
-Consider a periodic effect with a base interval of 1000 ms and a duration of 5s. With *Sanguine Kiss* alone, $k=0.016$. *Bloody Goblet* has a haste duration and cooldown of 10s each. At haste stacks $n>0$ use $k=0.032n$ for Goblet alone and $k=0.032n+0.016$ with Kiss too. Goblet handles the calculation during haste. The Kiss-only branch writes the interval only at zero haste stacks.
+Quick tip on ***Learning the Ropes***: its text mentions only Flurry and Pummel, yet it actually adds **`+2` to the base multiplier term across all four tracks** (while slashing Resonance Efficiency). That triples your starting Exploit only when flat and other multiplier bonuses are `0`.
 
-$$
-T=1000\max(0.25,1-kS)\quad\text{ms}.
-$$
+### Flurry Multi-Hit Probabilities
 
-> **[Implementation vs. In-Game Text]** A shortened interval must equal an integer number of milliseconds exactly. With Goblet alone at one stack and DoT Exploit 25, the game accepts 250 ms. With Kiss alone at Exploit 20, subtracting 0.32 from 1 in binary floating-point arithmetic gives a value just below 0.68. The interval comes out at 679.9999999999999 ms. It fails the integer check despite being close to 680 ms. Keep the previous valid interval.
+*Spiritual Amplification* adds **`+1.28%`** trigger chance per point of Flurry Exploit, and *Lucky Card* doubles (`×2`) the combined probability. With both equipped:
 
-*Scarlet Masque* adds a flat $\lfloor S/6.25\rfloor$ and *Nightmare Corruption* adds 1 to the multiplier. With both, the cap is $(\text{base cap}+\lfloor S/6.25\rfloor)\times2$. Interval and stack updates apply separately. The 0.25 lower bound is a ratio specific to these formulas. It establishes neither a universal 250 ms minimum nor an immediate refresh for every effect already ticking.
+$$\text{Combined Flurry Chance} = 2 \times (\text{Base Chance} + 1.28\% \times \text{Flurry Exploit})$$
 
-### Pummel timing and the Crush window
+Ordinary single-hit procs still fire at most once even past `100%`; however, effects linked to ***Sustain Pedal*** (including several off-pool Catalysts; *Ovation of the World* requires unlocking and starts at `40%`) can roll up to **5 hits**, subtracting `100%` per hit as they go. With `40%` base chance plus *Spiritual Amplification* and *Lucky Card*: at Flurry Exploit `84.375`, combined chance hits `(0.4 + 84.375 × 0.0128) × 2 =` **`2.96`** (`296%`) — still `1` hit without the pedal, or `2` guaranteed hits + `96%` for a 3rd (**`2.96` expected hits**) with the pedal. Pushing Flurry Exploit to `174.375` drives combined chance to **`5.264`**, capping out at **`5` hits**. By contrast, *Lucky Pendant* (`30%` base) calculates to **`2.76`** at Flurry Exploit `84.375`, yet stays strictly capped at **`1` hit** with its ICD because it does not hook into *Sustain Pedal*.
 
-The Pummel timer runs for 300s after starting or resetting and updates elapsed time every 0.1s. The first check passes automatically. Later checks require the specified time. With the relevant acceleration effect, multiply elapsed time by $S/25$. At Exploit 50, for example, 3 real seconds count as 6 seconds.
+### DoT Tick Intervals and Stack Caps
 
-The Crush weakness marker lasts 16s by default. *Gloaming Dusk* sets a fixed 5s extension for 21s total. Triggering again does not stack the extension to 10s. The marker runs independently of the target's own Stun duration.
+Take a periodic effect with a `1,000 ms` base interval and `5s` duration: *Sanguine Kiss* alone trims `1.6%` per point of DoT Exploit (coefficient `0.016`); *Bloody Goblet*'s haste lasts `10s` (`10s` cooldown) and at $n > 0$ haste stacks gives `0.032n` alone or `0.032n + 0.016` together with *Sanguine Kiss* (*Bloody Goblet* handles the maths during haste; *Sanguine Kiss* runs solo only at `0` haste stacks). Intervals floor at **`25%`** of base (`250 ms`):
+
+$$\text{Target Interval (ms)} = 1000 \times \max(0.25,\ 1 - \text{Reduction Coeff.} \times \text{DoT Exploit})$$
+
+> **Pitfall Note**: Shortened tick intervals must land on an **exact integer millisecond** to be accepted! With *Sanguine Kiss* alone at DoT Exploit `20` (or 1-stack *Bloody Goblet* at DoT Exploit `10`), `1000 × (1 − 0.32)` looks like an exact `680 ms` on paper, yet binary floating-point arithmetic evaluates `1 − 0.32` slightly below `0.68`, producing **`679.9999999999999` ms**! That invisible discrepancy fails the exact-integer check, rejecting the update and leaving you stuck on the unshortened old interval. By contrast, 1-stack *Bloody Goblet* at DoT Exploit `25` hits the `0.25` floor cleanly at **`250` ms** and applies without a hitch.
+
+Stack caps update independently of tick intervals: *Scarlet Masque* adds `⌊DoT Exploit ÷ 6.25⌋` flat stacks and *Nightmare Corruption* doubles the total cap, giving `(Base Cap + ⌊DoT Exploit ÷ 6.25⌋) × 2` together — e.g., at DoT Exploit `25` with base cap `1`, `(1 + 4) × 2 =` **`10` stacks**. Also note that `0.25` is merely the ratio floor of this formula, not a universal `250 ms` minimum across every DoT, nor does it reset timers already ticking.
+
+### Pummel Clocks and Crush Windows
+
+Pummel timers run for `300s` after starting or resetting, ticking every `0.1s`. The first check passes immediately, and later checks wait for their target time; with acceleration active, `Effective Elapsed Time = Real Time × (Pummel Exploit ÷ 25)` — so at Pummel Exploit `50`, `3` real seconds count as `6` seconds.
+
+The Crush Weakened marker lasts **`16s`** by default. *Gloaming Dusk* writes a flat `5s` extension up to **`21s`** (re-triggering does not stack it to `10s`), tracked separately from the enemy's own Stun duration.
+
+> **Deep Dive (Advanced)**
+>
+> - **Compact four-track formulas**: Final Exploit $S = (B + a + h)(1 + r + l)$; expected Flurry hits $E = \sum_{j=0}^{m-1} \min(1, \max(0, P - j))$ where $P = 2(p + 0.0128S)$ ($m=1$ single, $m=5$ pedal; each roll requires strictly less than threshold); DoT interval $T = 1000\max(0.25, 1 - kS)$ ms.
+> - **DoT float-rejection audit**: Sampling 50 discrete DoT Exploit values from `1.25` to `62.5` in steps of `1.25` (`1` haste stack, `1,000 ms` base), Kiss-only, Goblet-only, and Kiss + Goblet fail the integer check on **`10`**, **`3`**, and **`4`** points respectively (deterministic float misses, not random failure rates). If a DoT feels stuck at slow speed in a run, nudge DoT Exploit by one tier to step cleanly off a bad value.
 
 ![Figure 7.3 Four Exploit types and activation limits](/guides/combat-guide/en/fig7_3_four_momentum_curves.webp)
 
-*Figure 7.3 The left panel compares trigger counts. The right marks rejected DoT intervals. The bottom lists starting values for all four tracks.*
+*Figure 7.3 Left: Flurry trigger counts with and without Sustain Pedal. Right: DoT Exploit values rejected by binary floating-point checks. Bottom: initial values across all four tracks.*
 
-## 7.5 Theme routes and enemy scaling by step
+## 7.5 Theme Routes, Shop Budgets and Enemy Step Scaling
 
-After choosing an entry, check its route, enemy level and Catalyst pool. First and repeat visits follow the same route. Each theme has one starting entry. The other 13 require clearing the preceding level and some also have count requirements. Tiers of Hardship and Tiers of Modernity share an additional prerequisite.
+Choosing an entry locks in its route length, enemy level, and Catalyst pool — first clears and repeat runs share the exact same route layout. Each theme has one open starter entry, with the remaining 13 requiring the prior level (plus count prerequisites on some); *Tiers of Hardship* and *Tiers of Modernity* share one unlock prerequisite.
 
-#### Table 7.4 Entries by theme and enemy level
+#### Table 7.4 Entry overview across all three themes
 
-| Theme | Enemy level | Final step | Levels with elite endpoints |
+| Theme | Enemy levels | Final steps | Levels with elite endpoints |
 | :---: | :---: | :---: | :---: |
 | Tiers of Glory | 20, 30, 40, 50, 60, 75 | 8, 12, 12, 12, 13, 13 | 60, 75 |
 | Tiers of Hardship | 30, 40, 50, 60, 75 | 12, 12, 13, 13, 13 | 50, 60, 75 |
 | Tiers of Modernity | 30, 40, 50, 60, 75 | 12, 12, 12, 13, 13 | 60, 75 |
 
-Match levels to final steps in order. Lv. 20 Tiers of Glory offers two candidate event groups only at step 3. Other routes offer two groups at steps 3, 6, 7 and 8. Doors and event order depend on the run.
+Match enemy levels to final steps in order. *Tiers of Glory* Lv. 20 forks only at step 3, while all other routes fork at steps 3, 6, 7, and 8. At a fork, check your Main Character's HP first — shops offer both healing and purchases, whereas Encounters depend on the options rolled.
 
-At a fork, check whether your team needs healing. Shops offer both recovery and purchases, while Encounters depend on the choices offered. Base prices in Hospitality Vouchers are 180 per Catalyst, 120, 180, 360 or 720 per Privilege Card and 180, 300 or 400 per Memento. Refreshes cost 20, 30 or 50. If the refresh costs 20, keep at least 420 Vouchers to afford *Shears of Golden Boughs* should it appear.
+Base shop prices in Hospitality Vouchers are crisp: **`180` per Catalyst, `120 / 180 / 360 / 720` per Privilege Card, and `180 / 300 / 400` per Memento**, with refreshes costing **`20 / 30 / 50`**. If you plan to refresh once (`20`) and still buy a `400`-Voucher *Shears of Golden Boughs* or *Hidden Spike*, keep at least **`420` Vouchers** on hand.
 
-Apply enemy level growth before step scaling. Let $T(x)$ truncate towards zero to four places and clamp to range. $b$ is the base stat, $g$ growth, $q$ step scaling and $\Delta q$ the extra wave bonus. The final stat is
+Enemy stats scale in two stages: **enemy level growth first, then current step multiplier** (the top entry recommends Lv. 80 but scales enemies at Lv. 75; all 7 entries reaching step 13 end in an elite fight, while the 8 ending at step 12 use step-12 multipliers). Taking a typical enemy base profile (`1,920` HP, `28` ATK, `200` DEF; Lv. 75 growth `102.0359 / 22.4035 / 4.75`; step-13 scaling `486 / 1.5 / 2`) along *Tiers of Glory* Lv. 75 shows how explosively numbers ramp (HP grows first to `195,908.928`, then multiplies by `486` at step 13):
 
-$$
-X=T\!\left(T(bg)\times(q+\Delta q)\right).
-$$
-
-> **[Precision & Edge-Case Details]** Each step limits points to $[-2{,}147{,}483{,}648,2{,}147{,}483{,}647]$. Zero base scaling counts as 1×. The highest tier recommends level 80 and uses Lv. 75 enemy growth. Eight entries end at step 12 and use its multipliers.
-
-All seven entries reaching step 13 end with an elite fight. All 16 entries cap endless waves at 1, so actual calculations use $\Delta q=0$. Only in a hypothetical multi-wave run would wave $w$ add $2w$ and $1.5w$ to HP and ATK multipliers respectively, leaving DEF unchanged. Add wave bonuses to step scaling without compounding across waves.
-
-![Figure 7.4 Route endpoints and enemy stat multipliers](/guides/combat-guide/en/fig7_4_hilbert_step_and_endless_scaling.webp)
-
-*Figure 7.4 Each route stops at its entry's endpoint. Multiple waves illustrate only where the bonuses enter.*
-
-## 7.6 Membership Privileges, Rebate Points and Weekly Merits
-
-Each theme uses its own Hospitality Voucher for purchases during a run. Icons can overlap with the Hilbert's Hotel Voucher. Check item names and uses. Icons alone establish neither interchangeability nor carry-over between runs.
-
-#### Table 7.5 Resources and goals between runs
-
-| Resource | Progress | Main use |
-| :---: | :---: | :---: |
-| Membership Stamp | 50 per node, 2700 total | Unlock 24 tiers and 54 nodes of Membership Privileges |
-| Rebate Points | 100 per level, initial cap 20 levels, full track 30 levels | Hotel Points Exchange. Full rewards include 450 Reactor Crystals and 260,000 Ounces. |
-| Weekly Merits | 500 per tier, 6 tiers totalling 3000 | Tracks starting at World Levels 1 and 4 each include 50 Reactor Crystals and respectively 60,000 and 120,000 Ounces. |
-
-Membership Privileges begin at the starting stage of Tiers of Glory. For the cheapest route, take the union of mandatory prerequisites and pay for shared nodes once. Where alternatives are allowed, compare total costs for complete paths. *VIP Certification* and *Lucky Perks* both require multiple prerequisites. The full tree adds 4000 base HP, 450 ATK and 225 DEF. All seven elements get 5% bonus, 5% amplification and 5% penetration each.
-
-**Privilege tip.** *Special Assurance* mentions only ailment damage but provides 5% general amplification that also works on ordinary damage. This applies at a different stage from the Final DMG bonuses in Table 7.1.
-
-Hotel levels 15 and 30 correspond to *Distinguished Hotel Guest* and *Welcome, Detective* respectively. A separate 20 levels belong to *Scarlet Sojourn* and do not count towards the Hotel. Check the game screen separately for season end, the exchange deadline and availability of rewards above level 20.
-
-First-time rewards across 16 entries total 9000 Reactor Crystals, 1,280,000 Ounces and 128 copies of *The Science of All Things: Volume III*. Another 7 achievements grant 50 Reactor Crystals in total. Check-In Incentives cost 60 Vitality each across all three themes. Of 16 entries, 15 list optional rewards. Weekly free attempts default to 0. Check the actual balance and payout at confirmation.
-
-> **[Implementation vs. In-Game Text]** At Lv. 30 in all three themes, moving from step 11 to step 12 lowers listed Rebate Points from 140 to 100, raises Membership Stamps from 40 to 50 and raises Weekly Merits from 450 to 500. Payment at step 11 on early checkout remains unconfirmed. These figures alone do not establish an advantage to leaving early.
-
-## 7.7 Three-step checks (Case Studies 7.1–7.5)
-
-### Case Study 7.1 Molten Sulphur and Exposed Weakness
-
-1. **Set up.** To hold the damage fraction after DEF at 0.5, assume combat Lv. 90 and 1100 target DEF. The defence constant is then also 1100. This is a hypothetical calculation. Character progression still caps at Lv. 80. Use 3000 ATK, 60% general and 30% Ignis bonuses, *Shears of Golden Boughs* and no critical hits. Assume each hit meets its own trigger conditions and all other modifiers are neutral.
-2. **Separate the layers.** *Molten Sulphur* scales with 112.5% of ATK. Its flat term is combat level times a coefficient of 22.5 times Flurry Exploit. With Flurry Exploit at 50, only the ATK term passes through DEF, giving $(3000\times0.5\times1.125+90\times22.5\times50)\times2.40=247{,}050$. *Exposed Weakness* has zero ATK scaling and adds 100 flat damage per point of Crush Exploit. At 150 points, the flat term is $100\times150=15{,}000$. The standard damage formula gives $15{,}000\times2.40=36{,}000$. The card also grants 5% Final DMG.
-3. **Resolve.** Without the entry adjustment the first gives $247{,}050\times1.25=308{,}812.5$, rounding up to **308,813**, and the second $36{,}000\times1.30=46{,}800$. For an on-field character in Table 7.1 who gains +60% Final DMG, the results are $\lceil247{,}050\times1.85\rceil=$ **457,043** and $36{,}000\times1.90=$ **68,400** respectively.
-
-### Case Study 7.2 Trigger chances above 100%
-
-1. **Set up.** Use a base chance of 40% with *Spiritual Amplification* and *Lucky Card*. Count one opportunity that has passed cooldown and other prerequisites.
-2. **Substitute.** At Flurry Exploit 84.375, $P=(0.4+84.375\times0.0128)\times2=2.96$. Without the pedal only 1 hit triggers. With the pedal the first two checks pass automatically and the third has a 96% chance, giving **2.96 hits** on average.
-3. **Check the cap.** At Flurry Exploit 174.375, $P=5.264$ and the expectation caps at **5 hits**. Switching to *Lucky Pendant* with base chance 30% and Flurry Exploit back at 84.375 gives 2.76 but still allows at most **1 hit**.
-
-### Case Study 7.3 Tick intervals and stacking
-
-1. **Set up.** Use a base interval of 1000 ms and one haste stack. Sample DoT Exploit from 1.25 to 62.5 in steps of 1.25 for 50 points.
-2. **Correct for precision.** Kiss alone at Exploit 20 and Goblet alone at Exploit 10 both give 680 ms on paper. Both produce 679.9999999999999 in floating point and fail. Goblet alone at Exploit 25 reaches the ratio floor and successfully sets **250 ms**.
-3. **Check.** Kiss alone, Goblet alone and both together have **10, 3 and 4** rejected samples respectively. These counts do not measure combat failure probabilities. At Exploit 25 and base cap 1 with *Scarlet Masque* and *Nightmare Corruption*, the cap is $(1+4)\times2=$ **10 stacks**.
-
-### Case Study 7.4 Tiers of Glory elite endpoint at enemy Lv. 75
-
-1. **Set up.** Assume base HP, ATK and DEF of 1920, 28 and 200 and Lv. 75 growth of 102.0359, 22.4035 and 4.75. These inputs illustrate the multipliers only.
-2. **Substitute.** Step 13 uses 486, 1.5 and 2 respectively. For example, grow HP to 195,908.928 before multiplying by 486. Apply the same precision at each step below.
-
-#### Table 7.6 Step scaling with the same assumed base stats
+#### Table 7.5 Sample enemy stat progression along Tiers of Glory Lv. 75
 
 | Step | HP | ATK | DEF |
 | :---: | :---: | :---: | :---: |
 | 1 | 58,772.6784 | 376.3788 | 950 |
 | 5 | 347,895.0743 | 501.8384 | 950 |
-| 12 | 21,158,164.224 | 940.947 | 1425 |
-| 13 | 95,211,739.008 | 940.947 | 1900 |
+| 12 | 21,158,164.224 | 940.947 | 1,425 |
+| 13 | 95,211,739.008 | 940.947 | 1,900 |
 
-**Step three · Hypothetical check.** Using the step 13 multipliers at wave 15 would add 30 to the HP multiplier and 22.5 to the ATK multiplier. HP would scale by $516/486$ to **101,089,006.848** and ATK by 16 to **15,055.152**. The actual elite endpoint uses the last row of Table 7.6.
+By step 13's elite fight, that enemy swells to **`95,211,739.008` HP, `940.947` ATK, and `1,900` DEF** — proving why late floors rely heavily on Hotel Exploits, Catalysts, and Privilege Cards rather than raw out-of-mode gear stats alone.
 
-### Case Study 7.5 Working back from membership goals to runs
+> **Deep Dive (Advanced)**
+>
+> - **Step truncation and bounds**: With base $b$, level growth $g$, step scaling $q$, and extra wave bonus $\Delta q$, final stat $X = T\bigl(T(bg) \times (q + \Delta q)\bigr)$, where $T(x)$ truncates towards zero to four decimal places and clamps to $[-2{,}147{,}483{,}648, 2{,}147{,}483{,}647]$ (zero base scaling defaults to `1×`).
+> - **Multi-wave endless scaling reference**: All 16 current entries cap endless waves at `1` ($\Delta q = 0$). Should future entries enable multi-wave endless mode, wave $w$ **adds** $2w$ to HP scaling and $1.5w$ to ATK scaling (leaving DEF unchanged) rather than compounding — starting from step 13 above, wave 15 would add `+30` HP scaling to `516` (`516 ÷ 486`, i.e. `101,089,006.848` HP) and `+22.5` ATK scaling to `24` (`16×`, i.e. `15,055.152` ATK).
 
-1. **Set up.** From zero, *VIP Certification*, *Lucky Perks* and *Lock Forcing* require at least 12, 26 and 34 nodes respectively, costing 600, 1300 and 1700 Stamps. The full tree costs 2700. Initial and full point goals are 2000 and 3000. The Weekly Merits goal is 3000.
-2. **Substitute.** Assume one payout per run at the selected step. Required runs equal $\lceil \text{target amount}\div\text{amount per run}\rceil$. At Lv. 40 Tiers of Glory, for example, each run grants 80 Stamps. Since $2700\div80=33.75$, allow 34 runs.
+![Figure 7.4 Route endpoints and enemy stat multipliers](/guides/combat-guide/en/fig7_4_hilbert_step_and_endless_scaling.webp)
 
-#### Table 7.7 Runs assuming a single step reward
+*Figure 7.4 Step curves end at each entry's final step; dashed curves on the right show where multi-wave additive terms enter.*
 
-| Entry and step | Stamps / Points / Weekly Merits | Full tree | Initial 20 levels | Full 30-level equivalent | Maximum Weekly Merits |
+## 7.6 Membership Privileges, Rebate Points and Weekly Merits
+
+Each theme uses its own in-run **Hospitality Voucher**, whose icon can resemble the between-run **Hilbert's Hotel Voucher** — always go by item name and purpose, since the two currencies cannot be swapped and Hospitality Vouchers never carry over between runs.
+
+#### Table 7.6 Between-run Hotel resources and milestones
+
+| Resource | Track & totals | Main rewards |
+| :---: | :---: | :--- |
+| Membership Stamp | `50` per node, `2,700` total | Unlocks all 24 tiers / 54 nodes of Membership Privileges. |
+| Rebate Points | `100` per level; initial cap 20, full track 30 | Hotel Points Exchange (`450` Reactor Crystals and `260,000` Ounces across all 30 levels). |
+| Weekly Merits | `500` per tier, 6 tiers (`3,000` total) | World Level 1 and 4 starter tracks each grant `50` Reactor Crystals plus `60,000` / `120,000` Ounces respectively. |
+
+Membership Privileges start from the opening *Tiers of Glory* node: nodes requiring multiple prerequisites take the union (shared prerequisites are paid only once), while OR-prerequisites let you take the cheapest branch. Racing straight from zero to ***VIP Certification***, ***Lucky Perks***, and ***Lock Forcing*** takes a minimum of `12`, `26`, and `34` nodes (**`600`, `1,300`, and `1,700` Stamps**). Completing the entire tree grants **`+4,000` HP, `+450` ATK, and `+225` DEF**, plus **`+5%` DMG Bonus, `+5%` DMG amplification, and `+5%` RES Penetration** for all seven elements.
+
+> **Pitfall Note**: The Membership node ***Special Assurance*** mentions only ailment damage in its tooltip, yet actually grants the whole team **`+5%` general DMG amplification** — boosting ordinary direct hits as well! Sitting in Layer 3, it multiplies cleanly with Table 7.1's on-field Final DMG and is far stronger than its wording suggests.
+
+Across progression milestones, Hotel Rebate levels 15 and 30 grant *Distinguished Hotel Guest* and *Welcome, Detective* (a separate 20-level track belongs to *Scarlet Sojourn* and does not count towards Hotel progress). First-clear rewards across all 16 entries total **`9,000` Reactor Crystals, `1,280,000` Ounces, and `128` copies of *The Science of All Things: Volume III***, plus **`50` Crystals** from 7 achievements. Check-In Incentives across all three themes cost `60` Vitality per claim (15 of 16 entries carry optional claims; weekly free claims default to `0`).
+
+Counting one full endpoint clear per run, required runs equal `⌈Target ÷ Per-Run Reward⌉` (e.g., *Tiers of Glory* Lv. 40 gives `80` Stamps per run → `2,700 ÷ 80 = 33.75` → `34` runs). At maximum efficiency on Lv. 75 endpoints, finishing the full Membership tree (`2,700`), initial 20 Rebate levels (`2,000`), full 30-level equivalent (`3,000`), and weekly cap (`3,000`) takes just **`27 / 10 / 15 / 2` runs**:
+
+#### Table 7.7 Runs required from normal endpoint clears
+
+| Entry endpoint | Stamps / Rebate / Merits | Full tree (2,700) | Initial 20 lvls (2,000) | Full 30 lvls (3,000) | Weekly cap (3,000) |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| Tiers of Glory Lv. 30 endpoint | 50 / 100 / 500 | 54 | 20 | 30 | 6 |
-| Tiers of Glory Lv. 40 endpoint | 80 / 150 / 1000 | 34 | 14 | 20 | 3 |
-| Tiers of Glory Lv. 75 endpoint | 100 / 200 / 1500 | 27 | 10 | 15 | 2 |
-| Tiers of Glory Lv. 30 step 11, hypothetical | 40 / 140 / 450 | 68 | 15 | 22 | 7 |
+| *Tiers of Glory* Lv. 30 endpoint | 50 / 100 / 500 | 54 | 20 | 30 | 6 |
+| *Tiers of Glory* Lv. 40 endpoint | 80 / 150 / 1,000 | 34 | 14 | 20 | 3 |
+| *Tiers of Glory* Lv. 75 endpoint | 100 / 200 / 1,500 | 27 | 10 | 15 | 2 |
 
-**Step three · Check run counts.** Lv. 75 Tiers of Glory takes 10 runs for the initial points goal and 15 for the full equivalent. The latter does not guarantee access to level 30 rewards this season. The table neither accumulates rewards step by step nor assumes payment for early checkout.
+> **Deep Dive (Advanced)**
+>
+> - **Lv. 30 step-11 vs. endpoint reward twist**: Across all three Lv. 30 entries, step 11 lists `40` Stamps / `140` Rebate Points / `450` Weekly Merits, whereas the step-12 endpoint lists `50 / 100 / 500` (if step 11 alone paid out, those four goals would take `68 / 15 / 22 / 7` runs). Whether checking out early pays step 11 directly is not yet verified in-game, so simply finishing the endpoint is the safest play.
+> - **Schedule check**: Check the live event screen for season end dates, Points Exchange deadlines, level 21–30 unlock windows, and any free Check-In Incentive allowances.

@@ -1,337 +1,314 @@
-Ignis DMG could come from Alf's Skill or from Extreme Heat when the gauge fills. The Skill checks DEF and ordinary CRIT. Extreme Heat weights character stats by each contributor's share of the current gauge and rolls Resonance CRIT separately. Identify the damage type before assigning affixes to multipliers.
+Two damage numbers can both read "Ignis DMG", yet come from totally different formulas: one might be Alf's Skill (checking enemy DEF and ordinary CRIT), while the other is an Extreme Heat Resonance burst (scaling from contribution-weighted ATK and rolling Resonance CRIT). Before plugging affixes into multipliers, your first step is always identifying which damage path a hit belongs to.
 
-## 2.1 Seven calculation paths
+## 2.1 How the Seven Damage and Healing Paths Work
 
-**Quick reference for one hit.** Calculate each hit or tick separately. Convert percentages to decimals, writing 20% as 0.20 and 150% as 1.50. Combine layer two DMG Bonus, layer three DMG amplification and elemental RES into $G=M_2M_3M_{\text{RES}}$. Let $H(x)$ denote damage remaining after shields. With no shield the input passes through unchanged. Direct damage and instant Resonance DMG share this last step.
+Combat damage and recovery do not run through a single formula — they split into **six damage paths plus healing and shields**. Below are the full, plain-English formulas for all seven so you can look up any path at a glance.
 
-$$T(x)=[x(1+g_4-r_4)+f_4]\,M_{\text{zone}}M_{\text{block}}+f_{\text{zone break}}$$
+Two quick ground rules apply across every path: each hit or DoT tick is calculated **independently**; "after shields" means subtracting active shields from the damage first (with no shield, the value passes straight through); and any inactive block, hit-zone modifier, or flat addition defaults to `1×` or `0`.
 
-Multiply $x$ by the net Final DMG multiplier, then add the net flat amount. Apply hit-zone conversion and the fraction left after blocking, then add zone-break damage. Use 1 for inactive multipliers and 0 for inactive additions. Before difficulty scaling and rounding, the six damage paths give the following results.
+1. **Standard direct DMG** (almost all Basic Attacks, Charged Attacks, Skills, and Ultimates):
+   $$\begin{aligned}
+   \text{Pre-Shield DMG} &= (\text{Source Stat} \times \text{DEF Multiplier} \times \text{Effective Multiplier} + \text{Skill Flat DMG}) \\
+   &\quad \times \text{DMG Bonus} \times \text{DMG Amplification} \times \text{Elemental RES} \times (\text{CRIT Multiplier} + \text{Normal Break Ratio}) \times \text{State \& Parry Multiplier}
+   \end{aligned}$$
+   $$\text{Final DMG} = \left[(\text{Post-Shield DMG} \times \text{Final DMG Multiplier} + \text{Net Flat Final DMG}) \times \text{Hit-Zone Multiplier} \times \text{Block Remainder}\right] + \text{Zone-Break Bonus DMG}$$
 
-$$D_{\text{standard direct}}=T\!\left(H\!\left((S M_{\text{DEF}}m+f)G(C+B)U\right)\right)$$
+2. **Direct Pursuit Attack DMG** (most Executions and true Pursuit hits — **the stat-scaling term turns on only while the target is stunned**, and drops to zero outside Stun):
+   $$\begin{aligned}
+   \text{Pre-Shield DMG} &= (\text{Stun Switch} \times \text{Source Stat} \times \text{DEF Multiplier} \times \text{Effective Multiplier} + \text{Base Pursuit Flat} \times \text{Level Coeff.} + \text{Added Move Flat}) \\
+   &\quad \times \text{DMG Bonus} \times \text{DMG Amplification} \times \text{Elemental RES} \times (\text{CRIT Multiplier} + \text{Normal Break Ratio}) \times \text{Pursuit State \& Parry Multiplier}
+   \end{aligned}$$
+   $$\text{Final DMG} = \left[(\text{Post-Shield DMG} \times \text{Final DMG Multiplier} + \text{Net Flat Final DMG}) \times \text{Hit-Zone Multiplier} \times \text{Block Remainder}\right] + \text{Zone-Break Bonus DMG}$$
+   *Note: Stun Switch is `1` while the target is stunned and `0` otherwise. During Stun or weakness, only direct Pursuit Attack DMG multiplies its state term by **DEF Reduction**.*
 
-$$D_{\text{direct Pursuit}}=T\!\left(H\!\left((J S M_{\text{DEF}}m+f_0 L_{\text{Pursuit}}+f_{\text{move}})G(C+B)U_{\text{Pursuit}}\right)\right)$$
+3. **Standard DoT** (non-Resonance DoTs such as Bleed — skips DEF, CRIT, state multipliers, and Final DMG):
+   $$\text{Pre-Shield Tick DMG} = (\text{Source Stat} \times \text{Effective Multiplier} + \text{Skill Flat DMG}) \times \text{DMG Bonus} \times \text{DMG Amplification} \times \text{Elemental RES} \times \text{Current Stacks}$$
+   It then goes straight to shield absorption and final rounding. Remember that "Current Stacks" is the stack count on that single tick — five ticks in a row are calculated one tick at a time, not multiplied by five per tick.
 
-$$D_{\text{standard DoT}}=H\!\left((Sm+f)G\,n\right)$$
+4. **True DMG** (ignores DEF, CRIT, DMG Bonus, RES, and Final DMG, but **is still absorbed by shields** and affected by hit zones):
+   $$\text{Final DMG} = \text{Post-Shield}\left[\text{Source Stat} \times (\text{Base Multiplier} + \text{Summon Bonus Multiplier}) + \text{Base Flat DMG}\right] \times \text{Hit-Zone Multiplier} + \text{Zone-Break Bonus DMG}$$
 
-$$D_{\text{True}}=H\!\left(S(m_0+m_{\text{summon}})+f_0\right)M_{\text{zone}}+f_{\text{zone break}}$$
+5. **Instant Resonance DMG** (bursts triggered when an elemental gauge fills — skips DEF, ordinary CRIT, Break DMG, and DEF Reduction, using Resonance CRIT and Resonance RES instead):
+   $$\begin{aligned}
+   \text{Pre-Shield DMG} &= (\text{Weighted ATK} \times \text{Resonance Level Coeff.} \times \text{Effective Multiplier} + \text{Flat DMG}) \\
+   &\quad \times \text{DMG Bonus} \times \text{DMG Amplification} \times \text{Elemental RES} \times \text{Resonance CRIT Roll} \times \text{State \& Parry Multiplier}
+   \end{aligned}$$
+   $$\text{Final DMG} = \left[(\text{Post-Shield DMG} \times \text{Resonance RES Multiplier} \times \text{Final DMG Multiplier} + \text{Net Flat Final DMG}) \times \text{Hit-Zone Multiplier} \times \text{Block Remainder}\right] + \text{Zone-Break Bonus DMG}$$
 
-$$D_{\text{instant Resonance}}=T\!\left(H\!\left((A L_{\text{Resonance}}m+f)G\,V U_{\text{Resonance}}\right)M_{\text{Resonance RES}}\right)$$
+6. **Resonance DoT** (periodic Resonance ticks — **Resonance RES applies before shields**, and state multipliers and Final DMG are skipped):
+   $$\begin{aligned}
+   \text{Pre-Shield Tick DMG} &= (\text{Weighted ATK} \times \text{Resonance Level Coeff.} \times \text{Effective Multiplier} + \text{Flat DMG}) \\
+   &\quad \times \text{DMG Bonus} \times \text{DMG Amplification} \times \text{Elemental RES} \times \text{Resonance RES Multiplier} \times \text{Current Stacks} \times \text{Resonance CRIT Roll}
+   \end{aligned}$$
+   It then proceeds directly to shields and rounding.
 
-$$D_{\text{Resonance DoT}}=H\!\left((A L_{\text{Resonance}}m+f)G\,M_{\text{Resonance RES}}\,nV\right)$$
+7. **Healing and new Shields** (independent formulas that ignore DMG Bonus and RES):
+   $$\text{Healing} = (\text{Source Stat} \times \text{Heal Multiplier} + \text{Flat Heal}) \times (1 + \text{Healer's Healing Bonus}) \times (1 + \text{Recipient's Healing Received Bonus}) \times \text{Stacks}$$
+   $$\text{Shield Gained} = (\text{Source Stat} \times \text{Shield Multiplier} + \text{Base Shield per Stack}) \times \text{Newly Added Stacks}$$
+   For example, Feys's *Relaxed Mind* scales from her own DEF, Firtho's Healing Bonus sits on the healer's side, and Healing Received Bonus reads the recipient's stats; when adding shield stacks, only the stacks newly added by that application count.
 
-- **Base values.** $S$ is the attack's designated ATK, DEF or Max HP. Check whether it belongs to the user or target. $m_0$ and $f_0$ are the original skill multiplier and flat value, $m$ and $f$ their modified values. DEF affects only the stat term. For Pursuit, $J=1$ when the target is stunned and the switch is 0 otherwise. Only the original flat Pursuit value receives level scaling.
-- **Critical hits and states.** $C$ is the critical multiplier and $B$ the normal-state Break ratio. Standard direct DMG and instant Resonance DMG share $U=U_{\text{Resonance}}$. Direct Pursuit DMG uses $U_{\text{Pursuit}}$. All three include state and Parry modifiers. Only direct Pursuit DMG gains the extra DEF Reduction multiplier during Stun or weakness.
-- **Resonance and stacks.** $A$ is ATK weighted by contributions to the full gauge, $L_{\text{Resonance}}$ the level coefficient and $V$ the actual damage multiplier for this hit after the Resonance CRIT roll. Apply Resonance RES after shields for instant damage and before shields for DoT. $n$ counts stacks on this tick. Five successive ticks do not multiply each tick by five.
-- **Final steps.** Apply the relevant difficulty multiplier, clamp as in §2.2 and round up. With damage sharing, move shield absorption after rounding and sharing. An HP floor limits only actual HP loss.
+After these formulas finish, the game multiplies by any mode difficulty factor, clamps to legal bounds, and rounds up to produce the displayed damage number. If the target has **damage sharing** active, shield absorption moves after rounding and sharing; **HP floors** limit only the final HP actually lost. Table 2.1 summarises which multipliers each path uses:
 
-**Healing and shields** use separate calculations. Feys's own DEF determines healing per second from Relaxed Mind. Firtho's Healing Bonus applies on the source side. Healing Received Bonus comes from the recipient. Shields have their own multiplier and base amount. Only newly added stacks count.
+#### Table 2.1 Multiplier overview for the seven calculation paths
 
-$$\text{healing}=(Sm+f)(1+\text{Healing Bonus})(1+\text{Healing Received Bonus})\,n$$
-
-$$\text{shield gained}=(S m_{\text{shield}}+f_{\text{shield}})\,n_{\text{added}}$$
-
-#### Table 2.1 Key checks for the seven paths
-
-| Path | Source and base multiplier | Layers one to three and elemental RES | DEF and ordinary CRIT | State and Parry | Final DMG, block and hit zone |
+| Path | Source stat & base multiplier | Layers 1–3 & elemental RES | DEF & ordinary CRIT | State & Parry | Final DMG, block & hit zone |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| Standard direct DMG | Stat × effective multiplier plus flat value | Yes | Yes | Skip DEF Reduction only | All three |
-| Direct Pursuit Attack DMG | Multiplier term during Stun, level-scaled base flat value | Yes | Yes | Include DEF Reduction during Stun or weakness | All three |
-| Instant Resonance DMG | ATK × level coefficient × effective multiplier | Yes | Skip | Yes, skip DEF Reduction | Apply the Resonance RES multiplier first, then all three |
-| Resonance DoT | ATK × level coefficient, then effective multiplier and stacks | Yes | Skip | Skip | Skip, apply Resonance RES before shields |
-| Standard DoT | Stat × effective multiplier plus flat value, then stacks | Yes | Skip | Skip | Skip |
-| True DMG | Source stat × sum of base and summon multipliers plus base flat value | Skip | Skip | Skip | Zone conversion and bonus damage only |
-| Healing | Source stat × base multiplier plus flat value, then both healing modifiers and stacks | Separate healing formula | Skip | Skip | Split into effective healing and overhealing |
+| Standard direct DMG | Source stat × effective multiplier + flat | Yes | Yes | Yes (skips DEF Reduction) | All three apply |
+| Direct Pursuit Attack DMG | Stat term on Stun only; base flat × level coeff. | Yes | Yes | Yes (adds DEF Reduction on Stun/weakness) | All three apply |
+| Instant Resonance DMG | Weighted ATK × level coeff. × effective multiplier + flat | Yes | Skipped | Yes (skips DEF Reduction) | Resonance RES first, then all three |
+| Resonance DoT | Weighted ATK × level coeff. × effective multiplier × stacks | Yes | Skipped | Skipped | Skipped (Resonance RES before shields) |
+| Standard DoT | Source stat × effective multiplier + flat, then × stacks | Yes | Skipped | Skipped | Skipped |
+| True DMG | Source stat × (base + summon multiplier) + base flat | Skipped | Skipped | Skipped | Hit-zone conversion & zone-break bonus only |
+| Healing | Source stat × heal multiplier + flat, then both heal bonuses × stacks | Separate healing formula | Skipped | Skipped | Split into effective healing and overhealing |
 
-Shields and persistent HP floors can affect all six damage paths. Collision damage skips the ordinary CRIT roll. Standard and Pursuit direct damage also include Break DMG against a target in its normal state.
+All six damage paths interact with shields and persistent 1-HP floors; collision damage (such as hitting a wall) skips ordinary CRIT; and both standard direct DMG and direct Pursuit Attack DMG also add Break DMG when hitting a non-stunned target.
 
-**What counts as Pursuit?** After dodging or while dashing, tap Basic Attack with Captain Kaboom. At Lv. 1, the skill lists Pursuit Attack DMG of 10.20% × 3. All three hits use standard direct DMG and retain their ATK scaling outside Stun. The direct Pursuit path in the table gates only the stat term on Stun. See Case Study 2.4.
+> **Pitfall Note**: Never assume an attack uses the **direct Pursuit Attack DMG** path just because its tooltip says "Pursuit Attack"!
+> - **Captain Kaboom's** Pursuit Attack after dodging or while dashing (Lv. 1 tooltip: `10.20% × 3`) actually runs on **standard direct DMG**, so all three hits scale normally from ATK even when the enemy is not stunned.
+> - For **Executions**, 20 of the 21 playable profiles use **direct Pursuit Attack DMG** (so they benefit from DEF Reduction during Stun, including both ATK-scaling hits of Gratia's ground Execution). The sole exception is **Feys**, whose eight-hit Execution uses **standard direct DMG** throughout and never benefits from DEF Reduction.
 
-**Does every Execution benefit from DEF Reduction?** Of the 21 playable characters, 20 use **direct Pursuit DMG** for their Executions and benefit from DEF Reduction during Stun (such as both ATK hits of Gratia's ground Execution). Only Feys's eight-hit Execution uses **standard direct DMG** throughout and does not benefit from DEF Reduction.
+Here is a quick side-by-side number check showing the difference between a move merely *named* Pursuit Attack and a true **direct Pursuit Attack DMG** hit. Take a Lv. 10 attacker with `2,000` ATK facing a target with `300` DEF (so DEF Multiplier is exactly `50%`) and `100,000` Max HP, with no CRIT, Break DMG, DMG Bonus, RES, or shield:
+
+- **Captain Kaboom's Lv. 1 Pursuit Attack (standard direct DMG)**: Against an unstunned target, each hit deals $2000 \times 50\% \times 10.20\% = \mathbf{102}$, or **`306`** across all three hits.
+- **A true direct Pursuit hit scaling from 1.25% of target Max HP** (base flat `10`, level coefficient `1.5`): While the target is not stunned, the stat-scaling term shuts off completely and only the flat term lands: $10 \times 1.5 = \mathbf{15}$. Once the target is stunned, the Max HP term turns on (DEF scales only the stat term, not the flat term), jumping base damage to $100000 \times 50\% \times 1.25\% + 15 = \mathbf{640}$, which then multiplies by `150%` DEF Reduction for $640 \times 1.50 = \mathbf{960}$.
 
 ![Figure 2.1 Seven paths and the checks each uses](/guides/combat-guide/en/fig2_1_seven_pipelines_matrix.webp)
 
-*Figure 2.1 Multipliers, state checks, Final DMG and resolution for the seven paths.*
+*Figure 2.1 Multiplier coverage, state checks, Final DMG, and resolution steps across all seven paths.*
 
-## 2.2 Three damage stages and their order
+> **Deep Dive (Advanced)**
+>
+> - **Compact symbolic reference formulas** (for spreadsheets and calculators):
+>   Let $G = M_2 M_3 M_{\text{RES}}$ (DMG Bonus × DMG amplification × elemental RES), let $H(x)$ be damage remaining after shield absorption, and let $T(x) = [x(1+g_4-r_4)+f_4]\,M_{\text{zone}}M_{\text{block}} + f_{\text{zone break}}$:
+>   $$D_{\text{standard direct}} = T\!\left(H\!\left((S M_{\text{DEF}}m+f)G(C+B)U\right)\right)$$
+>   $$D_{\text{direct Pursuit}} = T\!\left(H\!\left((J S M_{\text{DEF}}m+f_0 L_{\text{Pursuit}}+f_{\text{move}})G(C+B)U_{\text{Pursuit}}\right)\right)$$
+>   $$D_{\text{standard DoT}} = H\!\left((Sm+f)G\,n\right),\qquad D_{\text{True}} = H\!\left(S(m_0+m_{\text{summon}})+f_0\right)M_{\text{zone}}+f_{\text{zone break}}$$
+>   $$D_{\text{instant Resonance}} = T\!\left(H\!\left((A L_{\text{Resonance}}m+f)G\,V U_{\text{Resonance}}\right)M_{\text{Resonance RES}}\right),\qquad D_{\text{Resonance DoT}} = H\!\left((A L_{\text{Resonance}}m+f)G\,M_{\text{Resonance RES}}\,nV\right)$$
+>   Symbol key: $S$ = designated source stat (check attacker vs. target); $m_0, f_0$ = base multiplier/flat; $m, f$ = layer-one adjusted values; $J=1$ on Stun else $0$; $C$ = CRIT multiplier, $B$ = normal-state Break ratio; $U=U_{\text{Resonance}}$ and $U_{\text{Pursuit}}$ = state × Parry multipliers; $A$ = weighted ATK, $L_{\text{Resonance}}$ = Resonance level coefficient, $V$ = realised Resonance CRIT multiplier, $M_{\text{Resonance RES}}$ = Resonance RES multiplier, $n$ = active stack count on this tick.
 
-**Stage one · Base damage.** Identify the applicable stats and flat values by damage type.
+## 2.2 Three Damage Stages and Final Rounding
 
-$$D_{\text{standard base}}=S M_{\text{DEF}}m+f,\qquad D_{\text{Pursuit base}}=J S M_{\text{DEF}}m+f_0 L_{\text{Pursuit}}+f_{\text{move}}$$
+Stepping back, standard direct DMG and direct Pursuit Attack DMG always resolve in three clean stages:
 
-$S$ is the specified source stat, $M_{\text{DEF}}$ the fraction taken after the target's DEF, and $m$ and $f$ the multiplier and flat value after layer one. Pursuit uses $J=1$ only during Stun and 0 otherwise. $f_0$ is the original flat Pursuit value, $L_{\text{Pursuit}}$ the level coefficient of the attack source and $f_{\text{move}}$ the additional flat damage. An original 100 at a coefficient of 1.5 plus another 20 gives 170 flat damage unaffected by DEF.
+1. **Stage 1 (Base damage and core multipliers)**: Multiply the source stat by the DEF Multiplier and effective multiplier, then add flat damage (remember: **DEF scales only the stat term, never flat damage** — e.g., a base Pursuit flat of `100` scaled by `1.5` plus an extra `20` flat gives the full `170`). Multiply by DMG Bonus, DMG amplification, and elemental RES to get pre-CRIT damage, then multiply by `(CRIT Multiplier + Normal Break Ratio)`. Notice that CRIT and Break DMG are **added**, so critting does not amplify Break DMG.
+2. **Stage 2 (State, Parry, and shields)**: Multiply by the target's state multiplier and any Parry reduction. Under normal circumstances, **shields absorb damage right at the end of Stage 2**.
+3. **Stage 3 (Final DMG, hit zones, block, and pop-up rounding)**: Whatever damage spills past shields moves into Stage 3, where it multiplies by the Final DMG multiplier, adds net flat Final DMG, multiplies by hit-zone conversion and block remainder, and adds zone-break bonus damage. Even if a shield absorbs 100% of Stage 2, **any flat Final DMG in Stage 3 still deals HP damage through the shield**.
 
-$$G=M_2 M_3 M_{\text{RES}},\qquad Q=D_{\text{base}}G,\qquad D_1=Q(C+B)$$
+Finally, the game applies any mode difficulty factor, clamps the result between `1` and `900,000,000`, and **rounds up** to display the damage pop-up.
 
-Use the corresponding expression above for $D_{\text{base}}$. $G$ combines DMG Bonus, amplification and elemental RES. $Q$ is pre-critical damage, $C$ this hit's critical multiplier and $B$ the Break ratio. Adding the two contributions gives stage-one damage $D_1$. Critical hits leave the Break portion unchanged.
+> **Deep Dive (Advanced)**
+>
+> - **Negative main-term fallback and dual zero-damage checks**: If standard direct DMG, direct Pursuit Attack DMG, or healing produces a negative main term in Stage 1, the engine substitutes `9,999,999`. Every damage path except True DMG checks for zero after Stage 1, and standard direct, direct Pursuit, and instant Resonance DMG check a second time after Stage 3. Above a tiny near-zero threshold, difficulty-adjusted damage clamps to $[1, 900{,}000{,}000]$ and rounds up:
+>   $$D_{\text{event}} = \left\lceil\min(900{,}000{,}000,\max(1,y))\right\rceil$$
+>   Zero checks control only whether a "Null" / zero indicator appears and never stop other on-hit effects from firing; healing keeps its decimals instead of rounding up.
 
-**Stage two** adjusts for the enemy's current state and Parry result. Shields usually absorb damage here. **Stage three** applies Final DMG, zone conversion, block and zone-break damage to the remainder. Even if shields absorb stage two exactly, flat additions in stage three can still cost HP.
+## 2.3 The Four Damage Layers and Attack Categories
 
-**Final step · Displayed damage.** Let $y$ be the result after the applicable difficulty adjustment. Above the zero tolerance, event damage is
+When evaluating any damage buff, the most important habit is identifying whether it modifies **Layer 1 (base multiplier)**, **Layer 2 (DMG Bonus)**, **Layer 3 (DMG amplification)**, or **Layer 4 (Final DMG after shields)**. All four layers **multiply independently**, so stacking inside a crowded layer gives far smaller relative returns than picking up an untouched layer:
 
-$$D_{\text{event}}=\left\lceil\min(900{,}000{,}000,\max(1,y))\right\rceil$$
+#### Table 2.2 The four damage layers of standard direct DMG
 
-> **[Precision & Edge-Case Details]** In Figure 2.1, standard direct DMG, direct Pursuit DMG and healing replace a negative stage-one main term with 9,999,999. All damage paths except True DMG check for zero after stage one. Only standard direct, direct Pursuit and instant Resonance DMG check again after stage three. These checks affect the displayed label only. Other hit effects can still trigger. At the final step, apply any difficulty adjustment, then clamp to non-negative values. Positive damage above the zero tolerance is limited to 1–900,000,000 and rounded up. Healing retains its fractions.
+| Layer | Formula | What stacks inside this layer |
+| :---: | :---: | :--- |
+| Layer 1 · Attack multiplier & flat | `Effective Multiplier = (Base + Summon Multiplier) × (1 + Multiplier Boost) + Flat Multiplier Add`<br>`Effective Flat = Base Flat + Added Move Flat` | Modifiers changing a move's own scaling or flat points (e.g. "Shield DMG Multiplier") |
+| Layer 2 · DMG Bonus | `DMG Bonus = max(0, 1 + Attacker Bonus − Attacker Penalty + Target Vulnerability − Target Reduction)` | General, elemental, attack-category, and strike-type DMG Bonuses all add in one pool, minus matching reductions |
+| Layer 3 · DMG amplification | `DMG Amplification = max(0, 1 + General Amp + Elemental Amp + Move Amp − Layer-3 Reduction)` | Effects worded as "amplify DMG" add together first, then multiply independently with Layer 2 |
+| Layer 4 · Final DMG | `Final Result = Post-Shield DMG × (1 + Final DMG Bonus − Final DMG Reduction) + Net Flat Final DMG` | Percentage and flat Final DMG effects, resolved after shield absorption |
 
-## 2.3 Four damage layers and attack categories
+Let us map real in-game tooltips onto each layer:
 
-Check whether an affix changes an attack's multiplier or its damage. In the Hotel, Gratia's “Shield DMG Multiplier” refers to her shield charge itself. The displayed Ultimate DMG Bonus adds to applicable elemental bonuses. The excerpts below omit values that vary with level.
+- **Layer 1 · Attack multiplier and flat value**: On a `200%` base skill multiplier, pay close attention to multiplicative vs. additive wording — increasing the multiplier by `20%` (multiplicative) turns it into $200\% \times 1.20 = 240\%$, whereas adding `20` percentage points turns it into $200\% + 20\% = 220\%$; with both active you get $200\% \times 1.20 + 20\% = 260\%$. When an ordinary summon attacks, its bonus multiplier adds to the skill's base multiplier *before* any multiplicative multiplier boost applies.
+- **Layer 2 · DMG Bonus**: This is the largest and most easily diluted pool, combining four signed components (enter each as a positive magnitude in its slot):
+  1. **Attacker DMG Bonus (+)**: e.g., a Motive's *"After using a Tactical Assault, their DMG is increased"* boosts all damage during the window; *Till Death Do Us Part*'s *"Each Skill use by the holder increases their Ignis DMG"* (`+8%` per stack) boosts Ignis only; Susan's *"Increases Susan's Charged Attack DMG"* boosts Charged Attacks only. Slash, strike, and pierce bonuses also sit in this pool.
+  2. **Attacker DMG Penalty (−)**: e.g., in Hilbert's Hotel, Lorin can simultaneously hold *"Reduces Lorin's Ultimate DMG"* and *"increases his Charged Attack DMG"* — only the penalty applies to his Ultimate, and only the bonus applies to his Charged Attack.
+  3. **Target Vulnerability (+)**: e.g., Argos's *Champagne Waves* applies *Buzzed* (*"increasing their Glacies DMG taken"*), which benefits every teammate's Glacies hits but not Ignis hits.
+  4. **Target DMG Reduction (−)**: e.g., Firtho's *"While Serum Effect lasts, the character takes X% less DMG"* protects affected allies without penalising their outgoing attacks.
 
-#### Table 2.2 Four layers for standard direct DMG
+  For example, if a Glacies Charged Attack has `+20%` general DMG Bonus, `+30%` Glacies DMG Bonus, and `+10%` Charged Attack DMG Bonus against an enemy with `15%` Glacies Vulnerability and `5%` DMG Reduction, Layer 2 equals $1 + 20\% + 30\% + 10\% + 15\% - 5\% = 1.70$. Adding `8%` Layer-3 DMG amplification multiplies cleanly on top: $1.70 \times 1.08 = 1.836$.
+- **Layer 3 · DMG amplification**: Every matching "amplify DMG" effect (general + elemental + move category) adds together in one pool, minus any Layer-3-specific reduction (ordinary Layer-2 reductions are not subtracted a second time). For example, Gratia's Ultimate (*"amplify DMG for all characters in the team"*) and Red Rose's post-Ultimate buff (*"amplifies Ignis DMG for all characters in the team"*) **add together** on Ignis hits before multiplying with Layer 2.
+- **Layer 4 · Final DMG**: Applies after shields (and after Resonance RES for instant Resonance DMG). Pure Layer-4 effects show up on character Psyche ranks that explicitly name Final DMG — such as Alf's *"Increases Alf's Final DMG"*, Argos's *"Increases Argos's Ultimate Final DMG"*, Ashley's *"Increases the Final DMG of Skill: Quenched"*, and Morgane's *"Increases Morgane's Ultimate Final DMG"*. Remember that flat Final DMG is added *after* percentage Final DMG and **is not scaled by it**: `1,000` post-shield damage with `+20%` Final DMG, `-5%` Final DMG reduction, and `+80` flat Final DMG gives $1000 \times 1.15 + 80 = 1{,}230$ (the `80` is not multiplied by `1.15`).
 
-| Layer | Calculation | How effects combine |
-| :---: | :---: | :---: |
-| One · Attack multiplier and flat value | $m=(m_0+m_{\text{summon}})(1+p)+a$, $f=f_0+f_{\text{move}}$ | Add the summon multiplier to the base rate, multiply by applicable modifiers, then add percentage points. Add the attack's flat bonus to the source value. |
-| Two · DMG Bonus | $M_2=1+\max(-1,\sum g_2-\sum r_2)$ | Pool general, elemental, hit-type and attack bonuses, then subtract matching reductions. |
-| Three · DMG amplification | $M_3=1+\max(-1,\sum g_3-\sum r_3)$ | Pool general, elemental and attack amplification and multiply separately. |
-| Four · Final DMG | $D_{\text{final}}=D_{\text{in}}\,(1+g_4-r_4)+f_4$ | Apply the net percentage multiplier, then add flat Final DMG less flat reduction. |
+Let us walk one complete set of numbers through all four layers and a summon bonus multiplier. Take a Lv. 10 attacker with `2,000` ATK hitting a `300` DEF target (`50%` DEF Multiplier, so effective ATK after DEF is `1,000`) with a `200%` base Ignis Skill: Layer 1 has `+20%` multiplicative boost and `+30%` flat multiplier points, Layer 2 totals `+120%`, Layer 3 totals `+25%`, Layer 4 has `+10%` Final DMG and `+100` flat Final DMG, with no CRIT, no shield, and `0%` net RES.
 
-**Layer one · Attack multiplier and flat value**
-
-$$m=(m_0+m_{\text{summon}})(1+p)+a,\qquad f=f_0+f_{\text{move}}$$
-
-$m_0$ is the original skill multiplier and $m_{\text{summon}}$ the extra multiplier from this summon. $p$ is a relative increase and $a$ adds percentage points directly. Starting at 200%, a 20% increase alone gives 240%, adding 20 percentage points alone gives 220%, and both together give 260%. Add the original flat value $f_0$ and extra attack damage $f_{\text{move}}$ to get the flat term $f$ for standard direct DMG.
-
-**Layer two · DMG Bonus**
-
-$$M_2=\max(0,1+\text{attacker bonus}-\text{attacker penalty}+\text{target vulnerability}-\text{target reduction})$$
-
-Enter each sum of applicable percentages as a positive magnitude. In the table, $\sum g_2$ is attacker bonus less attacker penalty and $\sum r_2$ is target reduction less target vulnerability. These forms are equivalent. Count each effect once.
-
-- **Add increased damage dealt.** The Motive wording “After using a Tactical Assault, their DMG is increased” covers damage during the effect. In *Till Death Do Us Part*, “Each Skill use by the holder increases their Ignis DMG” grants +8% per stack to Ignis only. “Increases Susan's Charged Attack DMG” applies only to Charged Attacks.
-- **Subtract reduced damage dealt.** In the Hotel, “Reduces Lorin's Ultimate DMG” can coexist with “increases his Charged Attack DMG”. Subtract only the former for Ultimates and add only the latter for Charged Attacks.
-- **Add increased damage taken.** Argos uses Champagne Waves to make targets Buzzed, “increasing their Glacies DMG taken”. Teammates' Glacies damage benefits too. Ignis damage gets no bonus.
-- **Subtract reduced damage taken.** Firtho's serum reduces the affected character's incoming damage while active. Leave this reduction out when calculating their outgoing damage.
-
-Suppose a Glacies Charged Attack has +20% general, +30% Glacies and +10% Charged Attack bonuses. The enemy takes 15% more Glacies damage and has 5% damage reduction. Layer two gives $1+20\%+30\%+10\%+15\%-5\%=1.70$. With another 8% amplification the two layers give $1.70\times1.08=1.836$.
-
-**Layer three · DMG amplification**
-
-$$M_3=\max(0,1+g_{\text{general}}+g_{\text{element}}+g_{\text{move}}-\sum r_3)$$
-
-The first three terms sum to $\sum g_3$ in the table. Use the attacker's general amplification, matching element and matching attack category respectively. $\sum r_3$ subtracts only corresponding reductions in this layer. Enter 0 if none apply. Do not subtract ordinary layer-two reductions again.
-
-Gratia's Ultimate can “amplify DMG for all characters in the team”. Red Rose's post-Ultimate effect “amplifies Ignis DMG for all characters in the team”. For Ignis, add the two before multiplying by layer two. Secondary and Resonance attacks skip layer-one percentage modifiers to the attack multiplier and layer-three attack-specific amplification. Layer-two slash, strike and pierce bonuses must match the actual attack type. Secondary ATK DMG Bonus and Skill DMG Bonus each cover a separate category.
-
-**Layer four · Final DMG**
-
-$$M_4=1+g_4-r_4,\qquad f_4=\text{flat Final DMG added}-\text{flat Final DMG removed},\qquad D_{\text{final}}=D_{\text{in}}M_4+f_4$$
-
-$g_4$ and $r_4$ are the attacker's Final DMG increase and defender's Final DMG reduction as percentages. $f_4$ is in points. $D_{\text{in}}$ usually takes the remainder after shields. For instant Resonance DMG apply Resonance RES first. With 1000 remaining, 20% Final DMG increase, 5% reduction and a net flat +80, the result is $1000\times1.15+80=1230$. The 80 bypasses the 1.15 multiplier.
-
-“Increases Alf's Final DMG” scales the remainder after shields. The Hotel's *Shears of Golden Boughs* is an exception. The text mentions only “this character's Final DMG is increased” and “their DMG taken is increased”. In practice it gives +50% general DMG Bonus, +25% Final DMG and 50% vulnerability to the holder. With no other bonuses or shields, outgoing damage scales by $1.50\times1.25=1.875$. Vulnerability applies only when the holder takes a hit.
+- **Cast by the character**: Layer-1 effective multiplier is $200\% \times 1.20 + 30\% = 270\%$; Stage-1 damage is $1000 \times 2.70 \times 2.20 \times 1.25 = \mathbf{7{,}425}$; Layer-4 Final DMG gives $7425 \times 1.10 + 100 = \mathbf{8{,}267.5}$, which rounds up to **`8,268`** on screen.
+- **Cast by a summon with `+50%` bonus multiplier**: The `50%` adds to the base first, giving $(200\% + 50\%) \times 1.20 + 30\% = 330\%$; Stage-1 hits `9,075`, Layer-4 hits $9075 \times 1.10 + 100 = 10{,}082.5$, rounding up to **`10,083`**.
 
 ![Figure 2.2 Three stages and four layers of standard direct DMG](/guides/combat-guide/en/fig2_2_direct_damage_four_tiers.webp)
 
-*Figure 2.2 Where each layer applies. Layer-one Ultimate modifiers change the base rate and flat value. Layer-two Ultimate bonuses join the DMG Bonus pool.*
+*Figure 2.2 Where each damage layer enters: Layer-1 modifiers adjust base scaling directly, while Layer-2 bonuses join the additive DMG Bonus pool.*
 
-## 2.4 DEF scaling and a Thought Experiment benchmark
+> **Deep Dive (Advanced)**
+>
+> - **Category skips**: Resonance attacks (and the currently unused Secondary ATK tag) skip Layer-1 relative move-multiplier boosts and Layer-3 move-specific amplification. Inside Layer 2, **Secondary ATK DMG Bonus** and active **Skill DMG Bonus** each apply strictly to their matching category.
+> - **Note on Hilbert's Hotel *Shears of Golden Boughs***: Although the Hotel Mementos *Shears of Golden Boughs* and *Hidden Spike* mention *"Final DMG is increased"* in their tooltips, their headline bonus actually enters Layer-2 general DMG Bonus (alongside the hidden quality Final DMG shared by all 4★ combat Mementos). We unpack the full breakdown in [PART 07 §7.3](/guides/mechanics/combat-guide/part-07/#en-sec-7-3).
 
-Red Rose's effect that ignores part of enemy DEF corresponds to DEF Ignore. Multiply target DEF $F$ by the fraction left. Attacker level $L$ sets the defence constant $K$. With DEF Ignore $I$, the calculation is
+## 2.4 DEF Multiplier and DEF Ignore Gains
 
-$$K=10L+200,\qquad F_{\text{effective}}=F(1-I),\qquad M_{\text{DEF}}=\frac{K}{K+F_{\text{effective}}}.$$
+DEF-ignoring effects — such as Red Rose's *"ignore X% of the enemy's DEF"* — feed into the **DEF Ignore** stat. The DEF formula is clean and intuitive:
 
-$K$ is the defence constant at attacker level $L$, $F_{\text{effective}}$ the remaining DEF and $M_{\text{DEF}}$ the fraction of the stat term retained. At 30% DEF Ignore multiply target DEF by 0.70.
+$$\text{DEF Multiplier} = \frac{\text{Attacker Level Base}}{\text{Attacker Level Base} + \text{Defender Effective DEF}}$$
 
-For a Lv. 80 attacker, $K=1000$. At exactly 1000 effective DEF the target takes 50.00%. The same amount of DEF Ignore gives a larger relative gain against higher DEF.
+$$\text{Attacker Level Base} = 10 \times \text{Attacker Level} + 200$$
 
-> **[Precision & Edge-Case Details]** Clamp DEF Ignore to 0%–100%. Truncate effective DEF and the damage fraction separately towards zero, retaining 0.01% precision for the fraction. If the denominator falls below its valid minimum, the fraction defaults to 100%.
+$$\text{Defender Effective DEF} = \text{Defender DEF} \times (1 - \text{DEF Ignore})$$
 
-#### Table 2.3 DEF comparison for a Lv. 80 attacker
+At max character level (Lv. 80), **Attacker Level Base** is exactly **`1,000`**. Against a `1,000` DEF enemy, that puts the DEF Multiplier right at `50.00%` (cutting damage in half). Just like in most RPGs, **the higher the defender's DEF, the bigger the relative DPS gain from the same DEF Ignore**:
 
-| Target DEF | Damage taken at zero DEF Ignore | Damage taken at 30% DEF Ignore |
-| :---: | :---: | :---: |
-| 600 | 62.50% | 70.42% |
-| 1000 | 50.00% | 58.82% |
-| 1300 | 43.47% | 52.35% |
+#### Table 2.3 DEF Multiplier and 30% DEF Ignore gains for a Lv. 80 attacker
 
-The three Thought Experiment periods span 24 floors and 44 rooms up to Lv. 110. Assume 200 base DEF, growth of 5% of base per level, room DEF scaling of 100% and no other adjustments. Lv. 110 DEF is $200\times6.50=\mathbf{1300}$. Against a Lv. 80 attacker with zero DEF Ignore the target takes **43.47%**. This benchmark assumes a starting value. The battlefield supplies each enemy's actual HP, ATK and DEF.
+| Defender DEF | 0% DEF Ignore | 30% DEF Ignore | Relative gain from 30% DEF Ignore |
+| :---: | :---: | :---: | :---: |
+| 600 | 62.50% | 70.42% | +12.67% |
+| 1,000 | 50.00% | 58.82% | +17.64% |
+| 1,300 | 43.47% | 52.35% | +20.43% |
+
+Take endgame **Thought Experiment** as a real benchmark: across its 3 periods (24 floors, 44 rooms), enemy levels top out at **Lv. 110**. With a standard `200` base DEF, `+5%` DEF growth per level (`6.50×` at Lv. 110), and `100%` room DEF scaling, a Lv. 110 enemy sits at $200 \times 6.50 = \mathbf{1{,}300}$ DEF. Against that target, a Lv. 80 character takes a **`43.47%`** DEF Multiplier at `0%` DEF Ignore; stacking `30%` DEF Ignore cuts Defender Effective DEF down to `910`, raising the DEF Multiplier to **`52.35%`** — a **`+20.43%`** real damage boost.
 
 ![Figure 2.3 Damage taken after DEF and gains from DEF Ignore](/guides/combat-guide/en/fig2_3_defense_and_penetration_curves.webp)
 
-*Figure 2.3 DEF curve for a Lv. 80 attacker and illustrative Lv. 110 inputs.*
+*Figure 2.3 DEF Multiplier curve for a Lv. 80 attacker and DEF Ignore gains against a Lv. 110 high-DEF target.*
 
-> **[Implementation vs. In-Game Text]** Thought Experiment allows 180s per room. The star descriptions imply reference totals of 240s for one room and 480s for two. For example, the first tier says “Complete the challenge with more than 60s to spare” or “Complete the challenge with more than 120s to spare”. The corresponding target times are 180s and 360s. The exact boundaries used for online scoring remain unconfirmed.
+> **Deep Dive (Advanced)**
+>
+> - **Truncation and denominator guard**: DEF Ignore clamps to `0%–100%`. Both Defender Effective DEF and the DEF Multiplier truncate towards zero separately, keeping the DEF Multiplier to `0.01%` (which is why $1000/2300 = 43.478\ldots\%$ truncates to `43.47%`). If the denominator ever falls below the safety floor, the DEF Multiplier falls back to `100%`.
+> - **Thought Experiment timer wording note**: Single-room background timers are configured at 180s, whereas the star-objective text (*"Complete the challenge with more than 60s to spare"* for one room, or `120s` for two rooms) counts backwards from 240s / 480s (matching target clear times of 180s and 360s). Live star-rating cut-offs still need in-game verification.
 
-## 2.5 Critical hits, Break DMG and diminishing relative gains
+## 2.5 CRIT, Break DMG and Diminishing Returns
 
-**Critical multiplier**
+Ordinary CRIT works exactly as you would expect:
 
-$$C_{\text{crit}}=1+\max(0,\text{attacker CRIT DMG bonus}-\text{target CRIT DMG resistance}),\qquad C=\begin{cases}C_{\text{crit}}&\text{CRIT}\\1&\text{no CRIT}\end{cases}$$
+- **On a CRIT**: `CRIT Multiplier = 1 + max(0, Attacker CRIT DMG − Target CRIT DMG Resistance)`
+- **On a non-CRIT**: `CRIT Multiplier = 1`
+- **Average expected multiplier**: `Expected CRIT ≈ 1 + CRIT Rate × (CRIT Multiplier − 1)`
 
-Enter CRIT DMG as the extra fraction. With a base 50% bonus and zero resistance, a critical hit deals 1.50× damage. A non-critical hit always uses 1×.
+Every character starts with `5.00%` base CRIT Rate and `50.00%` base CRIT DMG (`1.50×` on a CRIT when the enemy has no CRIT DMG resistance).
 
-**Critical probability and average multiplier**
+Right alongside CRIT sits a unique stat called **Break DMG**, which **applies only while the enemy is NOT stunned (normal state)** and drops immediately to zero as soon as the enemy becomes stunned or weakened:
 
-$$p_{\text{crit}}=\frac{c+1}{10{,}001},\qquad \mathbb E[C]=1+p_{\text{crit}}(C_{\text{crit}}-1)$$
+- **Normal state**: `Normal Break Ratio = Attacker Break DMG × Character Innate Break Coefficient`
+- **Stunned or weakened**: `Normal Break Ratio = 0`
 
-$c$ is the critical threshold in units of 0.01 percentage points, with 1 unit per step. The base 5.00% CRIT Rate gives 500 units. $p_{\text{crit}}$ is the actual probability, 1 for guaranteed critical hits and 0 when prohibited. $\mathbb E[C]$ averages many attacks. A single damage number uses that hit's $C$.
+Here is the crucial catch: **Normal Break Ratio is ADDED to CRIT Multiplier, not multiplied by it** (recall `× (CRIT Multiplier + Normal Break Ratio)` from §2.1). That means CRIT does *not* amplify Break DMG — the higher your CRIT Multiplier climbs, the smaller the relative share Break DMG adds (`Relative Gain = Normal Break Ratio / CRIT Multiplier`).
 
-> **[Precision & Edge-Case Details]** Standard and Pursuit rolls draw an integer from 0 to 10,000 inclusive. A roll at or below threshold $c$ succeeds, giving $(c+1)/10{,}001$. Ordinary 0% still has probability $1/10{,}001$ and 100% guarantees a critical hit.
-
-**Break DMG**
-
-$$B=\begin{cases}\text{attacker Break DMG}\times\text{innate coefficient}&\text{normal}\\0&\text{stunned or weakened}\end{cases},\qquad D_{\text{Break}}=QB$$
-
-Use the attacker's displayed Break DMG plus applicable bonuses and look up the acting character's innate coefficient. $Q$ is pre-critical damage from §2.2. Add $D_{\text{Break}}$ to the critical result. All else equal, the gain over zero Break DMG is $B/C$. At higher critical multipliers this fixed increment contributes a smaller share of total damage. Innate coefficients across 21 profiles range from **64.90% to 260.09%**. Munin and Hugin both have 68.69%. *Hey, Jack* grants +8% Break DMG per stack for 5s, up to 3 stacks.
+Innate Break coefficients vary wildly across the 21 playable profiles, ranging from **`64.90%`** all the way up to **`260.09%`** (Munin and Hugin sit at `68.69%`, Lorin hits `259.94%`, and Tinsley tops the roster at `260.09%`; see [Table 8.1](/guides/mechanics/combat-guide/part-08/#en-sec-8-1) for all 21). For reference, the Simulation set *Hey, Jack* grants `+8%` Break DMG per stack for 5s, up to 3 stacks.
 
 ![Figure 2.4 Innate Break coefficients and critical multipliers](/guides/combat-guide/en/fig2_4_nonbreak_crit_dilution.webp)
 
-*Figure 2.4 Innate Break coefficients for 21 profiles and the effect of critical multipliers on relative gains.*
+*Figure 2.4 Innate Break coefficients across all 21 profiles and how higher CRIT multipliers dilute the relative gain of Break DMG.*
+
+Let us put DEF Ignore, Break DMG, and Stun together with **Lv. 80 Lorin** (`259.94%` innate Break coefficient) fighting that same Lv. 110 high-DEF enemy. Suppose Lorin has `2,400` ATK and lands a `250%` Fulmen standard direct hit with `1.60×` Layer-2 DMG Bonus, `1.20×` Layer-3 amplification, `+20%` Fulmen RES Penetration, `+30%` DEF Ignore, `+80%` Break DMG, and a `2.50×` CRIT Multiplier against a target with `1,300` DEF and `10%` RES to all seven elements (plus `150%` DEF Reduction and `30%` Stun DMG vulnerability while stunned):
+
+1. **Pre-CRIT damage**: With `30%` DEF Ignore, the DEF Multiplier rises from `43.47%` to **`52.35%`**, and net RES is $1 + 20\% - 10\% = 1.10$:
+   $$2400 \times 0.5235 \times 2.50 \times 1.60 \times 1.20 \times 1.10 = 6{,}633.7920$$
+2. **Normal state (Break DMG active)**: Lorin's Normal Break Ratio is $80\% \times 259.94\% = 2.07952$ (truncated to `2.0795`), adding $6633.7920 \times 2.0795 = 13{,}794.9704$.
+   - Normal non-CRIT: $6633.7920 \times (1 + 2.0795) = 20{,}428.7624 \to$ displays **`20,429`**.
+   - Normal CRIT: $6633.7920 \times (2.50 + 2.0795) = 30{,}379.4504 \to$ displays **`30,380`** (Alba or Ferrugo hits with the same stats and penetration also hit **`30,380`**).
+3. **Stunned state (Break DMG drops to 0; standard direct DMG gets only Stun DMG vulnerability)**: Standard direct DMG skips DEF Reduction, so a CRIT deals $6633.7920 \times 2.50 = 16{,}584.4800$, multiplied by `1.30` for `21,559.8240` → displays **`21,560`**. Notice how for a high-coefficient Breaker like Lorin stacking `80%` Break DMG, a normal-state standard direct CRIT actually hits much harder than the same hit during Stun — the real post-break payoff belongs to Executions and direct Pursuit hits that ride DEF Reduction!
+
+> **Deep Dive (Advanced)**
+>
+> - **Discrete CRIT roll offset**: Standard direct and direct Pursuit hits roll uniformly over the `10,001` integers from `0` to `10,000` and crit whenever threshold $c$ (1 unit per `0.01%`, so `5.00%` base = `500`) is greater than or equal to the roll:
+>   $$p_{\text{crit}} = \frac{c + 1}{10001},\qquad \mathbb{E}[C] = 1 + p_{\text{crit}}(C_{\text{CRIT}} - 1)$$
+>   That means `0%` panel CRIT Rate still carries a tiny `1/10,001` chance to crit, while `100%` guarantees a crit (forced-CRIT flags set probability to `1`, no-CRIT flags to `0`). For quick mental maths, `1 + CRIT Rate × CRIT DMG` is practically exact.
 
 ## 2.6 Elemental RES and Resonance RES
 
-**Elemental RES**
+The game uses two distinct resistance systems — **Elemental RES** and **Resonance RES** — and they scale very differently:
 
-$$M_{\text{RES}}=\max(0,1+P-R)$$
+- **Elemental RES Multiplier** (1:1 scaling; pushing net RES below zero linearly increases damage):
+  $$\text{Elemental RES Multiplier} = \max(0,\ 1 + \text{Attacker Elemental RES Penetration} - \text{Target Elemental RES})$$
+  Taking Glacies as an example, *Glacies RES Penetration* goes into the penetration term, while Argos's Hotel effect (*"reduces targets' Glacies RES"*) lowers the target's RES directly (do not confuse this with *Buzzed*'s *"increasing their Glacies DMG taken"*, which sits in Layer-2 DMG Bonus). Standard enemy armour defaults to `+10%` RES across all seven elements, so `20%` RES Penetration yields $1 + 20\% - 10\% = 1.10\times$.
+- **Resonance RES Multiplier** (**halves** the net difference and affects only instant Resonance DMG and Resonance DoT):
+  $$\text{Resonance RES Multiplier} = 1 + \frac{\text{Attacker Resonance RES Penetration} - \text{Target Resonance RES}}{2}$$
+  For instance, with Rex's `+8%` Resonance RES Penetration from Psyche against a `50%` Resonance RES target, the multiplier is $1 + (8\% - 50\%) \div 2 = 0.79\times$. Watch the timing difference too: **instant Resonance DMG applies Resonance RES after shields, whereas Resonance DoT applies it before shields**.
 
-$P$ is the attacker's RES Penetration for the element in question, and $R$ is the target's matching RES after buffs and debuffs. For Glacies damage, Glacies RES Penetration raises $P$, while Argos's Hotel effect “reduces targets' Glacies RES” and lowers $R$. Buzzed increases Glacies DMG taken in layer two without changing RES.
+> **Deep Dive (Advanced)**
+>
+> - **Resonance RES rounding**: The half-difference $\frac{p_{\text{Resonance}} - r_{\text{Resonance}}}{2}$ rounds to the nearest four decimal places (ties up) before adding 1: $M_{\text{Resonance RES}} = 1 + \operatorname{round}_4\!\left(\frac{p_{\text{Resonance}} - r_{\text{Resonance}}}{2}\right)$.
 
-Penetration can take net RES below zero. The excess increases damage linearly. Common seven-element armour grants +10% to Ignis, Glacies, Fulmen, Gravitas, Radiatio, Alba and Ferrugo. Against this armour, 20% penetration gives a net multiplier of 1.10.
+## 2.7 State Multipliers During Stun and Weakness
 
-**Resonance RES**
+Stage-2 state and Parry modifiers — and Stage-3 hit zones and blocks — follow clean, predictable rules:
 
-$$M_{\text{Resonance RES}}=1+\operatorname{round}_{4}\!\left(\frac{p_{\text{Resonance}}-r_{\text{Resonance}}}{2}\right)$$
+- **State Multiplier** (all three inputs come from the target's stats):
+  - Target in normal state (not stunned): `State Multiplier = 1 − Non-Stunned DMG Reduction`
+  - Target stunned or weakened, hit by **standard direct DMG or instant Resonance DMG**: `State Multiplier = 1 + Stun DMG Vulnerability`
+  - Target stunned or weakened, hit by **direct Pursuit Attack DMG** (such as most Executions): `State Multiplier = DEF Reduction Multiplier × (1 + Stun DMG Vulnerability)`
 
-$p_{\text{Resonance}}$ is attacker Resonance RES Penetration and $r_{\text{Resonance}}$ target Resonance RES. Halve the difference and round to the nearest four decimal places, taking the higher value on a tie. With 8% penetration from Rex's Psyche and 50% target Resonance RES, the multiplier is $1+(0.08 - 0.50)/2=0.79$. Apply it after shields for instant Resonance DMG and before shields for Resonance DoT.
+  Crucially, **Non-Stunned DMG Reduction defaults to `0%`** — almost every enemy takes a full `1.00×` state multiplier in its normal state (51 of the 52 enemy entries in [Table 8.3](/guides/mechanics/combat-guide/part-08/#en-sec-8-3) sit at `0%`, as do all playable characters). The only special non-zero tier currently in the game is **`25%`**, best represented by the **non-boss Soulless Lord**: before you break its Resilience, standard direct, direct Pursuit, and instant Resonance hits are all multiplied by `1 − 25% = 0.75×`, cutting a quarter off your damage until you stun it (the **boss** version of Soulless Lord still sits at `0%`).
 
-## 2.7 State multipliers during Stun and weakness
+  During Stun, suppose a target has `150%` **DEF Reduction** (entered directly as `1.50`) and `20%` **Stun DMG Vulnerability** (`0.20`). Standard direct DMG and instant Resonance DMG get **`1.20×`**, while direct Pursuit Attack DMG gets $1.50 \times 1.20 = \mathbf{1.80\times}$! DoT and True DMG skip this step entirely. Also note that **Break Exploit** does not enter the damage formula directly — its job is stacking the enemy's DEF Reduction higher (see [PART 04 §4.5](/guides/mechanics/combat-guide/part-04/#en-sec-4-5)).
 
-**State multiplier**
+- **Parry and Block**:
+  - `Parry Remainder = max(0, 1 − Parry Reduction)` (multiplied alongside State Multiplier before shields).
+  - `Block Remainder = max(0, 1 − Block Reduction)` (multiplied after shields and Final DMG).
+  All playable characters have `100%` innate Parry and Block reduction, so a clean trigger sets that multiplier to `0` (complete mitigation).
+- **Hit-zone conversion and zone-break bonus**: Hitting a special body part multiplies Stage-3 Final DMG by the `Hit-Zone Damage Conversion` rate (`1×` when no special part modifier applies), then adds any flat bonus damage triggered by breaking that part on the same hit.
 
-$$M_{\text{state}}=\begin{cases}1-r_{\text{normal}}&\text{normal}\\L_{\text{DEF Reduction}}(1+g_{\text{stun}})&\text{stunned or weakened, direct Pursuit}\\1+g_{\text{stun}}&\text{stunned or weakened, standard direct or instant Resonance}\end{cases}$$
+Two quick **direct Pursuit / Execution** checks show how sharply that `1.80×` Stun multiplier kicks in:
 
-All three inputs come from the target. $r_{\text{normal}}$ is damage reduction outside Stun, $L_{\text{DEF Reduction}}$ the DEF Reduction multiplier and $g_{\text{stun}}$ the extra damage taken during Stun. Enter 150% DEF Reduction as 1.50 and 20% extra damage during Stun as 0.20. During Stun or weakness, standard direct and instant Resonance DMG both scale by **1.20**. Direct Pursuit DMG scales by **1.80**. DoT and True DMG skip this step. Break Exploit affects DEF Reduction buildup and does not enter this formula directly.
+- **Direct Pursuit CRIT check**: Take `1,000` effective ATK after DEF (e.g., Lv. 10 attacker with `2,000` ATK vs. `300` DEF) hitting a stunned enemy (`150%` DEF Reduction, `20%` Stun DMG Vulnerability) with a `300%` direct Pursuit hit and $100 \times 1.5 = 150$ scaled flat damage, no other bonuses. Base damage is $1000 \times 300\% + 150 = 3{,}150$. A non-CRIT lands for $3150 \times 1.50 \times 1.20 = \mathbf{5{,}670}$, and a `2.50×` CRIT jumps to $3150 \times 2.50 \times 1.50 \times 1.20 = \mathbf{14{,}175}$.
+- **Gratia's Lv. 1 Execution (1% target Max HP Pursuit hit)**: Against a stunned enemy with `50%` DEF Multiplier and `100,000` Max HP (`10` base flat × `1.5` level coeff., `150%` DEF Reduction, `20%` Stun DMG Vulnerability), base damage is $100000 \times 50\% \times 1\% + 10 \times 1.5 = \mathbf{515}$. Non-CRIT deals $515 \times 1.50 \times 1.20 = \mathbf{927}$; a `2.50×` CRIT deals $515 \times 2.50 \times 1.50 \times 1.20 = 2{,}317.5$, rounding up to **`2,318`**. (The other two hits of her ground Execution scale from ATK instead.)
 
-**Parry and block**
+> **Deep Dive (Advanced)**
+>
+> - **DEF Reduction rounding and breaking-hit timing**: Multiplying by DEF Reduction rounds ties up when writing back. State multipliers are read from the target's state snapshot at the instant of impact, so the exact hit that fills the Stun gauge (the breaking hit) still resolves in the pre-hit normal state and does not immediately gain Stun multipliers.
 
-$$M_{\text{Parry}}=\max(0,1-r_{\text{Parry}}),\qquad M_{\text{block}}=\max(0,1-r_{\text{block}})$$
+## 2.8 Standard DoT, True DMG and Direct HP Loss
 
-Use the defender's active Parry and block reductions respectively, entering 0 for an inactive check. Playable characters have 100% innate reduction for each, so a successful check sets its multiplier to 0.
+Outside direct hits and Resonance, three other HP-loss mechanics trip players up all the time — especially because **True DMG does NOT bypass shields**!
 
-$$U=U_{\text{Resonance}}=M_{\text{state, standard}}M_{\text{Parry}},\qquad U_{\text{Pursuit}}=M_{\text{state, Pursuit}}M_{\text{Parry}}$$
+- **Standard DoT**: Skips DEF, CRIT, state multipliers, and Final DMG, but **still scales with Layers 1–3 DMG modifiers and Elemental RES**, multiplying each tick by current active stacks. Take **Bleed** (*"Deals 10% ATK of Physical Damage every second. This effect can reach 50 stacks and lasts 10s."*): if 1 stack deals `100` per tick, 3 stacks deal `300` per tick, totalling `1,200` across 4 ticks. Attacker stats snapshot on application (or stack refresh), whereas target RES is read live on every tick.
+- **True DMG**: Ignores DEF, CRIT, DMG Bonus, RES, and Final DMG, taking `Source Stat × (Base Multiplier + Summon Bonus Multiplier) + Base Flat DMG` directly. **However, ordinary shields still absorb True DMG**, and any overflow still multiplies by hit-zone conversion plus zone-break damage. For example, the Hotel Catalyst *Fire Quartz* says *"Basic Attacks trigger a True Pummel effect, dealing additional Basic Attack DMG"* — meaning it triggers on Basic Attacks via the True DMG path, and shields still soak it first.
+- **Affix direct HP loss**: Subtracts straight from the target's current HP, **completely bypassing shields**, all damage multipliers, and final ceiling rounding — though a **persistent 1-HP floor** still prevents it from killing the target.
 
-Apply $U$ and $U_{\text{Pursuit}}$ before shields in the opening formulas. Select the state multiplier from the first equation in this section. Block comes after Final DMG.
+#### Table 2.4 How standard DoT, True DMG and direct HP loss compare
 
-**Hit-zone conversion and zone-break damage**
-
-$$M_{\text{zone}}=\max(0,\text{hit-zone damage conversion}),\qquad T(x)=D_{\text{final}}M_{\text{zone}}M_{\text{block}}+f_{\text{zone break}}$$
-
-$x$ enters layer four and $D_{\text{final}}$ leaves it. Use a conversion rate of 1 without zone modifiers. $f_{\text{zone break}}$ is flat damage for breaking a zone on this hit. Use 0 if inactive. Add it after block.
-
-> **[Precision & Edge-Case Details]** When applying DEF Reduction, round the product to nearest with ties up before writing it back in fixed point. Stun and weakness modifiers use the hit's snapshot. If the same hit advances a break, damage and buildup may read at different times.
-
-## 2.8 Standard DoT, True DMG and direct HP loss
-
-**Standard DoT stacks**
-
-$$D_{\text{per tick, before shield}}=(Sm+f)M_2 M_3 M_{\text{RES}}\,n$$
-
-$S$ is the designated source stat, $m$ and $f$ the effective multiplier and flat amount. Apply DMG Bonus, amplification and elemental RES in order, then multiply by active stacks $n$. At 100 per tick per stack, three stacks deal 300 per tick. It takes four such ticks to deal 1200.
-
-The game describes Bleed as follows. “Deals 10% ATK of Physical Damage every second. This effect can reach 50 stacks and lasts 10s.” The words “every second” set the interval and 50 is the stack cap. Each tick uses its active stack count, attacker stats at application and defender stats at tick time.
-
-**Hit-zone modifiers for True DMG**
-
-$$D_{\text{True}}=H\!\left(S(m_0+m_{\text{summon}})+f_0\right)M_{\text{zone}}+f_{\text{zone break}}$$
-
-Multiply $S$ by the sum of the original attack and extra summon multipliers, then add the original flat amount $f_0$. $H$ applies shields. Multiply the remainder by zone conversion and finally add flat zone-break damage.
-
-The short description for the Hotel Catalyst *Fire Quartz* reads “Basic Attacks trigger a True Pummel effect, dealing additional Basic Attack DMG.” Basic Attack identifies the damage category. True specifies the calculation path. Shields can still absorb the extra damage, and hit-zone modifiers apply.
-
-**Direct HP loss**
-
-An affix that removes HP directly subtracts from current HP and leaves shields intact. A persistent HP floor still preserves at least 1 HP.
-
-#### Table 2.4 How three forms of HP loss resolve
-
-| Check | Standard DoT | True DMG | Direct HP loss from affix |
+| Resolution step | Standard DoT | True DMG | Direct HP loss |
 | :---: | :---: | :---: | :---: |
-| DEF and ordinary CRIT | Skip | Skip | Skip |
-| Layers one to three and elemental RES | Apply | Skip | Skip |
-| Ordinary shields | Absorb | Absorb | Bypass |
-| Zone conversion and zone-break damage | Skip | Apply | Skip |
-| Difficulty scaling and rounding damage up | Apply | Apply | Skip, use affix precision |
-| Persistent 1 HP floor | Protected | Protected | Protected |
+| DEF & ordinary CRIT | Skipped | Skipped | Skipped |
+| Layers 1–3 & elemental RES | Yes | Skipped | Skipped |
+| Ordinary shields | Absorbed | Absorbed | Bypassed (cuts HP directly) |
+| Hit-zone conversion & zone-break bonus | Skipped | Yes | Skipped |
+| Difficulty scaling & final round-up | Yes | Yes | Skipped (uses affix's own precision) |
+| Persistent 1-HP floor | Protected | Protected | Protected |
 
-## 2.9 Healing, shields, damage sharing and HP floors
+## 2.9 Healing, Shields, Damage Sharing and 1-HP Floors
 
-### Healing modifiers on both sides and overhealing
+### Two-Sided Healing and Overhealing
 
-$$H_{\text{total}}=(S m+f)(1+\text{Healing Bonus})(1+\text{Healing Received Bonus})\,n.$$
+Using the healing formula from §2.1, every heal splits into **effective healing** and **overhealing** based on how much HP the recipient was missing beforehand:
 
-The attack specifies $S$, for example the healer's Max HP or DEF. $m$ is the healing multiplier, $f$ the flat value and $n$ the stack count. Split total healing $H_{\text{total}}$ according to missing HP immediately before healing.
+- `Effective Healing = min(Total Healing, Max HP − Current HP)`
+- `Overhealing = Total Healing − Effective Healing`
 
-$$H_{\text{effective}}=\min(H_{\text{total}},\text{Max HP}-\text{current HP}),\qquad H_{\text{excess}}=H_{\text{total}}-H_{\text{effective}}$$
+> **Pitfall Note**: The healer uses **Healing Bonus**, while the character being healed uses **Healing Received Bonus**. Their icons look very similar in-game, so always **check the text label rather than relying on the icon** when choosing affixes or reading panels.
 
-Healing Bonus comes from the source and Healing Received Bonus from the target. The icons may be swapped, so check the names.
+### Team Shields and Personal Shields
 
-### Team and personal shields
+Characters like Gratia (scaling from Max HP) and Feys (scaling from DEF) can grant team-wide shields. Incoming damage **always drains team shields first, and touches personal shields only after team shields break**; within the same pool, shields deplete in first-applied, first-drained order.
 
-$$\text{shield gained}=(S m_{\text{shield}}+f_{\text{shield}})\,n_{\text{added}}$$
+A single shield normally absorbs damage 1-for-1, passing any overflow to the next shield or down the pipeline. Remember the Stage-2 trap from §2.2: **ordinary shields absorb at the end of Stage 2, so any flat Final DMG added in Stage 3 still cuts straight through to HP!** Only when **damage sharing** is active does shield absorption wait until after final rounding and sharing.
 
-$S$ is the stat specified by the shield skill, $m_{\text{shield}}$ its multiplier and $f_{\text{shield}}$ the base shield per stack. $n_{\text{added}}$ counts only successfully added stacks. Gratia's team shield uses Max HP and Feys's uses DEF. Each hit consumes team shields before personal shields and uses the oldest shield first within a pool.
+### Damage Sharing and 1-HP Floors
 
-**Overflow from one shield**
+When damage sharing triggers, the original target forwards the shared portion to the absorbing teammate while keeping **at least `1` point of damage**, then applies their own shields. **The teammate receiving the shared damage takes that finished damage value directly — it is not recalculated against their own DEF or RES** (whereas counterattacks such as block counters are separate attacks with their own damage formulas).
 
-$$H(x)=\frac{\max(0,kx-W)}{k}\quad(k>0)$$
-
-$x$ is incoming damage at this shield, $W$ its remaining capacity and $k$ its damage taken coefficient, usually 1. Feed overflow into the next shield. The last remainder is the post-shield value in §2.1. With no shield the input passes through unchanged.
-
-Ordinary hits consume shields at the end of stage two. Only overflow receives percentage Final DMG modifiers. Flat Final DMG in stage three can still remove HP after complete absorption. Active damage sharing moves shield absorption after final damage calculation and sharing, applying it to the retained amount.
-
-> **[Precision & Edge-Case Details]** Round the shield multiplier to the nearest 0.01%, use an integer base shield and truncate the stat product towards zero to four decimal places. A shield with strictly less than 1.0 remaining breaks immediately. Discarding that fraction creates no overflow. For coefficient $k$, multiply incoming damage by $k$ before absorption and divide the remainder by $k$ before returning it. Skip this shield when $k\leq0$.
-
-### Damage sharing and the 1 HP floor
-
-$$D_{\text{retained}}=\max(1,D_{\text{event}}-D_{\text{transferred}}),\qquad D_{\text{pending}}=H(D_{\text{retained}})$$
-
-For positive damage that triggers sharing, $D_{\text{event}}$ is final event damage and $D_{\text{transferred}}$ the points transferred according to the sharing ratio. At least 1 point stays with the original target. Apply shields as above to obtain pending HP loss $D_{\text{pending}}$. The recipient takes the calculated transfer without recalculating DEF or RES. Damage such as a block counter resolves independently under its own attack rules.
-
-$$\text{HP lost with floor}=\min(D_{\text{pending}},\max(0,\text{HP before loss}-1))$$
-
-Without sharing, $D_{\text{pending}}$ takes event damage after shields. If HP would fall strictly below 1.0 and protection applies, actual loss changes to leave 1.0 HP. The original event can retain its damage number. Protection may come from a single-attack survival flag, persistent protection or a direct lower bound, each subject to its event or state conditions. Persistent protection covers True DMG, DoT and direct affix HP loss. Revival restores a downed character based on Max HP and recovery percentage, rounded up to at least 1.
+When incoming HP loss would drop a character below `1` HP while a death-prevention or persistent 1-HP floor effect is active, the game caps actual HP loss so the character stops at **`1` HP** (single-hit death prevention, persistent HP floors, and minimum-HP locks each cover their own scope, with persistent 1-HP floors protecting against True DMG, DoT, and direct HP loss alike). Reviving a downed character restores `Max HP × Revive Ratio`, rounded up to at least `1` HP.
 
 ![Figure 2.5 Healing, shields, damage sharing and HP floors](/guides/combat-guide/en/fig2_5_heal_shield_lockhp_flow.webp)
 
-*Figure 2.5 Healing and overhealing, two timings for shield absorption and how HP floors apply.*
+*Figure 2.5 Two-sided healing and overhealing, the two timings for shield absorption, and how 1-HP floors apply.*
 
-## 2.10 Three-step checks (Case Studies 2.1–2.5)
+Let us run one end-to-end number chain through healing, shields, shield break below 1 point, and a 1-HP floor:
 
-### Case Study 2.1 Four damage layers, summon base rates and Pursuit critical hits
+- **Healing and shield size**: A healer with `25,000` HP, a `12%` heal multiplier, `400` flat heal, `+20%` Healing Bonus, and a recipient with `+15%` Healing Received Bonus produces $(25000 \times 12\% + 400) \times 1.20 \times 1.15 = \mathbf{4{,}692}$ total healing. If the recipient is at `15,500 / 18,000` HP, that splits into **`2,500` effective healing** and **`2,192` overhealing**. For Gratia's Lv. 10 team shield (also at `25,000` HP): at base tier, $25000 \times 9.94\% + 1175 = \mathbf{3{,}660}$; at the next Psyche tier, the `11.928%` multiplier rounds to `11.93%`, giving $25000 \times 11.93\% + 1410 = \mathbf{4{,}392.5}$.
+- **Flat Final DMG piercing shields & sub-1 shield break**: Holding a `3,660` team shield and `1,500` personal shield, a character takes `3,000` Stage-2 damage. The team shield absorbs it all and drops to `660` (personal shield stays at `1,500`) — yet if that hit carries `+120` flat Final DMG in Stage 3, the character still loses **`120`** HP. On the next hit, if `659.60` damage arrives, the team shield drops to `0.40` (strictly below `1.0`), so **the sliver breaks and vanishes immediately**, spilling **`0`** overflow damage.
+- **Breaking both shields into a 1-HP floor**: Holding the same `3,660` team shield + `1,500` personal shield (`5,160` combined), a heavy `6,460` Stage-2 hit breaks both shields and spills `1,300` into Stage 3. With a `1.20×` Final DMG multiplier, event damage reaches **`1,560`**. If the character has `1,200` HP and an active 1-HP floor, they lose only **`1,199`** HP and stay alive at **`1` HP**.
 
-At 2000 ATK and Lv. 10 against 300 DEF, the target takes 50%. Assume a 200% Ignis Skill base rate, layer one +20% and +30 percentage points, layer two +120%, layer three +25%, layer four +10% and flat +100. Assume no shield, no critical hit and net RES of 0.
-
-1. **Locate the multipliers.** Reduce source ATK to 1000 first. Layer one gives $2.00\times1.20+0.30=2.70$. Its two modifiers affect the attack multiplier differently.
-2. **Recalculate by layer.** Stage one gives $1000\times2.70\times2.20\times1.25=\mathbf{7425}$ and Final DMG is $7425\times1.10+100=\mathbf{8267.5}$. An extra 50 percentage points from a summon change layer one to $(2.00+0.50)\times1.20+0.30=3.30$ and Final DMG to 10,082.5.
-3. **Resolve and compare critical hits.** Round the two direct hits up to **8268** and **10,083**. Separately, assume a 300% Pursuit multiplier during Stun and flat $100\times1.5$. Keep the 1000 ATK after DEF and drop the earlier bonuses. Use 150% DEF Reduction as a factor of 1.50 and 20% extra damage taken during Stun as a factor of 1.20. A non-critical hit gives $3150\times1.50\times1.20=\mathbf{5670}$ and a 2.50× critical hit gives **14,175**.
-
-### Case Study 2.2 DEF Ignore, Break and Stun against the Lv. 110 benchmark
-
-Lv. 80 Lorin has 2400 ATK, a 250% attack multiplier and layer-two and layer-three factors of 1.60 and 1.20. Assume a Lv. 110 target with 1300 DEF and +10% RES to all seven elements. Give the attacker +20% Fulmen RES Penetration, +30% DEF Ignore, +80% Break DMG and a critical multiplier of 2.50. During Stun, assume 150% DEF Reduction and 30% extra damage taken. All other modifiers are neutral.
-
-1. **Find the damage fraction.** With $K=1000$, effective DEF falls from 1300 to 910. Damage taken rises from **43.47%** to **52.35%**, a relative gain of **20.43%**.
-2. **Recalculate each branch.** Pre-critical damage is $2400\times0.5235\times2.50\times1.60\times1.20\times1.10=6633.7920$. The Break ratio $0.80\times2.5994$ truncates to 2.0795, adding 13,794.9704 independently. Normal-state non-critical and critical damage are 20,428.7624 and 30,379.4504. During Stun, omit Break DMG. For this standard direct hit, multiply critical damage of 16,584.4800 only by the 1.30 factor for extra damage taken during Stun to get 21,559.8240.
-3. **Resolve.** The displayed values are **20,429, 30,380 and 21,560**. With identical stats and matching elemental penetration, switching to Alba or Ferrugo still gives **30,380** on a normal-state critical hit.
-
-### Case Study 2.3 From healing and shield capacity to actual HP loss
-
-1. **Healing and shields.** With 25,000 source HP, 12% scaling, flat 400, +20% healing and +15% healing received, the result is $(25{,}000\times0.12+400)\times1.20\times1.15=\mathbf{4692}$. At 15,500 / 18,000 HP the recipient gets **2500 effective healing and 2192 overhealing**. Gratia's Lv. 10 team shield at Psyche zero gives $25{,}000\times9.94\%+1175=\mathbf{3660}$. At rank one, 11.928% becomes 11.93%, giving $25{,}000\times11.93\%+1410=\mathbf{4392.5}$.
-2. **Compare two hits.** A 3660 team shield absorbs 3000 stage-two damage, leaving 660 and the personal shield intact at 1500. Assume flat +120 in stage three causes **120 HP loss**. If the remaining 660 shield takes another hit for 659.60, the last 0.40 breaks with **0** overflow.
-3. **Check the HP floor.** Against a 3660 team shield and 1500 personal shield, 6460 stage-two damage leaves 1300 for stage three at 1.20×, giving **1560** event damage. With 1200 HP before loss and active protection, the target loses **1199** and retains **1 HP**.
-
-### Case Study 2.4 Pursuit damage before and during Stun
-
-Assume a Lv. 10 attacker with 2000 ATK against 300 DEF. The target has 100,000 Max HP and takes 50% after DEF. Assume no critical hits, Break DMG, net RES, shields or other modifiers beyond those listed.
-
-1. **Check the skill.** Against a normal target, each hit of Captain Kaboom's Lv. 1 Pursuit deals $2000\times0.50\times10.20\%=102$ standard direct DMG. All three hits deal **306** in total.
-2. **Switch to a direct Pursuit hit.** Take a direct Pursuit example scaling with 1.25% of target Max HP, a base flat value of 10 and an assumed level coefficient of 1.5. Outside Stun, the stat term switches off and only $10\times1.5=\mathbf{15}$ remains.
-3. **Recalculate during Stun.** The base rises to $100{,}000\times0.50\times1.25\%+15=640$. With DEF Reduction at 150%, the hit deals $640\times1.50=\mathbf{960}$. DEF applies only to the Max HP term.
-
-### Case Study 2.5 A single hit of Gratia's Execution
-
-Keep the same target and level coefficient. Take the Lv. 1 direct Pursuit hit under Gratia's Execution that scales with target Max HP against a stunned target.
-
-1. **Calculate the base.** The hit scales with 1% of target Max HP plus a base flat value of 10. This gives $100{,}000\times0.50\times1\%+10\times1.5=515$.
-2. **Apply the state modifiers.** With DEF Reduction at 150% and 20% extra damage taken during Stun, a non-critical hit deals $515\times1.50\times1.20=\mathbf{927}$.
-3. **Compare a critical hit.** A critical multiplier of 2.50 gives $515\times2.50\times1.50\times1.20=2317.5$, rounded up to **2318**. Calculate the two ATK-scaling hits of her ground Execution separately.
+> **Deep Dive (Advanced)**
+>
+> - **Shield precision and absorption coefficient $k$**: Shield multipliers round to `0.01%`, base flat shield values round to integers, and `Source Stat × Multiplier` truncates towards zero to four decimal places. Any single shield left strictly below `1.0` breaks immediately with zero overflow. If an effect applies a shield absorption coefficient $k > 0$, overflow equals $H(x) = \max(0, kx - W)/k$ (draining $kx$ against shield $W$, then dividing any remainder back by $k$); if $k \le 0$, the shield is skipped.
+> - **Damage sharing and HP-floor reference formulas**:
+>   $$D_{\text{retained}} = \max(1,\ D_{\text{event}} - D_{\text{transferred}}),\qquad D_{\text{pending}} = H(D_{\text{retained}})$$
+>   $$\text{HP Lost with Floor} = \min\!\left(D_{\text{pending}},\ \max(0,\ \text{HP Before Loss} - 1)\right)$$

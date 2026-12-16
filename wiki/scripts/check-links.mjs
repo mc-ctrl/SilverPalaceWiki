@@ -361,21 +361,43 @@ if (c1501) {
   }
 }
 
-const gSeries = readDistHtml('guides/mechanics/combat-guide/index.html');
-if (gSeries && gSeries.includes('**【')) {
-  semanticErrors.push('guides series preface leaked unparsed CJK ** emphasis markers');
+const guideRoutes = [
+  'guides/mechanics/combat-guide/index.html',
+  ...Array.from({ length: 8 }, (_, idx) => `guides/mechanics/combat-guide/part-0${idx + 1}/index.html`),
+];
+for (const rel of guideRoutes) {
+  const html = readDistHtml(rel);
+  if (!html) continue;
+  if (!html.includes('data-guide-edition="zh"') || !html.includes('data-guide-edition="en"')) {
+    semanticErrors.push(`${rel} missing dual-edition zh/en blocks`);
+  }
+  if (html.includes('katex-error')) {
+    semanticErrors.push(`${rel} contains katex-error markup`);
+  }
+  const proseMatch = /<(?:article|section)\b[^>]*class="[^"]*guide-prose[^"]*"[^>]*>([\s\S]*?)<\/(?:article|section)>/.exec(html);
+  if (proseMatch) {
+    const proseText = proseMatch[1]
+      .replace(/<code\b[^>]*>[\s\S]*?<\/code>/g, ' ')
+      .replace(/<[^>]+>/g, '');
+    if (proseText.includes('**')) {
+      semanticErrors.push(`${rel} leaked unparsed markdown ** emphasis markers`);
+    }
+  }
 }
 
 const gPart2 = readDistHtml('guides/mechanics/combat-guide/part-02/index.html');
 if (gPart2) {
-  if (!gPart2.includes('data-guide-edition="zh"') || !gPart2.includes('data-guide-edition="en"')) {
-    semanticErrors.push('guides part-02 missing dual-edition zh/en blocks');
-  }
   if (!gPart2.includes('class="katex-display"')) {
     semanticErrors.push('guides part-02 missing SSR KaTeX display formulas');
   }
-  if (gPart2.includes('katex-error')) {
-    semanticErrors.push('guides part-02 contains katex-error markup');
+  if (!gPart2.includes('guide-callout--collapsible')) {
+    semanticErrors.push('guides part-02 missing collapsible Deep Dive callouts');
+  }
+  if (!gPart2.includes('guide-callout--diff')) {
+    semanticErrors.push('guides part-02 missing Pitfall Note callouts');
+  }
+  if (!gPart2.includes('<br>')) {
+    semanticErrors.push('guides part-02 missing <br> line break inside Table 2.2');
   }
 }
 

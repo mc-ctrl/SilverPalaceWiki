@@ -687,6 +687,24 @@
     color: var(--ink-primary);
   }
 
+  .guide-prose code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+    color: var(--ink-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .guide-prose hr {
+    border: 0;
+    height: 1px;
+    background: var(--line-subtle);
+    margin: 28px 0 18px;
+  }
+
   .guide-prose ul,
   .guide-prose ol {
     margin: 10px 0 16px;
@@ -832,6 +850,89 @@
     border-color: var(--line-crimson);
     border-left: 3px solid var(--accent-crimson-hi);
     background: color-mix(in srgb, var(--accent-crimson-soft) 60%, var(--bg-surface));
+  }
+
+  /* Collapsible Deep Dive / Advanced Supplement Callouts */
+  .guide-callout--collapsible {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .guide-callout__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: background var(--dur-fast) var(--ease-out);
+  }
+
+  .guide-callout__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .guide-callout__summary:hover {
+    background: color-mix(in srgb, var(--accent-brass-soft) 75%, transparent);
+  }
+
+  .guide-callout__summary-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--accent-brass-hi);
+    letter-spacing: 0.01em;
+  }
+
+  :root[data-theme='light'] .guide-callout__summary-title {
+    color: var(--accent-brass);
+  }
+
+  .guide-callout__summary-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    flex: 0 0 auto;
+  }
+
+  .guide-callout__hint-close {
+    display: none;
+  }
+
+  .guide-callout--collapsible[open] .guide-callout__hint-open {
+    display: none;
+  }
+
+  .guide-callout--collapsible[open] .guide-callout__hint-close {
+    display: inline;
+  }
+
+  .guide-callout__chevron {
+    width: 15px;
+    height: 15px;
+    color: var(--accent-brass);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .guide-callout--collapsible[open] .guide-callout__chevron {
+    transform: rotate(180deg);
+  }
+
+  .guide-callout__body {
+    padding: 12px 18px 14px;
+    border-top: 1px solid var(--line-brass);
+  }
+
+  .guide-callout__body > :first-child {
+    margin-top: 0;
+  }
+
+  .guide-callout__body > :last-child {
+    margin-bottom: 0;
   }
 
   /* Publication Figure Plate with Built-in Lightbox Trigger */
