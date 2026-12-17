@@ -187,6 +187,17 @@ const setTaskCount = (setId: number): number =>
                           {nameBind.text}
                         </a>
                         <span class="cm-subhead" {...subheadBind.attrs}>{subheadBind.text}</span>
+                        {task.dialogue_stats ? (
+                          <span
+                            class="cm-dlg-badge"
+                            data-i18n="taskDialogueBadge"
+                            data-i18n-vars={JSON.stringify({ lines: task.dialogue_stats.line_count })}
+                          >
+                            {fmt(ui.taskDialogueBadge, { lines: task.dialogue_stats.line_count })}
+                          </span>
+                        ) : (
+                          <span class="cm-dlg-empty" aria-hidden="true" />
+                        )}
                         <span class="cm-area-tag" {...areaBind.attrs}>{areaBind.text}</span>
                         <span class="cm-id">#{task.id}</span>
                       </li>

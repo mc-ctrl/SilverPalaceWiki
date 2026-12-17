@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-16T20:10:49+0800",
+    "generated_at": "2026-12-17T12:31:14+0800",
     "description": "Structured Achievement data for Release wiki consumption (12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/p/achievementtable.json (P_AchievementTable)",
@@ -10896,7 +10896,7 @@
         "en": "Defeat the Street Tyrant \"Quarterback\" 50 times.",
         "ko": "골목 대장·쿼터백을 50회 처치한다(누적).",
         "zhtw": "累積擊敗街頭一霸「四分衛」50次。",
-        "ja": "ストリートのボス・クオーターバックを累計50回倒す",
+        "ja": "街のボス・クオーターバックを累計50回倒す",
         "de": "Besiege den Straßentyrannen „Quarterback“ insgesamt 50-mal.",
         "es": "Derrota al Tirano callejero \"Mariscal\" 50 veces.",
         "fr": "Éliminez « le Quarterback », tyran des rues 50 fois.",

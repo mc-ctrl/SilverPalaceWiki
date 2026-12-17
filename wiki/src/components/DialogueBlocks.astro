@@ -1,0 +1,176 @@
+---
+import { UI, fmt } from '../data/i18n';
+import {
+  dialogueSpeakerRaw,
+  dialogueTextRaw,
+  type CommissionDialogueBlock,
+} from '../data/commissions';
+import { renderDialogueRichText, type ProtagonistNames } from '../data/richText';
+
+interface Props {
+  blocks: CommissionDialogueBlock[];
+  protagZh: ProtagonistNames;
+  depth?: number;
+}
+
+const { blocks, protagZh, depth = 0 } = Astro.props;
+const ui = UI.zh;
+
+function speakerHtml(speakerId: number): string {
+  return renderDialogueRichText(dialogueSpeakerRaw(speakerId, 'zh'), protagZh);
+}
+
+function textHtml(locId: number): string {
+  return renderDialogueRichText(dialogueTextRaw(locId, 'zh'), protagZh);
+}
+---
+<div class:list={['dlg-blocks', depth > 0 && 'dlg-blocks--nested']}>
+  {blocks.map((block) => {
+    if (block.kind === 'line') {
+      if (block.role === 'subtitle') {
+        return (
+          <div class="dlg-line dlg-line--subtitle" data-dlg-line data-speaker="0">
+            <p class="dlg-text" data-dlg-t={block.text_id} set:html={textHtml(block.text_id)} />
+          </div>
+        );
+      }
+      if (block.role === 'protagonist') {
+        return (
+          <div class="dlg-line dlg-line--protag" data-dlg-line data-speaker="0">
+            <span class="dlg-speaker dlg-speaker--protag" data-dlg-protag>
+              <span class="dlg-gv" data-f={protagZh.f} data-m={protagZh.m}>{protagZh.f}</span>
+            </span>
+            <p class="dlg-text" data-dlg-t={block.text_id} set:html={textHtml(block.text_id)} />
+          </div>
+        );
+      }
+      return (
+        <div class="dlg-line" data-dlg-line data-speaker={block.speaker}>
+          <span
+            class="dlg-speaker"
+            data-dlg-s={block.speaker}
+            set:html={speakerHtml(block.speaker)}
+          />
+          <p class="dlg-text" data-dlg-t={block.text_id} set:html={textHtml(block.text_id)} />
+        </div>
+      );
+    }
+
+    if (block.kind === 'choice_group') {
+      const timedVars = { s: block.countdown ?? 10 };
+      return (
+        <div class="dlg-choice-group" data-node={block.node}>
+          <div class="dlg-choice-head">
+            <span class="dlg-choice-title" data-i18n="dlgChoiceLabel">{ui.dlgChoiceLabel}</span>
+            {block.timed && (
+              <span
+                class="dlg-pill dlg-pill--timed"
+                data-i18n="dlgChoiceTimed"
+                data-i18n-vars={JSON.stringify(timedVars)}
+              >
+                {fmt(ui.dlgChoiceTimed, timedVars)}
+              </span>
+            )}
+            {block.pov && (
+              <span class="dlg-pill dlg-pill--pov" data-i18n="dlgChoicePov">{ui.dlgChoicePov}</span>
+            )}
+          </div>
+          <div class="dlg-choice-options">
+            {block.options.map((opt) => {
+              const isTimeout = opt.flags.includes('timeout');
+              const isAllDone = opt.flags.includes('all_done');
+              const isExit = opt.flags.includes('exit');
+              const isLocked = opt.flags.includes('locked');
+              return (
+                <div class:list={['dlg-choice-opt', (isTimeout || isAllDone) && 'dlg-choice-opt--meta']}>
+                  <div class="dlg-choice-opt-head" data-dlg-opt>
+                    <span class="dlg-choice-chevron" aria-hidden="true">▸</span>
+                    {opt.text_id != null ? (
+                      <span
+                        class="dlg-choice-opt-text"
+                        data-dlg-t={opt.text_id}
+                        set:html={textHtml(opt.text_id)}
+                      />
+                    ) : isTimeout ? (
+                      <span
+                        class="dlg-choice-opt-text dlg-choice-opt-text--meta"
+                        data-i18n="dlgChoiceTimeout"
+                      >
+                        {ui.dlgChoiceTimeout}
+                      </span>
+                    ) : (
+                      <span
+                        class="dlg-choice-opt-text dlg-choice-opt-text--meta"
+                        data-i18n="dlgChoiceAllDone"
+                      >
+                        {ui.dlgChoiceAllDone}
+                      </span>
+                    )}
+                    {isLocked && (
+                      <span class="dlg-pill dlg-pill--locked" data-i18n="dlgChoiceLocked">
+                        {ui.dlgChoiceLocked}
+                      </span>
+                    )}
+                    {isExit && (
+                      <span class="dlg-pill dlg-pill--exit" data-i18n="dlgChoiceExit">
+                        {ui.dlgChoiceExit}
+                      </span>
+                    )}
+                    {opt.unlock_text_id != null && (
+                      <span
+                        class="dlg-choice-unlock"
+                        data-dlg-t={opt.unlock_text_id}
+                        set:html={textHtml(opt.unlock_text_id)}
+                      />
+                    )}
+                  </div>
+                  {opt.blocks.length > 0 && (
+                    <div class="dlg-choice-branch">
+                      <Astro.self blocks={opt.blocks} protagZh={protagZh} depth={depth + 1} />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    if (block.kind === 'var_branch') {
+      return (
+        <div class="dlg-var-group" data-node={block.node}>
+          <div class="dlg-choice-head">
+            <span class="dlg-choice-title" data-i18n="dlgVarBranch">{ui.dlgVarBranch}</span>
+          </div>
+          <div class="dlg-choice-options">
+            {block.branches.map((br) => (
+              <div class="dlg-choice-opt">
+                <div class="dlg-choice-opt-head" data-dlg-opt>
+                  <span class="dlg-choice-chevron" aria-hidden="true">◆</span>
+                  {br.fallback || !br.cond ? (
+                    <span class="dlg-pill" data-i18n="dlgVarFallback">{ui.dlgVarFallback}</span>
+                  ) : (
+                    <span class="dlg-pill dlg-pill--cond">{br.cond}</span>
+                  )}
+                </div>
+                {br.blocks.length > 0 && (
+                  <div class="dlg-choice-branch">
+                    <Astro.self blocks={br.blocks} protagZh={protagZh} depth={depth + 1} />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div class="dlg-cycle-back">
+        <span aria-hidden="true">↩</span>
+        <span data-i18n="dlgCycleBack">{ui.dlgCycleBack}</span>
+      </div>
+    );
+  })}
+</div>

@@ -31,5 +31,8 @@
   "DungeonCategoryCount": 5,
   "DungeonGroupCount": 26,
   "DungeonEnemyTraceOk": 156,
-  "DungeonEnemyTraceFail": 0
+  "DungeonEnemyTraceFail": 0,
+  "CommissionDialogueTaskCount": 164,
+  "CommissionScenarioCount": 1750,
+  "CommissionDialogueLineCount": 13230
 }

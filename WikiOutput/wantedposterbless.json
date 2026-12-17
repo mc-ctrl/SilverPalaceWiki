@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "2.0",
-    "generated_at": "2026-12-16T20:10:54+0800",
+    "generated_at": "2026-12-17T12:31:19+0800",
     "description": "Structured Wanted Poster Bless (礼宾卡) data for wiki consumption (Release 1.0, 12 languages)",
     "source_files": [
       "TableData/Binary/Client/c/wantedposterblesstable.json",

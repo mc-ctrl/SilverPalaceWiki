@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-16T20:11:04+0800",
+    "generated_at": "2026-12-17T12:31:35+0800",
     "description": "Structured Abyss (假想实验) data for Release wiki consumption (12 languages)"
   },
   "display_name": {
@@ -4132,7 +4132,7 @@
                           "en": "Street Tyrant \"Quarterback\"",
                           "ko": "골목 대장·쿼터백",
                           "zhtw": "街頭一霸「四分衛」",
-                          "ja": "ストリートのボス・クオーターバック",
+                          "ja": "街のボス・クオーターバック",
                           "de": "Straßentyrann „Quarterback“",
                           "es": "Tirano callejero \"Mariscal\"",
                           "fr": "« Le Quarterback », tyran des rues",

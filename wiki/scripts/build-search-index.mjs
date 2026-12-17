@@ -150,10 +150,9 @@ export function buildSearchIndexes() {
   if (includeCommissions) {
     const rawCommissions = readJson('commissions.json');
     const types = rawCommissions.task_types ?? [];
-    const allowedTypeIds = new Set(types.filter((t) => t.id !== 5 && t.id !== 6).map((t) => t.id));
     taskTypeById = new Map(types.map((t) => [t.id, t]));
     commissions = (rawCommissions.tasks ?? [])
-      .filter((t) => allowedTypeIds.has(t.type) && (t.names?.zh || '').trim())
+      .filter((t) => (t.names?.zh || '').trim())
       .sort((a, b) => a.id - b.id);
   }
 
@@ -320,7 +319,7 @@ export function buildSearchIndexes() {
       const commModIdx = modules.indexOf('commissions');
       for (const task of commissions) {
         const name = textOf(task.names, lang) || `Task ${task.id}`;
-        const tName = textOf(taskTypeById.get(task.type)?.names, lang);
+        const tName = textOf(taskTypeById.get(task.type_id)?.names, lang);
         const area = textOf(task.areas, lang);
         const subParts = [tName, area].filter(Boolean);
         rows.push([commModIdx, task.id, name, subParts.join(' · '), 0, '', '']);

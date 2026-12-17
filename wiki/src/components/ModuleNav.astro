@@ -8,6 +8,7 @@ import { enemies } from '../data/enemies';
 import { dungeonList } from '../data/dungeons';
 import { abyssList } from '../data/abyss';
 import { achievements } from '../data/achievements';
+import { commissions } from '../data/commissions';
 import { roomTypes, talentNodes, gems, blessings, relics } from '../data/hotel';
 import { TOTAL_GUIDE_ARTICLES } from '../data/guides';
 import { moduleHref, moduleIcon } from '../data/paths';
@@ -53,7 +54,7 @@ const navGroups: Array<{
       { key: 'abyss', labelKey: 'navAbyss', count: abyssList.length },
       { key: 'hotel', labelKey: 'navHotel', count: hotelTotal },
       { key: 'achievements', labelKey: 'navAchievements', count: achievements.length },
-      // 开服前暂隐藏委托（任务）模块以防止剧透
+      { key: 'commissions', labelKey: 'navCommissions', count: commissions.length },
     ],
   },
   {

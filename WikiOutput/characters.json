@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.4",
-    "generated_at": "2026-12-16T20:10:44+0800",
+    "generated_at": "2026-12-17T12:31:08+0800",
     "description": "Structured Character data for Release wiki consumption (12 languages, TextMask resolved, skins included)",
     "source_files": [
       "Data/TableData/Binary/Client/c/fixedattributetable.json",
@@ -52725,7 +52725,7 @@
               "en": "Let's keep those brats in check, and then we'll get to have our vacation in peace.",
               "ko": "나랑 같이 놈들을 체포하자고. 그리고 방해받지 않는 편안한 휴가를 즐기는 거야",
               "zhtw": "和我一起去禁足那些臭小鬼吧，然後放個不受打擾的假。",
-              "ja": "さて、チンピラどもを逮捕しに行くぞ—―これが片付いたら休ませてもらうぜ。",
+              "ja": "さて、チンピラどもを逮捕しに行くぞ——これが片付いたら休ませてもらうぜ。",
               "de": "Halten wir diese Gören in Schach, dann können wir in Ruhe unseren Urlaub genießen.",
               "es": "Controlemos a esos mocosos para poder disfrutar de nuestras vacaciones en paz.",
               "fr": "On va donner une bonne leçon à ces gamins, et ensuite, on pourra enfin profiter de nos congés.",

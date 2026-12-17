@@ -161,3 +161,96 @@ export function renderRichText(text: string): string {
 export function stripRichText(text: string): string {
   return parseRichText(text, false);
 }
+
+export interface ProtagonistNames {
+  f: string;
+  m: string;
+}
+
+const GV_SENTINEL_START = '\uE000';
+const GV_SENTINEL_END = '\uE001';
+
+function substitutePlayerNamesForGender(text: string, protagonist: ProtagonistNames, isMale: boolean): string {
+  const selfName = isMale ? protagonist.m : protagonist.f;
+  const siblingName = isMale ? protagonist.f : protagonist.m;
+  return text
+    .replace(/\{PlayerName\}|<PlayerName>/gi, selfName)
+    .replace(/\{SecondPlayerName\}|<SecondPlayerName>/gi, siblingName);
+}
+
+/**
+ * 剧情对话专用富文本渲染器：
+ * - 完整保留既有安全分词、样式栈与 HTML 转义；
+ * - 将 {PlayerName} / <PlayerName> / {SecondPlayerName} /
+ *   {PlayerGender}|gender(M,F[,N]) / {SecondPlayerGender}|gender(M,F[,N]) /
+ *   <Gender M=... F=...> 渲染为双视角 <span class="dlg-gv" data-f="..." data-m="...">F值</span>
+ *   （默认展示女主视角，由前端脚本按 localStorage 实时切换）。
+ */
+export function renderDialogueRichText(input: string, protagonist: ProtagonistNames): string {
+  if (!input) return '';
+  const sanitized = input
+    .replace(/[\uE000\uE001]/g, '')
+    .replace(/\\+(?=<\/?[\w>])/g, '')
+    .replace(/\\r\\n|\\n|\r\n?/g, '\n')
+    .replace(/&#(?:x20|32);/gi, ' ')
+    .replace(/<InputTypeOnly\s+Type="([^"]*)">([\s\S]*?)<\/InputTypeOnly>/gi, (_, types: string, body: string) =>
+      types.split(/\s*,\s*/).includes('Keyboard') ? body : '',
+    )
+    .replace(/<TextMask\s+[^<>]*>/gi, '—')
+    .replace(/<Blank>/gi, '')
+    .replace(/<NBSP>/gi, '\u00a0');
+
+  const gvTokens: Array<{ f: string; m: string }> = [];
+  const pushGv = (fVal: string, mVal: string): string => {
+    const idx = gvTokens.length;
+    gvTokens.push({ f: fVal, m: mVal });
+    return `${GV_SENTINEL_START}${idx}${GV_SENTINEL_END}`;
+  };
+
+  // 1. 先处理 <Gender M=... F=...>（允许内部嵌套 {PlayerName}/{SecondPlayerName} 与空值 M={}）
+  let prepared = sanitized.replace(/<Gender\s+([^<>]*)>/gi, (_, attrs: string) => {
+    const pick = (key: string): string | null => {
+      const m = attrs.match(
+        new RegExp(String.raw`(?:^|\s)${key}\s*=\s*(?:\{((?:[^{}]|\{[^{}]*\})*)\}|([^\s]+))`, 'i'),
+      );
+      if (!m) return null;
+      return m[1] !== undefined ? m[1] : (m[2] ?? '');
+    };
+    const rawM = pick('M');
+    const rawF = pick('F');
+    const mStr = substitutePlayerNamesForGender(rawM ?? rawF ?? '', protagonist, true);
+    const fStr = substitutePlayerNamesForGender(rawF ?? rawM ?? '', protagonist, false);
+    if (fStr === mStr) return fStr;
+    return pushGv(fStr, mStr);
+  });
+
+  // 2. 处理 UE NamedFormatText {PlayerGender}|gender(M,F[,N]) 与 {SecondPlayerGender}|gender(M,F[,N])
+  prepared = prepared.replace(/\{(PlayerGender|SecondPlayerGender)\}\|gender\(([^)]*)\)/gi, (_, who: string, argsRaw: string) => {
+    const parts = argsRaw.split(',');
+    const argM = parts[0] ?? '';
+    const argF = parts.length >= 2 ? parts[1] : argM;
+    const isSecond = who.toLowerCase() === 'secondplayergender';
+    // 主角为女时 SecondPlayer 为男（取 argM）；主角为男时 SecondPlayer 为女（取 argF）
+    const fVal = substitutePlayerNamesForGender(isSecond ? argM : argF, protagonist, false);
+    const mVal = substitutePlayerNamesForGender(isSecond ? argF : argM, protagonist, true);
+    if (fVal === mVal) return fVal;
+    return pushGv(fVal, mVal);
+  });
+
+  // 3. 处理独立主角名与血亲名占位符
+  prepared = prepared
+    .replace(/\{PlayerName\}|<PlayerName>/gi, () => pushGv(protagonist.f, protagonist.m))
+    .replace(/\{SecondPlayerName\}|<SecondPlayerName>/gi, () => pushGv(protagonist.m, protagonist.f));
+
+  // 4. 走标准安全富文本分词与转义（此时已不含 <Gender>/<PlayerName>）
+  const html = parseRichText(prepared, true);
+  if (gvTokens.length === 0) return html;
+
+  return html.replace(/\uE000(\d+)\uE001/g, (_, idxStr: string) => {
+    const tok = gvTokens[Number(idxStr)];
+    if (!tok) return '';
+    const fEsc = escapeHtml(tok.f);
+    const mEsc = escapeHtml(tok.m);
+    return `<span class="dlg-gv" data-f="${fEsc}" data-m="${mEsc}">${fEsc}</span>`;
+  });
+}

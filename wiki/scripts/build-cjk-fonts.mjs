@@ -49,7 +49,7 @@ function computeInputsDigest() {
   feed(guideManifestFile);
   if (existsSync(outputDir)) {
     const jsonFiles = readdirSync(outputDir)
-      .filter((f) => f.endsWith('.json'))
+      .filter((f) => f.endsWith('.json') && f !== 'commissions_dialogues.json')
       .sort();
     for (const f of jsonFiles) {
       feed(path.join(outputDir, f));
@@ -222,6 +222,8 @@ def collect_titles(obj, target, key_hint=''):
             collect_titles(item, target, key_hint)
 
 for f in sorted(glob.glob(os.path.join(output_dir, '*.json'))):
+    if os.path.basename(f) == 'commissions_dialogues.json':
+        continue
     with open(f, encoding='utf-8') as fp:
         collect_titles(json.load(fp), ext, '')
 

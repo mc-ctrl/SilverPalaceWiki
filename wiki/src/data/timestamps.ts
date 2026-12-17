@@ -28,7 +28,10 @@ export const MODULE_GENERATED_AT: Record<string, string> = {
     readGeneratedAt('wantedposterrelic.json'),
   ]),
   achievements: readGeneratedAt('achievements.json'),
-  commissions: readGeneratedAt('commissions.json'),
+  commissions: maxIso([
+    readGeneratedAt('commissions.json'),
+    readGeneratedAt('commissions_dialogues.json'),
+  ]),
 };
 
 export const LATEST_DATA_GENERATED_AT: string = maxIso(Object.values(MODULE_GENERATED_AT));

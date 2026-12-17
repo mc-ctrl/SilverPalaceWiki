@@ -11,6 +11,7 @@ import { enemies } from '../../data/enemies';
 import { dungeonData, dungeonList } from '../../data/dungeons';
 import { abyssList } from '../../data/abyss';
 import { achievements, achievementCategories, achievementGroups } from '../../data/achievements';
+import { commissions, displayTaskTypes, usedTaskSets } from '../../data/commissions';
 import { roomTypes, talentNodes, gems, blessings, relics } from '../../data/hotel';
 import { elementByIdNum } from '../../data/elements';
 import { LAUNCH_SPOTLIGHT, MECHANICS_ARCHIVE } from '../../data/spotlight';
@@ -65,7 +66,8 @@ const totalEntries =
   dungeonTotal +
   abyssTotal +
   hotelTotal +
-  achievementTotal;
+  achievementTotal +
+  commissions.length;
 
 const syncDate = LATEST_DATA_GENERATED_AT.slice(0, 10);
 
@@ -199,13 +201,23 @@ const archiveModules: ArchiveModule[] = [
     count: achievementTotal,
   },
   {
+    key: 'commissions',
+    labelKey: 'navCommissions',
+    descKey: 'commissionsModuleDesc',
+    descVars: {
+      n: commissions.length,
+      type: displayTaskTypes.length,
+      set: usedTaskSets.length,
+    },
+    count: commissions.length,
+  },
+  {
     key: 'guides',
     labelKey: 'navGuides',
     descKey: 'guidesModuleDesc',
     descVars: { n: TOTAL_GUIDE_ARTICLES },
     count: TOTAL_GUIDE_ARTICLES,
   },
-  // 开服前暂隐藏委托（任务）模块以防止剧透
 ];
 ---
 <Base
@@ -307,8 +319,6 @@ const archiveModules: ArchiveModule[] = [
           <strong class="ledger-stat__val" data-i18n="homeLedgerLanguages">{ui.homeLedgerLanguages}</strong>
         </span>
       </div>
-
-      <span class="wax-badge" data-i18n="homeSpoilerNotice">{ui.homeSpoilerNotice}</span>
     </div>
   </section>
 

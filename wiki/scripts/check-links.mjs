@@ -170,6 +170,9 @@ const manifestUrls = [
   ...Object.values(ASSET_MANIFEST.data.catalysts),
   ...(ASSET_MANIFEST.data.dungeons ? Object.values(ASSET_MANIFEST.data.dungeons) : []),
   ...(ASSET_MANIFEST.data.achievements ? Object.values(ASSET_MANIFEST.data.achievements) : []),
+  ...(ASSET_MANIFEST.dialogues
+    ? Object.values(ASSET_MANIFEST.dialogues).flatMap((byLang) => Object.values(byLang))
+    : []),
   ...Object.values(ASSET_MANIFEST.search),
 ];
 
@@ -257,10 +260,19 @@ if (existsSync(path.join(outputDir, 'items.json'))) {
   }
 
   let expectedSearchTotal = null;
+  const expectedVersion = existsSync(path.join(distRoot, 'version.json'))
+    ? JSON.parse(readFileSync(path.join(distRoot, 'version.json'), 'utf-8')).version
+    : null;
+  const expectedCommCount = existsSync(path.join(outputDir, 'commissions.json'))
+    ? (JSON.parse(readFileSync(path.join(outputDir, 'commissions.json'), 'utf-8')).tasks ?? []).length
+    : 0;
   for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
     const sFile = path.join(distRoot, url.replace(/^\//, ''));
     if (!existsSync(sFile)) continue;
     const parsed = JSON.parse(readFileSync(sFile, 'utf-8'));
+    if (expectedVersion && parsed.v !== expectedVersion) {
+      semanticErrors.push(`search index (${lang}) version mismatch: ${parsed.v} vs ${expectedVersion}`);
+    }
     const totalRows = (parsed.r || []).length;
     if (expectedSearchTotal === null) expectedSearchTotal = totalRows;
     else if (totalRows !== expectedSearchTotal) {
@@ -277,6 +289,17 @@ if (existsSync(path.join(outputDir, 'items.json'))) {
       semanticErrors.push(
         `search index (${lang}) item ID set mismatch: search=${searchItemIds.size} vs public=${expectedPublicIds.size}`,
       );
+    }
+    const commModIdx = (parsed.m || []).indexOf('commissions');
+    if (commModIdx < 0) {
+      semanticErrors.push(`search index (${lang}) missing commissions module`);
+    } else if (expectedCommCount > 0) {
+      const searchCommCount = (parsed.r || []).filter((row) => row[0] === commModIdx).length;
+      if (searchCommCount !== expectedCommCount) {
+        semanticErrors.push(
+          `search index (${lang}) commission count mismatch: search=${searchCommCount} vs commissions.json=${expectedCommCount}`,
+        );
+      }
     }
   }
 
@@ -419,6 +442,53 @@ for (const file of htmlFiles) {
   }
 }
 
+// Commissions unhidden + story dialogue semantic regressions
+const homeHtml = readDistHtml('index.html');
+if (homeHtml) {
+  if (!homeHtml.includes('href="/commissions/"')) {
+    semanticErrors.push('index.html missing unhidden /commissions/ link');
+  }
+  if (homeHtml.includes('homeSpoilerNotice')) {
+    semanticErrors.push('index.html still renders retired homeSpoilerNotice badge');
+  }
+}
+
+for (const [label, rel, expectedBucket] of [
+  ['commissions/11031', 'commissions/11031/index.html', 't1_s14'],
+  ['commissions/70127', 'commissions/70127/index.html', 't7_s0'],
+  ['commissions/111001', 'commissions/111001/index.html', 't8_s0'],
+]) {
+  const html = readDistHtml(rel);
+  if (!html) continue;
+  if (!html.includes(`data-dlg-bucket="${expectedBucket}"`)) {
+    semanticErrors.push(`${label} missing expected data-dlg-bucket="${expectedBucket}"`);
+  }
+  if (!ASSET_MANIFEST.dialogues?.[expectedBucket]) {
+    semanticErrors.push(`${label} bucket ${expectedBucket} missing from ASSET_MANIFEST.dialogues`);
+  }
+  if (!html.includes('data-dlg-t=')) {
+    semanticErrors.push(`${label} missing SSR dialogue line markup (data-dlg-t)`);
+  }
+  if (/\{(?:PlayerName|SecondPlayerName|PlayerGender|SecondPlayerGender)\}|<TextMask\b/i.test(html)) {
+    semanticErrors.push(`${label} leaked raw player/gender/TextMask placeholder`);
+  }
+}
+
+const cm111001 = readDistHtml('commissions/111001/index.html');
+if (cm111001) {
+  if (!cm111001.includes('dlg-pill--timed')) {
+    semanticErrors.push('commissions/111001 missing timed choice badge (Widget 27)');
+  }
+  if (!cm111001.includes('dlg-cycle-back')) {
+    semanticErrors.push('commissions/111001 missing cycle-back badge');
+  }
+}
+
+const cm11035 = readDistHtml('commissions/11035/index.html');
+if (cm11035 && !cm11035.includes('href="/commissions/11028/"')) {
+  semanticErrors.push('commissions/11035 missing linked story commission link to /commissions/11028/');
+}
+
 // Auto-sample published routes across all modules
 for (const sampleRoute of [
   'index.html',
@@ -433,6 +503,11 @@ for (const sampleRoute of [
   'abyss/index.html',
   'hotel/index.html',
   'achievements/index.html',
+  'commissions/index.html',
+  'commissions/11031/index.html',
+  'commissions/70127/index.html',
+  'commissions/11035/index.html',
+  'commissions/111001/index.html',
   'guides/index.html',
   'guides/mechanics/index.html',
   'guides/mechanics/combat-guide/index.html',

@@ -1,10 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
-import { UI } from '../../data/i18n';
+import DialogueBlocks from '../DialogueBlocks.astro';
+import { UI, fmt, type Strings } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
   commissions,
+  commissionById,
   commissionName,
   taskSetName,
   taskTypeName,
@@ -12,8 +14,13 @@ import {
   rewardItemName,
   rewardItemIcon,
   rewardItemRarity,
+  dialogueOfTask,
+  protagonistNames,
+  dialogueSpeakerRaw,
+  dialogueTextRaw,
+  type CommissionScenario,
 } from '../../data/commissions';
-import { stripRichText } from '../../data/richText';
+import { renderDialogueRichText, stripRichText } from '../../data/richText';
 import { commissionHref, moduleHref, itemHref } from '../../data/paths';
 
 interface Props {
@@ -42,6 +49,60 @@ const descZh = textOf(task.descs, 'zh');
 const descBind = descZh ? p.th(task.descs) : null;
 const rewards = task.rewards ?? [];
 
+const taskDialogue = dialogueOfTask(task.id);
+const dlgStats = task.dialogue_stats ?? null;
+const protagZh = protagonistNames('zh');
+
+const linkedTasks = (task.linked_task_ids ?? [])
+  .map((ltid) => commissionById(ltid))
+  .filter((t): t is NonNullable<typeof t> => Boolean(t));
+
+// 汇总当前委托去重后的官方 SkipSynopsis 梗概
+const allSynopses: number[] = [];
+if (taskDialogue) {
+  const seen = new Set<number>();
+  for (const sc of taskDialogue.scenarios) {
+    for (const synId of sc.synopses) {
+      if (!seen.has(synId)) {
+        seen.add(synId);
+        allSynopses.push(synId);
+      }
+    }
+  }
+}
+
+// 建立可见步骤 ID -> 首条步骤文案，供场景卡片标题展示上下文
+const stepFirstAction = new Map(
+  task.steps
+    .filter((s) => s.actions.length > 0)
+    .map((s) => [s.id, s.actions[0].desc]),
+);
+
+const SCENARIO_TYPE_LABEL_KEY: Record<CommissionScenario['type'], keyof Strings> = {
+  A: 'dlgTypeA',
+  B: 'dlgTypeB',
+  C: 'dlgTypeC',
+  E1: 'dlgTypeE1',
+  F: 'dlgTypeF',
+  G: 'dlgTypeG',
+};
+
+const hasFormalScenes = Boolean(
+  taskDialogue?.scenarios.some((sc) => sc.type !== 'F'),
+);
+const hasAmbientScenes = Boolean(
+  taskDialogue?.scenarios.some((sc) => sc.type === 'F'),
+);
+
+function plainSpeakerZh(speakerId: number): string {
+  const raw = dialogueSpeakerRaw(speakerId, 'zh');
+  return stripRichText(
+    raw
+      .replace(/\{PlayerName\}|<PlayerName>/gi, protagZh.f)
+      .replace(/\{SecondPlayerName\}|<SecondPlayerName>/gi, protagZh.m),
+  );
+}
+
 p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${UI[l].siteTitle}`);
 ---
 <Base
@@ -63,6 +124,16 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
         <span class="tag" {...typeBind.attrs}>{typeBind.text}</span>
         {setBind && <span class="tag" {...setBind.attrs}>{setBind.text}</span>}
         {areaBind && <span class="tag" {...areaBind.attrs}>{areaBind.text}</span>}
+        {dlgStats && taskDialogue && (
+          <a
+            class="tag tag--accent"
+            href="#commission-dialogue"
+            data-i18n="taskDialogueAnchor"
+            data-i18n-vars={JSON.stringify({ sc: dlgStats.scenario_count, lines: dlgStats.line_count })}
+          >
+            {fmt(ui.taskDialogueAnchor, { sc: dlgStats.scenario_count, lines: dlgStats.line_count })}
+          </a>
+        )}
       </div>
     </div>
   </div>
@@ -166,6 +237,232 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
     </section>
   )}
 
+  {linkedTasks.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="dlgLinkedMainTask">{ui.dlgLinkedMainTask}</h2>
+      </div>
+      <div class="card dlg-linked-card">
+        <p class="dlg-linked-hint" data-i18n="dlgLinkedMainTaskHint">{ui.dlgLinkedMainTaskHint}</p>
+        <div class="dlg-linked-list">
+          {linkedTasks.map((lt) => {
+            const ltName = p.tf((l) => commissionName(lt, l));
+            return (
+              <a class="dlg-linked-item" href={commissionHref(lt.id)}>
+                <span {...ltName.attrs}>{ltName.text}</span>
+                <span class="cm-id">#{lt.id}</span>
+                {lt.dialogue_stats && (
+                  <span
+                    class="cm-dlg-badge"
+                    data-i18n="taskDialogueBadge"
+                    data-i18n-vars={JSON.stringify({ lines: lt.dialogue_stats.line_count })}
+                  >
+                    {fmt(ui.taskDialogueBadge, { lines: lt.dialogue_stats.line_count })}
+                  </span>
+                )}
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {taskDialogue && (
+    <section id="commission-dialogue" data-dlg-bucket={taskDialogue.bucket}>
+      <div class="section-title">
+        <h2 data-i18n="taskDialogueSection">{ui.taskDialogueSection}</h2>
+        {dlgStats && (
+          <span
+            class="cm-cat-count"
+            data-i18n="taskDialogueAnchor"
+            data-i18n-vars={JSON.stringify({ sc: dlgStats.scenario_count, lines: dlgStats.line_count })}
+          >
+            {fmt(ui.taskDialogueAnchor, { sc: dlgStats.scenario_count, lines: dlgStats.line_count })}
+          </span>
+        )}
+      </div>
+
+      {allSynopses.length > 0 && (
+        <details class="dlg-synopsis-box">
+          <summary>
+            <span data-i18n="taskSynopsisLabel">{ui.taskSynopsisLabel}</span>
+          </summary>
+          <ol class="dlg-synopsis-list">
+            {allSynopses.map((synId) => (
+              <li
+                data-dlg-t={synId}
+                set:html={renderDialogueRichText(dialogueTextRaw(synId, 'zh'), protagZh)}
+              />
+            ))}
+          </ol>
+        </details>
+      )}
+
+      <div class="dlg-toolbar">
+        <div class="dlg-toolbar__row">
+          <input
+            id="dlg-search"
+            class="dlg-search-input"
+            type="search"
+            placeholder={ui.dlgSearchPlaceholder}
+            aria-label={ui.dlgSearchPlaceholder}
+            data-i18n-attr="placeholder:dlgSearchPlaceholder,aria-label:dlgSearchPlaceholder"
+            autocomplete="off"
+          />
+
+          {taskDialogue.speaker_ids.length > 0 && (
+            <select
+              id="dlg-speaker"
+              class="dlg-speaker-select"
+              aria-label={ui.dlgSpeakerAll}
+              data-i18n-attr="aria-label:dlgSpeakerAll"
+            >
+              <option value="" data-i18n="dlgSpeakerAll">{ui.dlgSpeakerAll}</option>
+              {taskDialogue.speaker_ids.map((sid) => (
+                <option
+                  value={sid}
+                  data-dlg-s-opt={sid}
+                  data-dlg-raw-html={renderDialogueRichText(dialogueSpeakerRaw(sid, 'zh'), protagZh)}
+                >
+                  {plainSpeakerZh(sid)}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <div
+            class="dlg-segmented"
+            role="group"
+            aria-label={ui.dlgGenderLabel}
+            data-i18n-attr="aria-label:dlgGenderLabel"
+          >
+            <button
+              type="button"
+              class="dlg-seg-btn is-active"
+              data-dlg-gender="f"
+              aria-pressed="true"
+              data-i18n="dlgGenderFemale"
+            >
+              {ui.dlgGenderFemale}
+            </button>
+            <button
+              type="button"
+              class="dlg-seg-btn"
+              data-dlg-gender="m"
+              aria-pressed="false"
+              data-i18n="dlgGenderMale"
+            >
+              {ui.dlgGenderMale}
+            </button>
+          </div>
+        </div>
+
+        <div class="dlg-toolbar__row">
+          {hasFormalScenes && hasAmbientScenes && (
+            <div class="dlg-segmented" role="group">
+              <button
+                type="button"
+                class="dlg-seg-btn is-active"
+                data-dlg-type-filter="all"
+                aria-pressed="true"
+                data-i18n="dlgFilterAll"
+              >
+                {ui.dlgFilterAll}
+              </button>
+              <button
+                type="button"
+                class="dlg-seg-btn"
+                data-dlg-type-filter="formal"
+                aria-pressed="false"
+                data-i18n="dlgFilterFormal"
+              >
+                {ui.dlgFilterFormal}
+              </button>
+              <button
+                type="button"
+                class="dlg-seg-btn"
+                data-dlg-type-filter="ambient"
+                aria-pressed="false"
+                data-i18n="dlgFilterAmbient"
+              >
+                {ui.dlgFilterAmbient}
+              </button>
+            </div>
+          )}
+
+          <span id="dlg-search-status" class="dlg-search-status" hidden />
+
+          <div class="dlg-toolbar__actions">
+            <button id="dlg-expand-all" type="button" class="dlg-action-btn" data-i18n="dlgExpandAll">
+              {ui.dlgExpandAll}
+            </button>
+            <button id="dlg-collapse-all" type="button" class="dlg-action-btn" data-i18n="dlgCollapseAll">
+              {ui.dlgCollapseAll}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="dlg-load-error" class="dlg-error" hidden data-i18n="dlgLoadError">
+        {ui.dlgLoadError}
+      </div>
+
+      <div id="dlg-empty" class="empty-state" hidden data-i18n="dlgNoMatch">
+        {ui.dlgNoMatch}
+      </div>
+
+      <div class="dlg-scene-list">
+        {taskDialogue.scenarios.map((sc, scIdx) => {
+          const typeKey = SCENARIO_TYPE_LABEL_KEY[sc.type];
+          const stepDesc = sc.step_id != null ? stepFirstAction.get(sc.step_id) : undefined;
+          const stepBind = stepDesc ? p.t(stepDesc) : null;
+          return (
+            <details class="dlg-scene" data-scene-type={sc.type} data-scene-id={sc.id}>
+              <summary class="dlg-scene__head">
+                <span class="dlg-scene__num">#{String(scIdx + 1).padStart(2, '0')}</span>
+                <span
+                  class={`dlg-type-badge dlg-type-badge--${sc.type.toLowerCase()}`}
+                  data-i18n={typeKey}
+                >
+                  {ui[typeKey]}
+                </span>
+                {sc.from_hidden_task != null && (
+                  <span class="dlg-pill dlg-pill--hidden">
+                    <span data-i18n="dlgHiddenSubTaskTag">{ui.dlgHiddenSubTaskTag}</span>
+                    &nbsp;#{sc.from_hidden_task}
+                  </span>
+                )}
+                {stepBind && (
+                  <span class="dlg-scene__context" {...stepBind.attrs}>{stepBind.text}</span>
+                )}
+                <span class="dlg-scene__meta">
+                  <span>
+                    {sc.line_count}&nbsp;<span data-i18n="dlgLinesUnit">{ui.dlgLinesUnit}</span>
+                  </span>
+                  <span>#{sc.id}</span>
+                </span>
+              </summary>
+              <div class="dlg-scene__body">
+                {sc.synopses.length > 0 && (
+                  <div class="dlg-scene-syn">
+                    {sc.synopses.map((synId) => (
+                      <div
+                        data-dlg-t={synId}
+                        set:html={renderDialogueRichText(dialogueTextRaw(synId, 'zh'), protagZh)}
+                      />
+                    ))}
+                  </div>
+                )}
+                <DialogueBlocks blocks={sc.blocks} protagZh={protagZh} />
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
   <nav class="pager">
     {prev && (() => {
       const prevName = p.tf((l) => commissionName(prev, l));
@@ -186,4 +483,10 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
       );
     })()}
   </nav>
+
+  {taskDialogue && (
+    <script>
+      import '../../scripts/commission-dialogue';
+    </script>
+  )}
 </Base>
