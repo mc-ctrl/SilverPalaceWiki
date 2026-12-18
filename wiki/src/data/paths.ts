@@ -120,12 +120,16 @@ export function hotelHref(
   return siteHref(`/hotel/${kind}/${id}`);
 }
 
-export function hotelListHref(kind: 'talents' | 'gems' | 'blessings' | 'relics'): string {
+export function hotelListHref(kind: 'talents' | 'gems' | 'blessings' | 'relics' | 'characters'): string {
   return siteHref(`/hotel/${kind}`);
 }
 
 export function characterHref(id: number): string {
   return siteHref(`/characters/${id}`);
+}
+
+export function characterHilbertHref(id: number): string {
+  return `${siteHref(`/characters/${id}`)}#char-hilbert`;
 }
 
 export function commissionHref(id: number): string {

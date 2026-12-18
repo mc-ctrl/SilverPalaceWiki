@@ -12,7 +12,7 @@ import { dungeonData, dungeonList } from '../../data/dungeons';
 import { abyssList } from '../../data/abyss';
 import { achievements, achievementCategories, achievementGroups } from '../../data/achievements';
 import { commissions, displayTaskTypes, usedTaskSets } from '../../data/commissions';
-import { roomTypes, talentNodes, gems, blessings, relics } from '../../data/hotel';
+import { roomTypes, talentNodes, gems, blessings, relics, hilbertCharacterProfiles } from '../../data/hotel';
 import { elementByIdNum } from '../../data/elements';
 import { LAUNCH_SPOTLIGHT, MECHANICS_ARCHIVE } from '../../data/spotlight';
 import { TOTAL_GUIDE_ARTICLES } from '../../data/guides';
@@ -55,7 +55,8 @@ const hotelTotal =
   talentNodes.length +
   gems.length +
   blessings.length +
-  relics.length;
+  relics.length +
+  hilbertCharacterProfiles.length;
 
 const totalEntries =
   characters.length +

@@ -6,6 +6,7 @@ import {
   gems,
   blessings,
   relics,
+  hilbertCharacterProfiles,
 } from '../../data/hotel';
 import { hotelListHref, moduleIcon } from '../../data/paths';
 
@@ -17,10 +18,13 @@ const { path } = Astro.props;
 const ui = UI.zh;
 const titleIcon = moduleIcon('hotel');
 
-type SectionLabelKey = Extract<keyof Strings, 'talentSection' | 'gemSection' | 'blessingSection' | 'relicSection'>;
+type SectionLabelKey = Extract<
+  keyof Strings,
+  'talentSection' | 'gemSection' | 'blessingSection' | 'relicSection' | 'hotelCharactersSection'
+>;
 
 const sections: Array<{
-  key: 'talents' | 'gems' | 'blessings' | 'relics';
+  key: 'talents' | 'gems' | 'blessings' | 'relics' | 'characters';
   folio: string;
   labelKey: SectionLabelKey;
   count: number;
@@ -29,6 +33,12 @@ const sections: Array<{
   { key: 'gems', folio: 'WING 02', labelKey: 'gemSection', count: gems.length },
   { key: 'blessings', folio: 'WING 03', labelKey: 'blessingSection', count: blessings.length },
   { key: 'relics', folio: 'WING 04', labelKey: 'relicSection', count: relics.length },
+  {
+    key: 'characters',
+    folio: 'WING 05',
+    labelKey: 'hotelCharactersSection',
+    count: hilbertCharacterProfiles.length,
+  },
 ];
 const countsLine = sections
   .map((section) => `${section.count} ${ui[section.labelKey]}`)

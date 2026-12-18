@@ -34,5 +34,7 @@
   "DungeonEnemyTraceFail": 0,
   "CommissionDialogueTaskCount": 164,
   "CommissionScenarioCount": 1750,
-  "CommissionDialogueLineCount": 13230
+  "CommissionDialogueLineCount": 13230,
+  "HotelCharacterProfileCount": 21,
+  "HotelRecommendedTeamCount": 19
 }

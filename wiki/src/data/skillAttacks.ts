@@ -1,6 +1,7 @@
 import type { Locale } from './i18n';
 import type { PageI18nCollector } from './pageI18n';
-import type { CharacterSkill } from './characters';
+import type { CharacterSkill, SkillAttack } from './characters';
+import type { LocalizedText } from './shared';
 
 type Labels = [title: string, attack: string, rate: string, temporary: string, permanent: string,
   stun: string, buildup: string, stagger: string, pursuit: string, charge: string, execution: string, note: string,
@@ -86,6 +87,43 @@ export function attackLabels(skill: CharacterSkill, p: PageI18nCollector) {
     return p.t(skill.type_names);
   });
   const hasAnomaly = skill.attacks.some(
+    a =>
+      a.rates_anomalous ||
+      a.buildup_anomalous ||
+      a.rates.length === 0 ||
+      a.buildup.length === 0 ||
+      a.rates.some(v => !isValidAttackRate(v)) ||
+      a.buildup.some(v => !isValidAttackBuildup(v)),
+  );
+  return {
+    title: bind(0),
+    headings: Array.from({ length: 8 }, (_, i) => bind(i + 1)),
+    note: bind(11),
+    names,
+    anomalyNote: hasAnomaly ? bind(13) : null,
+    anomalyTitleAttrs: hasAnomaly ? p.bindAttrs({ title: l => labels[l][12] }) : {},
+  };
+}
+
+export interface HilbertAttackLike extends SkillAttack {
+  detail_name?: LocalizedText | null;
+  growth_type_names?: LocalizedText | null;
+}
+
+export function hilbertAttackLabels(
+  attacks: HilbertAttackLike[],
+  fallbackLabel: (lang: Locale) => string,
+  p: PageI18nCollector,
+) {
+  const bind = (i: number) => p.tf(l => labels[l][i]);
+  const names = attacks.map(a => {
+    if (a.detail_name) return p.t(a.detail_name);
+    if (a.kind === 'Execution') return bind(10);
+    if (a.kind === 'ChargeAttack') return bind(9);
+    if (a.growth_type_names) return p.t(a.growth_type_names);
+    return p.tf(fallbackLabel);
+  });
+  const hasAnomaly = attacks.some(
     a =>
       a.rates_anomalous ||
       a.buildup_anomalous ||

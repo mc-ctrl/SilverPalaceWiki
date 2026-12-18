@@ -2,6 +2,7 @@
 import { fixedStatLabels } from '../../data/fixedStats';
 import { attackLabels } from '../../data/skillAttacks';
 import SkillAttacks from '../SkillAttacks.astro';
+import CharacterHilbertSection from '../CharacterHilbertSection.astro';
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
@@ -29,6 +30,7 @@ import {
 } from '../../data/characters';
 import { stripRichText } from '../../data/richText';
 import { itemById } from '../../data/items';
+import { hilbertCharacterById } from '../../data/hotel';
 import { numLocale } from '../../data/attributeRules';
 import { elementByIdNum } from '../../data/elements';
 import {
@@ -106,6 +108,7 @@ const statLevelData = Array.from({ length: maxLevel }, (_, i) => ({
   values: character.stats.map((stat) => formatStat(stat, i + 1, 'zh')),
 }));
 const motives = signatureMotives(character);
+const hilbertProfile = hilbertCharacterById.get(character.id) ?? null;
 const bioData = character.bio;
 const bioSummaryBind = bioData?.identity
   ? p.tf((l) => stripRichText(textOf(bioData.identity, l)))
@@ -366,6 +369,9 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
     )}
     {character.breakthrough.length > 0 && (
       <a class="char-anchor-pill" href="#char-breakthrough" data-i18n="breakthroughLabel">{ui.breakthroughLabel}</a>
+    )}
+    {hilbertProfile && (
+      <a class="char-anchor-pill" href="#char-hilbert" data-i18n="navHotel">{ui.navHotel}</a>
     )}
     <a class="char-anchor-pill" href="#char-skins-section" data-i18n="charSkinsSectionLabel">{ui.charSkinsSectionLabel}</a>
     {(character.talent_nodes?.length ?? 0) > 0 && (
@@ -912,6 +918,15 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
           );
         })}
       </ul>
+    </section>
+  )}
+
+  {hilbertProfile && (
+    <section id="char-hilbert" class="char-anchor-section">
+      <div class="section-title">
+        <h2 data-i18n="navHotel">{ui.navHotel}</h2>
+      </div>
+      <CharacterHilbertSection character={character} profile={hilbertProfile} elementColor={elementColor} p={p} />
     </section>
   )}
 

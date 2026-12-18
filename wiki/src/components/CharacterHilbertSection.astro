@@ -1,0 +1,713 @@
+---
+import { UI, fmt, type Strings } from '../data/i18n';
+import { PageI18nCollector, type TextBinding } from '../data/pageI18n';
+import { characters, characterName, type Character } from '../data/characters';
+import {
+  blessings,
+  blessingName,
+  fillParams,
+  hilbertTagName,
+  hilbertThemeById,
+  hilbertTeams,
+  hilbertTeamsOfCharacter,
+  formatHilbertBfEffect,
+  formatHilbertAnomaly,
+  formatHilbertSummon,
+  formatHilbertEmbeddedBuff,
+  formatHilbertGroupBadge,
+  textOf,
+  type HilbertCharacterProfile,
+  type Blessing,
+} from '../data/hotel';
+import { HILBERT_STRINGS } from '../data/hotelStrings';
+import {
+  formatAttackBuildup,
+  formatAttackRate,
+  hilbertAttackLabels,
+  isValidAttackBuildup,
+  isValidAttackRate,
+} from '../data/skillAttacks';
+import { assetUrl, characterHilbertHref, hotelHref, hotelListHref } from '../data/paths';
+
+interface Props {
+  character: Character;
+  profile: HilbertCharacterProfile;
+  elementColor: string;
+  p: PageI18nCollector;
+}
+
+const { character, profile, elementColor, p } = Astro.props;
+const ui = UI.zh;
+
+const charById = new Map(characters.map((c) => [c.id, c]));
+const blessingById = new Map<number, Blessing>(blessings.map((b) => [b.id, b]));
+const exclusiveBlessings = profile.exclusive_blessing_ids
+  .map((bid) => blessingById.get(bid))
+  .filter((b): b is Blessing => Boolean(b));
+
+const relatedTeams = hilbertTeamsOfCharacter(character.id);
+const sk = profile.assist_skill;
+const skNameBind = p.t(sk.name);
+const skIntroBind = p.th(sk.intro);
+
+const balanceKey: keyof Strings =
+  profile.main_balance.tier === 'breaker_10_100'
+    ? 'hotelBalanceBreaker'
+    : profile.main_balance.tier === 'support_60'
+      ? 'hotelBalanceSupport'
+      : 'hotelBalanceDps0';
+
+const morganeDiffBind = profile.main_skill_diff.has_baseline_swap
+  ? p.tf((l) => HILBERT_STRINGS[l].morganeUltDiff)
+  : null;
+
+// 与角色技能区块对齐：复用 skillAttacks.ts 的 12 语标签、隐藏参数说明与异常校验
+const attackLbls = hilbertAttackLabels(sk.attacks, (l) => UI[l].hotelAssistSkillLabel, p);
+const hilbertNoteAddendumBind = p.tf((l) => HILBERT_STRINGS[l].hilbertAttackNoteAddendum);
+
+// 计算最高成长等级（有挂钩常规技能的攻击段或内嵌效果均支持 1..20 滑块联动）
+const linkedAttackMaxLv = sk.attacks.reduce(
+  (m, a) => (a.growth_skill_group_id ? Math.max(m, a.rates.length) : m),
+  1,
+);
+const embeddedMaxLv = sk.embedded_buffs.reduce(
+  (m, b) => Math.max(m, b.scale_rates.length, b.flat_values.length),
+  1,
+);
+const assistMaxLevel = Math.max(linkedAttackMaxLv, embeddedMaxLv, 1);
+
+// 构造与 .skill-attr-grid / 全等级矩阵抽屉一致的概览数值行（按同名同倍率折叠重复段，避免边沁 10 段刷屏）
+interface SummaryRow {
+  labelBind: TextBinding;
+  suffix: string;
+  linked: boolean;
+  values: string[];
+}
+
+const summaryRows: SummaryRow[] = [];
+const groupedIdx = new Map<string, { idx: number; count: number; interval: number | null; linked: boolean }>();
+
+sk.attacks.forEach((atk, i) => {
+  const baseName = attackLbls.names[i];
+  const r0 = atk.rates[0];
+  const key = `${baseName.text}|${r0 ?? 'null'}|${atk.growth_skill_group_id ?? 'unlinked'}|${atk.interval_sec ?? ''}`;
+  const existing = groupedIdx.get(key);
+  if (existing) {
+    existing.count += 1;
+    const parts: string[] = [`×${existing.count}`];
+    if (existing.interval) parts.push(`${existing.interval}s`);
+    if (!existing.linked) parts.push('Lv.1');
+    summaryRows[existing.idx].suffix = parts.join(' · ');
+    return;
+  }
+  const linked = atk.growth_skill_group_id != null;
+  const vals = Array.from({ length: assistMaxLevel }, (_, lvIdx) =>
+    formatAttackRate(linked ? atk.rates[lvIdx] : atk.rates[0]),
+  );
+  const parts: string[] = [];
+  if (atk.interval_sec) parts.push(`${atk.interval_sec}s`);
+  if (!linked) parts.push('Lv.1');
+  const rowIdx = summaryRows.length;
+  summaryRows.push({
+    labelBind: baseName,
+    suffix: parts.join(' · '),
+    linked,
+    values: vals,
+  });
+  groupedIdx.set(key, { idx: rowIdx, count: 1, interval: atk.interval_sec, linked });
+});
+
+// 将技能内嵌效果（法索持续治疗 / 库拉蒂全队护盾）也纳入滑块与全等级矩阵
+const fmtEmbeddedVal = (rate: number | undefined, flat: number | undefined): string => {
+  const rPart = rate != null ? `${Number(rate.toFixed(2))}%` : '';
+  const fPart = flat != null && Math.round(flat) > 0 ? `+${Math.round(flat)}` : '';
+  return rPart && fPart ? `${rPart} ${fPart}` : (rPart || fPart || '—');
+};
+
+sk.embedded_buffs.forEach((eb, idx) => {
+  const vals = Array.from({ length: assistMaxLevel }, (_, lvIdx) =>
+    fmtEmbeddedVal(
+      eb.scale_rates[lvIdx] ?? eb.scale_rates[0],
+      eb.flat_values[lvIdx] ?? eb.flat_values[0],
+    ),
+  );
+  const lblBind = p.tf((l) => {
+    const base = UI[l].hotelEmbeddedBuffLabel;
+    return sk.embedded_buffs.length > 1 ? `${base} #${idx + 1}` : base;
+  });
+  summaryRows.push({
+    labelBind: lblBind,
+    suffix: `${eb.duration_sec}s`,
+    linked: eb.growth_skill_group_id != null,
+    values: vals,
+  });
+});
+
+// 汇总唯一成长挂钩技能徽标（展示在协战技标题副栏）
+const uniqueGrowthLinks: Array<{ sgId: number | null; bind: TextBinding | null }> = [];
+const seenSg = new Set<string>();
+for (const atk of sk.attacks) {
+  const k = String(atk.growth_skill_group_id ?? 'unlinked');
+  if (seenSg.has(k)) continue;
+  seenSg.add(k);
+  if (atk.growth_skill_group_id && atk.growth_type_names) {
+    uniqueGrowthLinks.push({
+      sgId: atk.growth_skill_group_id,
+      bind: p.tf((l) => {
+        const tn = textOf(atk.growth_type_names!, l);
+        const sn = atk.growth_skill_names ? textOf(atk.growth_skill_names, l) : '';
+        return sn ? `${tn} · ${sn}` : tn;
+      }),
+    });
+  } else {
+    uniqueGrowthLinks.push({ sgId: null, bind: null });
+  }
+}
+
+const hilbertAssistPayload = {
+  summary: summaryRows.map((r) => ({ values: r.values })),
+  attacks: sk.attacks.map((a) => ({
+    linked: a.growth_skill_group_id != null,
+    rates: a.rates,
+    buildup: a.buildup,
+  })),
+};
+---
+<div class="hilbert-char-wrap" style={`--char-elem-color: ${elementColor};`}>
+  <!-- 1. Tags & Main-Control Profile -->
+  <div class="card hilbert-card">
+    <div class="hilbert-meta-grid">
+      <div class="hilbert-meta-block">
+        <span class="hilbert-meta-label" data-i18n="hotelMasterTagsLabel">{ui.hotelMasterTagsLabel}</span>
+        <div class="hilbert-tag-row">
+          {profile.master_tags.map((tid) => {
+            const tb = p.tf((l) => hilbertTagName(tid, l));
+            return <span class="hilbert-tag hilbert-tag--master" {...tb.attrs}>{tb.text}</span>;
+          })}
+          {profile.momentum_swapped && (
+            <span class="hilbert-tag hilbert-tag--shift" data-i18n="hotelMomentumSwappedTag">
+              {ui.hotelMomentumSwappedTag}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div class="hilbert-meta-block">
+        <span class="hilbert-meta-label" data-i18n="hotelAssistTagsLabel">{ui.hotelAssistTagsLabel}</span>
+        <div class="hilbert-tag-row">
+          {profile.assist_tags.map((tid) => {
+            const tb = p.tf((l) => hilbertTagName(tid, l));
+            return <span class="hilbert-tag hilbert-tag--assist" {...tb.attrs}>{tb.text}</span>;
+          })}
+        </div>
+      </div>
+
+      <div class="hilbert-meta-block">
+        <span class="hilbert-meta-label" data-i18n="hotelMainBalanceLabel">{ui.hotelMainBalanceLabel}</span>
+        <div class="hilbert-tag-row">
+          <span
+            class:list={['hilbert-balance-badge', `hilbert-balance-badge--${profile.main_balance.tier}`]}
+            data-i18n={balanceKey}
+          >
+            {ui[balanceKey]}
+          </span>
+        </div>
+      </div>
+
+      {profile.catalyst_boost_tag != null && (
+        <div class="hilbert-meta-block">
+          <span class="hilbert-meta-label" data-i18n="hotelCatalystBoostLabel">{ui.hotelCatalystBoostLabel}</span>
+          <div class="hilbert-tag-row">
+            {(() => {
+              const tb = p.tf((l) => hilbertTagName(profile.catalyst_boost_tag!, l));
+              return <span class="hilbert-tag hilbert-tag--boost" {...tb.attrs}>{tb.text}</span>;
+            })()}
+          </div>
+        </div>
+      )}
+
+      {profile.gem_recommend.main && (
+        <div class="hilbert-meta-block">
+          <span class="hilbert-meta-label" data-i18n="hotelGemRecMainLabel">{ui.hotelGemRecMainLabel}</span>
+          <div class="hilbert-tag-row">
+            {profile.gem_recommend.main.tags.map((tid) => {
+              const tb = p.tf((l) => hilbertTagName(tid, l));
+              return <span class="hilbert-tag" {...tb.attrs}>{tb.text}</span>;
+            })}
+          </div>
+        </div>
+      )}
+
+      {profile.gem_recommend.assist && (
+        <div class="hilbert-meta-block">
+          <span class="hilbert-meta-label" data-i18n="hotelGemRecAssistLabel">{ui.hotelGemRecAssistLabel}</span>
+          <div class="hilbert-tag-row">
+            {profile.gem_recommend.assist.tags.map((tid) => {
+              const tb = p.tf((l) => hilbertTagName(tid, l));
+              return <span class="hilbert-tag" {...tb.attrs}>{tb.text}</span>;
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+
+    {morganeDiffBind && (
+      <div class="hilbert-callout hilbert-callout--diff">
+        <strong class="hilbert-callout__title" data-i18n="hotelMainSkillDiffTitle">
+          {ui.hotelMainSkillDiffTitle}
+        </strong>
+        <p class="hilbert-callout__body" {...morganeDiffBind.attrs}>{morganeDiffBind.text}</p>
+      </div>
+    )}
+  </div>
+
+  <!-- 2. Assist Skill Breakdown — Aligned with CharacterDetailPage .skill-panel-card + SkillAttacks -->
+  <div class="skill-panel-card active hilbert-assist-panel" id="hilbert-assist-panel">
+    <div class="skill-panel-header">
+      <div class="skill-panel-title-wrap">
+        {sk.icon && (
+          <img class="skill-panel-icon" src={assetUrl(sk.icon)!} alt="" loading="lazy" />
+        )}
+        <div>
+          <span class="skill-panel-type-badge" data-i18n="hotelAssistSkillLabel">
+            {ui.hotelAssistSkillLabel}
+          </span>
+          <h3 class="skill-panel-name" {...skNameBind.attrs}>{skNameBind.text}</h3>
+        </div>
+      </div>
+
+      <div class="hilbert-assist-controls">
+        <span class="hilbert-cost-pill">
+          <span data-i18n="hotelEnergyCostLabel">{ui.hotelEnergyCostLabel}</span>
+          <strong class="mono-num">{profile.cost}</strong>
+        </span>
+        {assistMaxLevel > 1 && (
+          <div class="skill-level-selector">
+            <span class="skill-level-label" data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span>
+            <input
+              type="range"
+              class="skill-level-slider"
+              id="hilbert-assist-slider"
+              min="1"
+              max={assistMaxLevel}
+              value="1"
+              {...p.bindAttrs({
+                'aria-label': (l) => `${textOf(sk.name, l)} ${UI[l].motiveLevelLabel}`,
+              })}
+            />
+            <span class="skill-level-val" id="hilbert-assist-lv-val">1</span>
+          </div>
+        )}
+      </div>
+    </div>
+
+    {uniqueGrowthLinks.length > 0 && (
+      <div class="hilbert-growth-bar">
+        <span class="hilbert-meta-label" data-i18n="hotelScalingSkillLabel">{ui.hotelScalingSkillLabel}</span>
+        <div class="hilbert-tag-row">
+          {uniqueGrowthLinks.map((gl) =>
+            gl.bind ? (
+              <span class="hilbert-scale-pill" {...gl.bind.attrs}>{gl.bind.text}</span>
+            ) : (
+              <span class="hilbert-scale-pill hilbert-scale-pill--unlinked" data-i18n="hotelScalingUnlinked">
+                {ui.hotelScalingUnlinked}
+              </span>
+            ),
+          )}
+        </div>
+      </div>
+    )}
+
+    {skIntroBind.html && (
+      <div class="skill-desc-box">
+        <p class="prose" {...skIntroBind.attrs} set:html={skIntroBind.html} />
+      </div>
+    )}
+
+    <!-- Summary Attribute Grid (1..20 slider synced, same visual pattern as regular skills) -->
+    {summaryRows.length > 0 && (
+      <div class="skill-attr-grid">
+        {summaryRows.map((row, rIdx) => (
+          <div class="skill-attr-item">
+            <span class="skill-attr-name">
+              <span {...row.labelBind.attrs}>{row.labelBind.text}</span>
+              {row.suffix && <span class="hilbert-attr-suffix"> ({row.suffix})</span>}
+            </span>
+            <span class="skill-attr-val" data-hilbert-summary-idx={rIdx}>
+              {row.values[0]}
+            </span>
+          </div>
+        ))}
+      </div>
+    )}
+
+    <!-- Hotel-Exclusive Bonus Effects -->
+    <div class="hilbert-subblock">
+      <span class="hilbert-meta-label" data-i18n="hotelBfExtraEffectsLabel">{ui.hotelBfExtraEffectsLabel}</span>
+      {sk.bf_effects.length > 0 ? (
+        <ul class="hilbert-effect-list">
+          {sk.bf_effects.map((eff) => {
+            const eb = p.tf((l) => formatHilbertBfEffect(eff, l));
+            return (
+              <li class="hilbert-effect-item">
+                <span class="hilbert-effect-dot" aria-hidden="true"></span>
+                <span {...eb.attrs}>{eb.text}</span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p class="hilbert-muted-note" data-i18n="hotelBfNoExtra">{ui.hotelBfNoExtra}</p>
+      )}
+    </div>
+
+    <!-- Summons & Embedded Buffs Summary -->
+    {(sk.summons.length > 0 || sk.embedded_buffs.length > 0) && (
+      <div class="hilbert-subblock hilbert-subblock--split">
+        {sk.summons.length > 0 && (
+          <div>
+            <span class="hilbert-meta-label" data-i18n="hotelSummonLabel">{ui.hotelSummonLabel}</span>
+            <div class="hilbert-tag-row">
+              {sk.summons.map((s) => {
+                const sb = p.tf((l) => formatHilbertSummon(s, l));
+                return <span class="hilbert-tag hilbert-tag--mono" {...sb.attrs}>{sb.text}</span>;
+              })}
+            </div>
+          </div>
+        )}
+        {sk.embedded_buffs.length > 0 && (
+          <div>
+            <span class="hilbert-meta-label" data-i18n="hotelEmbeddedBuffLabel">{ui.hotelEmbeddedBuffLabel}</span>
+            <ul class="hilbert-effect-list">
+              {sk.embedded_buffs.map((eb) => {
+                const ebb = p.tf((l) => formatHilbertEmbeddedBuff(eb, l));
+                return (
+                  <li class="hilbert-effect-item">
+                    <span class="hilbert-effect-dot hilbert-effect-dot--soft" aria-hidden="true"></span>
+                    <span {...ebb.attrs}>{ebb.text}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
+    )}
+
+    <!-- Hidden Attack Stats Drawer — Exact same 8 columns + note + anomaly guards as SkillAttacks.astro + Scales With -->
+    {sk.attacks.length > 0 && (
+      <details class="skill-matrix-drawer skill-attacks">
+        <summary>
+          <span {...attackLbls.title.attrs}>{attackLbls.title.text}</span> ({sk.attacks.length})
+        </summary>
+        <p {...attackLbls.note.attrs}>{attackLbls.note.text}</p>
+        <p class="hilbert-attack-addendum" {...hilbertNoteAddendumBind.attrs}>
+          {hilbertNoteAddendumBind.text}
+        </p>
+        {attackLbls.anomalyNote && (
+          <p class="notice-callout notice-callout--warn attack-anomaly-note" {...attackLbls.anomalyNote.attrs}>
+            {attackLbls.anomalyNote.text}
+          </p>
+        )}
+        <div class="attack-scroll">
+          <table class="attr-table">
+            <thead>
+              <tr>
+                {attackLbls.headings.map((h) => (
+                  <th scope="col" {...h.attrs}>{h.text}</th>
+                ))}
+                <th scope="col" data-i18n="hotelScalingSkillLabel">{ui.hotelScalingSkillLabel}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sk.attacks.map((a, i) => {
+                const name = attackLbls.names[i];
+                const rateInvalid = !isValidAttackRate(a.rates[0]);
+                const buildupInvalid = !isValidAttackBuildup(a.buildup[0]);
+                const growthBind =
+                  a.growth_skill_group_id && a.growth_type_names
+                    ? p.tf((l) => {
+                        const tn = textOf(a.growth_type_names!, l);
+                        const sn = a.growth_skill_names ? textOf(a.growth_skill_names, l) : '';
+                        return sn ? `${tn} · ${sn}` : tn;
+                      })
+                    : null;
+                return (
+                  <tr data-hilbert-attack-index={i}>
+                    <th scope="row">
+                      <small>{i + 1}</small>{' '}
+                      <span {...name.attrs}>{name.text}</span>
+                      {a.interval_sec && <small class="hilbert-atk-int"> ({a.interval_sec}s)</small>}
+                    </th>
+                    <td
+                      data-rate
+                      class={rateInvalid ? 'attack-val-anomaly' : undefined}
+                      {...(rateInvalid ? attackLbls.anomalyTitleAttrs : {})}
+                    >
+                      {formatAttackRate(a.rates[0])}
+                    </td>
+                    <td>{a.temporary}</td>
+                    <td>{a.permanent}</td>
+                    <td>
+                      {a.stun_hit} + {a.stun_ailment} = {Number((a.stun_hit + a.stun_ailment).toFixed(4))}
+                    </td>
+                    <td
+                      data-buildup
+                      class={buildupInvalid ? 'attack-val-anomaly' : undefined}
+                      {...(buildupInvalid ? attackLbls.anomalyTitleAttrs : {})}
+                    >
+                      {formatAttackBuildup(a.buildup[0])}
+                    </td>
+                    <td>{a.stagger}</td>
+                    <td>×{Number(a.pursuit.toFixed(6))}</td>
+                    <td>
+                      {growthBind ? (
+                        <span class="hilbert-scale-pill" {...growthBind.attrs}>{growthBind.text}</span>
+                      ) : (
+                        <span class="hilbert-scale-pill hilbert-scale-pill--unlinked" data-i18n="hotelScalingUnlinked">
+                          {ui.hotelScalingUnlinked}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    )}
+
+    <!-- Full 1..20 Level Matrix Drawer (aligned with CharacterDetailPage skill-matrix-drawer) -->
+    {summaryRows.length > 0 && assistMaxLevel > 1 && (
+      <details class="skill-matrix-drawer">
+        <summary>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="9" y1="21" x2="9" y2="9" />
+          </svg>
+          <span>
+            <span data-i18n="attributesLabel">{ui.attributesLabel}</span> (1 → {assistMaxLevel})
+          </span>
+        </summary>
+        <div class="talent-tree-scroll" style="margin-top: 12px">
+          <table class="attr-table refine-table">
+            <thead>
+              <tr>
+                <th></th>
+                {Array.from({ length: assistMaxLevel }, (_, lvIdx) => (
+                  <th>{lvIdx + 1}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {summaryRows.map((row) => (
+                <tr>
+                  <th>
+                    <span {...row.labelBind.attrs}>{row.labelBind.text}</span>
+                    {row.suffix && <span class="hilbert-attr-suffix"> ({row.suffix})</span>}
+                  </th>
+                  {row.values.map((val) => (
+                    <td class="mono-num">{val}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    )}
+
+    <!-- Collapsible Mechanics Notes -->
+    {profile.anomalies.length > 0 && (
+      <details class="hilbert-audit-drawer">
+        <summary>
+          <span
+            data-i18n="hotelAnomaliesTitle"
+            data-i18n-vars={JSON.stringify({ n: profile.anomalies.length })}
+          >
+            {fmt(ui.hotelAnomaliesTitle, { n: profile.anomalies.length })}
+          </span>
+        </summary>
+        <ul class="hilbert-audit-list">
+          {profile.anomalies.map((anom) => {
+            const ab = p.tf((l) => formatHilbertAnomaly(anom, l));
+            return <li {...ab.attrs}>{ab.text}</li>;
+          })}
+        </ul>
+      </details>
+    )}
+  </div>
+
+  <!-- 3. Exclusive Privilege Cards & Official Recommended Teams -->
+  <div class="hilbert-bottom-grid">
+    <div class="card hilbert-card">
+      <span class="hilbert-meta-label" data-i18n="hotelExclusiveBlessingsLabel">
+        {ui.hotelExclusiveBlessingsLabel}
+      </span>
+      {exclusiveBlessings.length > 0 ? (
+        <div class="hilbert-bless-list">
+          {exclusiveBlessings.map((bless) => {
+            const bName = p.tf((l) => blessingName(bless, l));
+            const bDesc = p.thf((l) =>
+              fillParams(textOf(bless.brief_descriptions ?? bless.descriptions, l), bless.desc_values ?? []),
+            );
+            return (
+              <a class="hilbert-bless-link" href={hotelHref('blessings', String(bless.id))}>
+                {bless.icon && (
+                  <img
+                    class={`hilbert-bless-icon bless-tier-${bless.tier_index ?? 0}`}
+                    src={assetUrl(bless.icon)!}
+                    alt=""
+                    loading="lazy"
+                  />
+                )}
+                <div class="hilbert-bless-body">
+                  <span class="hilbert-bless-name" {...bName.attrs}>{bName.text}</span>
+                  {bDesc.html && (
+                    <span class="hilbert-bless-desc" {...bDesc.attrs} set:html={bDesc.html} />
+                  )}
+                </div>
+                <span class="hilbert-bless-arrow" aria-hidden="true">→</span>
+              </a>
+            );
+          })}
+        </div>
+      ) : (
+        <p class="hilbert-muted-note" data-i18n="hotelNoExclusiveBlessings">
+          {ui.hotelNoExclusiveBlessings}
+        </p>
+      )}
+    </div>
+
+    <div class="card hilbert-card">
+      <div class="hilbert-card-head-row">
+        <span class="hilbert-meta-label" data-i18n="hotelRecTeamsLabel">{ui.hotelRecTeamsLabel}</span>
+        <a class="hilbert-more-link" href={`${hotelListHref('characters')}#teams`}>
+          <span
+            data-i18n="hotelViewAllTeams"
+            data-i18n-vars={JSON.stringify({ n: hilbertTeams.length })}
+          >
+            {fmt(ui.hotelViewAllTeams, { n: hilbertTeams.length })}
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+      {relatedTeams.length > 0 ? (
+        <div class="hilbert-team-list">
+          {relatedTeams.map(({ team, role }) => {
+            const theme = team.theme_id ? hilbertThemeById.get(team.theme_id) : undefined;
+            const grp = theme?.team_groups.find((g) => g.group_id === team.group);
+            const themeBind = theme ? p.t(theme.names) : null;
+            const grpBind = grp ? p.tf((l) => formatHilbertGroupBadge(grp, l)) : null;
+            const members = [
+              { id: team.main, isMain: true },
+              ...team.assists.map((aid) => ({ id: aid, isMain: false })),
+            ];
+            return (
+              <div class="hilbert-team-row">
+                <div class="hilbert-team-row__meta">
+                  <span
+                    class:list={['hilbert-role-badge', role === 'main' ? 'is-main' : 'is-assist']}
+                    data-i18n={role === 'main' ? 'hotelMainSlotLabel' : 'hotelAssistSlotLabel'}
+                  >
+                    {role === 'main' ? ui.hotelMainSlotLabel : ui.hotelAssistSlotLabel}
+                  </span>
+                  {themeBind && <span class="hilbert-team-theme" {...themeBind.attrs}>{themeBind.text}</span>}
+                  {grpBind && <span class="hilbert-team-diff mono-num" {...grpBind.attrs}>{grpBind.text}</span>}
+                </div>
+                <div class="hilbert-team-members">
+                  {members.map((m) => {
+                    const mc = charById.get(m.id);
+                    const mName = mc ? p.tf((l) => characterName(mc, l)) : null;
+                    const head = mc?.icons?.head ? assetUrl(mc.icons.head) : null;
+                    return (
+                      <a
+                        class:list={[
+                          'hilbert-member-chip',
+                          m.isMain && 'is-main',
+                          m.id === character.id && 'is-current',
+                        ]}
+                        href={characterHilbertHref(m.id)}
+                      >
+                        {head && <img class="hilbert-member-chip__img" src={head} alt="" loading="lazy" />}
+                        <span class="hilbert-member-chip__name" {...(mName?.attrs ?? {})}>
+                          {mName?.text ?? `#${m.id}`}
+                        </span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p class="hilbert-muted-note">—</p>
+      )}
+    </div>
+  </div>
+</div>
+
+<script
+  is:inline
+  id="hilbert-assist-payload"
+  type="application/json"
+  set:html={JSON.stringify(hilbertAssistPayload).replace(/</g, '\\u003c')}
+></script>
+
+<script>
+  const slider = document.getElementById('hilbert-assist-slider') as HTMLInputElement | null;
+  const lvValEl = document.getElementById('hilbert-assist-lv-val');
+  const panel = document.getElementById('hilbert-assist-panel');
+  const payloadEl = document.getElementById('hilbert-assist-payload');
+
+  if (slider && panel && payloadEl) {
+    type Payload = {
+      summary: Array<{ values: string[] }>;
+      attacks: Array<{ linked: boolean; rates: Array<number | null>; buildup: Array<number | null> }>;
+    };
+    let data: Payload | null = null;
+    try {
+      data = JSON.parse(payloadEl.textContent || 'null');
+    } catch {}
+
+    const fmtRate = (v: number | null | undefined): string =>
+      typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100000 ? `${v}%` : '—';
+    const fmtBuildup = (v: number | null | undefined): string =>
+      typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1000000 ? String(v) : '—';
+
+    const renderLevel = (lv: number) => {
+      if (!data) return;
+      if (lvValEl) lvValEl.textContent = String(lv);
+      panel.querySelectorAll<HTMLElement>('[data-hilbert-summary-idx]').forEach((el) => {
+        const row = data!.summary[Number(el.dataset.hilbertSummaryIdx)];
+        if (!row) return;
+        const val = row.values[lv - 1] ?? row.values[0];
+        if (val != null) el.textContent = val;
+      });
+      panel.querySelectorAll<HTMLTableRowElement>('[data-hilbert-attack-index]').forEach((row) => {
+        const atk = data!.attacks[Number(row.dataset.hilbertAttackIndex)];
+        if (!atk) return;
+        const idx = atk.linked ? lv - 1 : 0;
+        const rateEl = row.querySelector<HTMLElement>('[data-rate]');
+        const buildupEl = row.querySelector<HTMLElement>('[data-buildup]');
+        if (rateEl) {
+          const text = fmtRate(atk.rates[idx]);
+          rateEl.textContent = text;
+          rateEl.classList.toggle('attack-val-anomaly', text === '—');
+        }
+        if (buildupEl) {
+          const text = fmtBuildup(atk.buildup[idx]);
+          buildupEl.textContent = text;
+          buildupEl.classList.toggle('attack-val-anomaly', text === '—');
+        }
+      });
+    };
+
+    slider.addEventListener('input', () => {
+      renderLevel(Number(slider.value));
+    });
+  }
+</script>

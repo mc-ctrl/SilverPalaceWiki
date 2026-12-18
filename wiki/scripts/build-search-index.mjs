@@ -122,6 +122,9 @@ export function buildSearchIndexes() {
   const rawHotel = readJson('hotel.json');
   const roomTypes = [...(rawHotel.room_types ?? [])].sort((a, b) => a.key.localeCompare(b.key));
   const talentNodes = [...(rawHotel.talent_nodes ?? [])].sort((a, b) => a.id - b.id);
+  const hilbertProfileById = new Map(
+    (rawHotel.character_profiles ?? []).map((p) => [p.character_id, p]),
+  );
   const rawGems = readJson('wpgem.json');
   const gems = [...rawGems.mode_groups.flatMap((g) => g.items)].sort((a, b) => a.id - b.id);
   const rawBlessings = readJson('wantedposterbless.json');
@@ -174,7 +177,8 @@ export function buildSearchIndexes() {
       const elem = textOf(elemById.get(c.element_id)?.names, lang);
       const ident = textOf(identById.get(c.identity_id)?.names, lang);
       const title = textOf(c.title, lang);
-      const subParts = [elem, ident, `${c.rarity}★`, title].filter(Boolean);
+      const hilbertSkill = textOf(hilbertProfileById.get(c.id)?.assist_skill?.name, lang);
+      const subParts = [elem, ident, `${c.rarity}★`, title, hilbertSkill].filter(Boolean);
       const icon = toShortIcon(c.icons?.head || c.icons?.card);
       rows.push([0, c.id, name, subParts.join(' · '), c.rarity, '', icon]);
     }

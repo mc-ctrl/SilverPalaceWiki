@@ -1,0 +1,493 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI, fmt, type Strings } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import { characters, characterName } from '../../data/characters';
+import { elementByIdNum } from '../../data/elements';
+import {
+  blessings,
+  blessingName,
+  hilbertCharacterProfiles,
+  hilbertTagName,
+  hilbertThemes,
+  hilbertTeams,
+  formatHilbertBfEffectShort,
+  formatHilbertGroupBadge,
+  type Blessing,
+} from '../../data/hotel';
+import { assetUrl, characterHilbertHref, hotelHref, siteHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const charById = new Map(characters.map((c) => [c.id, c]));
+const blessingById = new Map<number, Blessing>(blessings.map((b) => [b.id, b]));
+
+// 按星级降序 + ID 升序与角色图鉴一致
+const orderedProfiles = [...hilbertCharacterProfiles].sort((a, b) => {
+  const ca = charById.get(a.character_id);
+  const cb = charById.get(b.character_id);
+  return (cb?.rarity ?? 0) - (ca?.rarity ?? 0) || a.character_id - b.character_id;
+});
+
+const masterFilterTagIds = [101, 102, 103, 111, 112];
+const assistFilterTagIds = [111, 112, 121, 122, 123];
+
+const balanceOptions: Array<{ value: string; labelKey: keyof Strings }> = [
+  { value: '', labelKey: 'hotelFilterAllBalance' },
+  { value: 'support_60', labelKey: 'hotelBalanceSupport' },
+  { value: 'breaker_10_100', labelKey: 'hotelBalanceBreaker' },
+  { value: 'dps_0', labelKey: 'hotelBalanceDps0' },
+];
+
+const titleText = p.setTitle((l) => `${UI[l].hotelCharactersSection} · ${UI[l].hotelTitle}`);
+const subtitleVars = { n: orderedProfiles.length, teams: hilbertTeams.length };
+---
+<Base
+  title={titleText}
+  description={fmt(ui.hotelCharactersSubtitle, subtitleVars)}
+  path={path}
+  activeNav="hotel"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.hotelTitle, i18n: 'hotelTitle', href: siteHref('/hotel') },
+    { label: ui.hotelCharactersSection, i18n: 'hotelCharactersSection' },
+  ]}
+>
+  <div class="page-heading">
+    <h1 data-i18n="hotelCharactersSection">{ui.hotelCharactersSection}</h1>
+    <p
+      class="lead"
+      data-i18n="hotelCharactersSubtitle"
+      data-i18n-vars={JSON.stringify(subtitleVars)}
+    >
+      {fmt(ui.hotelCharactersSubtitle, subtitleVars)}
+    </p>
+  </div>
+
+  <!-- Top Tab Switcher: Character Matrix vs Recommended Teams -->
+  <div class="hilbert-tabs" role="tablist" id="hilbert-page-tabs">
+    <button
+      type="button"
+      class="hilbert-tab-btn is-active"
+      role="tab"
+      aria-selected="true"
+      data-hilbert-tab="matrix"
+    >
+      <span data-i18n="hotelTabCharacters">{ui.hotelTabCharacters}</span>
+      <span class="hilbert-tab-count mono-num">{orderedProfiles.length}</span>
+    </button>
+    <button
+      type="button"
+      class="hilbert-tab-btn"
+      role="tab"
+      aria-selected="false"
+      data-hilbert-tab="teams"
+    >
+      <span data-i18n="hotelTabTeams">{ui.hotelTabTeams}</span>
+      <span class="hilbert-tab-count mono-num">{hilbertTeams.length}</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: Character Matrix -->
+  <section id="hilbert-panel-matrix" class="hilbert-tab-panel is-active" role="tabpanel">
+    <div class="filter-bar hilbert-filter-bar" id="hilbert-char-filters">
+      <div class="hilbert-filter-row">
+        <span class="hilbert-filter-label" data-i18n="hotelMasterTagsLabel">{ui.hotelMasterTagsLabel}</span>
+        <div class="pill-group" data-pill-group="masterTag" data-value="">
+          <button type="button" class="filter-pill is-active" data-pill-value="" aria-pressed="true" data-i18n="allTypes">
+            {ui.allTypes}
+          </button>
+          {masterFilterTagIds.map((tid) => {
+            const tb = p.tf((l) => hilbertTagName(tid, l));
+            return (
+              <button
+                type="button"
+                class="filter-pill"
+                data-pill-value={String(tid)}
+                aria-pressed="false"
+                {...tb.attrs}
+              >
+                {tb.text}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div class="hilbert-filter-row">
+        <span class="hilbert-filter-label" data-i18n="hotelAssistTagsLabel">{ui.hotelAssistTagsLabel}</span>
+        <div class="pill-group" data-pill-group="assistTag" data-value="">
+          <button type="button" class="filter-pill is-active" data-pill-value="" aria-pressed="true" data-i18n="allTypes">
+            {ui.allTypes}
+          </button>
+          {assistFilterTagIds.map((tid) => {
+            const tb = p.tf((l) => hilbertTagName(tid, l));
+            return (
+              <button
+                type="button"
+                class="filter-pill"
+                data-pill-value={String(tid)}
+                aria-pressed="false"
+                {...tb.attrs}
+              >
+                {tb.text}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div class="hilbert-filter-row">
+        <span class="hilbert-filter-label" data-i18n="hotelMainBalanceLabel">{ui.hotelMainBalanceLabel}</span>
+        <div class="pill-group" data-pill-group="balance" data-value="">
+          {balanceOptions.map((opt, idx) => (
+            <button
+              type="button"
+              class:list={['filter-pill', idx === 0 && 'is-active']}
+              data-pill-value={opt.value}
+              aria-pressed={idx === 0 ? 'true' : 'false'}
+              data-i18n={opt.labelKey}
+            >
+              {ui[opt.labelKey]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="hilbert-filter-toggles">
+        <label class="hilbert-toggle-chip">
+          <input type="checkbox" id="hilbert-only-exclusive" />
+          <span data-i18n="hotelFilterOnlyExclusive">{ui.hotelFilterOnlyExclusive}</span>
+        </label>
+        <label class="hilbert-toggle-chip">
+          <input type="checkbox" id="hilbert-only-anomalies" />
+          <span data-i18n="hotelFilterOnlyAnomalies">{ui.hotelFilterOnlyAnomalies}</span>
+        </label>
+        <span class="hilbert-filter-count mono-num" id="hilbert-visible-count">
+          {orderedProfiles.length} / {orderedProfiles.length}
+        </span>
+      </div>
+    </div>
+
+    <div class="hilbert-matrix-grid" id="hilbert-matrix-grid">
+      {orderedProfiles.map((profile) => {
+        const c = charById.get(profile.character_id);
+        const cNameBind = c ? p.tf((l) => characterName(c, l)) : null;
+        const elem = c ? elementByIdNum(c.element_id) : undefined;
+        const head = c?.icons?.head ? assetUrl(c.icons.head) : null;
+        const sk = profile.assist_skill;
+        const skNameBind = p.t(sk.name);
+
+        const balKey: keyof Strings =
+          profile.main_balance.tier === 'breaker_10_100'
+            ? 'hotelBalanceBreaker'
+            : profile.main_balance.tier === 'support_60'
+              ? 'hotelBalanceSupport'
+              : 'hotelBalanceDps0';
+
+        // Primary growth skill type badge (deduplicated)
+        const primaryAtk = sk.attacks.find((a) => a.growth_type_names) ?? sk.attacks[0];
+        const growthTypeBind =
+          primaryAtk?.growth_type_names
+            ? p.t(primaryAtk.growth_type_names)
+            : null;
+
+        const exclCards = profile.exclusive_blessing_ids
+          .map((bid) => blessingById.get(bid))
+          .filter((b): b is Blessing => Boolean(b));
+
+        return (
+          <article
+            class="card hilbert-matrix-card"
+            data-master-tags={profile.master_tags.join(',')}
+            data-assist-tags={profile.assist_tags.join(',')}
+            data-balance={profile.main_balance.tier}
+            data-has-exclusive={exclCards.length > 0 ? '1' : '0'}
+            data-has-anomalies={profile.anomalies.length > 0 ? '1' : '0'}
+          >
+            <div class="hilbert-matrix-card__head">
+              <a class="hilbert-matrix-char" href={characterHilbertHref(profile.character_id)}>
+                {head && <img class="hilbert-matrix-char__head" src={head} alt="" loading="lazy" />}
+                <div class="hilbert-matrix-char__meta">
+                  <div class="hilbert-matrix-char__title">
+                    <strong class="hilbert-matrix-char__name" {...(cNameBind?.attrs ?? {})}>
+                      {cNameBind?.text ?? `#${profile.character_id}`}
+                    </strong>
+                    {elem?.element_icon_color && (
+                      <img class="hilbert-matrix-char__elem" src={assetUrl(elem.element_icon_color)!} alt="" loading="lazy" />
+                    )}
+                    {c && (
+                      <span class:list={['hilbert-matrix-char__stars', c.rarity < 5 && 'is-r4']}>
+                        {'★'.repeat(c.rarity)}
+                      </span>
+                    )}
+                  </div>
+                  <div class="hilbert-tag-row">
+                    <span
+                      class:list={['hilbert-balance-badge', `hilbert-balance-badge--${profile.main_balance.tier}`]}
+                      data-i18n={balKey}
+                    >
+                      {ui[balKey]}
+                    </span>
+                    {profile.main_skill_diff.has_baseline_swap && (
+                      <span class="hilbert-tag hilbert-tag--shift" data-i18n="hotelMainSkillDiffTitle">
+                        {ui.hotelMainSkillDiffTitle}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </a>
+            </div>
+
+            <div class="hilbert-matrix-tags">
+              <div class="hilbert-matrix-tags__group">
+                <span class="hilbert-mini-label" data-i18n="hotelMainSlotLabel">{ui.hotelMainSlotLabel}</span>
+                {profile.master_tags.map((tid) => {
+                  const tb = p.tf((l) => hilbertTagName(tid, l));
+                  return <span class="hilbert-tag hilbert-tag--master" {...tb.attrs}>{tb.text}</span>;
+                })}
+              </div>
+              <div class="hilbert-matrix-tags__group">
+                <span class="hilbert-mini-label" data-i18n="hotelAssistSlotLabel">{ui.hotelAssistSlotLabel}</span>
+                {profile.assist_tags.map((tid) => {
+                  const tb = p.tf((l) => hilbertTagName(tid, l));
+                  return <span class="hilbert-tag hilbert-tag--assist" {...tb.attrs}>{tb.text}</span>;
+                })}
+              </div>
+            </div>
+
+            <div class="hilbert-matrix-assist">
+              <div class="hilbert-matrix-assist__top">
+                {sk.icon && <img class="hilbert-matrix-assist__icon" src={assetUrl(sk.icon)!} alt="" loading="lazy" />}
+                <div class="hilbert-matrix-assist__info">
+                  <span class="hilbert-matrix-assist__name" {...skNameBind.attrs}>{skNameBind.text}</span>
+                  <div class="hilbert-matrix-assist__sub">
+                    <span class="mono-num">⚡ {profile.cost}</span>
+                    {growthTypeBind ? (
+                      <span class="hilbert-scale-pill">
+                        <span data-i18n="hotelScalingSkillLabel">{ui.hotelScalingSkillLabel}</span>:{' '}
+                        <span {...growthTypeBind.attrs}>{growthTypeBind.text}</span>
+                      </span>
+                    ) : (
+                      <span class="hilbert-scale-pill hilbert-scale-pill--unlinked" data-i18n="hotelScalingUnlinked">
+                        {ui.hotelScalingUnlinked}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {sk.bf_effects.length > 0 ? (
+                <div class="hilbert-matrix-effects">
+                  {sk.bf_effects.map((eff) => {
+                    const eb = p.tf((l) => formatHilbertBfEffectShort(eff, l));
+                    return <span class="hilbert-effect-chip" {...eb.attrs}>{eb.text}</span>;
+                  })}
+                </div>
+              ) : (
+                <p class="hilbert-muted-note hilbert-muted-note--compact" data-i18n="hotelBfNoExtra">
+                  {ui.hotelBfNoExtra}
+                </p>
+              )}
+            </div>
+
+            <div class="hilbert-matrix-card__foot">
+              <div class="hilbert-matrix-bless">
+                {exclCards.map((b) => {
+                  const bn = p.tf((l) => blessingName(b, l));
+                  return (
+                    <a class="hilbert-mini-bless" href={hotelHref('blessings', String(b.id))} {...bn.attrs}>
+                      {bn.text}
+                    </a>
+                  );
+                })}
+                {profile.anomalies.length > 0 && (
+                  <span
+                    class="hilbert-anomaly-pill"
+                    data-i18n="hotelAnomaliesTitle"
+                    data-i18n-vars={JSON.stringify({ n: profile.anomalies.length })}
+                  >
+                    {fmt(ui.hotelAnomaliesTitle, { n: profile.anomalies.length })}
+                  </span>
+                )}
+              </div>
+              <a class="hilbert-detail-cta" href={characterHilbertHref(profile.character_id)}>
+                <span data-i18n="hotelRoleDetailLink">{ui.hotelRoleDetailLink}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <p class="empty-note" id="hilbert-empty-msg" hidden data-i18n="hotelNoMatchCharacters">
+      {ui.hotelNoMatchCharacters}
+    </p>
+  </section>
+
+  <!-- TAB 2: Official Recommended Hotel Teams (19) -->
+  <section id="hilbert-panel-teams" class="hilbert-tab-panel" role="tabpanel" hidden>
+    {hilbertThemes.map((theme) => {
+      const themeBind = p.t(theme.names);
+      return (
+        <div class="hilbert-theme-section">
+          <div class="section-title">
+            <h2 {...themeBind.attrs}>{themeBind.text}</h2>
+          </div>
+          {theme.team_groups.map((grp) => {
+            const grpTeams = hilbertTeams.filter((t) => t.group === grp.group_id);
+            const grpBind = p.tf((l) => formatHilbertGroupBadge(grp, l));
+            return (
+              <div class="hilbert-team-group">
+                <h3 class="hilbert-team-group__title">
+                  <span {...grpBind.attrs}>{grpBind.text}</span>
+                  <span class="folio-num">{grpTeams.length}</span>
+                </h3>
+                <div class="hilbert-teams-grid">
+                  {grpTeams.map((team) => {
+                    const members = [
+                      { id: team.main, isMain: true },
+                      ...team.assists.map((aid) => ({ id: aid, isMain: false })),
+                    ];
+                    return (
+                      <div class="card hilbert-team-card">
+                        <div class="hilbert-team-card__head">
+                          <span class="folio-num">TEAM #{team.id}</span>
+                        </div>
+                        <div class="hilbert-team-card__members">
+                          {members.map((m) => {
+                            const mc = charById.get(m.id);
+                            const mp = orderedProfiles.find((x) => x.character_id === m.id);
+                            const mName = mc ? p.tf((l) => characterName(mc, l)) : null;
+                            const head = mc?.icons?.head ? assetUrl(mc.icons.head) : null;
+                            const roleTags = m.isMain ? (mp?.master_tags ?? []) : (mp?.assist_tags ?? []);
+                            return (
+                              <a
+                                class:list={['hilbert-team-slot', m.isMain ? 'is-main' : 'is-assist']}
+                                href={characterHilbertHref(m.id)}
+                              >
+                                <span
+                                  class:list={['hilbert-role-badge', m.isMain ? 'is-main' : 'is-assist']}
+                                  data-i18n={m.isMain ? 'hotelMainSlotLabel' : 'hotelAssistSlotLabel'}
+                                >
+                                  {m.isMain ? ui.hotelMainSlotLabel : ui.hotelAssistSlotLabel}
+                                </span>
+                                {head && <img class="hilbert-team-slot__img" src={head} alt="" loading="lazy" />}
+                                <strong class="hilbert-team-slot__name" {...(mName?.attrs ?? {})}>
+                                  {mName?.text ?? `#${m.id}`}
+                                </strong>
+                                <div class="hilbert-team-slot__tags">
+                                  {roleTags.map((tid) => {
+                                    const tb = p.tf((l) => hilbertTagName(tid, l));
+                                    return <span class="hilbert-mini-tag" {...tb.attrs}>{tb.text}</span>;
+                                  })}
+                                </div>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    })}
+  </section>
+
+  <script>
+    const tabsWrap = document.getElementById('hilbert-page-tabs');
+    const panelMatrix = document.getElementById('hilbert-panel-matrix');
+    const panelTeams = document.getElementById('hilbert-panel-teams');
+
+    const activateTab = (name: 'matrix' | 'teams') => {
+      tabsWrap?.querySelectorAll<HTMLButtonElement>('[data-hilbert-tab]').forEach((btn) => {
+        const on = btn.dataset.hilbertTab === name;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', String(on));
+      });
+      if (panelMatrix) {
+        panelMatrix.hidden = name !== 'matrix';
+        panelMatrix.classList.toggle('is-active', name === 'matrix');
+      }
+      if (panelTeams) {
+        panelTeams.hidden = name !== 'teams';
+        panelTeams.classList.toggle('is-active', name === 'teams');
+      }
+    };
+
+    tabsWrap?.addEventListener('click', (e) => {
+      const btn = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-hilbert-tab]');
+      if (!btn) return;
+      const target = btn.dataset.hilbertTab === 'teams' ? 'teams' : 'matrix';
+      activateTab(target);
+      try {
+        history.replaceState(null, '', target === 'teams' ? '#teams' : '#matrix');
+      } catch {}
+    });
+
+    if (location.hash === '#teams') {
+      activateTab('teams');
+    }
+
+    // Matrix Filters
+    const filterRoot = document.getElementById('hilbert-char-filters');
+    const grid = document.getElementById('hilbert-matrix-grid');
+    const emptyMsg = document.getElementById('hilbert-empty-msg');
+    const countEl = document.getElementById('hilbert-visible-count');
+    const onlyExclusive = document.getElementById('hilbert-only-exclusive') as HTMLInputElement | null;
+    const onlyAnomalies = document.getElementById('hilbert-only-anomalies') as HTMLInputElement | null;
+
+    if (filterRoot && grid) {
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.hilbert-matrix-card'));
+      const state = { masterTag: '', assistTag: '', balance: '' };
+
+      const applyFilters = () => {
+        let shown = 0;
+        const needExcl = Boolean(onlyExclusive?.checked);
+        const needAnom = Boolean(onlyAnomalies?.checked);
+        for (const card of cards) {
+          const mTags = (card.dataset.masterTags || '').split(',');
+          const aTags = (card.dataset.assistTags || '').split(',');
+          const bal = card.dataset.balance || '';
+          const hasExcl = card.dataset.hasExclusive === '1';
+          const hasAnom = card.dataset.hasAnomalies === '1';
+
+          const ok =
+            (!state.masterTag || mTags.includes(state.masterTag)) &&
+            (!state.assistTag || aTags.includes(state.assistTag)) &&
+            (!state.balance || bal === state.balance) &&
+            (!needExcl || hasExcl) &&
+            (!needAnom || hasAnom);
+
+          card.hidden = !ok;
+          if (ok) shown += 1;
+        }
+        if (countEl) countEl.textContent = `${shown} / ${cards.length}`;
+        if (emptyMsg) emptyMsg.hidden = shown > 0;
+      };
+
+      filterRoot.addEventListener('pillchange', (e) => {
+        const detail = (e as CustomEvent<{ name?: string; value?: string }>).detail;
+        if (!detail?.name) return;
+        if (detail.name === 'masterTag') state.masterTag = detail.value || '';
+        else if (detail.name === 'assistTag') state.assistTag = detail.value || '';
+        else if (detail.name === 'balance') state.balance = detail.value || '';
+        applyFilters();
+      });
+
+      onlyExclusive?.addEventListener('change', applyFilters);
+      onlyAnomalies?.addEventListener('change', applyFilters);
+    }
+  </script>
+</Base>

@@ -489,6 +489,103 @@ if (cm11035 && !cm11035.includes('href="/commissions/11028/"')) {
   semanticErrors.push('commissions/11035 missing linked story commission link to /commissions/11028/');
 }
 
+// External links (Wiki Hub + GitHub repo) & Hilbert Hotel character matrix / detail regressions
+for (const [label, html] of [
+  ['index.html', homeHtml],
+  ['characters/1501', c1501],
+]) {
+  if (!html) continue;
+  if (!html.includes('https://wiki.csxylic.com')) {
+    semanticErrors.push(`${label} missing Wiki Hub external link (https://wiki.csxylic.com)`);
+  }
+  if (!html.includes('https://github.com/mc-ctrl/SilverPalaceWiki')) {
+    semanticErrors.push(`${label} missing GitHub repo external link (https://github.com/mc-ctrl/SilverPalaceWiki)`);
+  }
+}
+
+const hotelCharsHtml = readDistHtml('hotel/characters/index.html');
+if (hotelCharsHtml) {
+  const cardCount = (hotelCharsHtml.match(/class="card hilbert-matrix-card"/g) || []).length;
+  if (cardCount !== 21) {
+    semanticErrors.push(`hotel/characters/index.html expected 21 character cards, got ${cardCount}`);
+  }
+  if (!hotelCharsHtml.includes('TEAM #19')) {
+    semanticErrors.push('hotel/characters/index.html missing 19th recommended team card');
+  }
+  if (/\|plural\(|\{0\}/.test(hotelCharsHtml)) {
+    semanticErrors.push('hotel/characters/index.html leaked raw plural/placeholder syntax');
+  }
+}
+
+const c1507 = readDistHtml('characters/1507/index.html');
+if (c1507) {
+  if (!c1507.includes('id="char-hilbert"') || !c1507.includes('hilbert-callout--diff')) {
+    semanticErrors.push('characters/1507 missing Hilbert section or Morgane main Ultimate difference callout');
+  }
+}
+
+const internalLeakRe = /\b(?:SPSkill|DamageInfo|BattlefieldAffix|BF\s*10\d{2}|SkillGrowthTable|IntroValues|Cond=1|State2|DamageID|SkillID|DataTable|BuffTable|AbilityTask|MuninGravityField|ArgosRogue|Susan_Ult_Rogue|Morgane_Ultimate_Tree_Rogue|Cynthia_MoonFlyer_Rouge|AshleyCarriage|Grimm_ATK5_01)\b|@1\b|@3\b|@6\b|14\[0\]|成长表|成長表|成長テーブル|성장표|Config Audit|配置注记|設定註記/;
+if (hotelCharsHtml && internalLeakRe.test(hotelCharsHtml)) {
+  const m = hotelCharsHtml.match(internalLeakRe);
+  semanticErrors.push(`hotel/characters/index.html leaked internal identifier: ${m?.[0]}`);
+}
+
+// Guard ALL 12-language UI dictionaries (/i18n/*.json) against internal table/asset identifiers
+for (const [lang, url] of Object.entries(ASSET_MANIFEST.i18n)) {
+  const full = path.join(distRoot, url.replace(/^\//, ''));
+  if (!existsSync(full)) continue;
+  const raw = readFileSync(full, 'utf-8');
+  if (internalLeakRe.test(raw)) {
+    const m = raw.match(internalLeakRe);
+    semanticErrors.push(`i18n (${lang}) leaked internal identifier: ${m?.[0]}`);
+  }
+}
+
+// Guard ALL 21 character pages' #char-hilbert sections AND page-i18n (all 12 languages)
+for (const file of htmlFiles) {
+  const rel = path.relative(distRoot, file).replace(/\\/g, '/');
+  if (!/^characters\/\d+\/index\.html$/.test(rel)) continue;
+  const html = readFileSync(file, 'utf-8');
+  const secMatch = /<section id="char-hilbert"[\s\S]*?<\/section>/.exec(html);
+  const hilbertHtml = secMatch ? secMatch[0] : '';
+  if (!hilbertHtml) {
+    semanticErrors.push(`${rel} missing #char-hilbert section`);
+    continue;
+  }
+  if (/\|plural\(|\{\d+\}/.test(hilbertHtml)) {
+    semanticErrors.push(`${rel} leaked raw plural/placeholder syntax in #char-hilbert`);
+  }
+  if (internalLeakRe.test(hilbertHtml)) {
+    const m = hilbertHtml.match(internalLeakRe);
+    semanticErrors.push(`${rel} leaked internal identifier in #char-hilbert: ${m?.[0]}`);
+  }
+  const i18nMatch = pageI18nScriptPattern.exec(html);
+  if (i18nMatch && internalLeakRe.test(i18nMatch[1])) {
+    const m = i18nMatch[1].match(internalLeakRe);
+    semanticErrors.push(`${rel} leaked internal identifier in page-i18n: ${m?.[0]}`);
+  }
+}
+
+for (const [label, rel] of [
+  ['characters/1504', 'characters/1504/index.html'],
+  ['characters/1016', 'characters/1016/index.html'],
+  ['characters/1507', 'characters/1507/index.html'],
+  ['characters/1004', 'characters/1004/index.html'],
+  ['characters/1011', 'characters/1011/index.html'],
+  ['characters/1003', 'characters/1003/index.html'],
+]) {
+  const html = readDistHtml(rel);
+  if (!html) continue;
+  const secMatch = /<section id="char-hilbert"[\s\S]*?<\/section>/.exec(html);
+  const hilbertHtml = secMatch ? secMatch[0] : '';
+  if ((label === 'characters/1504' || label === 'characters/1016') && (!hilbertHtml.includes('144%') || !hilbertHtml.includes('hilbert-audit-drawer'))) {
+    semanticErrors.push(`${label} missing verified 144% Hilbert bonus or collapsible audit notes`);
+  }
+  if (!hilbertHtml.includes('id="hilbert-assist-slider"') || !hilbertHtml.includes('skill-matrix-drawer skill-attacks')) {
+    semanticErrors.push(`${label} missing aligned level slider or SkillAttacks hidden-stats drawer in #char-hilbert`);
+  }
+}
+
 // Auto-sample published routes across all modules
 for (const sampleRoute of [
   'index.html',
@@ -502,6 +599,7 @@ for (const sampleRoute of [
   'dungeons/201011/index.html',
   'abyss/index.html',
   'hotel/index.html',
+  'hotel/characters/index.html',
   'achievements/index.html',
   'commissions/index.html',
   'commissions/11031/index.html',

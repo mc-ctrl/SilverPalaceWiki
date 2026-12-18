@@ -1,0 +1,124 @@
+# Silver Palace Wiki (`sp.csxylic.com`)
+
+English | [简体中文](./README.zh-CN.md)
+
+[![Live Site](https://img.shields.io/badge/Live-sp.csxylic.com-c7a262?style=flat-square)](https://sp.csxylic.com)
+[![Wiki Hub](https://img.shields.io/badge/Wiki%20Hub-wiki.csxylic.com-58a6ff?style=flat-square)](https://wiki.csxylic.com)
+[![Astro 5](https://img.shields.io/badge/Astro-5.16-ff5d01?style=flat-square&logo=astro&logoColor=white)](https://astro.build)
+[![Languages](https://img.shields.io/badge/Languages-12-46c27b?style=flat-square)](#architecture-highlights)
+[![Code License: GPL-3.0](https://img.shields.io/badge/Code%20License-GPL--3.0-blue?style=flat-square)](./LICENSE)
+
+A static, 12-language community encyclopedia and combat-mechanics reference for ***Silver Palace* (《白银之城》)**, built with Astro 5 and deployed on Cloudflare Pages.
+
+- **Live Wiki**: https://sp.csxylic.com
+- **Wiki Hub**: https://wiki.csxylic.com
+- **Source Repository**: https://github.com/mc-ctrl/SilverPalaceWiki
+
+---
+
+## Covered Modules
+
+| Module | Route | Scope |
+|---|---|---|
+| **Characters** | `/characters/` | 21 playable characters, Lv.1–80 stats & breakthroughs, skills & hidden hit frames, personas, skins, signature Motives, and **Hilbert's Hotel character profiles & assist skills** |
+| **Motives** | `/motives/` | 72 Motives with Lv.1–80 growth, refinement curves, and Breakthrough 7 flip-card skins & lore |
+| **Equipment** | `/equipment/` | 1,280 Implements (sub-equipment with 0–5 refine sliders), 175 Epiphanies (enchant pools & pity), and 13 Suit sets |
+| **Items** | `/items/` | 3,084 public items with structured acquisition sources |
+| **Enemies** | `/enemies/` | 102 enemy profiles with types, lore descriptions, and armor/resistance metadata |
+| **Thought Experiment** | `/abyss/` | 3 themes, 24 layers, 44 rooms, and star-tier rewards |
+| **Challenges** | `/dungeons/` | 156 stages across 5 categories with verified enemy waves and split drop-rate tables |
+| **Hilbert's Hotel** | `/hotel/` | 54 Talent Tree nodes, 269 Catalysts, 181 Privilege Cards, 54 Mementos, **21 Character Hotel Profiles & Assist Skill Matrix**, and **19 Official Recommended Teams** |
+| **Achievements** | `/achievements/` | 265 achievements across 5 categories and 21 groups |
+| **Commissions** | `/commissions/` | 234 visible tasks, including 164 tasks with full 12-language branching story dialogue (1,750 scenarios, 13,230 lines, protagonist gender toggle) |
+| **Mechanics Guides** | `/guides/` | Bilingual (CN / EN) Combat Mechanics & Data Monograph with SSR KaTeX formulas and lossless diagrams |
+
+---
+
+## Architecture Highlights
+
+- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (~6,437 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
+  1. Content-hashed global UI dictionaries (`/i18n/{lang}.<hash>.json`),
+  2. Minimal per-page differential translation payloads (`<script id="page-i18n" type="application/json">`),
+  3. On-demand hashed list/dialogue payloads (`/data/*-{lang}.<hash>.json`), including 220 bucketed commission-dialogue chunks.
+- **Zero-Server Client Search**: 12 per-language compact search indexes (`/search/index-{lang}.<hash>.json`), lazily fetched on demand (`Ctrl+K` / `/`).
+- **Unified WebP Media Pipeline**: Pre-encoded WebP icons and full-resolution lightbox art (`*-full.webp`) committed under `wiki/public/icons/`, plus self-hosted WOFF2 Latin/Cyrillic fonts and subsetted CJK display serif fonts.
+- **Automated Quality & Cloudflare Pages Gates**: `wiki/scripts/check-links.mjs` enforces case-sensitive internal link & asset integrity (preventing Windows/Linux case mismatches), `page-i18n` index bounds across all HTML files, semantic regressions, and Cloudflare Pages limits (`<= 18,000` files, `<= 20 MB` max file size).
+
+---
+
+## Repository Structure
+
+This open-source repository tracks the static website source, build/verification scripts, pre-encoded WebP assets, and normalized Wiki JSON datasets:
+
+```text
+.
+├── LICENSE                  # GPL-3.0 license (applies to original website code & scripts)
+├── README.md                # English documentation
+├── README.zh-CN.md          # Simplified Chinese documentation
+├── WikiOutput/              # 16 canonical structured JSON datasets consumed by Astro
+│   ├── index.json
+│   ├── characters.json
+│   ├── hotel.json
+│   ├── commissions.json
+│   ├── commissions_dialogues.json
+│   └── ...
+└── wiki/                    # Astro 5 static site project
+    ├── astro.config.mjs
+    ├── package.json
+    ├── README.md            # Frontend developer quick-reference
+    ├── public/              # Static WebP icons, art, fonts, _headers, _redirects, version.json
+    ├── scripts/             # Build, search indexing, rich-text tests, and link/gate verifiers
+    └── src/                 # Astro pages, components, TypeScript data layers, and CSS layers
+```
+
+> **Note**: Raw game client files, extraction scripts, and internal working notes are intentionally excluded via `.gitignore` and are not part of this repository.
+
+---
+
+## Local Development & Verification
+
+### Prerequisites
+
+- **Node.js >= 24** (required for native TypeScript execution in `wiki/scripts/*.mjs`)
+- **npm**
+
+### Commands
+
+```bash
+cd wiki
+npm ci                # Install dependencies
+npm run dev           # Build 12-language static payloads + start dev server (http://localhost:4321)
+npm run check         # Build payloads + run rich-text unit tests + astro check
+npm run build         # Full production build (prebuild + astro build + check-links + unit tests)
+npm run preview       # Preview the built static site locally
+npm run check:links   # Run standalone link, i18n-bounds, semantic & CF Pages gate checks
+```
+
+### Cloudflare Pages Deployment Settings
+
+- **Root directory**: `wiki`
+- **Build command**: `npm run build`
+- **Build output directory**: `dist`
+- **Node.js version**: `24` (set via `NODE_VERSION=24`)
+
+Note that `copy-icons.mjs`, `sync-guides.mjs`, and `build-cjk-fonts.mjs` automatically detect CI environments (where local raw assets are absent) and cleanly reuse the committed assets in `wiki/public/`.
+
+---
+
+## Contributing
+
+Contributions are welcome for frontend improvements, accessibility, styling, multi-language UI translations (`wiki/src/data/i18n.ts` and `wiki/src/data/hotelStrings.ts`), and bug/mechanics corrections.
+
+Before opening a pull request, please verify from inside `wiki/`:
+
+```bash
+npm run check && npm run build
+```
+
+---
+
+## License & Copyright Disclaimer
+
+- **Website Source Code**: Original source code, components, stylesheets, and build/verification scripts under `wiki/src/` and `wiki/scripts/` are licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](./LICENSE) for details.
+- **Game Data & Assets**: Structured game-derived data (`WikiOutput/*.json`), in-game text localizations, icons, character artwork, and related visual assets (`wiki/public/icons/`, `wiki/public/art/`, `wiki/public/brand/`, etc.) are **not** covered by the GPL-3.0 code license. All rights to ***Silver Palace* (《白银之城》)**, its characters, text, and artwork belong to **©HappyElements / ©乐元素** and their respective rights holders.
+- **Non-Commercial Fan Project**: This project is an unofficial, non-commercial community reference site built strictly for player research and informational use. If any rights holder requests removal or modification of game-derived materials, please open an issue or contact the maintainer for prompt handling.

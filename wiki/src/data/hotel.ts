@@ -1,5 +1,7 @@
 import type { Locale } from './i18n';
+import type { SkillAttack } from './characters';
 import { loadWikiJson, textOf, type LocalizedText } from './shared';
+import { HILBERT_STRINGS } from './hotelStrings';
 
 export { textOf };
 
@@ -98,11 +100,138 @@ export interface Relic {
   icon: string | null;
 }
 
+export interface HilbertTag {
+  id: number;
+  kind: 'momentum' | 'damage_type' | 'assist_role' | 'recommend_only';
+  names: LocalizedText;
+}
+
+export interface HilbertThemeGroup {
+  group_id: number;
+  difficulties: number[];
+  recommend_levels: number[];
+}
+
+export interface HilbertTheme {
+  id: number;
+  names: LocalizedText;
+  team_groups: HilbertThemeGroup[];
+}
+
+export interface HilbertRecommendedTeam {
+  id: number;
+  group: number;
+  theme_id: number | null;
+  main: number;
+  assists: number[];
+}
+
+export interface HilbertGemRecommendSlot {
+  priority: number;
+  tags: number[];
+}
+
+export interface HilbertMainBalance {
+  tier: 'dps_0' | 'breaker_10_100' | 'support_60';
+  bf_affix_id: number | null;
+  final_damage_bp: number;
+  stun_add_bp: number;
+}
+
+export interface HilbertMainSkillDiff {
+  has_baseline_swap: boolean;
+  normal_skill_id: number | null;
+  rogue_skill_id: number | null;
+  diff_code: string | null;
+}
+
+export interface HilbertSummon {
+  name: string;
+  birth_sec: number;
+  loop_sec: number;
+  destroy_sec: number;
+  period_sec: number | null;
+}
+
+export interface HilbertAssistAttack extends SkillAttack {
+  detail_name: LocalizedText | null;
+  source: 'field' | 'trap' | 'flyer';
+  interval_sec: number | null;
+  growth_skill_group_id: number | null;
+  growth_skill_type: number | null;
+  growth_type_names: LocalizedText | null;
+  growth_skill_names: LocalizedText | null;
+}
+
+export interface HilbertEmbeddedBuff {
+  buff_id: number;
+  target: string;
+  duration_sec: number;
+  kind: 'hot_causer_hp' | 'team_shield_causer_hp';
+  scale_rates: number[];
+  flat_values: number[];
+  tenacity: number;
+  super_armor: boolean;
+  growth_skill_group_id: number | null;
+  growth_skill_type: number | null;
+  growth_type_names: LocalizedText | null;
+}
+
+export interface HilbertBfEffect {
+  atom_id: number;
+  trigger: string;
+  cooldown_sec: number;
+  target: string;
+  kind: 'stat_buff' | 'shield_causer_hp' | 'hot_causer_hp' | 'instant_heal_causer_hp' | 'stun_flat';
+  stat: string | null;
+  value: number;
+  duration_sec: number;
+  tick_sec: number;
+  buff_id: number | null;
+}
+
+export interface HilbertAnomaly {
+  code: string;
+  params: Record<string, unknown>;
+}
+
+export interface HilbertCharacterProfile {
+  character_id: number;
+  cost: number;
+  master_tags: number[];
+  assist_tags: number[];
+  catalyst_boost_tag: number | null;
+  momentum_swapped: boolean;
+  gem_recommend: {
+    main: HilbertGemRecommendSlot | null;
+    assist: HilbertGemRecommendSlot | null;
+  };
+  main_balance: HilbertMainBalance;
+  main_skill_diff: HilbertMainSkillDiff;
+  assist_skill: {
+    skill_id: number | null;
+    name: LocalizedText;
+    intro: LocalizedText;
+    icon: string | null;
+    summons: HilbertSummon[];
+    attacks: HilbertAssistAttack[];
+    embedded_buffs: HilbertEmbeddedBuff[];
+    bf_affix_id: number | null;
+    bf_effects: HilbertBfEffect[];
+  };
+  exclusive_blessing_ids: number[];
+  anomalies: HilbertAnomaly[];
+}
+
 export interface HotelData {
   display_name: LocalizedText;
   stats: Record<string, number | Record<string, number>>;
   room_types: RoomType[];
   talent_nodes: TalentNode[];
+  hilbert_tags?: HilbertTag[];
+  hilbert_themes?: HilbertTheme[];
+  recommended_teams?: HilbertRecommendedTeam[];
+  character_profiles?: HilbertCharacterProfile[];
 }
 
 export const hotelData = loadWikiJson<HotelData>('hotel.json');
@@ -111,6 +240,173 @@ export const roomTypes = [...hotelData.room_types].sort((a, b) =>
   a.key.localeCompare(b.key),
 );
 export const talentNodes = [...hotelData.talent_nodes].sort((a, b) => a.id - b.id);
+
+export const hilbertTags: HilbertTag[] = [...(hotelData.hilbert_tags ?? [])].sort((a, b) => a.id - b.id);
+export const hilbertTagById = new Map<number, HilbertTag>(hilbertTags.map((t) => [t.id, t]));
+export const hilbertThemes: HilbertTheme[] = [...(hotelData.hilbert_themes ?? [])].sort((a, b) => a.id - b.id);
+export const hilbertThemeById = new Map<number, HilbertTheme>(hilbertThemes.map((t) => [t.id, t]));
+export const hilbertTeams: HilbertRecommendedTeam[] = [...(hotelData.recommended_teams ?? [])].sort(
+  (a, b) => a.id - b.id,
+);
+export const hilbertCharacterProfiles: HilbertCharacterProfile[] = [
+  ...(hotelData.character_profiles ?? []),
+].sort((a, b) => a.character_id - b.character_id);
+export const hilbertCharacterById = new Map<number, HilbertCharacterProfile>(
+  hilbertCharacterProfiles.map((entry) => [entry.character_id, entry]),
+);
+
+export function hilbertTagName(tagId: number, lang: Locale): string {
+  const tag = hilbertTagById.get(tagId);
+  return tag ? textOf(tag.names, lang) || `#${tagId}` : `#${tagId}`;
+}
+
+export function hilbertTeamsOfCharacter(charId: number): Array<{
+  team: HilbertRecommendedTeam;
+  role: 'main' | 'assist';
+}> {
+  const out: Array<{ team: HilbertRecommendedTeam; role: 'main' | 'assist' }> = [];
+  for (const team of hilbertTeams) {
+    if (team.main === charId) {
+      out.push({ team, role: 'main' });
+    } else if (team.assists.includes(charId)) {
+      out.push({ team, role: 'assist' });
+    }
+  }
+  return out;
+}
+
+export function formatPctBp(bp: number): string {
+  const pct = bp / 100;
+  return Number.isInteger(pct) ? String(pct) : pct.toFixed(1).replace(/\.0$/, '');
+}
+
+export function formatHilbertBfEffect(eff: HilbertBfEffect, lang: Locale): string {
+  const pack = HILBERT_STRINGS[lang];
+  const trig = pack.trigger[eff.trigger] ?? pack.trigger.other;
+  const tgt = pack.target[eff.target] ?? eff.target;
+  let core = '';
+  if (eff.kind === 'stat_buff' && eff.stat) {
+    if (eff.stat === 'DEF_Damage_Sub_Rate' && eff.value < 0) {
+      core = `${pack.vulnLabel} +${formatPctBp(Math.abs(eff.value))}%`;
+    } else if (eff.stat === 'DEF_Damage_Sub_Rate' && eff.value > 0) {
+      core = `${pack.dmgReduceLabel} +${formatPctBp(eff.value)}%`;
+    } else if (eff.stat === 'DEF_Multi' && eff.value < 0) {
+      core = `${pack.defShredLabel} -${formatPctBp(Math.abs(eff.value))}%`;
+    } else {
+      const sname = pack.stat[eff.stat] ?? eff.stat;
+      const sign = eff.value >= 0 ? '+' : '-';
+      core = `${sname} ${sign}${formatPctBp(Math.abs(eff.value))}%`;
+    }
+  } else if (eff.kind === 'shield_causer_hp') {
+    core = pack.shieldCauserHp.replace('{pct}', formatPctBp(eff.value));
+  } else if (eff.kind === 'hot_causer_hp') {
+    core = pack.hotCauserHp
+      .replace('{pct}', formatPctBp(eff.value))
+      .replace('{tick}', String(eff.tick_sec || 1));
+  } else if (eff.kind === 'instant_heal_causer_hp') {
+    core = pack.instantHealCauserHp.replace('{pct}', formatPctBp(eff.value));
+  } else if (eff.kind === 'stun_flat') {
+    core = pack.stunFlat.replace('{val}', String(eff.value));
+  }
+
+  const tail: string[] = [];
+  if (eff.duration_sec > 0) {
+    tail.push(pack.durationSec.replace('{sec}', String(eff.duration_sec)));
+  } else if (eff.duration_sec < 0) {
+    tail.push(pack.permanent);
+  }
+  if (eff.cooldown_sec > 0) {
+    tail.push(pack.cooldownSec.replace('{cd}', String(eff.cooldown_sec)));
+  }
+  const suffix = tail.length > 0 ? ` (${tail.join(' · ')})` : '';
+  return `${trig} → ${tgt}: ${core}${suffix}`;
+}
+
+export function formatHilbertBfEffectShort(eff: HilbertBfEffect, lang: Locale): string {
+  const pack = HILBERT_STRINGS[lang];
+  const tgt = pack.target[eff.target] ?? eff.target;
+  let core = '';
+  if (eff.kind === 'stat_buff' && eff.stat) {
+    if (eff.stat === 'DEF_Damage_Sub_Rate' && eff.value < 0) {
+      core = `${pack.vulnLabel} +${formatPctBp(Math.abs(eff.value))}%`;
+    } else if (eff.stat === 'DEF_Damage_Sub_Rate' && eff.value > 0) {
+      core = `${pack.dmgReduceLabel} +${formatPctBp(eff.value)}%`;
+    } else if (eff.stat === 'DEF_Multi' && eff.value < 0) {
+      core = `${pack.defShredLabel} -${formatPctBp(Math.abs(eff.value))}%`;
+    } else {
+      const sname = pack.stat[eff.stat] ?? eff.stat;
+      const sign = eff.value >= 0 ? '+' : '-';
+      core = `${sname} ${sign}${formatPctBp(Math.abs(eff.value))}%`;
+    }
+  } else if (eff.kind === 'shield_causer_hp') {
+    core = pack.shieldCauserHp.replace('{pct}', formatPctBp(eff.value));
+  } else if (eff.kind === 'hot_causer_hp') {
+    core = pack.hotCauserHp
+      .replace('{pct}', formatPctBp(eff.value))
+      .replace('{tick}', String(eff.tick_sec || 1));
+  } else if (eff.kind === 'instant_heal_causer_hp') {
+    core = pack.instantHealCauserHp.replace('{pct}', formatPctBp(eff.value));
+  } else if (eff.kind === 'stun_flat') {
+    core = pack.stunFlat.replace('{val}', String(eff.value));
+  }
+  const dur =
+    eff.duration_sec > 0
+      ? ` · ${pack.durationSec.replace('{sec}', String(eff.duration_sec))}`
+      : eff.duration_sec < 0
+        ? ` · ${pack.permanent}`
+        : '';
+  return `${tgt} ${core}${dur}`;
+}
+
+export function formatHilbertAnomaly(anom: HilbertAnomaly, lang: Locale): string {
+  const pack = HILBERT_STRINGS[lang];
+  let tpl = pack.anomalies[anom.code] ?? anom.code;
+  const p = anom.params ?? {};
+  if (p.pct != null) tpl = tpl.replace('{pct}', String(p.pct));
+  if (p.value != null) tpl = tpl.replace('{value}', String(p.value));
+  if (typeof p.master_tag === 'number') tpl = tpl.replace('{master}', hilbertTagName(p.master_tag, lang));
+  if (typeof p.recommend_tag === 'number') tpl = tpl.replace('{rec}', hilbertTagName(p.recommend_tag, lang));
+  return tpl;
+}
+
+export function formatHilbertSummon(s: HilbertSummon, lang: Locale): string {
+  const pack = HILBERT_STRINGS[lang];
+  const parts: string[] = [];
+  if (s.birth_sec > 0) parts.push(pack.summonBirth.replace('{s}', String(s.birth_sec)));
+  if (s.loop_sec > 0) parts.push(pack.summonLoop.replace('{s}', String(s.loop_sec)));
+  if (s.destroy_sec > 0) parts.push(pack.summonDestroy.replace('{s}', String(s.destroy_sec)));
+  if (s.period_sec != null && s.period_sec > 0) parts.push(pack.summonPeriod.replace('{s}', String(s.period_sec)));
+  return parts.join(' · ') || '—';
+}
+
+export function formatHilbertEmbeddedBuff(b: HilbertEmbeddedBuff, lang: Locale): string {
+  const pack = HILBERT_STRINGS[lang];
+  const minR = b.scale_rates[0] ?? 0;
+  const maxR = b.scale_rates[b.scale_rates.length - 1] ?? minR;
+  const minF = Math.round(b.flat_values[0] ?? 0);
+  const maxF = Math.round(b.flat_values[b.flat_values.length - 1] ?? minF);
+  const tpl = b.kind === 'team_shield_causer_hp' ? pack.embeddedTeamShield : pack.embeddedHot;
+  let text = tpl
+    .replace('{min}', Number(minR.toFixed(2)).toString())
+    .replace('{max}', Number(maxR.toFixed(2)).toString())
+    .replace('{fmin}', String(minF))
+    .replace('{fmax}', String(maxF))
+    .replace('{dur}', String(b.duration_sec));
+  if (b.super_armor) text += ` · ${pack.superArmor}`;
+  return text;
+}
+
+export function formatHilbertGroupBadge(group: HilbertThemeGroup, lang: Locale): string {
+  const pack = HILBERT_STRINGS[lang];
+  const diffs = group.difficulties;
+  const lvs = group.recommend_levels;
+  const dRange = diffs.length > 1 ? `${diffs[0]}–${diffs[diffs.length - 1]}` : String(diffs[0] ?? '');
+  const lRange = lvs.length > 1 ? `${lvs[0]}–${lvs[lvs.length - 1]}` : String(lvs[0] ?? '');
+  const parts: string[] = [];
+  if (dRange) parts.push(pack.diffRange.replace('{range}', dRange));
+  if (lRange) parts.push(pack.recLvRange.replace('{range}', lRange));
+  return parts.join(' · ');
+}
 
 export const gemData = loadWikiJson<{
   display_name: LocalizedText;

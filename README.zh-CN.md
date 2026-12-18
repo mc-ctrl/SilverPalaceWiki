@@ -1,0 +1,124 @@
+# 白银之城 Wiki (`sp.csxylic.com`)
+
+[English](./README.md) | 简体中文
+
+[![在线访问](https://img.shields.io/badge/Live-sp.csxylic.com-c7a262?style=flat-square)](https://sp.csxylic.com)
+[![维基枢纽](https://img.shields.io/badge/Wiki%20Hub-wiki.csxylic.com-58a6ff?style=flat-square)](https://wiki.csxylic.com)
+[![Astro 5](https://img.shields.io/badge/Astro-5.16-ff5d01?style=flat-square&logo=astro&logoColor=white)](https://astro.build)
+[![支持语言](https://img.shields.io/badge/Languages-12-46c27b?style=flat-square)](#架构亮点)
+[![代码协议: GPL-3.0](https://img.shields.io/badge/Code%20License-GPL--3.0-blue?style=flat-square)](./LICENSE)
+
+基于 Astro 5 构建、部署于 Cloudflare Pages 的《白银之城》（*Silver Palace*）全 **12 语**纯静态玩家资料站与战斗机制百科。
+
+- **在线站点**：https://sp.csxylic.com
+- **维基枢纽**：https://wiki.csxylic.com
+- **开源仓库**：https://github.com/mc-ctrl/SilverPalaceWiki
+
+---
+
+## 收录模块
+
+| 模块 | 路由 | 内容范围 |
+|---|---|---|
+| **角色** | `/characters/` | 21 名实装角色，含 Lv.1–80 属性与突破、技能倍率与隐藏攻击帧参数、本性、时装、专属动机及 **希尔伯特旅馆档案与协战技详解** |
+| **动机** | `/motives/` | 72 件动机，含 Lv.1–80 成长曲线、精炼效果与 7 阶突破心谜揭示背面卡面及记述 |
+| **装备** | `/equipment/` | 1,280 件行装（副属性 0–5 级精炼滑块）、175 件启示（附魔词条池与保底概率）及 13 套套装 |
+| **物品** | `/items/` | 3,084 件公开物品与结构化获取来源 |
+| **敌人** | `/enemies/` | 102 名敌人档案、图鉴描述及基础分类信息 |
+| **假想实验** | `/abyss/` | 3 期课题、24 层、44 房间与星级奖励明细 |
+| **历练** | `/dungeons/` | 5 大分类下 156 个副本，含完整敌方波次与拆分概率掉落表 |
+| **希尔伯特旅馆** | `/hotel/` | 54 个天赋节点、269 种催化剂、181 张礼宾卡、54 件纪念品、**21 名角色旅馆档案与协战技矩阵** 及 **19 套官方推荐旅馆配队** |
+| **成就** | `/achievements/` | 5 大分类、21 个分组共 265 项成就 |
+| **委托** | `/commissions/` | 234 条可见委托，其中 164 条接入完整 12 语分支剧情剧本（1,750 场景、13,230 句台词，支持雾宁/海基双主角视角实时切换） |
+| **机制研究专栏** | `/guides/` | 中英双语《白银之城战斗与数值机制导论》，含构建期 SSR KaTeX 公式与无损图集 |
+
+---
+
+## 架构亮点
+
+- **单份 HTML + 12 语零倍增静态架构**：全站每个路由仅生成 **1 份简体中文 SSR HTML**（共约 6,437 页），避免因多语前缀导致文件数膨胀 12 倍。全部 **12 种游戏语言**（`zh / en / ko / zhtw / ja / de / es / fr / id / pt / ru / th`）通过三轨机制在客户端零刷新切换：
+  1. 带内容哈希的全局 UI 词典（`/i18n/{lang}.<hash>.json`）；
+  2. 每页仅含该页差量译文的轻量内嵌包（`<script id="page-i18n" type="application/json">`）；
+  3. 按需懒加载的列表与分桶剧情 JSON（`/data/*-{lang}.<hash>.json`，含 220 份委托剧情 11 语分片）。
+- **无后端轻量检索**：12 份按语言独立打包的紧凑 JSON 索引（`/search/index-{lang}.<hash>.json`），支持 `Ctrl+K` / `/` 快捷键按需拉取。
+- **全量 WebP 图标与字体优化**：`wiki/public/icons/` 统一提供 WebP 图标与 6 类高画质灯箱原图（`*-full.webp`），配合自托管西文/西里尔 WOFF2 与分片 CJK 衬线标题子集。
+- **严格构建与部署门禁**：`wiki/scripts/check-links.mjs` 在构建期强制校验全站**大小写敏感**内链与动态图标存在性（避免 Windows 本地掩盖 Linux/CF Pages 404）、全页面 `page-i18n` 索引零越界、语义回归断言，以及 Cloudflare Pages 规模红线（总文件 `≤ 18,000`、单文件 `≤ 20 MB`）。
+
+---
+
+## 仓库目录结构
+
+本开源仓库仅追踪纯静态站点源码、构建校验脚本、预转码 WebP 图标资源以及规范化的 `WikiOutput/*.json` 数据层：
+
+```text
+.
+├── LICENSE                  # GPL-3.0 开源协议（仅适用于原创网站源码与构建脚本）
+├── README.md                # 英文说明文档
+├── README.zh-CN.md          # 简体中文说明文档
+├── WikiOutput/              # 供 Astro 消费的 16 份规范化结构数据 JSON
+│   ├── index.json
+│   ├── characters.json
+│   ├── hotel.json
+│   ├── commissions.json
+│   ├── commissions_dialogues.json
+│   └── ...
+└── wiki/                    # Astro 5 静态站点工程
+    ├── astro.config.mjs
+    ├── package.json
+    ├── README.md            # 前端子项目开发速查
+    ├── public/              # 预构建 WebP 图标、场景图、字体、_headers、_redirects、version.json
+    ├── scripts/             # 静态数据/搜索构建、富文本单元测试与断链/门禁校验脚本
+    └── src/                 # Astro 页面、组件、TypeScript 数据层与分层样式表
+```
+
+> **说明**：原始客户端解包文件、本地提取管线脚本及内部过程文档均通过 `.gitignore` 排除，不包含在本开源仓库中。
+
+---
+
+## 本地开发与构建校验
+
+### 环境要求
+
+- **Node.js >= 24**（`wiki/scripts/*.mjs` 直接使用 Node 24 原生 TypeScript 导入）
+- **npm**
+
+### 常用命令
+
+```bash
+cd wiki
+npm ci                # 安装依赖
+npm run dev           # 生成 12 语静态数据并启动本地开发服务器 (http://localhost:4321)
+npm run check         # 生成数据 + 运行富文本单元测试 + astro check 类型检查
+npm run build         # 完整生产构建 (prebuild + astro build + check-links 门禁 + 单元测试)
+npm run preview       # 本地预览构建产物
+npm run check:links   # 单独运行断链、翻译越界、语义回归与 CF Pages 规模门禁校验
+```
+
+### Cloudflare Pages 部署配置
+
+- **Root directory（根目录）**：`wiki`
+- **Build command（构建命令）**：`npm run build`
+- **Build output directory（输出目录）**：`dist`
+- **Node.js 版本**：`24`（环境变量设置 `NODE_VERSION=24`）
+
+`copy-icons.mjs`、`sync-guides.mjs` 与 `build-cjk-fonts.mjs` 均内置 CI 环境探测，缺少本地原始资源目录时会自动跳过转换并直接消费已提交的 `wiki/public/` 资源。
+
+---
+
+## 参与贡献
+
+欢迎通过 Issue 或 Pull Request 参与改进前端交互、样式适配、12 语界面翻译（`wiki/src/data/i18n.ts` 与 `wiki/src/data/hotelStrings.ts`）以及机制/数据勘误。
+
+提交 PR 前请在 `wiki/` 目录下确保以下命令全部通过：
+
+```bash
+npm run check && npm run build
+```
+
+---
+
+## 开源协议与版权免责声明
+
+- **网站源码协议**：本项目 `wiki/src/` 与 `wiki/scripts/` 下的原创前端源码、样式与构建校验脚本采用 **GNU General Public License v3.0 (GPL-3.0)** 协议开源，详见根目录 [LICENSE](./LICENSE)。
+- **游戏衍生数据与美术资源版权**：`WikiOutput/*.json` 中的游戏结构化数据、多语言游戏文本以及 `wiki/public/icons/`、`wiki/public/art/`、`wiki/public/brand/` 等美术与图标资源**不适用** GPL-3.0 代码开源协议。上述内容及《白银之城》（*Silver Palace*）相关角色、文案、美术与商标之知识产权均归属 **©HappyElements / ©乐元素** 及相关权利方所有。
+- **非商用粉丝百科声明**：本项目为非官方、非商业性质的玩家资料查询站，仅用于游戏机制研究与社区查阅。如权利方对任何游戏衍生内容存在异议，请提交 Issue 或联系维护者，我们将及时配合处理或下架。
