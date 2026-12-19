@@ -10,8 +10,27 @@ import {
   type SubEquipmentVariant,
   type SubEquipmentVariantLookup,
 } from './subEquipmentGroups';
+import {
+  groupMainEquipment,
+  isLegacyCbtMainEquipmentId,
+  type MainEquipmentGroup,
+  type MainEquipmentVariant,
+  type MainEquipmentVariantLookup,
+  type LegacyMainRedirectTarget,
+} from './mainEquipmentGroups';
 
-export { textOf, variantTierKey, type SubEquipmentGroup, type SubEquipmentVariant, type SubEquipmentVariantLookup };
+export {
+  textOf,
+  variantTierKey,
+  isLegacyCbtMainEquipmentId,
+  type SubEquipmentGroup,
+  type SubEquipmentVariant,
+  type SubEquipmentVariantLookup,
+  type MainEquipmentGroup,
+  type MainEquipmentVariant,
+  type MainEquipmentVariantLookup,
+  type LegacyMainRedirectTarget,
+};
 
 export interface EquipAttribute {
   Type: string;
@@ -86,12 +105,19 @@ export interface EnchantConfig {
   MainRefineMaxLevel?: number;
 }
 
+export interface BackstorySupplement {
+  TextID: number;
+  Text: LocalizedText;
+  EnchantIDs: number[];
+}
+
 export interface MainEquipment {
   ID: number;
   EquipmentLevel: number;
   Name: LocalizedText;
   Description: LocalizedText;
   Backstory: LocalizedText;
+  BackstorySupplements?: BackstorySupplement[];
   Icon: string | null;
   MainAttribute: { Type: string; Name: LocalizedText; Icon?: string | null; Value: number };
   SubAttributes: EquipAttribute[];
@@ -162,6 +188,25 @@ export function enchantPoolsOf(equip: MainEquipment): EnchantPool[] {
     .filter((pool): pool is EnchantPool => Boolean(pool && pool.Entries?.length));
 }
 
+/** Lookup any enchant entry by EnchantID (prefers universal Pool 101, then falls back across all pools). */
+export const enchantByIdMap: Map<number, EnchantEntry> = (() => {
+  const map = new Map<number, EnchantEntry>();
+  const pool101 = enchantPoolsMap['101'];
+  if (pool101) {
+    for (const entry of pool101.Entries ?? []) {
+      map.set(entry.EnchantID, entry);
+    }
+  }
+  for (const pool of Object.values(enchantPoolsMap)) {
+    for (const entry of pool.Entries ?? []) {
+      if (!map.has(entry.EnchantID)) {
+        map.set(entry.EnchantID, entry);
+      }
+    }
+  }
+  return map;
+})();
+
 /** Rarity is not part of equipment.json; join via the Items module by shared ID. */
 export function equipmentRarity(id: number): number {
   return itemById.get(id)?.rarity ?? 1;
@@ -217,6 +262,16 @@ export const subEquipmentGroupByKey: Map<string, SubEquipmentGroup<SubEquipment>
   groupedSub.groupByKey;
 export const subEquipmentVariantById: Map<number, SubEquipmentVariantLookup<SubEquipment>> =
   groupedSub.variantLookupById;
+
+const groupedMain = groupMainEquipment<MainEquipment>(mainEquipment, equipmentRarity);
+export const mainEquipmentGroups: MainEquipmentGroup<MainEquipment>[] = groupedMain.groups;
+export const mainEquipmentGroupByKey: Map<string, MainEquipmentGroup<MainEquipment>> =
+  groupedMain.groupByKey;
+export const mainEquipmentVariantById: Map<number, MainEquipmentVariantLookup<MainEquipment>> =
+  groupedMain.variantLookupById;
+export const legacyMainEquipment: MainEquipment[] = groupedMain.legacyItems;
+export const legacyMainEquipmentTargetById: Map<number, LegacyMainRedirectTarget> =
+  groupedMain.legacyRedirectTargetById;
 
 export function subEquipmentGroupsBySuit(suitId: number): SubEquipmentGroup<SubEquipment>[] {
   return subEquipmentGroups.filter((group) => group.canonical.SuitID === suitId);
@@ -338,6 +393,85 @@ export function availableEquipAttributes(lang: Locale): string[] {
       const n = textOf(attr.Name, lang);
       if (n) set.add(n);
     }
+    for (const attr of group.canonical.SubAttributes ?? []) {
+      const n = textOf(attr.Name, lang);
+      if (n) set.add(n);
+    }
+  }
+  const tag = LOCALE_META[lang]?.htmlLang || 'zh-CN';
+  return Array.from(set).sort((a, b) => a.localeCompare(b, tag));
+}
+
+export interface MainGroupSummary {
+  key: string;
+  defaultId: number;
+  defaultRarity: number;
+  name: string;
+  descSnippet: string;
+  descSearch: string;
+  icon: string | null;
+  mainAttrName: string;
+  subAttrName: string;
+  attrKeys: string[];
+  variantIds: number[];
+  byRare: Record<string, { id: number; main: string; sub: string }>;
+}
+
+function makeDescSnippet(text: string): string {
+  const firstLine = text.replace(/\r\n/g, '\n').split('\n')[0]?.trim() ?? '';
+  return firstLine.length > 64 ? `${firstLine.slice(0, 64)}…` : firstLine;
+}
+
+export function toMainGroupSummary(
+  group: MainEquipmentGroup<MainEquipment>,
+  lang: Locale,
+): MainGroupSummary {
+  const canonical = group.canonical;
+  const mainAttrName = canonical.MainAttribute ? textOf(canonical.MainAttribute.Name, lang) : '';
+  const subAttr = canonical.SubAttributes[0];
+  const subAttrName = subAttr ? textOf(subAttr.Name, lang) : '';
+
+  const attrKeySet = new Set<string>();
+  if (mainAttrName) attrKeySet.add(mainAttrName);
+  for (const attr of canonical.SubAttributes ?? []) {
+    const n = textOf(attr.Name, lang);
+    if (n) attrKeySet.add(n);
+  }
+
+  const byRare: Record<string, { id: number; main: string; sub: string }> = {};
+  for (const variant of group.variants) {
+    const ma = variant.equip.MainAttribute;
+    const sa = variant.equip.SubAttributes[0];
+    byRare[String(variant.rarity)] = {
+      id: variant.id,
+      main: ma ? formatAttributeValue(ma.Type, ma.Value, lang) : '',
+      sub: sa ? formatAttributeValue(sa.Type, sa.BaseValue, lang) : '',
+    };
+  }
+
+  const fullDesc = textOf(canonical.Description, lang);
+
+  return {
+    key: group.key,
+    defaultId: group.defaultVariant.id,
+    defaultRarity: group.defaultVariant.rarity,
+    name: equipName(canonical, lang),
+    descSnippet: makeDescSnippet(fullDesc),
+    descSearch: fullDesc.toLowerCase(),
+    icon: assetUrl(canonical.Icon) ?? null,
+    mainAttrName,
+    subAttrName,
+    attrKeys: Array.from(attrKeySet),
+    variantIds: group.variantIds,
+    byRare,
+  };
+}
+
+export function availableMainEquipAttributes(lang: Locale): string[] {
+  const set = new Set<string>();
+  for (const group of mainEquipmentGroups) {
+    const mn = group.canonical.MainAttribute ? textOf(group.canonical.MainAttribute.Name, lang) : '';
+    if (mn) set.add(mn);
     for (const attr of group.canonical.SubAttributes ?? []) {
       const n = textOf(attr.Name, lang);
       if (n) set.add(n);

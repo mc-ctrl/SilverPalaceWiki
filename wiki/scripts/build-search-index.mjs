@@ -9,6 +9,7 @@ import { stripRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 import { groupSubEquipment } from '../src/data/subEquipmentGroups.ts';
+import { groupMainEquipment } from '../src/data/mainEquipmentGroups.ts';
 
 const wikiRoot = fileURLToPath(new URL('..', import.meta.url));
 const projectRoot = path.join(wikiRoot, '..');
@@ -103,6 +104,7 @@ export function buildSearchIndexes() {
   const subEquip = [...rawEquip.SubEquipment].sort((a, b) => a.ID - b.ID);
   const { groups: subGroups } = groupSubEquipment(subEquip, (id) => itemRarityById.get(id) ?? 1);
   const mainEquip = [...rawEquip.MainEquipment].sort((a, b) => a.ID - b.ID);
+  const { groups: mainGroups } = groupMainEquipment(mainEquip, (id) => itemRarityById.get(id) ?? 1);
   const suits = [...rawEquip.Suits].sort((a, b) => a.SuitID - b.SuitID);
   const slotById = new Map((rawEquip.Slots ?? []).map((s) => [s.ID, s]));
 
@@ -201,12 +203,13 @@ export function buildSearchIndexes() {
       rows.push([2, s.SuitID, name, ui.suitTab, 0, 'suit', toShortIcon(s.Icon)]);
     }
     const mainDisp = textOf(rawEquip.display_names?.main, lang);
-    for (const e of mainEquip) {
-      const name = textOf(e.Name, lang) || `Equip ${e.ID}`;
-      const attrName = textOf(e.MainAttribute?.Name, lang);
-      const subParts = [mainDisp, attrName].filter(Boolean);
-      const rarity = itemRarityById.get(e.ID) ?? 1;
-      rows.push([2, e.ID, name, subParts.join(' · '), rarity, 'main', toShortIcon(e.Icon)]);
+    for (const group of mainGroups) {
+      const e = group.canonical;
+      const name = textOf(e.Name, lang) || `Equip ${group.key}`;
+      const mainAttrName = textOf(e.MainAttribute?.Name, lang);
+      const subAttrName = textOf(e.SubAttributes?.[0]?.Name, lang);
+      const subParts = Array.from(new Set([mainDisp, mainAttrName, subAttrName].filter(Boolean)));
+      rows.push([2, group.key, name, subParts.join(' · '), group.defaultVariant.rarity, 'main', toShortIcon(e.Icon)]);
     }
     for (const group of subGroups) {
       const e = group.canonical;

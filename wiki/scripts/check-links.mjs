@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { ASSET_MANIFEST } from '../src/generated/asset-manifest.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 import { groupSubEquipment } from '../src/data/subEquipmentGroups.ts';
+import { groupMainEquipment } from '../src/data/mainEquipmentGroups.ts';
 
 const distRoot = fileURLToPath(new URL('../dist', import.meta.url));
 const outputDir = fileURLToPath(new URL('../../WikiOutput', import.meta.url));
@@ -196,11 +197,11 @@ for (const url of manifestUrls) {
 
   // Validate icon references inside /data/*.json
   if (url.startsWith('/data/')) {
-    const rows = Array.isArray(parsed.items)
-      ? parsed.items
-      : Array.isArray(parsed.subs)
-        ? parsed.subs
-        : [];
+    const rows = [
+      ...(Array.isArray(parsed.items) ? parsed.items : []),
+      ...(Array.isArray(parsed.subs) ? parsed.subs : []),
+      ...(Array.isArray(parsed.mains) ? parsed.mains : []),
+    ];
     for (const row of rows) {
       if (row.icon && !checkedIcons.has(row.icon)) {
         checkedIcons.add(row.icon);
@@ -317,7 +318,7 @@ if (existsSync(path.join(outputDir, 'items.json'))) {
   }
 }
 
-// 3a2. Verify grouped sub-equipment consistency across equipment.json, dist HTML, /data/equipment-*, /search/index-*, and _redirects
+// 3a2. Verify grouped sub/main-equipment consistency across equipment.json, dist HTML, /data/equipment-*, /search/index-*, and _redirects
 if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(outputDir, 'items.json'))) {
   const rawEquip = JSON.parse(readFileSync(path.join(outputDir, 'equipment.json'), 'utf-8'));
   const rawItemsForEq = JSON.parse(readFileSync(path.join(outputDir, 'items.json'), 'utf-8'));
@@ -326,7 +327,12 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
     rawEquip.SubEquipment ?? [],
     (id) => itemRarityById.get(id) ?? 1,
   );
+  const { groups: expectedMainGroups } = groupMainEquipment(
+    rawEquip.MainEquipment ?? [],
+    (id) => itemRarityById.get(id) ?? 1,
+  );
   const expectedGroupCount = expectedSubGroups.length;
+  const expectedMainGroupCount = expectedMainGroups.length;
 
   const builtSubPages = htmlFiles.filter((f) =>
     /^equipment\/sub\/[^/]+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
@@ -337,12 +343,26 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
     );
   }
 
+  const builtMainPages = htmlFiles.filter((f) =>
+    /^equipment\/main\/[^/]+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtMainPages.length !== expectedMainGroupCount) {
+    semanticErrors.push(
+      `main-equipment HTML page count mismatch: built=${builtMainPages.length} vs expected groups=${expectedMainGroupCount}`,
+    );
+  }
+
   const zhEquipFile = path.join(distRoot, ASSET_MANIFEST.data.equipment.zh.replace(/^\//, ''));
   if (existsSync(zhEquipFile)) {
     const parsedEq = JSON.parse(readFileSync(zhEquipFile, 'utf-8'));
     if ((parsedEq.subs || []).length !== expectedGroupCount) {
       semanticErrors.push(
-        `equipment list dataset group count mismatch: data=${(parsedEq.subs || []).length} vs expected=${expectedGroupCount}`,
+        `equipment list dataset sub group count mismatch: data=${(parsedEq.subs || []).length} vs expected=${expectedGroupCount}`,
+      );
+    }
+    if ((parsedEq.mains || []).length !== expectedMainGroupCount) {
+      semanticErrors.push(
+        `equipment list dataset main group count mismatch: data=${(parsedEq.mains || []).length} vs expected=${expectedMainGroupCount}`,
       );
     }
   }
@@ -360,6 +380,14 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
         `search index (${lang}) sub-equipment count mismatch: search=${searchSubCount} vs expected=${expectedGroupCount}`,
       );
     }
+    const searchMainCount = (parsed.r || []).filter(
+      (row) => row[0] === eqModIdx && row[5] === 'main',
+    ).length;
+    if (searchMainCount !== expectedMainGroupCount) {
+      semanticErrors.push(
+        `search index (${lang}) main-equipment count mismatch: search=${searchMainCount} vs expected=${expectedMainGroupCount}`,
+      );
+    }
   }
 
   const e011 = readDistHtml('equipment/sub/011/index.html');
@@ -371,6 +399,24 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
       !e011.includes('id="sub-equip-detail-data"')
     ) {
       semanticErrors.push('equipment/sub/011 missing merged detail switcher or comparison matrices');
+    }
+  }
+
+  const m001 = readDistHtml('equipment/main/001/index.html');
+  if (m001) {
+    if (
+      !m001.includes('data-main-equip-detail') ||
+      !m001.includes('data-main-matrix-main') ||
+      !m001.includes('data-main-matrix-sub') ||
+      !m001.includes('id="main-equip-detail-data"')
+    ) {
+      semanticErrors.push('equipment/main/001 missing merged detail switcher or unified rarity/study matrix');
+    }
+    if (!m001.includes('捕鲸船与白鲸') || !m001.includes('漩涡将白鲸与捕鲸船')) {
+      semanticErrors.push('equipment/main/001 missing enchant backstory epilogue supplements');
+    }
+    if (m001.includes('效果数值待核实') || /\{\d+\}/.test(m001)) {
+      semanticErrors.push('equipment/main/001 leaked unverified notice or raw placeholder');
     }
   }
 
@@ -387,6 +433,15 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
     semanticErrors.push('items/71201011 missing bidirectional link to /equipment/sub/011/?lv=20&r=1');
   }
 
+  const itemMain1Sample = readDistHtml('items/72100001/index.html');
+  if (itemMain1Sample && !/href="\/equipment\/main\/001\/\?r=1"/.test(itemMain1Sample)) {
+    semanticErrors.push('items/72100001 missing bidirectional link to /equipment/main/001/?r=1');
+  }
+  const itemMain5Sample = readDistHtml('items/72500001/index.html');
+  if (itemMain5Sample && !/href="\/equipment\/main\/001\/"/.test(itemMain5Sample)) {
+    semanticErrors.push('items/72500001 missing bidirectional link to /equipment/main/001/');
+  }
+
   // Validate Cloudflare Pages _redirects limits & legacy redirect targets
   const redirectsFile = path.join(distRoot, '_redirects');
   if (existsSync(redirectsFile)) {
@@ -397,6 +452,8 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
     let staticRules = 0;
     let dynamicRules = 0;
     let legacySubRules = 0;
+    let legacyMainRules = 0;
+    const mainRedirectMap = new Map();
     for (const line of redirectLines) {
       const parts = line.split(/\s+/);
       const [src, dest] = parts;
@@ -405,6 +462,11 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
       else staticRules += 1;
       if (/^\/equipment\/sub\/71\d{6}\/$/.test(src)) {
         legacySubRules += 1;
+        checkRootTarget('_redirects', dest);
+      }
+      if (/^\/equipment\/main\/72\d{6}\/$/.test(src)) {
+        legacyMainRules += 1;
+        mainRedirectMap.set(src, dest);
         checkRootTarget('_redirects', dest);
       }
     }
@@ -419,8 +481,19 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
         `_redirects legacy sub-equipment rule count (${legacySubRules}) != raw SubEquipment count (${(rawEquip.SubEquipment ?? []).length})`,
       );
     }
+    if (legacyMainRules !== (rawEquip.MainEquipment ?? []).length) {
+      semanticErrors.push(
+        `_redirects legacy main-equipment rule count (${legacyMainRules}) != raw MainEquipment count (${(rawEquip.MainEquipment ?? []).length})`,
+      );
+    }
+    if (mainRedirectMap.get('/equipment/main/72205015/') !== '/equipment/main/001/') {
+      semanticErrors.push('_redirects missing expected 72205015 -> /equipment/main/001/ rule');
+    }
+    if (mainRedirectMap.get('/equipment/main/72705165/') !== '/items/72705165/') {
+      semanticErrors.push('_redirects missing expected removed CBT 72705165 -> /items/72705165/ rule');
+    }
     console.log(
-      `[check-links] sub-equipment dedup: ${builtSubPages.length} pages, _redirects static=${staticRules}/2000 dynamic=${dynamicRules}/100 (legacy_sub=${legacySubRules})`,
+      `[check-links] equipment dedup: sub=${builtSubPages.length} pages, main=${builtMainPages.length} pages, _redirects static=${staticRules}/2000 dynamic=${dynamicRules}/100 (legacy_sub=${legacySubRules}, legacy_main=${legacyMainRules})`,
     );
   }
 }
@@ -466,18 +539,22 @@ if (i72010013 && /×\s*0\b/.test(i72010013)) {
 }
 
 const i72205015 = readDistHtml('items/72205015/index.html');
-const e72205015 = readDistHtml('equipment/main/72205015/index.html');
-for (const [label, html] of [
-  ['items/72205015', i72205015],
-  ['equipment/main/72205015', e72205015],
-]) {
-  if (!html) continue;
-  if (!html.includes('效果数值待核实')) {
-    semanticErrors.push(`${label} missing unverified effect notice`);
+if (i72205015) {
+  if (!i72205015.includes('效果数值待核实')) {
+    semanticErrors.push('items/72205015 missing unverified effect notice');
   }
-  if (/\{\d+\}/.test(html) || /0\.8%秒/.test(html)) {
-    semanticErrors.push(`${label} leaks raw placeholder or abnormal %秒 unit`);
+  if (!i72205015.includes('content="noindex, follow"')) {
+    semanticErrors.push('items/72205015 missing noindex meta tag (legacy CBT epiphany)');
   }
+  if (!/href="\/equipment\/main\/001\/"/.test(i72205015)) {
+    semanticErrors.push('items/72205015 missing jump link to active release /equipment/main/001/');
+  }
+  if (/\{\d+\}/.test(i72205015) || /0\.8%秒/.test(i72205015)) {
+    semanticErrors.push('items/72205015 leaks raw placeholder or abnormal %秒 unit');
+  }
+}
+if (exactDistFiles.has('equipment/main/72205015/index.html')) {
+  semanticErrors.push('retired legacy CBT route equipment/main/72205015/index.html should not be built');
 }
 
 const c1501 = readDistHtml('characters/1501/index.html');
@@ -701,8 +778,7 @@ for (const sampleRoute of [
   'characters/1501/index.html',
   'motives/12051001/index.html',
   'equipment/sub/011/index.html',
-  'equipment/main/72100001/index.html',
-  'equipment/main/72205015/index.html',
+  'equipment/main/001/index.html',
   'items/1/index.html',
   'enemies/index.html',
   'dungeons/201011/index.html',

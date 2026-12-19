@@ -6,7 +6,7 @@ import { publicItems } from '../../data/items';
 import { LATEST_DATA_GENERATED_AT } from '../../data/timestamps';
 import { characters, characterName, identityName } from '../../data/characters';
 import { motives } from '../../data/motives';
-import { subEquipmentGroups, mainEquipment, suits } from '../../data/equipment';
+import { subEquipmentGroups, mainEquipmentGroups, suits } from '../../data/equipment';
 import { enemies } from '../../data/enemies';
 import { dungeonData, dungeonList } from '../../data/dungeons';
 import { abyssList } from '../../data/abyss';
@@ -39,7 +39,7 @@ const p = new PageI18nCollector();
 const numFmt = new Intl.NumberFormat(numLocale('zh'));
 
 const subEquipTotal = subEquipmentGroups.length;
-const mainEquipTotal = mainEquipment.length;
+const mainEquipTotal = mainEquipmentGroups.length;
 const suitTotal = suits.length;
 const equipmentTotal = subEquipTotal + mainEquipTotal + suitTotal;
 const dungeonCatTotal = dungeonData.Categories.length;

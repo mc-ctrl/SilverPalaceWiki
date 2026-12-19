@@ -22,7 +22,7 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 |---|---|---|
 | **Characters** | `/characters/` | 21 playable characters, Lv.1–80 stats & breakthroughs, skills & hidden hit frames, personas, skins, signature Motives, and **Hilbert's Hotel character profiles & assist skills** |
 | **Motives** | `/motives/` | 72 Motives with Lv.1–80 growth, refinement curves, and Breakthrough 7 flip-card skins & lore |
-| **Equipment** | `/equipment/` | 64 Implements (covering 1,280 Lv.20–70 × 1–5★ variants with live tier switchers, 0–5 refine sliders & comparison matrices), 175 Epiphanies (enchant pools & pity), and 13 Suit sets |
+| **Equipment** | `/equipment/` | 64 Implements (covering 1,280 Lv.20–70 × 1–5★ variants with live tier switchers, 0–5 refine sliders & comparison matrices), 29 Epiphanies (covering 145 active 1–5★ variants with rarity & 0–5 study switchers, unified matrices, enchant pools & enchant epilogues), and 13 Suit sets |
 | **Items** | `/items/` | 3,084 public items with structured acquisition sources |
 | **Enemies** | `/enemies/` | 102 enemy profiles with types, lore descriptions, and armor/resistance metadata |
 | **Thought Experiment** | `/abyss/` | 3 themes, 24 layers, 44 rooms, and star-tier rewards |

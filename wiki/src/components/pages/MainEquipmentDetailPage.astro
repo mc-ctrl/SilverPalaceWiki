@@ -6,31 +6,35 @@ import ItemLink from '../ItemLink.astro';
 import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
-  mainEquipment,
-  equipmentRarity,
+  mainEquipmentGroups,
   textOf,
   equipName,
   refineScales,
   enchantPoolsOf,
   enchantConfig,
+  enchantByIdMap,
   parseDecompose,
 } from '../../data/equipment';
 import { formatAttributeValue } from '../../data/attributeRules';
-import { equipmentHref, moduleHref } from '../../data/paths';
+import { equipmentHref, itemHref, moduleHref } from '../../data/paths';
 
 interface Props {
   path: string;
-  id: number;
+  groupKey: string;
 }
 
-const { path, id } = Astro.props;
+const { path, groupKey } = Astro.props;
 const ui = UI.zh;
 const p = new PageI18nCollector();
 
-const index = mainEquipment.findIndex((entry) => entry.ID === id);
-const equip = mainEquipment[index];
-const prev = index > 0 ? mainEquipment[index - 1] : null;
-const next = index < mainEquipment.length - 1 ? mainEquipment[index + 1] : null;
+const index = mainEquipmentGroups.findIndex((entry) => entry.key === groupKey);
+const group = mainEquipmentGroups[index];
+const prev = index > 0 ? mainEquipmentGroups[index - 1] : null;
+const next = index < mainEquipmentGroups.length - 1 ? mainEquipmentGroups[index + 1] : null;
+
+const defaultVariant = group.defaultVariant;
+const equip = group.canonical;
+const defaultRarity = defaultVariant.rarity;
 
 const name = p.tf((l) => equipName(equip, l));
 const nameKey = p.keyFn((l) => equipName(equip, l));
@@ -38,12 +42,97 @@ const descZh = textOf(equip.Description, 'zh');
 const descBind = descZh ? p.t(equip.Description) : null;
 const backZh = textOf(equip.Backstory, 'zh');
 const backBind = backZh ? p.t(equip.Backstory) : null;
-const rarity = equipmentRarity(equip.ID);
+
 const refineId = equip.SubAttributes[0]?.RefineID ?? null;
-const refineLevels = refineScales(refineId);
+const studyLevels = refineScales(refineId);
+const studyLvNums = studyLevels.length > 0 ? studyLevels.map((lv) => lv.Level) : [0];
+const initialStudy = studyLvNums[0] ?? 0;
+const maxStudy = studyLvNums[studyLvNums.length - 1] ?? 0;
+
 const enchantPools = enchantPoolsOf(equip);
 const maxEnchantSlots = enchantConfig.MaxSlots ?? null;
 const enchantPity = enchantConfig.PityCount ?? null;
+
+// Pre-resolve backstory supplements and their triggering enchant attribute/skill labels
+const backstorySupplements = (equip.BackstorySupplements ?? [])
+  .map((sup, idx) => {
+    const supZh = textOf(sup.Text, 'zh');
+    if (!supZh) return null;
+    const textBind = p.t(sup.Text);
+    const triggers: Array<{ icon: string | null; label: string; tKey?: number }> = [];
+    for (const encId of sup.EnchantIDs ?? []) {
+      const enc = enchantByIdMap.get(encId);
+      if (!enc) continue;
+      if (enc.Attributes.length > 0) {
+        const attr = enc.Attributes[0];
+        triggers.push({
+          icon: attr.Icon ?? null,
+          label: textOf(attr.Name, 'zh'),
+          tKey: p.key(attr.Name),
+        });
+      } else if ((enc.SkillBonuses ?? []).length > 0) {
+        const sb = enc.SkillBonuses![0];
+        triggers.push({
+          icon: null,
+          label: textOf(sb.Name, 'zh'),
+          tKey: p.key(sb.Name),
+        });
+      }
+    }
+    return {
+      episodeNum: idx + 1,
+      textBind,
+      triggers,
+    };
+  })
+  .filter((item): item is NonNullable<typeof item> => item !== null);
+
+// Build interactive payload for all rarities (1★–5★) × study levels (0–5)
+const payloadByRarity: Record<
+  string,
+  {
+    id: number;
+    mainValue: string;
+    subByStudy: Record<string, string[]>;
+    decomposeCounts: number[];
+  }
+> = {};
+
+for (const v of group.variants) {
+  const rKey = String(v.rarity);
+  const subByStudy: Record<string, string[]> = {};
+  if (studyLevels.length > 0) {
+    for (const lv of studyLevels) {
+      subByStudy[String(lv.Level)] = v.equip.SubAttributes.map((attr) =>
+        formatAttributeValue(attr.Type, (attr.BaseValue * lv.Scale) / 10000, 'zh'),
+      );
+    }
+  } else {
+    subByStudy['0'] = v.equip.SubAttributes.map((attr) =>
+      formatAttributeValue(attr.Type, attr.BaseValue, 'zh'),
+    );
+  }
+
+  payloadByRarity[rKey] = {
+    id: v.id,
+    mainValue: formatAttributeValue(v.equip.MainAttribute.Type, v.equip.MainAttribute.Value, 'zh'),
+    subByStudy,
+    decomposeCounts: v.equip.DecomposeItems.map((entry) => parseDecompose(entry)?.count ?? 0),
+  };
+}
+
+const defaultRareData = payloadByRarity[String(defaultRarity)];
+const defaultMainValue = defaultRareData?.mainValue ?? '—';
+const defaultSubValues = defaultRareData?.subByStudy[String(initialStudy)] ?? [];
+
+const detailPayload = {
+  key: group.key,
+  defaultRarity,
+  rarities: group.rarities,
+  studyLevels: studyLvNums,
+  itemHrefBase: moduleHref('items'),
+  byRarity: payloadByRarity,
+};
 
 p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].siteTitle}`);
 ---
@@ -54,269 +143,471 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
   activeNav="equipment"
   i18n={p}
   breadcrumbs={[
-    { label: ui.equipmentTitle, i18n: 'equipmentTitle', href: moduleHref('equipment') },
+    { label: ui.equipmentTitle, i18n: 'equipmentTitle', href: `${moduleHref('equipment')}#main` },
     { label: name.text, tKey: nameKey },
   ]}
 >
-  <div class="item-hero arch-frame">
-    <ItemIcon icon={equip.Icon} name={name.text} nameKey={nameKey} rarity={rarity} size={112} />
-    <div class="item-hero__body">
-      <span class="char-stage-folio">EQUIPMENT NO. {equip.ID}</span>
-      <h1 {...name.attrs}>{name.text}</h1>
-      <div class="tags">
-        <span class="tag"><span data-i18n="levelLabel">{ui.levelLabel}</span> {equip.EquipmentLevel}</span>
+  <div data-main-equip-detail>
+    <div class="item-hero arch-frame">
+      <div data-main-hero-icon>
+        <ItemIcon icon={equip.Icon} name={name.text} nameKey={nameKey} rarity={defaultRarity} size={112} />
+      </div>
+      <div class="item-hero__body">
+        <div class="eq-hero-folio-row">
+          <span class="char-stage-folio">
+            EQUIPMENT #<span data-main-variant-id>{defaultVariant.id}</span> · #{group.key}
+          </span>
+          <a
+            class="eq-item-record-link"
+            href={itemHref(defaultVariant.id)}
+            data-main-item-link
+            data-i18n="viewItemRecordLabel"
+          >
+            {ui.viewItemRecordLabel}
+          </a>
+        </div>
+        <h1 {...name.attrs}>{name.text}</h1>
+        <div class="tags">
+          <span class:list={['tag', `r-${defaultRarity}`]} data-main-hero-rarity>
+            {'★'.repeat(defaultRarity)}
+          </span>
+        </div>
       </div>
     </div>
-  </div>
 
-  {(descBind || equip.DescriptionUnverified) && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
-      </div>
-      {equip.DescriptionUnverified ? (
-        <p class="notice-callout notice-callout--warn" data-i18n="effectValuesPendingVerification">
-          {ui.effectValuesPendingVerification}
-        </p>
-      ) : (
-        descBind && <p class="prose" {...descBind.attrs}>{descBind.text}</p>
-      )}
-    </section>
-  )}
+    {(descBind || equip.DescriptionUnverified) && (
+      <section>
+        <div class="section-title">
+          <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
+        </div>
+        {equip.DescriptionUnverified ? (
+          <p class="notice-callout notice-callout--warn" data-i18n="effectValuesPendingVerification">
+            {ui.effectValuesPendingVerification}
+          </p>
+        ) : (
+          descBind && <p class="prose" {...descBind.attrs}>{descBind.text}</p>
+        )}
+      </section>
+    )}
 
-  {backBind && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="backgroundLabel">{ui.backgroundLabel}</h2>
-      </div>
-      <blockquote class="quote" {...backBind.attrs}>{backBind.text}</blockquote>
-    </section>
-  )}
-
-  <section>
-    <div class="section-title">
-      <h2 data-i18n="attributesLabel">{ui.attributesLabel}</h2>
-    </div>
-    <div class="card">
-      <p class="eyebrow" style="margin-bottom: 8px" data-i18n="mainAttrLabel">{ui.mainAttrLabel}</p>
-      <table class="attr-table">
-        <tbody>
-          <tr>
-            <th><AttrLabel icon={equip.MainAttribute.Icon} label={textOf(equip.MainAttribute.Name, 'zh')} tKey={p.key(equip.MainAttribute.Name)} /></th>
-            <td>{formatAttributeValue(equip.MainAttribute.Type, equip.MainAttribute.Value, 'zh')}</td>
-          </tr>
-        </tbody>
-      </table>
-      {equip.SubAttributes.length > 0 && (
-        <>
-          <p class="eyebrow" style="margin: 18px 0 8px" data-i18n="subAttrLabel">{ui.subAttrLabel}</p>
-          <table class="attr-table">
-            <tbody>
-              {equip.SubAttributes.map((attr) => (
-                <tr>
-                  <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
-                  <td>{formatAttributeValue(attr.Type, attr.BaseValue, 'zh')}</td>
-                </tr>
+    {(backBind || backstorySupplements.length > 0) && (
+      <section>
+        <div class="section-title">
+          <h2 data-i18n="backgroundLabel">{ui.backgroundLabel}</h2>
+        </div>
+        {backBind && <blockquote class="quote" {...backBind.attrs}>{backBind.text}</blockquote>}
+        {backstorySupplements.length > 0 && (
+          <div class="eq-backstory-wrap">
+            <p class="eyebrow" style="margin: 18px 0 10px" data-i18n="enchantBackstoryLabel">
+              {ui.enchantBackstoryLabel}
+            </p>
+            <div class="eq-backstory-grid">
+              {backstorySupplements.map((sup) => (
+                <article class="card eq-backstory-card">
+                  <div class="eq-backstory-card__head">
+                    <span
+                      class="tag"
+                      data-i18n="enchantBackstoryEpisodeLabel"
+                      data-i18n-vars={JSON.stringify({ n: sup.episodeNum })}
+                    >
+                      {fmt(ui.enchantBackstoryEpisodeLabel, { n: sup.episodeNum })}
+                    </span>
+                  </div>
+                  <p class="eq-backstory-card__text" {...sup.textBind.attrs}>{sup.textBind.text}</p>
+                  {sup.triggers.length > 0 && (
+                    <details class="eq-backstory-triggers">
+                      <summary>
+                        <span
+                          data-i18n="enchantBackstoryTriggersLabel"
+                          data-i18n-vars={JSON.stringify({ n: sup.triggers.length })}
+                        >
+                          {fmt(ui.enchantBackstoryTriggersLabel, { n: sup.triggers.length })}
+                        </span>
+                      </summary>
+                      <div class="eq-backstory-trigger-list">
+                        {sup.triggers.map((tr) => (
+                          <span class="eq-backstory-trigger">
+                            <AttrLabel icon={tr.icon} label={tr.label} tKey={tr.tKey} />
+                          </span>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                </article>
               ))}
-            </tbody>
-          </table>
-        </>
-      )}
-    </div>
-  </section>
+            </div>
+          </div>
+        )}
+      </section>
+    )}
 
-  {refineLevels.length > 0 && (
     <section>
       <div class="section-title">
-        <h2 data-i18n="studyLabel">{ui.studyLabel}</h2>
+        <h2 data-i18n="attributesLabel">{ui.attributesLabel}</h2>
       </div>
       <div class="card">
-        <p class="eyebrow" style="margin-bottom: 8px" data-i18n="studyNoteLabel">{ui.studyNoteLabel}</p>
+        <div
+          class="eq-variant-bar"
+          aria-label={ui.variantSelectorLabel}
+          data-i18n-attr="aria-label:variantSelectorLabel"
+        >
+          <div class="eq-variant-group">
+            <span class="eq-variant-label" data-i18n="rarityLabel">{ui.rarityLabel}</span>
+            <div
+              class="pill-group"
+              role="radiogroup"
+              aria-label={ui.rarityLabel}
+              data-i18n-attr="aria-label:rarityLabel"
+            >
+              {group.rarities.map((r) => (
+                <button
+                  type="button"
+                  class:list={['filter-pill', r === defaultRarity && 'is-active']}
+                  style={`--pill-accent: var(--r${r})`}
+                  role="radio"
+                  aria-checked={r === defaultRarity ? 'true' : 'false'}
+                  data-main-rarity={r}
+                >
+                  {'★'.repeat(r)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <p class="eyebrow" style="margin: 18px 0 8px" data-i18n="mainAttrLabel">{ui.mainAttrLabel}</p>
+        <table class="attr-table">
+          <tbody>
+            <tr>
+              <th>
+                <AttrLabel
+                  icon={equip.MainAttribute.Icon}
+                  label={textOf(equip.MainAttribute.Name, 'zh')}
+                  tKey={p.key(equip.MainAttribute.Name)}
+                />
+              </th>
+              <td class="mono-num" data-main-attr-val>{defaultMainValue}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        {equip.SubAttributes.length > 0 && (
+          <>
+            <p class="eyebrow" style="margin: 18px 0 8px" data-i18n="subAttrLabel">{ui.subAttrLabel}</p>
+            {studyLevels.length > 0 ? (
+              <>
+                <p
+                  class="prose"
+                  style="margin: 0 0 12px; color: var(--ink-secondary); font-size: var(--text-sm)"
+                  data-i18n="studyNoteLabel"
+                >
+                  {ui.studyNoteLabel}
+                </p>
+                <div class="stat-slider">
+                  <div class="stat-slider-head">
+                    <output
+                      id={`main-study-${group.key}-out`}
+                      class="stat-slider-out"
+                      for={`main-study-${group.key}-range`}
+                      data-main-study-out
+                      data-study-label={ui.studyLevelLabel}
+                    >
+                      {ui.studyLevelLabel} {initialStudy}
+                    </output>
+                    <input
+                      id={`main-study-${group.key}-range`}
+                      class="stat-slider-range"
+                      type="range"
+                      min={initialStudy}
+                      max={maxStudy}
+                      step="1"
+                      value={initialStudy}
+                      style="--fill: 0%"
+                      aria-label={ui.studyLevelLabel}
+                      data-i18n-attr="aria-label:studyLevelLabel"
+                      data-main-study-range
+                    />
+                  </div>
+                  <table class="attr-table">
+                    <tbody>
+                      {equip.SubAttributes.map((attr, idx) => (
+                        <tr>
+                          <th>
+                            <AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} />
+                          </th>
+                          <td class="mono-num" data-main-sub-val={idx}>{defaultSubValues[idx] ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <table class="attr-table">
+                <tbody>
+                  {equip.SubAttributes.map((attr, idx) => (
+                    <tr>
+                      <th>
+                        <AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} />
+                      </th>
+                      <td class="mono-num" data-main-sub-val={idx}>{defaultSubValues[idx] ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="mainAttrStudyMatrixLabel">{ui.mainAttrStudyMatrixLabel}</h2>
+      </div>
+      <div class="card">
+        {equip.SubAttributes[0] && (
+          <p class="eyebrow" style="margin-bottom: 10px">
+            <span data-i18n="studyLabel">{ui.studyLabel}</span>
+            {' · '}
+            <AttrLabel
+              icon={equip.SubAttributes[0].Icon}
+              label={textOf(equip.SubAttributes[0].Name, 'zh')}
+              tKey={p.key(equip.SubAttributes[0].Name)}
+            />
+          </p>
+        )}
         <div class="table-scroll">
-          <table class="attr-table refine-table">
+          <table class="attr-table refine-table eq-matrix-table eq-matrix-table--unified">
             <thead>
               <tr>
-                <th data-i18n="studyLevelLabel">{ui.studyLevelLabel}</th>
-                {equip.SubAttributes.map((attr) => (
-                  <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
+                <th data-i18n="rarityLabel">{ui.rarityLabel}</th>
+                <th class="eq-matrix-main-col">
+                  <AttrLabel
+                    icon={equip.MainAttribute.Icon}
+                    label={textOf(equip.MainAttribute.Name, 'zh')}
+                    tKey={p.key(equip.MainAttribute.Name)}
+                  />
+                </th>
+                {studyLevels.map((lv) => (
+                  <th class="mono-num">Lv.{lv.Level}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {refineLevels.map((level) => (
-                <tr>
-                  <th>{level.Level}</th>
-                  {equip.SubAttributes.map((attr) => (
-                    <td class="mono-num">
-                      {formatAttributeValue(attr.Type, (attr.BaseValue * level.Scale) / 10000, 'zh')}
+              {group.rarities.map((r) => {
+                const rData = payloadByRarity[String(r)];
+                const isMainActive = r === defaultRarity;
+                return (
+                  <tr>
+                    <th class={`eq-matrix-head-r r-${r}`}>{'★'.repeat(r)}</th>
+                    <td class="eq-matrix-main-col">
+                      <button
+                        type="button"
+                        class:list={['eq-matrix-btn', 'mono-num', isMainActive && 'is-active']}
+                        data-main-matrix-main
+                        data-r={r}
+                        aria-pressed={isMainActive ? 'true' : 'false'}
+                      >
+                        {rData?.mainValue ?? '—'}
+                      </button>
                     </td>
-                  ))}
-                </tr>
-              ))}
+                    {studyLevels.map((lv) => {
+                      const cellVal = rData?.subByStudy[String(lv.Level)]?.[0] ?? '—';
+                      const isSubActive = r === defaultRarity && lv.Level === initialStudy;
+                      return (
+                        <td>
+                          <button
+                            type="button"
+                            class:list={['eq-matrix-btn', 'mono-num', isSubActive && 'is-active']}
+                            data-main-matrix-sub
+                            data-r={r}
+                            data-study={lv.Level}
+                            aria-pressed={isSubActive ? 'true' : 'false'}
+                          >
+                            {cellVal}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </div>
     </section>
-  )}
 
-  {enchantPools.length > 0 && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="enchantPoolLabel">{ui.enchantPoolLabel}</h2>
-      </div>
-      <div class="card">
-        {(maxEnchantSlots != null || enchantPity != null) && (
-          <div class="tags" style="margin-bottom: 14px">
-            {maxEnchantSlots != null && (
-              <span
-                class="tag"
-                data-i18n="enchantSlotLabel"
-                data-i18n-vars={JSON.stringify({ n: maxEnchantSlots })}
-              >
-                {fmt(ui.enchantSlotLabel, { n: maxEnchantSlots })}
-              </span>
-            )}
-            {enchantPity != null && (
-              <span
-                class="tag"
-                data-i18n="enchantPityLabel"
-                data-i18n-vars={JSON.stringify({ n: enchantPity })}
-              >
-                {fmt(ui.enchantPityLabel, { n: enchantPity })}
-              </span>
-            )}
-          </div>
-        )}
-        {enchantPools.map((pool, poolIdx) => (
-          <div style={poolIdx > 0 ? 'margin-top: 18px' : undefined}>
-            {enchantPools.length > 1 && (
-              <p class="eyebrow" style="margin-bottom: 8px">POOL #{pool.PoolID}</p>
-            )}
-            <div class="table-scroll">
-              <table class="attr-table refine-table">
-                <thead>
-                  <tr>
-                    <th data-i18n="attributesLabel">{ui.attributesLabel}</th>
-                    <th data-i18n="rarityLabel">{ui.rarityLabel}</th>
-                    <th data-i18n="enchantProbLabel">{ui.enchantProbLabel}</th>
-                    <th>Lv.0 → Max</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pool.Entries.map((entry) => {
-                    const maxFactor =
-                      entry.UpgradeLevels.length > 0
-                        ? entry.UpgradeLevels[entry.UpgradeLevels.length - 1].Factor
-                        : 10000;
-                    const maxLv =
-                      entry.UpgradeLevels.length > 0
-                        ? entry.UpgradeLevels[entry.UpgradeLevels.length - 1].Level
-                        : 0;
-                    return (
-                      <tr>
-                        <th>
-                          {entry.Attributes.map((attr) => (
-                            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
-                              <AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} />
-                              {entry.Effective && (
-                                <span class="tag" style="font-size: 11px; padding: 1px 6px" data-i18n="enchantEffectiveLabel">
-                                  {ui.enchantEffectiveLabel}
-                                </span>
-                              )}
-                            </div>
-                          ))}
-                          {(entry.SkillBonuses ?? []).map((sb) => {
-                            const sbName = p.t(sb.Name);
-                            return (
+    {enchantPools.length > 0 && (
+      <section>
+        <div class="section-title">
+          <h2 data-i18n="enchantPoolLabel">{ui.enchantPoolLabel}</h2>
+        </div>
+        <div class="card">
+          {(maxEnchantSlots != null || enchantPity != null) && (
+            <div class="tags" style="margin-bottom: 14px">
+              {maxEnchantSlots != null && (
+                <span
+                  class="tag"
+                  data-i18n="enchantSlotLabel"
+                  data-i18n-vars={JSON.stringify({ n: maxEnchantSlots })}
+                >
+                  {fmt(ui.enchantSlotLabel, { n: maxEnchantSlots })}
+                </span>
+              )}
+              {enchantPity != null && (
+                <span
+                  class="tag"
+                  data-i18n="enchantPityLabel"
+                  data-i18n-vars={JSON.stringify({ n: enchantPity })}
+                >
+                  {fmt(ui.enchantPityLabel, { n: enchantPity })}
+                </span>
+              )}
+            </div>
+          )}
+          {enchantPools.map((pool, poolIdx) => (
+            <div style={poolIdx > 0 ? 'margin-top: 18px' : undefined}>
+              {enchantPools.length > 1 && (
+                <p class="eyebrow" style="margin-bottom: 8px">POOL #{pool.PoolID}</p>
+              )}
+              <div class="table-scroll">
+                <table class="attr-table refine-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="attributesLabel">{ui.attributesLabel}</th>
+                      <th data-i18n="rarityLabel">{ui.rarityLabel}</th>
+                      <th data-i18n="enchantProbLabel">{ui.enchantProbLabel}</th>
+                      <th>Lv.0 → Max</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pool.Entries.map((entry) => {
+                      const maxFactor =
+                        entry.UpgradeLevels.length > 0
+                          ? entry.UpgradeLevels[entry.UpgradeLevels.length - 1].Factor
+                          : 10000;
+                      const maxLv =
+                        entry.UpgradeLevels.length > 0
+                          ? entry.UpgradeLevels[entry.UpgradeLevels.length - 1].Level
+                          : 0;
+                      return (
+                        <tr>
+                          <th>
+                            {entry.Attributes.map((attr) => (
                               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
-                                <span {...sbName.attrs}>{sbName.text}</span>
+                                <AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} />
                                 {entry.Effective && (
                                   <span class="tag" style="font-size: 11px; padding: 1px 6px" data-i18n="enchantEffectiveLabel">
                                     {ui.enchantEffectiveLabel}
                                   </span>
                                 )}
                               </div>
-                            );
-                          })}
-                        </th>
-                        <td>
-                          <span class:list={['tag', `r-${entry.Rare}`]}>{entry.Rare}★</span>
-                        </td>
-                        <td class="mono-num">{(entry.Probability * 100).toFixed(2)}%</td>
-                        <td class="mono-num">
-                          {entry.Attributes.map((attr) => {
-                            const baseStr = formatAttributeValue(attr.Type, attr.Value, 'zh');
-                            const maxStr = formatAttributeValue(attr.Type, (attr.Value * maxFactor) / 10000, 'zh');
-                            return (
-                              <div>
-                                {maxLv > 0 ? `${baseStr} → ${maxStr} (Lv.${maxLv})` : baseStr}
-                              </div>
-                            );
-                          })}
-                          {(entry.SkillBonuses ?? []).map((sb) => {
-                            const baseLv = sb.BaseLevel;
-                            const maxSkillLv = Math.round((sb.BaseLevel * maxFactor) / 10000);
-                            return (
-                              <div>
-                                {maxLv > 0 ? `+${baseLv} → +${maxSkillLv} (Lv.${maxLv})` : `+${baseLv}`}
-                              </div>
-                            );
-                          })}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                            ))}
+                            {(entry.SkillBonuses ?? []).map((sb) => {
+                              const sbName = p.t(sb.Name);
+                              return (
+                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+                                  <span {...sbName.attrs}>{sbName.text}</span>
+                                  {entry.Effective && (
+                                    <span class="tag" style="font-size: 11px; padding: 1px 6px" data-i18n="enchantEffectiveLabel">
+                                      {ui.enchantEffectiveLabel}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </th>
+                          <td>
+                            <span class:list={['tag', `r-${entry.Rare}`]}>{entry.Rare}★</span>
+                          </td>
+                          <td class="mono-num">{(entry.Probability * 100).toFixed(2)}%</td>
+                          <td class="mono-num">
+                            {entry.Attributes.map((attr) => {
+                              const baseStr = formatAttributeValue(attr.Type, attr.Value, 'zh');
+                              const maxStr = formatAttributeValue(attr.Type, (attr.Value * maxFactor) / 10000, 'zh');
+                              return (
+                                <div>
+                                  {maxLv > 0 ? `${baseStr} → ${maxStr} (Lv.${maxLv})` : baseStr}
+                                </div>
+                              );
+                            })}
+                            {(entry.SkillBonuses ?? []).map((sb) => {
+                              const baseLv = sb.BaseLevel;
+                              const maxSkillLv = Math.round((sb.BaseLevel * maxFactor) / 10000);
+                              return (
+                                <div>
+                                  {maxLv > 0 ? `+${baseLv} → +${maxSkillLv} (Lv.${maxLv})` : `+${baseLv}`}
+                                </div>
+                              );
+                            })}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  )}
+          ))}
+        </div>
+      </section>
+    )}
 
-  {equip.DecomposeItems.length > 0 && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="decomposeLabel">{ui.decomposeLabel}</h2>
-      </div>
-      <ul class="source-list">
-        {equip.DecomposeItems.map((entry) => {
-          const parsed = parseDecompose(entry);
-          return parsed ? (
-            <li>
-              <ItemLink itemId={parsed.itemId} p={p} count={parsed.count} />
-              <span class="src-id">#{parsed.itemId}</span>
-            </li>
-          ) : (
-            <li>
-              <span>{entry}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  )}
+    {equip.DecomposeItems.length > 0 && (
+      <section>
+        <div class="section-title">
+          <h2 data-i18n="decomposeLabel">{ui.decomposeLabel}</h2>
+        </div>
+        <ul class="source-list">
+          {equip.DecomposeItems.map((entry, idx) => {
+            const parsed = parseDecompose(entry);
+            return parsed ? (
+              <li data-main-decompose-row={idx}>
+                <ItemLink itemId={parsed.itemId} p={p} count={parsed.count} />
+                <span class="src-id">#{parsed.itemId}</span>
+              </li>
+            ) : (
+              <li data-main-decompose-row={idx}>
+                <span>{entry}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+
+    <script
+      is:inline
+      id="main-equip-detail-data"
+      type="application/json"
+      set:html={JSON.stringify(detailPayload).replace(/</g, '\\u003c')}
+    ></script>
+  </div>
 
   <nav class="pager">
     {prev && (() => {
-      const prevName = p.tf((l) => equipName(prev, l));
+      const prevName = p.tf((l) => equipName(prev.canonical, l));
       return (
-        <a href={equipmentHref('main', prev.ID)}>
+        <a href={equipmentHref('main', prev.key)}>
           <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
           <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
         </a>
       );
     })()}
     {next && (() => {
-      const nextName = p.tf((l) => equipName(next, l));
+      const nextName = p.tf((l) => equipName(next.canonical, l));
       return (
-        <a href={equipmentHref('main', next.ID)} style="text-align: right">
+        <a href={equipmentHref('main', next.key)} style="text-align: right">
           <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
           <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
         </a>
       );
     })()}
   </nav>
+
+  <script>
+    import '../../scripts/main-equipment-detail';
+  </script>
 </Base>

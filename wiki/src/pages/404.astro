@@ -1,12 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
 import { UI } from '../data/i18n';
-import { subEquipmentGroups } from '../data/equipment';
+import { subEquipmentGroups, mainEquipmentGroups } from '../data/equipment';
 import { artUrl, brandUrl, siteHref } from '../data/paths';
 
 const ui = UI.zh;
 const validSubKeys = subEquipmentGroups.map((group) => group.key);
+const validMainKeys = mainEquipmentGroups.map((group) => group.key);
 const subBasePath = siteHref('/equipment/sub');
+const mainBasePath = siteHref('/equipment/main');
+const itemBasePath = siteHref('/items');
 ---
 <Base
   title={ui.notFoundTitle}
@@ -14,18 +17,44 @@ const subBasePath = siteHref('/equipment/sub');
   path="/404"
   layoutMode="editorial"
 >
-  <script is:inline define:vars={{ validSubKeys, subBasePath }}>
+  <script is:inline define:vars={{ validSubKeys, validMainKeys, subBasePath, mainBasePath, itemBasePath }}>
     (() => {
-      const m = location.pathname.match(/\/equipment\/sub\/71(\d{2})(\d)(\d{3})\/?$/);
-      if (!m) return;
-      const lv = Number(m[1]);
-      const r = Number(m[2]);
-      const key = m[3];
-      if (!validSubKeys.includes(key)) return;
-      const qs = new URLSearchParams(location.search);
-      qs.set('lv', String(lv));
-      qs.set('r', String(r));
-      location.replace(`${subBasePath}${key}/?${qs.toString()}${location.hash || ''}`);
+      const subMatch = location.pathname.match(/\/equipment\/sub\/71(\d{2})(\d)(\d{3})\/?$/);
+      if (subMatch) {
+        const lv = Number(subMatch[1]);
+        const r = Number(subMatch[2]);
+        const key = subMatch[3];
+        if (!validSubKeys.includes(key)) return;
+        const qs = new URLSearchParams(location.search);
+        qs.set('lv', String(lv));
+        qs.set('r', String(r));
+        location.replace(`${subBasePath}${key}/?${qs.toString()}${location.hash || ''}`);
+        return;
+      }
+
+      const mainActiveMatch = location.pathname.match(/\/equipment\/main\/72([1-5])00(\d{3})\/?$/);
+      if (mainActiveMatch) {
+        const r = Number(mainActiveMatch[1]);
+        const key = mainActiveMatch[2];
+        if (!validMainKeys.includes(key)) return;
+        const qs = new URLSearchParams(location.search);
+        if (r === 5) qs.delete('r');
+        else qs.set('r', String(r));
+        const qStr = qs.toString();
+        location.replace(`${mainBasePath}${key}/${qStr ? `?${qStr}` : ''}${location.hash || ''}`);
+        return;
+      }
+
+      const mainLegacyMatch = location.pathname.match(/\/equipment\/main\/(72(?:20|40|60|70|80)5(\d{2})5)\/?$/);
+      if (mainLegacyMatch) {
+        const legacyId = mainLegacyMatch[1];
+        const key = `0${mainLegacyMatch[2]}`;
+        if (validMainKeys.includes(key)) {
+          location.replace(`${mainBasePath}${key}/${location.hash || ''}`);
+        } else {
+          location.replace(`${itemBasePath}${legacyId}/${location.hash || ''}`);
+        }
+      }
     })();
   </script>
   <section class="notfound-folio arch-frame">

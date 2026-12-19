@@ -13,8 +13,16 @@ import {
   textOf,
 } from '../../data/items';
 import { stripRichText } from '../../data/richText';
-import { itemHref, moduleHref, dungeonHref, assetUrl, subEquipmentHref } from '../../data/paths';
-import { subEquipmentVariantById, slotName } from '../../data/equipment';
+import { itemHref, moduleHref, dungeonHref, assetUrl, subEquipmentHref, mainEquipmentHref } from '../../data/paths';
+import {
+  equipmentData,
+  subEquipmentVariantById,
+  mainEquipmentVariantById,
+  legacyMainEquipmentTargetById,
+  mainEquipmentGroupByKey,
+  slotName,
+  equipName,
+} from '../../data/equipment';
 import {
   dungeonsDroppingItem,
   dungeonName,
@@ -50,6 +58,12 @@ const subEquipMatch = subEquipmentVariantById.get(item.id) ?? null;
 const subEquipSlotBind = subEquipMatch
   ? p.tf((l) => slotName(subEquipMatch.group.canonical.Slot, l))
   : null;
+const mainEquipMatch = mainEquipmentVariantById.get(item.id) ?? null;
+const mainEquipLabelBind = mainEquipMatch ? p.t(equipmentData.display_names.main) : null;
+const legacyMainTarget = legacyMainEquipmentTargetById.get(item.id) ?? null;
+const legacyMainGroup =
+  legacyMainTarget?.kind === 'main' ? (mainEquipmentGroupByKey.get(legacyMainTarget.key) ?? null) : null;
+const legacyMainNameBind = legacyMainGroup ? p.tf((l) => equipName(legacyMainGroup.canonical, l)) : null;
 
 const sources = item.sources ?? [];
 const dungeonSources = dungeonsDroppingItem(item.id);
@@ -111,6 +125,48 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
           </span>
           {' · '}
           <span class="mono-num">#{subEquipMatch.group.key}</span>
+        </span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {mainEquipMatch && mainEquipLabelBind && (
+    <a
+      class="eq-item-jump-card"
+      href={mainEquipmentHref(mainEquipMatch.group.key, {
+        r: mainEquipMatch.variant.rarity,
+        defaultRarity: mainEquipMatch.group.defaultVariant.rarity,
+      })}
+    >
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" data-i18n="viewMainEquipmentDetailLabel">
+          {ui.viewMainEquipmentDetailLabel}
+        </span>
+        <span class="eq-item-jump-card__meta">
+          <span {...mainEquipLabelBind.attrs}>{mainEquipLabelBind.text}</span>
+          {' · '}
+          <span class={`r-${mainEquipMatch.variant.rarity}`}>
+            {'★'.repeat(mainEquipMatch.variant.rarity)}
+          </span>
+          {' · '}
+          <span class="mono-num">#{mainEquipMatch.group.key}</span>
+        </span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {!mainEquipMatch && legacyMainGroup && legacyMainNameBind && (
+    <a class="eq-item-jump-card" href={mainEquipmentHref(legacyMainGroup.key)}>
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" data-i18n="legacyItemRedirectHint">
+          {ui.legacyItemRedirectHint}
+        </span>
+        <span class="eq-item-jump-card__meta">
+          <span {...legacyMainNameBind.attrs}>{legacyMainNameBind.text}</span>
+          {' · '}
+          <span class="mono-num">#{legacyMainGroup.key}</span>
         </span>
       </span>
       <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>

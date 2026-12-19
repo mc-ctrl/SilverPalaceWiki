@@ -105,6 +105,18 @@ export function subEquipmentHref(
   return qs ? `${base}?${qs}` : base;
 }
 
+export function mainEquipmentHref(
+  key: string,
+  opts?: { r?: number | null; defaultRarity?: number },
+): string {
+  const base = equipmentHref('main', key);
+  const defR = opts?.defaultRarity ?? 5;
+  if (opts?.r != null && opts.r !== defR) {
+    return `${base}?r=${opts.r}`;
+  }
+  return base;
+}
+
 export function motiveHref(id: number): string {
   return siteHref(`/motives/${id}`);
 }

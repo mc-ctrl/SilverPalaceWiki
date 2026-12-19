@@ -8,18 +8,18 @@ import { PageI18nCollector } from '../../data/pageI18n';
 import {
   equipmentData,
   subEquipmentGroups,
-  mainEquipment,
+  mainEquipmentGroups,
   suits,
-  equipmentRarity,
-  textOf,
-  equipName,
   suitName,
   slotName,
   toSubGroupSummary,
+  toMainGroupSummary,
   availableSubSuits,
   availableEquipAttributes,
+  availableMainEquipAttributes,
   variantTierKey,
   type SubGroupSummary,
+  type MainGroupSummary,
 } from '../../data/equipment';
 import { equipmentHref, moduleHref, moduleIcon, withBase } from '../../data/paths';
 
@@ -33,10 +33,10 @@ const p = new PageI18nCollector();
 const titleIcon = moduleIcon('equipment');
 
 const groups = subEquipmentGroups;
-const mains = mainEquipment;
+const mainGroups = mainEquipmentGroups;
 const suitList = suits;
 const subTotal = groups.length;
-const mainTotal = mains.length;
+const mainTotal = mainGroups.length;
 const suitTotal = suitList.length;
 
 const subSlots = [...new Set(groups.map((g) => g.canonical.Slot))].sort((a, b) => a - b);
@@ -45,10 +45,14 @@ const subRarities = [...new Set(groups.flatMap((g) => g.rarities))].sort((a, b) 
 const defaultPreviewLevel = subLevels[subLevels.length - 1] ?? 70;
 const defaultPreviewRarity = subRarities[subRarities.length - 1] ?? 5;
 
+const mainRarities = [...new Set(mainGroups.flatMap((g) => g.rarities))].sort((a, b) => a - b);
+const defaultMainPreviewRarity = mainRarities[mainRarities.length - 1] ?? 5;
+
 const subLabelBind = p.t(equipmentData.display_names.sub);
 const mainLabelBind = p.t(equipmentData.display_names.main);
 const availableSuits = availableSubSuits('zh');
 const availableAttributes = availableEquipAttributes('zh');
+const availableMainAttributes = availableMainEquipAttributes('zh');
 
 const slotOptions = subSlots.map((slot) => ({
   value: String(slot),
@@ -73,6 +77,26 @@ const initialSubCards = subSummaries.map((summary) => {
     name: summary.name,
     subline: summary.suitName ? `${summary.slotName} · ${summary.suitName}` : summary.slotName,
     idTitle: `#${defTier?.id ?? summary.defaultId}`,
+    attrs: cardAttrs,
+  };
+});
+
+const mainSummaries: MainGroupSummary[] = mainGroups.map((group) => toMainGroupSummary(group, 'zh'));
+const initialMainCards = mainSummaries.map((summary) => {
+  const defRare = summary.byRare[String(defaultMainPreviewRarity)] ?? summary.byRare[String(summary.defaultRarity)];
+  const cardAttrs: Array<{ name: string; value: string; kind: 'main' | 'sub' }> = [];
+  if (summary.mainAttrName && defRare?.main) {
+    cardAttrs.push({ name: summary.mainAttrName, value: defRare.main, kind: 'main' });
+  }
+  if (summary.subAttrName && defRare?.sub) {
+    cardAttrs.push({ name: summary.subAttrName, value: defRare.sub, kind: 'sub' });
+  }
+  return {
+    key: summary.key,
+    icon: summary.icon,
+    name: summary.name,
+    subline: summary.descSnippet,
+    idTitle: `#${defRare?.id ?? summary.defaultId}`,
     attrs: cardAttrs,
   };
 });
@@ -270,23 +294,127 @@ const initialSubCards = subSummaries.map((summary) => {
     <div id="eq-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
   </section>
 
-  <!-- 启示（主装备） -->
+  <!-- 启示（主装备，29 件现行独立模板，支持 1★–5★ 预览与筛选） -->
   <section id="tab-main" class="equip-tab-panel" role="tabpanel" hidden>
-    <div class="item-grid">
-      {mains.map((equip) => (
-        <EquipmentCard
-          href={equipmentHref('main', equip.ID)}
-          icon={equip.Icon}
-          name={equipName(equip, 'zh')}
-          nameKey={p.keyFn((l) => equipName(equip, l))}
-          subline={`${textOf(equip.MainAttribute.Name, 'zh')} · ${ui.levelLabel} ${equip.EquipmentLevel}`}
-          sublineKey={p.keyFn((l) => `${textOf(equip.MainAttribute.Name, l)} · ${UI[l].levelLabel} ${equip.EquipmentLevel}`)}
-          sublineIcon={equip.MainAttribute.Icon}
-          id={equip.ID}
-          rarity={equipmentRarity(equip.ID)}
-        />
-      ))}
+    <form
+      id="eq-main-filter-form"
+      class="arch-filter"
+      role="search"
+      data-total={mainTotal}
+      data-default-rarity={defaultMainPreviewRarity}
+      data-href-base={moduleHref('equipment/main')}
+      data-base={withBase('/')}
+      data-count-tpl={ui.resultCount}
+    >
+      <div class="arch-filter__top">
+        <div class="field arch-filter__search">
+          <label for="eq-main-q" data-i18n="mainEquipmentSearchPlaceholder">{ui.mainEquipmentSearchPlaceholder}</label>
+          <input
+            id="eq-main-q"
+            name="q"
+            type="search"
+            placeholder={ui.mainEquipmentSearchPlaceholder}
+            data-i18n-attr="placeholder:mainEquipmentSearchPlaceholder"
+            autocomplete="off"
+          />
+        </div>
+        <div class="arch-filter__mobile-bar">
+          <button
+            type="button"
+            id="eq-main-more-toggle"
+            class="btn arch-filter__more-btn"
+            aria-expanded="false"
+            aria-controls="eq-main-more-filters"
+          >
+            <span data-i18n="moreFiltersLabel">{ui.moreFiltersLabel}</span>
+          </button>
+          <button
+            type="button"
+            id="eq-main-clear-mobile"
+            class="filter-reset-btn"
+            data-i18n="clearSelectedFiltersLabel"
+            hidden
+          >
+            {ui.clearSelectedFiltersLabel}
+          </button>
+        </div>
+      </div>
+
+      <div class="arch-filter__pills arch-filter__pills--primary">
+        <div class="pill-field eq-preview-bar">
+          <span class="pill-field__label" data-i18n="previewTierLabel">{ui.previewTierLabel}</span>
+          <div class="eq-preview-controls">
+            <div class="pill-group" role="radiogroup" aria-label={ui.rarityLabel} data-i18n-attr="aria-label:rarityLabel">
+              {mainRarities.map((r) => (
+                <button
+                  type="button"
+                  class:list={['filter-pill', r === defaultMainPreviewRarity && 'is-active']}
+                  style={`--pill-accent: var(--r${r})`}
+                  role="radio"
+                  aria-checked={r === defaultMainPreviewRarity ? 'true' : 'false'}
+                  data-main-preview-r={r}
+                >
+                  {'★'.repeat(r)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="eq-main-more-filters" class="arch-filter__advanced">
+        <div class="arch-filter__top arch-filter__advanced-row">
+          <div class="field arch-filter__select">
+            <label for="eq-main-attr" data-i18n="attrFilterLabel">{ui.attrFilterLabel}</label>
+            <select id="eq-main-attr" name="attr">
+              <option value="" data-i18n="allAttrsLabel">{ui.allAttrsLabel}</option>
+              {availableMainAttributes.map((attr) => (
+                <option value={attr}>{attr}</option>
+              ))}
+            </select>
+          </div>
+          <div class="field arch-filter__select">
+            <label for="eq-main-sort" data-i18n="sortLabel">{ui.sortLabel}</label>
+            <select id="eq-main-sort" name="sort">
+              <option value="id" data-i18n="sortId" selected>{ui.sortId}</option>
+              <option value="name" data-i18n="sortName">{ui.sortName}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <div id="eq-main-toolbar" class="filter-toolbar" tabindex="-1">
+      <div class="filter-toolbar__meta">
+        <span id="eq-main-count-label">{fmt(ui.resultCount, { from: 1, to: mainTotal, total: mainTotal })}</span>
+        <button type="button" id="eq-main-reset" class="filter-reset-btn" data-i18n="resetFiltersLabel" hidden>
+          {ui.resetFiltersLabel}
+        </button>
+      </div>
+      <div class="filter-toolbar__actions">
+        <ViewToggle storageKey="equipment-main" targetId="eq-main-views" defaultView="gallery" />
+      </div>
     </div>
+
+    <div id="eq-main-status" class="list-status-banner" role="alert" aria-live="polite" hidden></div>
+
+    <div id="eq-main-views" data-view="gallery">
+      <div id="eq-main-grid" class="item-grid">
+        {initialMainCards.map((item) => (
+          <EquipmentCard
+            href={equipmentHref('main', item.key)}
+            icon={item.icon}
+            name={item.name}
+            subline={item.subline}
+            id={item.key}
+            idTitle={item.idTitle}
+            rarity={defaultMainPreviewRarity}
+            mainAttrs={item.attrs}
+          />
+        ))}
+      </div>
+    </div>
+    <div id="eq-main-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
   </section>
 
   <!-- 套装 -->
@@ -330,6 +458,21 @@ const initialSubCards = subSummaries.map((summary) => {
       subByRare: Record<string, string>;
     }
 
+    interface MainGroupRow {
+      key: string;
+      defaultId: number;
+      defaultRarity: number;
+      name: string;
+      descSnippet: string;
+      descSearch: string;
+      icon: string | null;
+      mainAttrName: string;
+      subAttrName: string;
+      attrKeys: string[];
+      variantIds: number[];
+      byRare: Record<string, { id: number; main: string; sub: string }>;
+    }
+
     interface SuitOption {
       id: number;
       name: string;
@@ -339,6 +482,8 @@ const initialSubCards = subSummaries.map((summary) => {
       attrs: string[];
       suits: SuitOption[];
       subs: SubGroupRow[];
+      mainAttrs?: string[];
+      mains?: MainGroupRow[];
     }
 
     const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.equip-tab'));
@@ -366,6 +511,44 @@ const initialSubCards = subSummaries.map((summary) => {
     const initialTab = location.hash.replace('#', '');
     if (initialTab === 'main' || initialTab === 'suit') activate(initialTab);
 
+    const currentLang = (): Locale =>
+      window.__wikiI18n?.lang || (document.documentElement.dataset.lang as Locale) || 'zh';
+
+    const buildCapsule = (assetBase: string, icon: string | null, rarity: number) => {
+      const cap = document.createElement('span');
+      cap.className = `capsule cap-${Math.min(5, Math.max(1, rarity))}`;
+      if (icon) {
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.alt = '';
+        img.src = assetBase + icon.replace(/^\//, '');
+        cap.appendChild(img);
+      } else {
+        const drop = document.createElement('span');
+        drop.className = 'drop';
+        drop.setAttribute('aria-hidden', 'true');
+        cap.appendChild(drop);
+      }
+      return cap;
+    };
+
+    const syncAttrOptions = (sel: HTMLSelectElement | null, attrs: string[]) => {
+      if (!sel) return;
+      const prevVal = sel.value;
+      const allOpt = sel.querySelector('option[value=""]');
+      sel.textContent = '';
+      if (allOpt) sel.appendChild(allOpt);
+      for (const attr of attrs) {
+        const opt = document.createElement('option');
+        opt.value = attr;
+        opt.textContent = attr;
+        sel.appendChild(opt);
+      }
+      sel.value = attrs.includes(prevVal) ? prevVal : '';
+    };
+
+    // ---- 行装（SubEquipment）列表控制器 ----
     const form = document.getElementById('eq-filter-form') as HTMLFormElement | null;
     const grid = document.getElementById('eq-grid');
     const statusEl = document.getElementById('eq-status');
@@ -405,9 +588,6 @@ const initialSubCards = subSummaries.map((summary) => {
         results: [] as SubGroupRow[],
         totalCount: ssrTotal,
       };
-
-      const currentLang = (): Locale =>
-        (window.__wikiI18n?.lang || (document.documentElement.dataset.lang as Locale) || 'zh');
 
       const pillVal = (name: string) =>
         form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
@@ -463,25 +643,6 @@ const initialSubCards = subSummaries.map((summary) => {
           .replace('{total}', String(total));
       };
 
-      const capsule = (item: SubGroupRow, rarity: number) => {
-        const cap = document.createElement('span');
-        cap.className = `capsule cap-${Math.min(5, Math.max(1, rarity))}`;
-        if (item.icon) {
-          const img = document.createElement('img');
-          img.loading = 'lazy';
-          img.decoding = 'async';
-          img.alt = '';
-          img.src = assetBase + item.icon.replace(/^\//, '');
-          cap.appendChild(img);
-        } else {
-          const drop = document.createElement('span');
-          drop.className = 'drop';
-          drop.setAttribute('aria-hidden', 'true');
-          cap.appendChild(drop);
-        }
-        return cap;
-      };
-
       const card = (item: SubGroupRow) => {
         const lv = state.previewLevel;
         const r = state.previewRarity;
@@ -532,7 +693,7 @@ const initialSubCards = subSummaries.map((summary) => {
           meta.appendChild(attrWrap);
         }
 
-        a.append(capsule(item, r), meta);
+        a.append(buildCapsule(assetBase, item.icon, r), meta);
         return a;
       };
 
@@ -549,21 +710,6 @@ const initialSubCards = subSummaries.map((summary) => {
           suitSel.appendChild(opt);
         }
         suitSel.value = suitsList.some((s) => String(s.id) === prevVal) ? prevVal : '';
-      };
-
-      const syncAttrOptions = (attrs: string[]) => {
-        if (!attrSel) return;
-        const prevVal = attrSel.value;
-        const allOpt = attrSel.querySelector('option[value=""]');
-        attrSel.textContent = '';
-        if (allOpt) attrSel.appendChild(allOpt);
-        for (const attr of attrs) {
-          const opt = document.createElement('option');
-          opt.value = attr;
-          opt.textContent = attr;
-          attrSel.appendChild(opt);
-        }
-        attrSel.value = attrs.includes(prevVal) ? prevVal : '';
       };
 
       const filtered = (): SubGroupRow[] => {
@@ -635,7 +781,7 @@ const initialSubCards = subSummaries.map((summary) => {
           loadedLang = lang;
           state.totalCount = all.length;
           syncSuitOptions(data.suits || []);
-          syncAttrOptions(data.attrs || []);
+          syncAttrOptions(attrSel, data.attrs || []);
           banner.clear();
           return true;
         } catch (err) {
@@ -707,6 +853,255 @@ const initialSubCards = subSummaries.map((summary) => {
       fillMeta();
       if (currentLang() !== 'zh') {
         void refresh();
+      }
+    }
+
+    // ---- 启示（MainEquipment）列表控制器 ----
+    const mainForm = document.getElementById('eq-main-filter-form') as HTMLFormElement | null;
+    const mainGrid = document.getElementById('eq-main-grid');
+    const mainStatusEl = document.getElementById('eq-main-status');
+    const mainEmptyEl = document.getElementById('eq-main-empty');
+    const mainCountLabel = document.getElementById('eq-main-count-label');
+    const mainResetBtn = document.getElementById('eq-main-reset') as HTMLButtonElement | null;
+    const mainMobileClearBtn = document.getElementById('eq-main-clear-mobile') as HTMLButtonElement | null;
+    const mainMoreToggleBtn = document.getElementById('eq-main-more-toggle') as HTMLButtonElement | null;
+    const mainMorePanel = document.getElementById('eq-main-more-filters');
+    const mainQ = document.getElementById('eq-main-q') as HTMLInputElement | null;
+    const mainAttrSel = document.getElementById('eq-main-attr') as HTMLSelectElement | null;
+    const mainSortSel = document.getElementById('eq-main-sort') as HTMLSelectElement | null;
+    const mainPreviewRareBtns = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-main-preview-r]'),
+    );
+
+    if (
+      mainForm &&
+      mainGrid &&
+      mainEmptyEl &&
+      mainCountLabel &&
+      mainResetBtn &&
+      mainQ &&
+      mainSortSel
+    ) {
+      const ssrMainTotal = Number(mainForm.dataset.total || '0');
+      const defaultMainRarity = Number(mainForm.dataset.defaultRarity || '5');
+      const mainHrefBase = mainForm.dataset.hrefBase || '/equipment/main/';
+      const mainAssetBase = mainForm.dataset.base || '/';
+      const fallbackMainCountTpl = mainForm.dataset.countTpl || '显示 {from}–{to} / {total} 件';
+      const mainBanner = createListStatusBanner(mainStatusEl);
+
+      let allMain: MainGroupRow[] | null = null;
+      let loadedMainLang: Locale | null = null;
+      let mainLoadSeq = 0;
+
+      const mainState = {
+        previewRarity: defaultMainRarity,
+        results: [] as MainGroupRow[],
+        totalCount: ssrMainTotal,
+      };
+
+      const syncMainPreviewButtons = () => {
+        for (const btn of mainPreviewRareBtns) {
+          const on = Number(btn.dataset.mainPreviewR) === mainState.previewRarity;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-checked', String(on));
+        }
+      };
+
+      const syncMainMoreBadge = () => {
+        const ui = window.__wikiI18n?.ui;
+        const attr = mainAttrSel ? mainAttrSel.value : '';
+        const advCount = Number(Boolean(attr)) + Number(mainSortSel.value !== 'id');
+        const anyActive = Boolean((mainQ.value || '').trim() || attr);
+        mainResetBtn.hidden = !anyActive;
+        if (mainMobileClearBtn) mainMobileClearBtn.hidden = !anyActive;
+        if (mainMoreToggleBtn) {
+          const tpl =
+            advCount > 0
+              ? ui?.moreFiltersActiveLabel || '更多筛选（{n}）'
+              : ui?.moreFiltersLabel || '更多筛选';
+          mainMoreToggleBtn.textContent = tpl.replace('{n}', String(advCount));
+        }
+      };
+
+      mainMoreToggleBtn?.addEventListener('click', () => {
+        if (!mainMorePanel) return;
+        const open = mainMorePanel.classList.toggle('is-open');
+        mainMoreToggleBtn.setAttribute('aria-expanded', String(open));
+      });
+
+      const fillMainMeta = () => {
+        const ui = window.__wikiI18n?.ui;
+        const countTpl = ui?.resultCount || fallbackMainCountTpl;
+        const total = allMain ? mainState.results.length : mainState.totalCount;
+        const from = total > 0 ? 1 : 0;
+        mainCountLabel.textContent = countTpl
+          .replace('{from}', String(from))
+          .replace('{to}', String(total))
+          .replace('{total}', String(total));
+      };
+
+      const mainCard = (item: MainGroupRow) => {
+        const r = mainState.previewRarity;
+        const rareInfo = item.byRare[String(r)] ?? item.byRare[String(item.defaultRarity)];
+        const isDefault = r === item.defaultRarity;
+
+        const a = document.createElement('a');
+        a.className = 'item-card';
+        a.href = isDefault ? `${mainHrefBase}${item.key}/` : `${mainHrefBase}${item.key}/?r=${r}`;
+
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = item.name;
+        const sub = document.createElement('span');
+        sub.className = 'sub';
+        const type = document.createElement('span');
+        type.className = 'type';
+        type.textContent = item.descSnippet;
+        const id = document.createElement('span');
+        id.className = 'id';
+        id.textContent = '#' + item.key;
+        if (rareInfo?.id) id.title = '#' + rareInfo.id;
+        sub.append(type, id);
+        meta.append(name, sub);
+
+        if ((item.mainAttrName && rareInfo?.main) || (item.subAttrName && rareInfo?.sub)) {
+          const attrWrap = document.createElement('span');
+          attrWrap.className = 'eq-card-attrs';
+          if (item.mainAttrName && rareInfo?.main) {
+            const mainTag = document.createElement('span');
+            mainTag.className = 'eq-attr-tag';
+            mainTag.textContent = `${item.mainAttrName} ${rareInfo.main}`;
+            attrWrap.appendChild(mainTag);
+          }
+          if (item.subAttrName && rareInfo?.sub) {
+            const subTag = document.createElement('span');
+            subTag.className = 'eq-attr-tag eq-attr-tag--sub';
+            subTag.textContent = `${item.subAttrName} ${rareInfo.sub}`;
+            attrWrap.appendChild(subTag);
+          }
+          meta.appendChild(attrWrap);
+        }
+
+        a.append(buildCapsule(mainAssetBase, item.icon, r), meta);
+        return a;
+      };
+
+      const filteredMain = (): MainGroupRow[] => {
+        if (!allMain) return [];
+        const query = (mainQ.value || '').trim().toLowerCase();
+        const attr = mainAttrSel ? mainAttrSel.value : '';
+        syncMainMoreBadge();
+        const list = allMain.filter((item) => {
+          if (attr && (!item.attrKeys || !item.attrKeys.includes(attr))) return false;
+          if (query) {
+            const hay = [
+              item.name,
+              item.descSearch,
+              item.key,
+              ...(item.attrKeys || []),
+              ...(item.variantIds || []).map(String),
+            ]
+              .join(' ')
+              .toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+        const sort = mainSortSel.value;
+        const htmlLang = window.__wikiI18n?.htmlLang || document.documentElement.lang || 'zh-CN';
+        if (sort === 'name') {
+          list.sort((a, b) => a.name.localeCompare(b.name, htmlLang));
+        } else {
+          list.sort((a, b) => a.key.localeCompare(b.key, 'en'));
+        }
+        return list;
+      };
+
+      const applyMain = () => {
+        if (!allMain) return;
+        const frag = document.createDocumentFragment();
+        for (const item of mainState.results) frag.appendChild(mainCard(item));
+        mainGrid.replaceChildren(frag);
+        mainGrid.hidden = mainState.results.length === 0;
+        mainEmptyEl.hidden = mainState.results.length !== 0;
+        fillMainMeta();
+      };
+
+      const ensureMainLoaded = async (lang: Locale, retryAction: () => void): Promise<boolean> => {
+        if (allMain && loadedMainLang === lang) {
+          mainBanner.clear();
+          return true;
+        }
+        const api = window.__wikiI18n;
+        if (!api) return false;
+        const seq = ++mainLoadSeq;
+        mainBanner.showLoading();
+        try {
+          const data = await api.fetchListData<EquipmentDataset>('equipment', lang);
+          if (seq !== mainLoadSeq) return false;
+          allMain = data.mains ?? [];
+          loadedMainLang = lang;
+          mainState.totalCount = allMain.length;
+          syncAttrOptions(mainAttrSel, data.mainAttrs || []);
+          mainBanner.clear();
+          return true;
+        } catch (err) {
+          console.error('[equipment:main] failed to load list dataset:', err);
+          if (seq === mainLoadSeq) {
+            mainBanner.showError(retryAction);
+          }
+          return false;
+        }
+      };
+
+      const refreshMain = async () => {
+        syncMainMoreBadge();
+        const ok = await ensureMainLoaded(currentLang(), () => void refreshMain());
+        if (!ok) return;
+        mainState.results = filteredMain();
+        applyMain();
+      };
+
+      const clearMainFilters = () => {
+        mainQ.value = '';
+        if (mainAttrSel) mainAttrSel.value = '';
+        void refreshMain();
+      };
+
+      mainForm.addEventListener('submit', (e) => e.preventDefault());
+      mainQ.addEventListener('input', () => void refreshMain());
+      mainAttrSel?.addEventListener('change', () => void refreshMain());
+      mainSortSel.addEventListener('change', () => void refreshMain());
+      mainResetBtn.addEventListener('click', clearMainFilters);
+      mainMobileClearBtn?.addEventListener('click', clearMainFilters);
+
+      for (const btn of mainPreviewRareBtns) {
+        btn.addEventListener('click', () => {
+          const r = Number(btn.dataset.mainPreviewR);
+          if (!Number.isFinite(r) || r === mainState.previewRarity) return;
+          mainState.previewRarity = r;
+          syncMainPreviewButtons();
+          void refreshMain();
+        });
+      }
+
+      window.addEventListener('wiki:langchange', () => {
+        syncMainMoreBadge();
+        const lang = currentLang();
+        if (lang !== 'zh' || allMain !== null) {
+          void refreshMain();
+        } else {
+          fillMainMeta();
+        }
+      });
+
+      syncMainPreviewButtons();
+      syncMainMoreBadge();
+      fillMainMeta();
+      if (currentLang() !== 'zh') {
+        void refreshMain();
       }
     }
   </script>

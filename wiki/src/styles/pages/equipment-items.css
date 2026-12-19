@@ -373,6 +373,96 @@
     color: var(--accent-brass);
   }
 
+  .eq-matrix-table--unified .eq-matrix-main-col {
+    border-right: 1px solid var(--line-strong);
+    padding-right: 8px;
+  }
+
+  .eq-matrix-table--unified th.eq-matrix-main-col {
+    text-align: center;
+  }
+
+  /* Epiphany Enchant Backstory Epilogues */
+  .eq-backstory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 14px;
+  }
+
+  .eq-backstory-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .eq-backstory-card__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .eq-backstory-card__text {
+    margin: 0;
+    color: var(--ink-primary);
+    font-size: var(--text-sm);
+    line-height: 1.75;
+    white-space: pre-line;
+  }
+
+  .eq-backstory-triggers {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-subtle);
+  }
+
+  .eq-backstory-triggers > summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--ink-secondary);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .eq-backstory-triggers > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .eq-backstory-triggers > summary::before {
+    content: '▸';
+    font-size: 11px;
+    color: var(--accent-brass);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .eq-backstory-triggers[open] > summary::before {
+    transform: rotate(90deg);
+  }
+
+  .eq-backstory-triggers > summary:hover {
+    color: var(--ink-primary);
+  }
+
+  .eq-backstory-trigger-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .eq-backstory-trigger {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+    font-size: 11.5px;
+    color: var(--ink-secondary);
+  }
+
   /* Item Detail -> Sub-Equipment Jump Card */
   .eq-item-jump-card {
     display: flex;
