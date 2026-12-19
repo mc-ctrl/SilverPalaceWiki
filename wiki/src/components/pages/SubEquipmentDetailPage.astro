@@ -3,35 +3,39 @@ import Base from '../../layouts/Base.astro';
 import AttrLabel from '../AttrLabel.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
-import LevelStatSlider, { type StatRowDef } from '../LevelStatSlider.astro';
 import { UI } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
-  subEquipment,
-  equipmentRarity,
+  subEquipmentGroups,
   slotName,
   textOf,
   equipName,
   refineScales,
   NAMED_SUIT_IDS,
   parseDecompose,
+  variantTierKey,
 } from '../../data/equipment';
 import { formatAttributeValue } from '../../data/attributeRules';
-import { equipmentHref, moduleHref } from '../../data/paths';
+import { equipmentHref, itemHref, moduleHref } from '../../data/paths';
 
 interface Props {
   path: string;
-  id: number;
+  groupKey: string;
 }
 
-const { path, id } = Astro.props;
+const { path, groupKey } = Astro.props;
 const ui = UI.zh;
 const p = new PageI18nCollector();
 
-const index = subEquipment.findIndex((entry) => entry.ID === id);
-const equip = subEquipment[index];
-const prev = index > 0 ? subEquipment[index - 1] : null;
-const next = index < subEquipment.length - 1 ? subEquipment[index + 1] : null;
+const index = subEquipmentGroups.findIndex((entry) => entry.key === groupKey);
+const group = subEquipmentGroups[index];
+const prev = index > 0 ? subEquipmentGroups[index - 1] : null;
+const next = index < subEquipmentGroups.length - 1 ? subEquipmentGroups[index + 1] : null;
+
+const defaultVariant = group.defaultVariant;
+const equip = group.canonical;
+const defaultLevel = defaultVariant.level;
+const defaultRarity = defaultVariant.rarity;
 
 const name = p.tf((l) => equipName(equip, l));
 const nameKey = p.keyFn((l) => equipName(equip, l));
@@ -40,26 +44,70 @@ const descZh = textOf(equip.Description, 'zh');
 const descBind = descZh ? p.t(equip.Description) : null;
 const backZh = textOf(equip.Backstory, 'zh');
 const backBind = backZh ? p.t(equip.Backstory) : null;
-const rarity = equipmentRarity(equip.ID);
 const suitLinked = NAMED_SUIT_IDS.has(equip.SuitID);
 const suitZh = textOf(equip.SuitName, 'zh');
 const suitBind = suitZh ? p.t(equip.SuitName) : null;
 
 const subRefineId = equip.SubAttributes.find((a) => a.RefineID != null)?.RefineID ?? null;
 const subRefineLevels = refineScales(subRefineId);
-const subRefineRows: StatRowDef[] = equip.SubAttributes.map((attr) => ({
-  icon: attr.Icon ?? null,
-  label: textOf(attr.Name, 'zh'),
-  tKey: p.key(attr.Name),
-}));
-const subRefineData = subRefineLevels.map((lv) => ({
-  level: lv.Level,
-  values: equip.SubAttributes.map((attr) => {
-    const base = attr.PreciseValue ?? attr.Value ?? attr.BaseValue;
-    const scale = attr.RefineID != null ? lv.Scale : 10000;
-    return formatAttributeValue(attr.Type, (base * scale) / 10000, 'zh', 2);
-  }),
-}));
+const refineLvNums = subRefineLevels.length > 0 ? subRefineLevels.map((lv) => lv.Level) : [0];
+const initialRefine = refineLvNums[0] ?? 0;
+const maxRefine = refineLvNums[refineLvNums.length - 1] ?? 0;
+
+// Build interactive payload for all (level, rarity) variants & rarity-based refine/decompose tables
+const payloadVariants: Record<string, { id: number; mainValues: string[] }> = {};
+const payloadByRarity: Record<
+  string,
+  { subByRefine: Record<string, string[]>; decomposeCounts: number[] }
+> = {};
+
+for (const v of group.variants) {
+  const tKey = variantTierKey(v.level, v.rarity);
+  payloadVariants[tKey] = {
+    id: v.id,
+    mainValues: v.equip.MainAttributes.map((attr) =>
+      formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, 'zh', 2),
+    ),
+  };
+
+  const rKey = String(v.rarity);
+  if (!payloadByRarity[rKey]) {
+    const subByRefine: Record<string, string[]> = {};
+    if (subRefineLevels.length > 0) {
+      for (const lv of subRefineLevels) {
+        subByRefine[String(lv.Level)] = v.equip.SubAttributes.map((attr) => {
+          const base = attr.PreciseValue ?? attr.Value ?? attr.BaseValue;
+          const scale = attr.RefineID != null ? lv.Scale : 10000;
+          return formatAttributeValue(attr.Type, (base * scale) / 10000, 'zh', 2);
+        });
+      }
+    } else {
+      subByRefine['0'] = v.equip.SubAttributes.map((attr) =>
+        formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, 'zh', 2),
+      );
+    }
+
+    const decomposeCounts = v.equip.DecomposeItems.map((entry) => parseDecompose(entry)?.count ?? 0);
+    payloadByRarity[rKey] = { subByRefine, decomposeCounts };
+  }
+}
+
+const defaultMainValues =
+  payloadVariants[variantTierKey(defaultLevel, defaultRarity)]?.mainValues ?? [];
+const defaultSubValues =
+  payloadByRarity[String(defaultRarity)]?.subByRefine[String(initialRefine)] ?? [];
+
+const detailPayload = {
+  key: group.key,
+  defaultLevel,
+  defaultRarity,
+  levels: group.levels,
+  rarities: group.rarities,
+  refineLevels: refineLvNums,
+  itemHrefBase: moduleHref('items'),
+  variants: payloadVariants,
+  byRarity: payloadByRarity,
+};
 
 p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].siteTitle}`);
 ---
@@ -74,112 +122,215 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
     { label: name.text, tKey: nameKey },
   ]}
 >
-  <div class="item-hero arch-frame">
-    <ItemIcon icon={equip.Icon} name={name.text} nameKey={nameKey} rarity={rarity} size={112} />
-    <div class="item-hero__body">
-      <span class="char-stage-folio">EQUIPMENT NO. {equip.ID}</span>
-      <h1 {...name.attrs}>{name.text}</h1>
-      <div class="tags">
-        <span class="tag" {...slotBind.attrs}>{slotBind.text}</span>
-        <span class="tag"><span data-i18n="levelLabel">{ui.levelLabel}</span> {equip.EquipmentLevel}</span>
+  <div data-sub-equip-detail>
+    <div class="item-hero arch-frame">
+      <div data-eq-hero-icon>
+        <ItemIcon icon={equip.Icon} name={name.text} nameKey={nameKey} rarity={defaultRarity} size={112} />
+      </div>
+      <div class="item-hero__body">
+        <div class="eq-hero-folio-row">
+          <span class="char-stage-folio">
+            EQUIPMENT #<span data-eq-variant-id>{defaultVariant.id}</span> · #{group.key}
+          </span>
+          <a
+            class="eq-item-record-link"
+            href={itemHref(defaultVariant.id)}
+            data-eq-item-link
+            data-i18n="viewItemRecordLabel"
+          >
+            {ui.viewItemRecordLabel}
+          </a>
+        </div>
+        <h1 {...name.attrs}>{name.text}</h1>
+        <div class="tags">
+          <span class="tag" {...slotBind.attrs}>{slotBind.text}</span>
+          <span class="tag">
+            <span data-i18n="levelLabel">{ui.levelLabel}</span>{' '}
+            <span class="mono-num" data-eq-hero-level>{defaultLevel}</span>
+          </span>
+          <span class:list={['tag', `r-${defaultRarity}`]} data-eq-hero-rarity>
+            {'★'.repeat(defaultRarity)}
+          </span>
+        </div>
       </div>
     </div>
-  </div>
 
-  {descBind && (
+    {descBind && (
+      <section>
+        <div class="section-title">
+          <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
+        </div>
+        <p class="prose" {...descBind.attrs}>{descBind.text}</p>
+      </section>
+    )}
+
+    {backBind && (
+      <section>
+        <div class="section-title">
+          <h2 data-i18n="backgroundLabel">{ui.backgroundLabel}</h2>
+        </div>
+        <blockquote class="quote" {...backBind.attrs}>{backBind.text}</blockquote>
+      </section>
+    )}
+
     <section>
       <div class="section-title">
-        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
-      </div>
-      <p class="prose" {...descBind.attrs}>{descBind.text}</p>
-    </section>
-  )}
-
-  {backBind && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="backgroundLabel">{ui.backgroundLabel}</h2>
-      </div>
-      <blockquote class="quote" {...backBind.attrs}>{backBind.text}</blockquote>
-    </section>
-  )}
-
-  <section>
-    <div class="section-title">
-      <h2 data-i18n="attributesLabel">{ui.attributesLabel}</h2>
-    </div>
-    <div class="card">
-      <p class="eyebrow" style="margin-bottom: 8px" data-i18n="mainAttrLabel">{ui.mainAttrLabel}</p>
-      <table class="attr-table">
-        <tbody>
-          {equip.MainAttributes.map((attr) => (
-            <tr>
-              <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
-              <td>{formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, 'zh', 2)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {equip.SubAttributes.length > 0 && (
-        <>
-          <p class="eyebrow" style="margin: 18px 0 8px" data-i18n="subAttrLabel">{ui.subAttrLabel}</p>
-          {subRefineLevels.length > 0 ? (
-            <>
-              <p class="prose" style="margin: 0 0 12px; color: var(--ink-secondary); font-size: var(--text-sm)" data-i18n="subRefineNoteLabel">
-                {ui.subRefineNoteLabel}
-              </p>
-              <LevelStatSlider
-                id={`sub-refine-${equip.ID}`}
-                rows={subRefineRows}
-                data={subRefineData}
-                levelLabel={ui.refineLevelLabel}
-                levelLabelI18n="refineLevelLabel"
-                initialLevel={0}
-              />
-            </>
-          ) : (
-            <table class="attr-table">
-              <tbody>
-                {equip.SubAttributes.map((attr) => (
-                  <tr>
-                    <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
-                    <td>{formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, 'zh', 2)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </>
-      )}
-    </div>
-  </section>
-
-  {subRefineLevels.length > 0 && equip.SubAttributes.length > 0 && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="refinementLabel">{ui.refinementLabel}</h2>
+        <h2 data-i18n="attributesLabel">{ui.attributesLabel}</h2>
       </div>
       <div class="card">
+        <div class="eq-variant-bar" aria-label={ui.variantSelectorLabel} data-i18n-attr="aria-label:variantSelectorLabel">
+          <div class="eq-variant-group">
+            <span class="eq-variant-label" data-i18n="levelLabel">{ui.levelLabel}</span>
+            <div class="pill-group" role="radiogroup" aria-label={ui.levelLabel} data-i18n-attr="aria-label:levelLabel">
+              {group.levels.map((lv) => (
+                <button
+                  type="button"
+                  class:list={['filter-pill', lv === defaultLevel && 'is-active']}
+                  role="radio"
+                  aria-checked={lv === defaultLevel ? 'true' : 'false'}
+                  data-eq-lv={lv}
+                >
+                  Lv.{lv}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div class="eq-variant-group">
+            <span class="eq-variant-label" data-i18n="rarityLabel">{ui.rarityLabel}</span>
+            <div class="pill-group" role="radiogroup" aria-label={ui.rarityLabel} data-i18n-attr="aria-label:rarityLabel">
+              {group.rarities.map((r) => (
+                <button
+                  type="button"
+                  class:list={['filter-pill', r === defaultRarity && 'is-active']}
+                  style={`--pill-accent: var(--r${r})`}
+                  role="radio"
+                  aria-checked={r === defaultRarity ? 'true' : 'false'}
+                  data-eq-rarity={r}
+                >
+                  {'★'.repeat(r)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <p class="eyebrow" style="margin: 18px 0 8px" data-i18n="mainAttrLabel">{ui.mainAttrLabel}</p>
+        <table class="attr-table">
+          <tbody>
+            {equip.MainAttributes.map((attr, idx) => (
+              <tr>
+                <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
+                <td class="mono-num" data-eq-main-val={idx}>{defaultMainValues[idx] ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {equip.SubAttributes.length > 0 && (
+          <>
+            <p class="eyebrow" style="margin: 18px 0 8px" data-i18n="subAttrLabel">{ui.subAttrLabel}</p>
+            {subRefineLevels.length > 0 ? (
+              <>
+                <p class="prose" style="margin: 0 0 12px; color: var(--ink-secondary); font-size: var(--text-sm)" data-i18n="subRefineNoteLabel">
+                  {ui.subRefineNoteLabel}
+                </p>
+                <div class="stat-slider">
+                  <div class="stat-slider-head">
+                    <output
+                      id={`sub-refine-${group.key}-out`}
+                      class="stat-slider-out"
+                      for={`sub-refine-${group.key}-range`}
+                      data-eq-refine-out
+                      data-refine-label={ui.refineLevelLabel}
+                    >
+                      {ui.refineLevelLabel} {initialRefine}
+                    </output>
+                    <input
+                      id={`sub-refine-${group.key}-range`}
+                      class="stat-slider-range"
+                      type="range"
+                      min={initialRefine}
+                      max={maxRefine}
+                      step="1"
+                      value={initialRefine}
+                      style="--fill: 0%"
+                      aria-label={ui.refineLevelLabel}
+                      data-i18n-attr="aria-label:refineLevelLabel"
+                      data-eq-refine-range
+                    />
+                  </div>
+                  <table class="attr-table">
+                    <tbody>
+                      {equip.SubAttributes.map((attr, idx) => (
+                        <tr>
+                          <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
+                          <td class="mono-num" data-eq-sub-val={idx}>{defaultSubValues[idx] ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <table class="attr-table">
+                <tbody>
+                  {equip.SubAttributes.map((attr, idx) => (
+                    <tr>
+                      <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
+                      <td class="mono-num" data-eq-sub-val={idx}>{defaultSubValues[idx] ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="mainAttrMatrixLabel">{ui.mainAttrMatrixLabel}</h2>
+      </div>
+      <div class="card">
+        {equip.MainAttributes[0] && (
+          <p class="eyebrow" style="margin-bottom: 10px">
+            <AttrLabel
+              icon={equip.MainAttributes[0].Icon}
+              label={textOf(equip.MainAttributes[0].Name, 'zh')}
+              tKey={p.key(equip.MainAttributes[0].Name)}
+            />
+          </p>
+        )}
         <div class="table-scroll">
-          <table class="attr-table refine-table">
+          <table class="attr-table refine-table eq-matrix-table">
             <thead>
               <tr>
-                <th data-i18n="refineLevelLabel">{ui.refineLevelLabel}</th>
-                {equip.SubAttributes.map((attr) => (
-                  <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
+                <th data-i18n="levelLabel">{ui.levelLabel}</th>
+                {group.rarities.map((r) => (
+                  <th class={`eq-matrix-head-r r-${r}`}>{'★'.repeat(r)}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {subRefineLevels.map((lv) => (
+              {group.levels.map((lv) => (
                 <tr>
-                  <th>Lv.{lv.Level}</th>
-                  {equip.SubAttributes.map((attr) => {
-                    const base = attr.PreciseValue ?? attr.Value ?? attr.BaseValue;
-                    const scale = attr.RefineID != null ? lv.Scale : 10000;
+                  <th class="mono-num">Lv.{lv}</th>
+                  {group.rarities.map((r) => {
+                    const cellVal = payloadVariants[variantTierKey(lv, r)]?.mainValues[0] ?? '—';
+                    const isActive = lv === defaultLevel && r === defaultRarity;
                     return (
-                      <td class="mono-num">
-                        {formatAttributeValue(attr.Type, (base * scale) / 10000, 'zh', 2)}
+                      <td>
+                        <button
+                          type="button"
+                          class:list={['eq-matrix-btn', 'mono-num', isActive && 'is-active']}
+                          data-eq-main-cell
+                          data-lv={lv}
+                          data-r={r}
+                          aria-pressed={isActive ? 'true' : 'false'}
+                        >
+                          {cellVal}
+                        </button>
                       </td>
                     );
                   })}
@@ -190,67 +341,137 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
         </div>
       </div>
     </section>
-  )}
 
-  {suitBind && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="suitLabel">{ui.suitLabel}</h2>
-      </div>
-      <div class="card">
-        {suitLinked ? (
-          <a href={equipmentHref('suit', equip.SuitID)} class="suit-link">
-            <span {...suitBind.attrs}>{suitBind.text}</span>
-            <span class="tag">#{equip.SuitID}</span>
-          </a>
-        ) : (
-          <span><span {...suitBind.attrs}>{suitBind.text}</span> <span class="tag">#{equip.SuitID}</span></span>
-        )}
-      </div>
-    </section>
-  )}
+    {subRefineLevels.length > 0 && equip.SubAttributes.length > 0 && (
+      <section>
+        <div class="section-title">
+          <h2 data-i18n="subAttrMatrixLabel">{ui.subAttrMatrixLabel}</h2>
+        </div>
+        <div class="card">
+          {equip.SubAttributes[0] && (
+            <p class="eyebrow" style="margin-bottom: 6px">
+              <AttrLabel
+                icon={equip.SubAttributes[0].Icon}
+                label={textOf(equip.SubAttributes[0].Name, 'zh')}
+                tKey={p.key(equip.SubAttributes[0].Name)}
+              />
+            </p>
+          )}
+          <p class="prose" style="margin: 0 0 12px; color: var(--ink-secondary); font-size: var(--text-sm)" data-i18n="subAttrSameAcrossLevelNote">
+            {ui.subAttrSameAcrossLevelNote}
+          </p>
+          <div class="table-scroll">
+            <table class="attr-table refine-table eq-matrix-table">
+              <thead>
+                <tr>
+                  <th data-i18n="rarityLabel">{ui.rarityLabel}</th>
+                  {subRefineLevels.map((lv) => (
+                    <th class="mono-num">Lv.{lv.Level}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {group.rarities.map((r) => (
+                  <tr>
+                    <th class={`eq-matrix-head-r r-${r}`}>{'★'.repeat(r)}</th>
+                    {subRefineLevels.map((lv) => {
+                      const cellVal = payloadByRarity[String(r)]?.subByRefine[String(lv.Level)]?.[0] ?? '—';
+                      const isActive = r === defaultRarity && lv.Level === initialRefine;
+                      return (
+                        <td>
+                          <button
+                            type="button"
+                            class:list={['eq-matrix-btn', 'mono-num', isActive && 'is-active']}
+                            data-eq-sub-cell
+                            data-r={r}
+                            data-refine={lv.Level}
+                            aria-pressed={isActive ? 'true' : 'false'}
+                          >
+                            {cellVal}
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    )}
 
-  {equip.DecomposeItems.length > 0 && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="decomposeLabel">{ui.decomposeLabel}</h2>
-      </div>
-      <ul class="source-list">
-        {equip.DecomposeItems.map((entry) => {
-          const parsed = parseDecompose(entry);
-          return parsed ? (
-            <li>
-              <ItemLink itemId={parsed.itemId} p={p} count={parsed.count} />
-              <span class="src-id">#{parsed.itemId}</span>
-            </li>
+    {suitBind && (
+      <section>
+        <div class="section-title">
+          <h2 data-i18n="suitLabel">{ui.suitLabel}</h2>
+        </div>
+        <div class="card">
+          {suitLinked ? (
+            <a href={equipmentHref('suit', equip.SuitID)} class="suit-link">
+              <span {...suitBind.attrs}>{suitBind.text}</span>
+              <span class="tag">#{equip.SuitID}</span>
+            </a>
           ) : (
-            <li>
-              <span>{entry}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  )}
+            <span><span {...suitBind.attrs}>{suitBind.text}</span> <span class="tag">#{equip.SuitID}</span></span>
+          )}
+        </div>
+      </section>
+    )}
+
+    {equip.DecomposeItems.length > 0 && (
+      <section>
+        <div class="section-title">
+          <h2 data-i18n="decomposeLabel">{ui.decomposeLabel}</h2>
+        </div>
+        <ul class="source-list">
+          {equip.DecomposeItems.map((entry, idx) => {
+            const parsed = parseDecompose(entry);
+            return parsed ? (
+              <li data-eq-decompose-row={idx}>
+                <ItemLink itemId={parsed.itemId} p={p} count={parsed.count} />
+                <span class="src-id">#{parsed.itemId}</span>
+              </li>
+            ) : (
+              <li data-eq-decompose-row={idx}>
+                <span>{entry}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+
+    <script
+      is:inline
+      id="sub-equip-detail-data"
+      type="application/json"
+      set:html={JSON.stringify(detailPayload).replace(/</g, '\\u003c')}
+    ></script>
+  </div>
 
   <nav class="pager">
     {prev && (() => {
-      const prevName = p.tf((l) => equipName(prev, l));
+      const prevName = p.tf((l) => equipName(prev.canonical, l));
       return (
-        <a href={equipmentHref('sub', prev.ID)}>
+        <a href={equipmentHref('sub', prev.key)}>
           <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
           <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
         </a>
       );
     })()}
     {next && (() => {
-      const nextName = p.tf((l) => equipName(next, l));
+      const nextName = p.tf((l) => equipName(next.canonical, l));
       return (
-        <a href={equipmentHref('sub', next.ID)} style="text-align: right">
+        <a href={equipmentHref('sub', next.key)} style="text-align: right">
           <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
           <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
         </a>
       );
     })()}
   </nav>
+
+  <script>
+    import '../../scripts/sub-equipment-detail';
+  </script>
 </Base>

@@ -3,7 +3,7 @@ import { UI, type Strings } from '../data/i18n';
 import { itemsData } from '../data/items';
 import { characters } from '../data/characters';
 import { motives } from '../data/motives';
-import { subEquipment, mainEquipment, suits } from '../data/equipment';
+import { subEquipmentGroups, mainEquipment, suits } from '../data/equipment';
 import { enemies } from '../data/enemies';
 import { dungeonList } from '../data/dungeons';
 import { abyssList } from '../data/abyss';
@@ -20,7 +20,7 @@ interface Props {
 const { active } = Astro.props;
 const ui = UI.zh;
 
-const equipmentTotal = subEquipment.length + mainEquipment.length + suits.length;
+const equipmentTotal = subEquipmentGroups.length + mainEquipment.length + suits.length;
 const hotelTotal =
   roomTypes.length +
   talentNodes.length +

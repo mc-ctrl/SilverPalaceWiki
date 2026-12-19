@@ -89,8 +89,20 @@ export function itemHref(id: number): string {
   return siteHref(`/items/${id}`);
 }
 
-export function equipmentHref(kind: 'sub' | 'main' | 'suit', id: number): string {
+export function equipmentHref(kind: 'sub' | 'main' | 'suit', id: number | string): string {
   return siteHref(`/equipment/${kind}/${id}`);
+}
+
+export function subEquipmentHref(
+  key: string,
+  opts?: { lv?: number | null; r?: number | null },
+): string {
+  const base = equipmentHref('sub', key);
+  const params = new URLSearchParams();
+  if (opts?.lv != null) params.set('lv', String(opts.lv));
+  if (opts?.r != null) params.set('r', String(opts.r));
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
 }
 
 export function motiveHref(id: number): string {

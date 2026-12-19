@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { stripRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
+import { groupSubEquipment } from '../src/data/subEquipmentGroups.ts';
 
 const wikiRoot = fileURLToPath(new URL('..', import.meta.url));
 const projectRoot = path.join(wikiRoot, '..');
@@ -100,6 +101,7 @@ export function buildSearchIndexes() {
 
   const rawEquip = readJson('equipment.json');
   const subEquip = [...rawEquip.SubEquipment].sort((a, b) => a.ID - b.ID);
+  const { groups: subGroups } = groupSubEquipment(subEquip, (id) => itemRarityById.get(id) ?? 1);
   const mainEquip = [...rawEquip.MainEquipment].sort((a, b) => a.ID - b.ID);
   const suits = [...rawEquip.Suits].sort((a, b) => a.SuitID - b.SuitID);
   const slotById = new Map((rawEquip.Slots ?? []).map((s) => [s.ID, s]));
@@ -206,18 +208,22 @@ export function buildSearchIndexes() {
       const rarity = itemRarityById.get(e.ID) ?? 1;
       rows.push([2, e.ID, name, subParts.join(' · '), rarity, 'main', toShortIcon(e.Icon)]);
     }
-    for (const e of subEquip) {
-      const name = textOf(e.Name, lang) || `Equip ${e.ID}`;
+    for (const group of subGroups) {
+      const e = group.canonical;
+      const name = textOf(e.Name, lang) || `Equip ${group.key}`;
       const slotRow = slotById.get(e.Slot);
       const sName = slotRow
         ? textOf(slotRow.Name, lang)
         : FALLBACK_SLOTS[e.Slot]?.[lang] || FALLBACK_SLOTS[e.Slot]?.zh || '';
-      const attrNames = (e.MainAttributes ?? [])
-        .map((a) => textOf(a.Name, lang))
-        .filter(Boolean);
-      const subParts = [sName, `Lv.${e.EquipmentLevel}`, ...attrNames].filter(Boolean);
-      const rarity = itemRarityById.get(e.ID) ?? 1;
-      rows.push([2, e.ID, name, subParts.join(' · '), rarity, 'sub', toShortIcon(e.Icon)]);
+      const suitName = textOf(e.SuitName, lang);
+      const attrNames = Array.from(
+        new Set([
+          ...(e.MainAttributes ?? []).map((a) => textOf(a.Name, lang)),
+          ...(e.SubAttributes ?? []).map((a) => textOf(a.Name, lang)),
+        ]),
+      ).filter(Boolean);
+      const subParts = [sName, suitName, ...attrNames].filter(Boolean);
+      rows.push([2, group.key, name, subParts.join(' · '), group.defaultVariant.rarity, 'sub', toShortIcon(e.Icon)]);
     }
 
     // 3: items

@@ -1,14 +1,14 @@
 ---
 import SubEquipmentDetailPage from '../../../components/pages/SubEquipmentDetailPage.astro';
-import { subEquipment } from '../../../data/equipment';
+import { subEquipmentGroups } from '../../../data/equipment';
 
 export function getStaticPaths() {
-  return subEquipment.map((equip) => ({
-    params: { id: String(equip.ID) },
-    props: { id: equip.ID },
+  return subEquipmentGroups.map((group) => ({
+    params: { id: group.key },
+    props: { groupKey: group.key },
   }));
 }
 
-const { id } = Astro.props;
+const { groupKey } = Astro.props;
 ---
-<SubEquipmentDetailPage path={Astro.url.pathname} id={id} />
+<SubEquipmentDetailPage path={Astro.url.pathname} groupKey={groupKey} />

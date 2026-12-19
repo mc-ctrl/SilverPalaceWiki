@@ -9,10 +9,10 @@ import {
   suitName,
   textOf,
   slotName,
-  equipmentRarity,
   equipName,
-  subEquipmentBySuit,
+  subEquipmentGroupsBySuit,
 } from '../../data/equipment';
+import { formatAttributeValue } from '../../data/attributeRules';
 import { equipmentHref, moduleHref } from '../../data/paths';
 
 interface Props {
@@ -33,7 +33,7 @@ const name = p.tf((l) => suitName(suit, l));
 const nameKey = p.keyFn((l) => suitName(suit, l));
 const effectsZh = textOf(suit.Description, 'zh');
 const effectsBind = effectsZh ? p.t(suit.Description) : null;
-const members = subEquipmentBySuit(suit.SuitID);
+const members = subEquipmentGroupsBySuit(suit.SuitID);
 
 p.setTitle((l) => `${suitName(suit, l)} · ${UI[l].equipmentTitle} · ${UI[l].siteTitle}`);
 ---
@@ -75,18 +75,37 @@ p.setTitle((l) => `${suitName(suit, l)} · ${UI[l].equipmentTitle} · ${UI[l].si
       <h2><span data-i18n="suitMembersLabel">{ui.suitMembersLabel}</span> ({members.length})</h2>
     </div>
     <div class="item-grid">
-      {members.map((member) => (
-        <EquipmentCard
-          href={equipmentHref('sub', member.ID)}
-          icon={member.Icon}
-          name={equipName(member, 'zh')}
-          nameKey={p.keyFn((l) => equipName(member, l))}
-          subline={`${slotName(member.Slot, 'zh')} · ${ui.levelLabel} ${member.EquipmentLevel}`}
-          sublineKey={p.keyFn((l) => `${slotName(member.Slot, l)} · ${UI[l].levelLabel} ${member.EquipmentLevel}`)}
-          id={member.ID}
-          rarity={equipmentRarity(member.ID)}
-        />
-      ))}
+      {members.map((group) => {
+        const member = group.canonical;
+        const attrs = [
+          ...member.MainAttributes.map((attr) => ({
+            name: textOf(attr.Name, 'zh'),
+            nameKey: p.key(attr.Name),
+            value: formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, 'zh', 1),
+            kind: 'main' as const,
+          })),
+          ...member.SubAttributes.map((attr) => ({
+            name: textOf(attr.Name, 'zh'),
+            nameKey: p.key(attr.Name),
+            value: formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, 'zh', 1),
+            kind: 'sub' as const,
+          })),
+        ];
+        return (
+          <EquipmentCard
+            href={equipmentHref('sub', group.key)}
+            icon={member.Icon}
+            name={equipName(member, 'zh')}
+            nameKey={p.keyFn((l) => equipName(member, l))}
+            subline={slotName(member.Slot, 'zh')}
+            sublineKey={p.keyFn((l) => slotName(member.Slot, l))}
+            id={group.key}
+            idTitle={`#${group.defaultVariant.id}`}
+            rarity={group.defaultVariant.rarity}
+            mainAttrs={attrs}
+          />
+        );
+      })}
     </div>
   </section>
 

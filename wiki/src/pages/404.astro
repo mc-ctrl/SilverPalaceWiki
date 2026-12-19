@@ -1,9 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import { UI } from '../data/i18n';
+import { subEquipmentGroups } from '../data/equipment';
 import { artUrl, brandUrl, siteHref } from '../data/paths';
 
 const ui = UI.zh;
+const validSubKeys = subEquipmentGroups.map((group) => group.key);
+const subBasePath = siteHref('/equipment/sub');
 ---
 <Base
   title={ui.notFoundTitle}
@@ -11,6 +14,20 @@ const ui = UI.zh;
   path="/404"
   layoutMode="editorial"
 >
+  <script is:inline define:vars={{ validSubKeys, subBasePath }}>
+    (() => {
+      const m = location.pathname.match(/\/equipment\/sub\/71(\d{2})(\d)(\d{3})\/?$/);
+      if (!m) return;
+      const lv = Number(m[1]);
+      const r = Number(m[2]);
+      const key = m[3];
+      if (!validSubKeys.includes(key)) return;
+      const qs = new URLSearchParams(location.search);
+      qs.set('lv', String(lv));
+      qs.set('r', String(r));
+      location.replace(`${subBasePath}${key}/?${qs.toString()}${location.hash || ''}`);
+    })();
+  </script>
   <section class="notfound-folio arch-frame">
     <div class="notfound-folio__banner">
       <img src={artUrl('scene-spire.webp')} alt="" loading="eager" />

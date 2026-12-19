@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSET_MANIFEST } from '../src/generated/asset-manifest.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
+import { groupSubEquipment } from '../src/data/subEquipmentGroups.ts';
 
 const distRoot = fileURLToPath(new URL('../dist', import.meta.url));
 const outputDir = fileURLToPath(new URL('../../WikiOutput', import.meta.url));
@@ -316,6 +317,114 @@ if (existsSync(path.join(outputDir, 'items.json'))) {
   }
 }
 
+// 3a2. Verify grouped sub-equipment consistency across equipment.json, dist HTML, /data/equipment-*, /search/index-*, and _redirects
+if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(outputDir, 'items.json'))) {
+  const rawEquip = JSON.parse(readFileSync(path.join(outputDir, 'equipment.json'), 'utf-8'));
+  const rawItemsForEq = JSON.parse(readFileSync(path.join(outputDir, 'items.json'), 'utf-8'));
+  const itemRarityById = new Map((rawItemsForEq.items ?? []).map((x) => [x.id, x.rarity]));
+  const { groups: expectedSubGroups } = groupSubEquipment(
+    rawEquip.SubEquipment ?? [],
+    (id) => itemRarityById.get(id) ?? 1,
+  );
+  const expectedGroupCount = expectedSubGroups.length;
+
+  const builtSubPages = htmlFiles.filter((f) =>
+    /^equipment\/sub\/[^/]+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtSubPages.length !== expectedGroupCount) {
+    semanticErrors.push(
+      `sub-equipment HTML page count mismatch: built=${builtSubPages.length} vs expected groups=${expectedGroupCount}`,
+    );
+  }
+
+  const zhEquipFile = path.join(distRoot, ASSET_MANIFEST.data.equipment.zh.replace(/^\//, ''));
+  if (existsSync(zhEquipFile)) {
+    const parsedEq = JSON.parse(readFileSync(zhEquipFile, 'utf-8'));
+    if ((parsedEq.subs || []).length !== expectedGroupCount) {
+      semanticErrors.push(
+        `equipment list dataset group count mismatch: data=${(parsedEq.subs || []).length} vs expected=${expectedGroupCount}`,
+      );
+    }
+  }
+
+  for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
+    const sFile = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(sFile)) continue;
+    const parsed = JSON.parse(readFileSync(sFile, 'utf-8'));
+    const eqModIdx = (parsed.m || []).indexOf('equipment');
+    const searchSubCount = (parsed.r || []).filter(
+      (row) => row[0] === eqModIdx && row[5] === 'sub',
+    ).length;
+    if (searchSubCount !== expectedGroupCount) {
+      semanticErrors.push(
+        `search index (${lang}) sub-equipment count mismatch: search=${searchSubCount} vs expected=${expectedGroupCount}`,
+      );
+    }
+  }
+
+  const e011 = readDistHtml('equipment/sub/011/index.html');
+  if (e011) {
+    if (
+      !e011.includes('data-sub-equip-detail') ||
+      !e011.includes('data-eq-main-cell') ||
+      !e011.includes('data-eq-sub-cell') ||
+      !e011.includes('id="sub-equip-detail-data"')
+    ) {
+      semanticErrors.push('equipment/sub/011 missing merged detail switcher or comparison matrices');
+    }
+  }
+
+  const suit1 = readDistHtml('equipment/suit/1/index.html');
+  if (suit1) {
+    const memberCardCount = (suit1.match(/class="item-card"/g) || []).length;
+    if (memberCardCount !== 4) {
+      semanticErrors.push(`equipment/suit/1 expected 4 deduplicated member cards, got ${memberCardCount}`);
+    }
+  }
+
+  const itemSubSample = readDistHtml('items/71201011/index.html');
+  if (itemSubSample && !/href="\/equipment\/sub\/011\/\?lv=20(?:&amp;|&#38;|&)r=1"/.test(itemSubSample)) {
+    semanticErrors.push('items/71201011 missing bidirectional link to /equipment/sub/011/?lv=20&r=1');
+  }
+
+  // Validate Cloudflare Pages _redirects limits & legacy redirect targets
+  const redirectsFile = path.join(distRoot, '_redirects');
+  if (existsSync(redirectsFile)) {
+    const redirectLines = readFileSync(redirectsFile, 'utf-8')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'));
+    let staticRules = 0;
+    let dynamicRules = 0;
+    let legacySubRules = 0;
+    for (const line of redirectLines) {
+      const parts = line.split(/\s+/);
+      const [src, dest] = parts;
+      if (!src || !dest) continue;
+      if (src.includes('*') || src.includes(':')) dynamicRules += 1;
+      else staticRules += 1;
+      if (/^\/equipment\/sub\/71\d{6}\/$/.test(src)) {
+        legacySubRules += 1;
+        checkRootTarget('_redirects', dest);
+      }
+    }
+    if (staticRules > 2000) {
+      semanticErrors.push(`_redirects static rules (${staticRules}) exceed CF Pages limit 2000`);
+    }
+    if (dynamicRules > 100) {
+      semanticErrors.push(`_redirects dynamic rules (${dynamicRules}) exceed CF Pages limit 100`);
+    }
+    if (legacySubRules !== (rawEquip.SubEquipment ?? []).length) {
+      semanticErrors.push(
+        `_redirects legacy sub-equipment rule count (${legacySubRules}) != raw SubEquipment count (${(rawEquip.SubEquipment ?? []).length})`,
+      );
+    }
+    console.log(
+      `[check-links] sub-equipment dedup: ${builtSubPages.length} pages, _redirects static=${staticRules}/2000 dynamic=${dynamicRules}/100 (legacy_sub=${legacySubRules})`,
+    );
+  }
+}
+
 // 3b. Semantic regressions on built HTML pages
 function readDistHtml(rel) {
   const full = path.join(distRoot, rel);
@@ -591,7 +700,7 @@ for (const sampleRoute of [
   'index.html',
   'characters/1501/index.html',
   'motives/12051001/index.html',
-  'equipment/sub/71201011/index.html',
+  'equipment/sub/011/index.html',
   'equipment/main/72100001/index.html',
   'equipment/main/72205015/index.html',
   'items/1/index.html',

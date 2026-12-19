@@ -22,7 +22,7 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 |---|---|---|
 | **Characters** | `/characters/` | 21 playable characters, Lv.1–80 stats & breakthroughs, skills & hidden hit frames, personas, skins, signature Motives, and **Hilbert's Hotel character profiles & assist skills** |
 | **Motives** | `/motives/` | 72 Motives with Lv.1–80 growth, refinement curves, and Breakthrough 7 flip-card skins & lore |
-| **Equipment** | `/equipment/` | 1,280 Implements (sub-equipment with 0–5 refine sliders), 175 Epiphanies (enchant pools & pity), and 13 Suit sets |
+| **Equipment** | `/equipment/` | 64 Implements (covering 1,280 Lv.20–70 × 1–5★ variants with live tier switchers, 0–5 refine sliders & comparison matrices), 175 Epiphanies (enchant pools & pity), and 13 Suit sets |
 | **Items** | `/items/` | 3,084 public items with structured acquisition sources |
 | **Enemies** | `/enemies/` | 102 enemy profiles with types, lore descriptions, and armor/resistance metadata |
 | **Thought Experiment** | `/abyss/` | 3 themes, 24 layers, 44 rooms, and star-tier rewards |
@@ -36,7 +36,7 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 
 ## Architecture Highlights
 
-- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (~6,437 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
+- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (~5,221 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
   1. Content-hashed global UI dictionaries (`/i18n/{lang}.<hash>.json`),
   2. Minimal per-page differential translation payloads (`<script id="page-i18n" type="application/json">`),
   3. On-demand hashed list/dialogue payloads (`/data/*-{lang}.<hash>.json`), including 220 bucketed commission-dialogue chunks.

@@ -1,7 +1,8 @@
 // Generates content-hashed static JSON payloads before `astro build` / `astro check`:
 // 1. public/i18n/{zh,en,ko,zhtw,ja}.<hash>.json  — shared UI chrome dictionary (5 files)
 // 2. public/data/items-{lang}.<hash>.json         — 2,619 item list summaries per language
-// 3. public/data/equipment-{lang}.<hash>.json     — 1,600 sub-equipment summaries + attribute filters per language
+// 3. public/data/equipment-{lang}.<hash>.json     — 64 grouped sub-equipment summaries + suit/attribute filters per language
+// 4. public/_redirects                            — idempotent v1.0 legacy sub-equipment 301 redirect block
 // 4. public/data/catalysts-{lang}.<hash>.json     — 166 Hilbert Hotel catalyst summaries + options per language
 // 5. src/generated/asset-manifest.ts              — typed manifest imported by client scripts (zero HTML overhead)
 import { createHash } from 'node:crypto';
@@ -11,6 +12,12 @@ import { fileURLToPath } from 'node:url';
 import { stripRichText, renderDialogueRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
+import {
+  groupSubEquipment,
+  isLegacyV1SubEquipment,
+  MAX_LEGACY_SUB_REDIRECTS,
+  variantTierKey,
+} from '../src/data/subEquipmentGroups.ts';
 import { buildSearchIndexes } from './build-search-index.mjs';
 
 const wikiRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -79,6 +86,7 @@ const itemRarityById = new Map(itemVis.routableItems.map((item) => [item.id, ite
 
 const rawEquip = readJson('equipment.json');
 const subEquip = [...rawEquip.SubEquipment].sort((a, b) => a.ID - b.ID);
+const { groups: subGroups } = groupSubEquipment(subEquip, (id) => itemRarityById.get(id) ?? 1);
 const equipSlots = [...(rawEquip.Slots ?? [])].sort((a, b) => a.ID - b.ID);
 const slotById = new Map(equipSlots.map((s) => [s.ID, s]));
 const FALLBACK_SLOTS = {
@@ -166,41 +174,86 @@ for (const lang of LOCALES) {
   const itemsFile = writeHashed(publicDataDir, `items-${lang}`, { categories: itemCats, items: itemRows }, keepData);
   itemsManifest[lang] = `/data/${itemsFile}`;
 
-  // Equipment sub list dataset
+  // Equipment sub list dataset (grouped into 64 canonical pieces)
   const attrSet = new Set();
-  const subRows = subEquip.map((equip) => {
+  const suitMap = new Map();
+  const subRows = subGroups.map((group) => {
+    const equip = group.canonical;
     const slotRow = slotById.get(equip.Slot);
     const sName = slotRow
       ? textOf(slotRow.Name, lang)
       : FALLBACK_SLOTS[equip.Slot]?.[lang] || FALLBACK_SLOTS[equip.Slot]?.zh || `Slot ${equip.Slot}`;
-    const mainAttrs = (equip.MainAttributes ?? []).map((attr) => {
+    const sSuitName = textOf(equip.SuitName, lang) || (equip.SuitID > 0 ? `Suit ${equip.SuitID}` : '');
+    if (equip.SuitID > 0 && !suitMap.has(equip.SuitID)) {
+      suitMap.set(equip.SuitID, sSuitName);
+    }
+
+    const mainAttr = (equip.MainAttributes ?? [])[0];
+    const subAttr = (equip.SubAttributes ?? [])[0];
+    const mainAttrName = mainAttr ? textOf(mainAttr.Name, lang) : '';
+    const subAttrName = subAttr ? textOf(subAttr.Name, lang) : '';
+    const attrKeySet = new Set();
+    for (const attr of equip.MainAttributes ?? []) {
       const n = textOf(attr.Name, lang);
-      if (n) attrSet.add(n);
-      return {
-        name: n,
-        value: formatAttr(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, lang, 1),
+      if (n) {
+        attrSet.add(n);
+        attrKeySet.add(n);
+      }
+    }
+    for (const attr of equip.SubAttributes ?? []) {
+      const n = textOf(attr.Name, lang);
+      if (n) {
+        attrSet.add(n);
+        attrKeySet.add(n);
+      }
+    }
+
+    const mainByTier = {};
+    const subByRare = {};
+    for (const variant of group.variants) {
+      const ma = (variant.equip.MainAttributes ?? [])[0];
+      mainByTier[variantTierKey(variant.level, variant.rarity)] = {
+        id: variant.id,
+        val: ma ? formatAttr(ma.Type, ma.PreciseValue ?? ma.Value ?? ma.BaseValue, lang, 1) : '',
       };
-    });
-    const subAttrNames = (equip.SubAttributes ?? []).map((attr) => {
-      const n = textOf(attr.Name, lang);
-      if (n) attrSet.add(n);
-      return n;
-    });
-    const attrKeys = Array.from(new Set([...mainAttrs.map((m) => m.name), ...subAttrNames])).filter(Boolean);
+      const rKey = String(variant.rarity);
+      if (!(rKey in subByRare)) {
+        const sa = (variant.equip.SubAttributes ?? [])[0];
+        if (sa) {
+          subByRare[rKey] = formatAttr(sa.Type, sa.PreciseValue ?? sa.Value ?? sa.BaseValue, lang, 1);
+        }
+      }
+    }
+
     return {
-      id: equip.ID,
-      name: textOf(equip.Name, lang) || `Equip ${equip.ID}`,
+      key: group.key,
+      defaultId: group.defaultVariant.id,
+      defaultLevel: group.defaultVariant.level,
+      defaultRarity: group.defaultVariant.rarity,
+      name: textOf(equip.Name, lang) || `Equip ${group.key}`,
       slotName: sName,
       slot: equip.Slot,
-      rarity: itemRarityById.get(equip.ID) ?? 1,
+      suitId: equip.SuitID,
+      suitName: sSuitName,
       icon: toWebpIcon(equip.Icon),
-      level: equip.EquipmentLevel,
-      attrKeys,
-      mainAttrs,
+      mainAttrName,
+      subAttrName,
+      attrKeys: Array.from(attrKeySet),
+      variantIds: group.variantIds,
+      mainByTier,
+      subByRare,
     };
   });
   const attrs = [...attrSet].sort((a, b) => a.localeCompare(b, numLocaleOf(lang)));
-  const eqFile = writeHashed(publicDataDir, `equipment-${lang}`, { attrs, subs: subRows }, keepData);
+  const suitList = [...suitMap.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([id, name]) => ({ id, name }));
+  const eqFile = writeHashed(
+    publicDataDir,
+    `equipment-${lang}`,
+    { attrs, suits: suitList, subs: subRows },
+    keepData,
+  );
   equipManifest[lang] = `/data/${eqFile}`;
 
   // Catalysts (gems) list dataset
@@ -387,6 +440,45 @@ if (existsSync(dialoguesPath)) {
 
 pruneStale(publicDataDir, keepData);
 
+// ---- 2c. Maintain v1.0 legacy sub-equipment 301 redirect block in public/_redirects ----
+const redirectsPath = path.join(wikiRoot, 'public', '_redirects');
+const BEGIN_MARKER = '# BEGIN AUTO-GENERATED: legacy-sub-equipment';
+const END_MARKER = '# END AUTO-GENERATED: legacy-sub-equipment';
+const legacyRedirectPairs = [];
+for (const group of subGroups) {
+  for (const variant of group.variants) {
+    if (isLegacyV1SubEquipment(variant.id, variant.level, variant.rarity)) {
+      legacyRedirectPairs.push({
+        id: variant.id,
+        line: `/equipment/sub/${variant.id}/ /equipment/sub/${group.key}/?lv=${variant.level}&r=${variant.rarity} 301`,
+      });
+    }
+  }
+}
+legacyRedirectPairs.sort((a, b) => a.id - b.id);
+if (legacyRedirectPairs.length > MAX_LEGACY_SUB_REDIRECTS) {
+  throw new Error(
+    `[build-static-data] legacy sub-equipment redirect count (${legacyRedirectPairs.length}) exceeds cap (${MAX_LEGACY_SUB_REDIRECTS})`,
+  );
+}
+const rawRedirects = existsSync(redirectsPath) ? readFileSync(redirectsPath, 'utf-8') : '';
+const eol = rawRedirects.includes('\r\n') ? '\r\n' : '\n';
+const strippedRedirects = rawRedirects
+  .replace(new RegExp(`(?:\\r?\\n)*${BEGIN_MARKER}[\\s\\S]*?${END_MARKER}`, 'g'), '')
+  .trimEnd();
+const nextRedirects =
+  [
+    strippedRedirects,
+    '',
+    BEGIN_MARKER,
+    ...legacyRedirectPairs.map((entry) => entry.line),
+    END_MARKER,
+    '',
+  ].join(eol);
+if (nextRedirects !== rawRedirects) {
+  writeFileSync(redirectsPath, nextRedirects, 'utf-8');
+}
+
 // ---- 3. Search indexes (12 files) ----
 const { manifest: searchManifest, count: searchCount } = buildSearchIndexes();
 
@@ -429,6 +521,9 @@ if (prevManifest !== manifestSrc) {
 
 console.log(
   `[build-static-data] items visibility: raw=${itemVis.summary.raw}, public=${itemVis.summary.public}, id_only=${itemVis.summary.idOnly}, needs_review=${itemVis.summary.needsReview}, excluded=${itemVis.summary.excluded} (${JSON.stringify(itemVis.summary.reasons)})`,
+);
+console.log(
+  `[build-static-data] sub-equipment grouped: raw=${subEquip.length} -> groups=${subGroups.length}, legacy_301=${legacyRedirectPairs.length}`,
 );
 console.log(
   `[build-static-data] emitted ${keepI18n.size} UI dicts + ${keepData.size - dialogueChunkCount} list datasets + ${dialogueChunkCount} dialogue chunks + ${searchCount} search indexes -> src/generated/asset-manifest.ts`,

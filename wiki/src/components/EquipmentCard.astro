@@ -15,12 +15,13 @@ interface Props {
   sublinePrefixIcon?: string | null;
   sublineIcon?: string | null;
   id: string | number;
+  idTitle?: string;
   rarity?: number;
   iconSquare?: boolean;
   iconNoRarityBg?: boolean;
   class?: string;
   iconClass?: string;
-  mainAttrs?: Array<{ name: string; value: string }>;
+  mainAttrs?: Array<{ name: string; nameKey?: number; value: string; kind?: 'main' | 'sub' }>;
 }
 
 const {
@@ -35,6 +36,7 @@ const {
   sublinePrefixIcon,
   sublineIcon,
   id,
+  idTitle,
   rarity,
   iconSquare,
   iconNoRarityBg,
@@ -61,12 +63,15 @@ const {
           <span data-t={sublineKey !== undefined ? String(sublineKey) : undefined}>{subline}</span>
         )}
       </span>
-      <span class="id">#{id}</span>
+      <span class="id" title={idTitle}>#{id}</span>
     </span>
     {mainAttrs && mainAttrs.length > 0 && (
       <span class="eq-card-attrs">
         {mainAttrs.map((attr) => (
-          <span class="eq-attr-tag">{attr.name} {attr.value}</span>
+          <span class:list={['eq-attr-tag', attr.kind === 'sub' && 'eq-attr-tag--sub']}>
+            <span data-t={attr.nameKey !== undefined ? String(attr.nameKey) : undefined}>{attr.name}</span>{' '}
+            {attr.value}
+          </span>
         ))}
       </span>
     )}

@@ -3,8 +3,15 @@ import { itemById } from './items';
 import { assetUrl } from './paths';
 import { loadWikiJson, textOf, type LocalizedText } from './shared';
 import { formatAttributeValue } from './attributeRules';
+import {
+  groupSubEquipment,
+  variantTierKey,
+  type SubEquipmentGroup,
+  type SubEquipmentVariant,
+  type SubEquipmentVariantLookup,
+} from './subEquipmentGroups';
 
-export { textOf };
+export { textOf, variantTierKey, type SubEquipmentGroup, type SubEquipmentVariant, type SubEquipmentVariantLookup };
 
 export interface EquipAttribute {
   Type: string;
@@ -204,52 +211,134 @@ export function subEquipmentBySuit(suitId: number): SubEquipment[] {
 
 export const NAMED_SUIT_IDS = new Set(suits.map((suit) => suit.SuitID));
 
+const groupedSub = groupSubEquipment<SubEquipment>(subEquipment, equipmentRarity);
+export const subEquipmentGroups: SubEquipmentGroup<SubEquipment>[] = groupedSub.groups;
+export const subEquipmentGroupByKey: Map<string, SubEquipmentGroup<SubEquipment>> =
+  groupedSub.groupByKey;
+export const subEquipmentVariantById: Map<number, SubEquipmentVariantLookup<SubEquipment>> =
+  groupedSub.variantLookupById;
+
+export function subEquipmentGroupsBySuit(suitId: number): SubEquipmentGroup<SubEquipment>[] {
+  return subEquipmentGroups.filter((group) => group.canonical.SuitID === suitId);
+}
+
 export interface SubAttrPreview {
   name: string;
   value: string;
+  kind?: 'main' | 'sub';
 }
 
-export interface SubSummary {
-  id: number;
+export interface SubGroupSummary {
+  key: string;
+  defaultId: number;
+  defaultLevel: number;
+  defaultRarity: number;
   name: string;
   slotName: string;
   slot: number;
-  rarity: number;
+  suitId: number;
+  suitName: string;
   icon: string | null;
-  level: number;
+  mainAttrName: string;
+  subAttrName: string;
   attrKeys: string[];
-  mainAttrs: SubAttrPreview[];
+  variantIds: number[];
+  mainByTier: Record<string, { id: number; val: string }>;
+  subByRare: Record<string, string>;
 }
 
-export function toSubSummary(equip: SubEquipment, lang: Locale): SubSummary {
-  const mainAttrs: SubAttrPreview[] = (equip.MainAttributes ?? []).map((attr) => ({
-    name: textOf(attr.Name, lang),
-    value: formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, lang, 1),
-  }));
-  const subAttrNames = (equip.SubAttributes ?? []).map((attr) => textOf(attr.Name, lang));
-  const attrKeys = Array.from(new Set([...mainAttrs.map((m) => m.name), ...subAttrNames])).filter(Boolean);
+export function subGroupSuitName(equip: SubEquipment, lang: Locale): string {
+  return textOf(equip.SuitName, lang) || (equip.SuitID > 0 ? `Suit ${equip.SuitID}` : '');
+}
+
+export function toSubGroupSummary(
+  group: SubEquipmentGroup<SubEquipment>,
+  lang: Locale,
+): SubGroupSummary {
+  const canonical = group.canonical;
+  const mainAttr = canonical.MainAttributes[0];
+  const subAttr = canonical.SubAttributes[0];
+  const mainAttrName = mainAttr ? textOf(mainAttr.Name, lang) : '';
+  const subAttrName = subAttr ? textOf(subAttr.Name, lang) : '';
+
+  const attrKeySet = new Set<string>();
+  for (const attr of canonical.MainAttributes ?? []) {
+    const n = textOf(attr.Name, lang);
+    if (n) attrKeySet.add(n);
+  }
+  for (const attr of canonical.SubAttributes ?? []) {
+    const n = textOf(attr.Name, lang);
+    if (n) attrKeySet.add(n);
+  }
+
+  const mainByTier: Record<string, { id: number; val: string }> = {};
+  const subByRare: Record<string, string> = {};
+
+  for (const variant of group.variants) {
+    const ma = variant.equip.MainAttributes[0];
+    const maVal = ma
+      ? formatAttributeValue(ma.Type, ma.PreciseValue ?? ma.Value ?? ma.BaseValue, lang, 1)
+      : '';
+    mainByTier[variantTierKey(variant.level, variant.rarity)] = {
+      id: variant.id,
+      val: maVal,
+    };
+
+    const rKey = String(variant.rarity);
+    if (!(rKey in subByRare)) {
+      const sa = variant.equip.SubAttributes[0];
+      if (sa) {
+        subByRare[rKey] = formatAttributeValue(
+          sa.Type,
+          sa.PreciseValue ?? sa.Value ?? sa.BaseValue,
+          lang,
+          1,
+        );
+      }
+    }
+  }
 
   return {
-    id: equip.ID,
-    name: equipName(equip, lang),
-    slotName: slotName(equip.Slot, lang),
-    slot: equip.Slot,
-    rarity: equipmentRarity(equip.ID),
-    icon: assetUrl(equip.Icon) ?? null,
-    level: equip.EquipmentLevel,
-    attrKeys,
-    mainAttrs,
+    key: group.key,
+    defaultId: group.defaultVariant.id,
+    defaultLevel: group.defaultVariant.level,
+    defaultRarity: group.defaultVariant.rarity,
+    name: equipName(canonical, lang),
+    slotName: slotName(canonical.Slot, lang),
+    slot: canonical.Slot,
+    suitId: canonical.SuitID,
+    suitName: subGroupSuitName(canonical, lang),
+    icon: assetUrl(canonical.Icon) ?? null,
+    mainAttrName,
+    subAttrName,
+    attrKeys: Array.from(attrKeySet),
+    variantIds: group.variantIds,
+    mainByTier,
+    subByRare,
   };
+}
+
+export function availableSubSuits(lang: Locale): Array<{ id: number; name: string }> {
+  const map = new Map<number, string>();
+  for (const group of subEquipmentGroups) {
+    const sid = group.canonical.SuitID;
+    if (sid > 0 && !map.has(sid)) {
+      map.set(sid, subGroupSuitName(group.canonical, lang));
+    }
+  }
+  return Array.from(map.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([id, name]) => ({ id, name }));
 }
 
 export function availableEquipAttributes(lang: Locale): string[] {
   const set = new Set<string>();
-  for (const equip of subEquipment) {
-    for (const attr of equip.MainAttributes ?? []) {
+  for (const group of subEquipmentGroups) {
+    for (const attr of group.canonical.MainAttributes ?? []) {
       const n = textOf(attr.Name, lang);
       if (n) set.add(n);
     }
-    for (const attr of equip.SubAttributes ?? []) {
+    for (const attr of group.canonical.SubAttributes ?? []) {
       const n = textOf(attr.Name, lang);
       if (n) set.add(n);
     }
