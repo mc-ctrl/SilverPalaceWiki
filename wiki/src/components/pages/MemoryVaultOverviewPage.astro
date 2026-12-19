@@ -1,0 +1,104 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  memoryVaultData,
+  vaultHalls,
+  vaultBooks,
+  vaultGossips,
+  vaultObservations,
+} from '../../data/memoryVault';
+import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
+import { mainEquipmentGroups } from '../../data/equipment';
+import { assetUrl, memoryVaultListHref, moduleIcon, withBase } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const titleIcon = moduleIcon('memory-vault');
+
+const hallCards = vaultHalls.map((h, idx) => {
+  const count =
+    h.key === 'books'
+      ? vaultBooks.length
+      : h.key === 'gossip'
+        ? vaultGossips.length
+        : h.key === 'observations'
+          ? vaultObservations.length
+          : mainEquipmentGroups.length;
+  const href = h.portal_href
+    ? withBase(h.portal_href)
+    : memoryVaultListHref(h.key as 'books' | 'gossip' | 'observations');
+  const descBind = p.tf((l) => {
+    const pack = MEMORY_VAULT_STRINGS[l];
+    if (h.key === 'books') return pack.hallBooksDesc;
+    if (h.key === 'gossip') return pack.hallGossipDesc;
+    if (h.key === 'observations') return pack.hallObsDesc;
+    return pack.hallEpiphanyDesc;
+  });
+  const badgeBind =
+    h.key === 'epiphanies' ? p.tf((l) => MEMORY_VAULT_STRINGS[l].hallEpiphanyBadge) : null;
+  return {
+    hall: h,
+    folio: `HALL 0${idx + 1}`,
+    count,
+    href,
+    nameBind: p.t(h.names),
+    descBind,
+    badgeBind,
+    artUrl: assetUrl(h.icon),
+    isPortal: Boolean(h.portal_href),
+  };
+});
+
+p.setTitle((l) => `${UI[l].memoryVaultTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${ui.memoryVaultTitle} · ${ui.siteTitle}`}
+  description={ui.memoryVaultSubtitle}
+  path={path}
+  activeNav="memory-vault"
+  dataGeneratedAt={memoryVaultData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[{ label: ui.memoryVaultTitle, i18n: 'memoryVaultTitle' }]}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
+      )}
+      <h1 data-i18n="memoryVaultTitle">{ui.memoryVaultTitle}</h1>
+    </div>
+    <p class="lead" data-i18n="memoryVaultSubtitle">{ui.memoryVaultSubtitle}</p>
+  </div>
+
+  <div class="mv-halls-grid">
+    {hallCards.map((card) => (
+      <a class:list={['mv-hall-card arch-frame', card.isPortal && 'mv-hall-card--portal']} href={card.href}>
+        {card.artUrl && (
+          <img class="mv-hall-card__bg" src={card.artUrl} alt="" loading="lazy" aria-hidden="true" />
+        )}
+        <div class="mv-hall-card__scrim" aria-hidden="true"></div>
+        <div class="mv-hall-card__top">
+          <span class="mv-hall-card__folio">{card.folio}</span>
+          <span class="mv-hall-card__count mono-num">{card.count}</span>
+        </div>
+        <div class="mv-hall-card__body">
+          <div class="mv-hall-card__title-row">
+            <h2 class="mv-hall-card__name" {...card.nameBind.attrs}>{card.nameBind.text}</h2>
+            {card.badgeBind && (
+              <span class="mv-hall-card__badge" {...card.badgeBind.attrs}>{card.badgeBind.text}</span>
+            )}
+          </div>
+          <p class="mv-hall-card__desc" {...card.descBind.attrs}>{card.descBind.text}</p>
+        </div>
+        <span class="mv-hall-card__arrow" aria-hidden="true">→</span>
+      </a>
+    ))}
+  </div>
+</Base>

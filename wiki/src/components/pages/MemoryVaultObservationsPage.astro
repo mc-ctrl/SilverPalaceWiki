@@ -1,0 +1,169 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  memoryVaultData,
+  vaultHallByKey,
+  vaultRegions,
+  vaultObservations,
+  vaultRegionName,
+  vaultSubregionName,
+} from '../../data/memoryVault';
+import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
+import { itemById, itemName } from '../../data/items';
+import { renderRichText, stripRichText } from '../../data/richText';
+import { assetUrl, itemHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const hall = vaultHallByKey.get('observations')!;
+const hallNameBind = p.t(hall.names);
+const hallNameKey = p.key(hall.names);
+const subBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].obsSubtitle);
+const allRegBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].allRegions);
+const allSubBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].allSubregions);
+const rewardLabelBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].obsRewardLabel);
+const emptyBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].obsEmptyResults);
+
+// 统计每个区域 / 街区观察志数量
+const regionObsCount = new Map<number, number>();
+const subregionObsCount = new Map<number, number>();
+for (const obs of vaultObservations) {
+  regionObsCount.set(obs.region_id, (regionObsCount.get(obs.region_id) ?? 0) + 1);
+  subregionObsCount.set(obs.subregion_id, (subregionObsCount.get(obs.subregion_id) ?? 0) + 1);
+}
+
+const activeRegions = vaultRegions
+  .filter((r) => (regionObsCount.get(r.id) ?? 0) > 0)
+  .map((r) => ({
+    ...r,
+    count: regionObsCount.get(r.id) ?? 0,
+    activeSubs: r.subregions
+      .filter((s) => (subregionObsCount.get(s.id) ?? 0) > 0)
+      .map((s) => ({ ...s, count: subregionObsCount.get(s.id) ?? 0 })),
+  }));
+
+p.setTitle((l) => `${hall.names[l] || hall.names.zh} · ${UI[l].memoryVaultTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${hallNameBind.text} · ${ui.memoryVaultTitle}`}
+  description={subBind.text}
+  path={path}
+  activeNav="memory-vault"
+  dataGeneratedAt={memoryVaultData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.memoryVaultTitle, i18n: 'memoryVaultTitle', href: moduleHref('memory-vault') },
+    { label: hallNameBind.text, tKey: hallNameKey },
+  ]}
+>
+  <div class="page-heading">
+    <h1 {...hallNameBind.attrs}>{hallNameBind.text}</h1>
+    <p class="lead" {...subBind.attrs}>{subBind.text}</p>
+  </div>
+
+  <div class="filter-bar mv-filter-bar">
+    <div class="filter-bar__main">
+      <input
+        type="search"
+        id="mv-obs-q"
+        class="filter-input"
+        placeholder={MEMORY_VAULT_STRINGS.zh.obsSearchPlaceholder}
+        {...p.bindAttrs({ placeholder: (l) => MEMORY_VAULT_STRINGS[l].obsSearchPlaceholder })}
+      />
+      <div class="mv-pill-row" role="group" aria-label="Region filter">
+        <button type="button" class="filter-pill is-active" data-mv-region="">
+          <span {...allRegBind.attrs}>{allRegBind.text}</span>
+          <span class="mv-pill-cnt">{vaultObservations.length}</span>
+        </button>
+        {activeRegions.map((reg) => {
+          const rb = p.t(reg.names);
+          return (
+            <button type="button" class="filter-pill" data-mv-region={String(reg.id)}>
+              <span {...rb.attrs}>{rb.text}</span>
+              <span class="mv-pill-cnt">{reg.count}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <div class="filter-bar__sub">
+      <select id="mv-obs-subregion" class="filter-select" aria-label="District filter">
+        <option value="" {...allSubBind.attrs}>{allSubBind.text}</option>
+        {activeRegions.flatMap((reg) =>
+          reg.activeSubs.map((sub) => {
+            const sb = p.tf((l) => `${reg.names[l] || reg.names.zh} · ${sub.names[l] || sub.names.zh} (${sub.count})`);
+            return (
+              <option value={String(sub.id)} data-region={String(reg.id)} {...sb.attrs}>
+                {sb.text}
+              </option>
+            );
+          }),
+        )}
+      </select>
+      <span id="mv-obs-count" class="filter-count">{vaultObservations.length} / {vaultObservations.length}</span>
+    </div>
+  </div>
+
+  <div id="mv-obs-list" class="mv-obs-grid">
+    {vaultObservations.map((obs) => {
+      const titleZh = obs.titles.zh || `#${obs.id}`;
+      const subZh = obs.subtitles?.zh || '';
+      const bodyZh = obs.contents.zh || '';
+      const regZh = vaultRegionName(obs.region_id, 'zh');
+      const subRegZh = vaultSubregionName(obs.subregion_id, 'zh');
+      const searchZh = `${obs.id} ${titleZh} ${subZh} ${stripRichText(bodyZh)} ${regZh} ${subRegZh}`.toLowerCase();
+
+      return (
+        <article
+          id={`obs-${obs.id}`}
+          class="mv-obs-card arch-frame"
+          data-obs-id={String(obs.id)}
+          data-region={String(obs.region_id)}
+          data-subregion={String(obs.subregion_id)}
+          data-search={searchZh}
+        >
+          <div class="mv-obs-card__top">
+            <span class="mv-obs-card__loc" data-obs-loc>{regZh} · {subRegZh}</span>
+            <span class="mono-num mv-obs-card__id">#{obs.id}</span>
+          </div>
+          <h3 class="mv-obs-card__title" data-obs-title>{titleZh}</h3>
+          <p class="mv-obs-card__sub" data-obs-sub hidden={!subZh}>{subZh}</p>
+          <div class="mv-obs-card__body" data-obs-body set:html={renderRichText(bodyZh)} />
+          {obs.rewards.length > 0 && (
+            <div class="mv-obs-card__rewards">
+              <span class="mv-obs-reward-lbl" {...rewardLabelBind.attrs}>{rewardLabelBind.text}:</span>
+              {obs.rewards.map((rw) => {
+                const it = itemById.get(rw.item_id);
+                const itNameBind = it ? p.tf((l) => itemName(it, l)) : null;
+                const itIcon = assetUrl(it?.icon);
+                return (
+                  <a class="mv-obs-reward-chip" href={itemHref(rw.item_id)}>
+                    {itIcon && <img src={itIcon} alt="" loading="lazy" />}
+                    {itNameBind ? <span {...itNameBind.attrs}>{itNameBind.text}</span> : <span>#{rw.item_id}</span>}
+                    <span class="mono-num">×{rw.count}</span>
+                  </a>
+                );
+              })}
+            </div>
+          )}
+        </article>
+      );
+    })}
+  </div>
+
+  <p id="mv-obs-empty" class="mv-empty" {...emptyBind.attrs} hidden>{emptyBind.text}</p>
+
+  <script>
+    import { initMemoryVaultObservations } from '../../scripts/memory-vault-observations';
+    initMemoryVaultObservations();
+  </script>
+</Base>

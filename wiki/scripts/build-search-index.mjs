@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
+import { MEMORY_VAULT_STRINGS } from '../src/data/memoryVaultStrings.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 import { groupSubEquipment } from '../src/data/subEquipmentGroups.ts';
 import { groupMainEquipment } from '../src/data/mainEquipmentGroups.ts';
@@ -71,12 +72,14 @@ export function buildSearchIndexes() {
     'characters',
     'motives',
     'equipment',
+    'reactor',
     'items',
     'enemies',
     'dungeons',
     'abyss',
     'hotel',
     'achievements',
+    'memory-vault',
     'guides',
     ...(includeCommissions ? ['commissions'] : []),
   ];
@@ -140,6 +143,25 @@ export function buildSearchIndexes() {
   const achievements = [...rawAchievements.achievements].sort((a, b) => a.id - b.id);
   const achCatById = new Map((rawAchievements.categories ?? []).map((c) => [c.id, c]));
 
+  const rawReactor = readJson('reactor.json');
+  const reactorCatalysts = [...(rawReactor.catalysts ?? [])].sort((a, b) => a.id - b.id);
+  const reactorTypeById = new Map((rawReactor.gem_types ?? []).map((t) => [t.id, t]));
+  const reactorTagById = new Map((rawReactor.effect_tags ?? []).map((t) => [t.id, t]));
+  const reactorSynByKey = new Map((rawReactor.synergies ?? []).map((s) => [s.key, s]));
+
+  const rawVault = readJson('memory_vault.json');
+  const vaultHallByKey = new Map((rawVault.halls ?? []).map((h) => [h.key, h]));
+  const vaultRegionById = new Map((rawVault.regions ?? []).map((r) => [r.id, r]));
+  const vaultSubregionById = new Map();
+  for (const reg of rawVault.regions ?? []) {
+    for (const sub of reg.subregions ?? []) {
+      vaultSubregionById.set(sub.id, sub);
+    }
+  }
+  const vaultBooks = [...(rawVault.books ?? [])].sort((a, b) => a.order - b.order || a.item_id - b.item_id);
+  const vaultGossips = [...(rawVault.gossips ?? [])].sort((a, b) => a.order - b.order || a.id - b.id);
+  const vaultObservations = [...(rawVault.observations ?? [])].sort((a, b) => a.id - b.id);
+
   const combatGuideManifestPath = path.join(
     wikiRoot,
     'src',
@@ -169,13 +191,16 @@ export function buildSearchIndexes() {
 
   for (const lang of LOCALES) {
     const ui = UI[lang];
+    const modIdxOf = (key) => modules.indexOf(key);
     // Compact tuple: [modIdx, id, name, subLabel, rarity, subPath, shortIcon]
     // URL reconstruction on client:
-    //   subPath === '' -> `/${m[modIdx]}/${id}/`
-    //   else           -> `/${m[modIdx]}/${subPath}/${id}/`
+    //   subPath === ''         -> `/${m[modIdx]}/${id}/`
+    //   subPath includes '#'   -> `/${m[modIdx]}/${subPath}${id}`
+    //   else                   -> `/${m[modIdx]}/${subPath}/${id}/`
     const rows = [];
 
-    // 0: characters
+    // characters
+    const charIdx = modIdxOf('characters');
     for (const c of characters) {
       const name = textOf(c.names, lang) || `Character ${c.id}`;
       const elem = textOf(elemById.get(c.element_id)?.names, lang);
@@ -184,23 +209,25 @@ export function buildSearchIndexes() {
       const hilbertSkill = textOf(hilbertProfileById.get(c.id)?.assist_skill?.name, lang);
       const subParts = [elem, ident, `${c.rarity}★`, title, hilbertSkill].filter(Boolean);
       const icon = toShortIcon(c.icons?.head || c.icons?.card);
-      rows.push([0, c.id, name, subParts.join(' · '), c.rarity, '', icon]);
+      rows.push([charIdx, c.id, name, subParts.join(' · '), c.rarity, '', icon]);
     }
 
-    // 1: motives
+    // motives
+    const motiveIdx = modIdxOf('motives');
     for (const m of motives) {
       const name = textOf(m.Name, lang) || `Motive ${m.ID}`;
       const ident = textOf(identById.get(m.Identity)?.names, lang);
       const subAttr = textOf(m.SubAttribute?.Names?.[0], lang);
       const subParts = [ident, subAttr, `${m.Rare}★`].filter(Boolean);
       const icon = toShortIcon(m.IconPath);
-      rows.push([1, m.ID, name, subParts.join(' · '), m.Rare, '', icon]);
+      rows.push([motiveIdx, m.ID, name, subParts.join(' · '), m.Rare, '', icon]);
     }
 
-    // 2: equipment (suits -> main -> sub)
+    // equipment (suits -> main -> sub)
+    const equipIdx = modIdxOf('equipment');
     for (const s of suits) {
       const name = textOf(s.Name, lang) || `Suit ${s.SuitID}`;
-      rows.push([2, s.SuitID, name, ui.suitTab, 0, 'suit', toShortIcon(s.Icon)]);
+      rows.push([equipIdx, s.SuitID, name, ui.suitTab, 0, 'suit', toShortIcon(s.Icon)]);
     }
     const mainDisp = textOf(rawEquip.display_names?.main, lang);
     for (const group of mainGroups) {
@@ -209,7 +236,7 @@ export function buildSearchIndexes() {
       const mainAttrName = textOf(e.MainAttribute?.Name, lang);
       const subAttrName = textOf(e.SubAttributes?.[0]?.Name, lang);
       const subParts = Array.from(new Set([mainDisp, mainAttrName, subAttrName].filter(Boolean)));
-      rows.push([2, group.key, name, subParts.join(' · '), group.defaultVariant.rarity, 'main', toShortIcon(e.Icon)]);
+      rows.push([equipIdx, group.key, name, subParts.join(' · '), group.defaultVariant.rarity, 'main', toShortIcon(e.Icon)]);
     }
     for (const group of subGroups) {
       const e = group.canonical;
@@ -226,24 +253,40 @@ export function buildSearchIndexes() {
         ]),
       ).filter(Boolean);
       const subParts = [sName, suitName, ...attrNames].filter(Boolean);
-      rows.push([2, group.key, name, subParts.join(' · '), group.defaultVariant.rarity, 'sub', toShortIcon(e.Icon)]);
+      rows.push([equipIdx, group.key, name, subParts.join(' · '), group.defaultVariant.rarity, 'sub', toShortIcon(e.Icon)]);
     }
 
-    // 3: items
+    // reactor (21 active regular catalysts)
+    const reactorIdx = modIdxOf('reactor');
+    for (const c of reactorCatalysts) {
+      const name = textOf(c.names, lang) || `Catalyst ${c.id}`;
+      const typeName = textOf(reactorTypeById.get(c.gem_type)?.names, lang);
+      const synName = c.synergy_group ? textOf(reactorSynByKey.get(c.synergy_group)?.names, lang) : '';
+      const tagNames = (c.effect_tag_ids ?? [])
+        .map((tid) => textOf(reactorTagById.get(tid)?.names, lang))
+        .filter(Boolean);
+      const subParts = Array.from(new Set([typeName, synName, ...tagNames].filter(Boolean)));
+      rows.push([reactorIdx, c.id, name, subParts.join(' · '), c.rarity, '', toShortIcon(c.icon)]);
+    }
+
+    // items
+    const itemsIdx = modIdxOf('items');
     for (const item of items) {
       const name = textOf(item.names, lang) || `Item ${item.id}`;
       const tName = textOf(item.type?.names, lang);
-      rows.push([3, item.id, name, tName, item.rarity, '', toShortIcon(item.icon)]);
+      rows.push([itemsIdx, item.id, name, tName, item.rarity, '', toShortIcon(item.icon)]);
     }
 
-    // 4: enemies
+    // enemies
+    const enemiesIdx = modIdxOf('enemies');
     for (const e of enemies) {
       const name = textOf(e.names, lang) || `Enemy ${e.id}`;
       const rarity = MONSTER_TYPE_RARITY[e.monster_type] ?? 1;
-      rows.push([4, e.id, name, e.monster_type, rarity, '', toShortIcon(e.icon)]);
+      rows.push([enemiesIdx, e.id, name, e.monster_type, rarity, '', toShortIcon(e.icon)]);
     }
 
-    // 5: dungeons
+    // dungeons
+    const dungeonsIdx = modIdxOf('dungeons');
     for (const cat of rawDungeons.Categories ?? []) {
       const catName = textOf(cat.TabName, lang);
       for (const group of cat.Groups ?? []) {
@@ -252,51 +295,82 @@ export function buildSearchIndexes() {
         for (const d of group.Dungeons ?? []) {
           const name = textOf(d.Name, lang) || `Dungeon ${d.ID}`;
           const subParts = [catName, grpName, d.DifficultLabel].filter(Boolean);
-          rows.push([5, d.ID, name, subParts.join(' · '), 0, '', icon]);
+          rows.push([dungeonsIdx, d.ID, name, subParts.join(' · '), 0, '', icon]);
         }
       }
     }
 
-    // 6: abyss
+    // abyss
+    const abyssIdx = modIdxOf('abyss');
     for (const a of abyssList) {
       const name = textOf(a.Name, lang) || `Abyss ${a.ID}`;
-      rows.push([6, a.ID, name, `${ui.navAbyss} · ${(a.Layers ?? []).length}`, 5, '', toShortIcon(a.Icon)]);
+      rows.push([abyssIdx, a.ID, name, `${ui.navAbyss} · ${(a.Layers ?? []).length}`, 5, '', toShortIcon(a.Icon)]);
     }
 
-    // 7: hotel (talents, gems, blessings, relics, rooms)
+    // hotel (talents, gems, blessings, relics, rooms)
+    const hotelIdx = modIdxOf('hotel');
     for (const t of talentNodes) {
       const name = textOf(t.names, lang) || `Talent ${t.id}`;
-      rows.push([7, t.id, name, ui.talentSection, 0, 'talents', toShortIcon(t.icon)]);
+      rows.push([hotelIdx, t.id, name, ui.talentSection, 0, 'talents', toShortIcon(t.icon)]);
     }
     for (const g of gems) {
       const name = textOf(g.names, lang) || `Gem ${g.id}`;
       const isZhLike = lang === 'zh' || lang === 'zhtw';
       const typeName = isZhLike ? g.gem_type_info?.name || '' : g.gem_type_info?.name_en || g.gem_type_info?.name || '';
       const subParts = [ui.gemSection, typeName].filter(Boolean);
-      rows.push([7, g.id, name, subParts.join(' · '), 0, 'gems', toShortIcon(g.icon)]);
+      rows.push([hotelIdx, g.id, name, subParts.join(' · '), 0, 'gems', toShortIcon(g.icon)]);
     }
     for (const b of blessings) {
       const name = textOf(b.names, lang) || `Blessing ${b.id}`;
       const subParts = [ui.blessingSection, b.category].filter(Boolean);
-      rows.push([7, b.id, name, subParts.join(' · '), 0, 'blessings', toShortIcon(b.icon)]);
+      rows.push([hotelIdx, b.id, name, subParts.join(' · '), 0, 'blessings', toShortIcon(b.icon)]);
     }
     for (const r of relics) {
       const name = textOf(r.names, lang) || `Relic ${r.id}`;
       const subParts = [ui.relicSection, r.quality_name].filter(Boolean);
-      rows.push([7, r.id, name, subParts.join(' · '), 0, 'relics', toShortIcon(r.icon)]);
+      rows.push([hotelIdx, r.id, name, subParts.join(' · '), 0, 'relics', toShortIcon(r.icon)]);
     }
     for (const rm of roomTypes) {
       const name = textOf(rm.names, lang) || rm.key;
-      rows.push([7, rm.key, name, ui.roomSection, 0, 'rooms', '']);
+      rows.push([hotelIdx, rm.key, name, ui.roomSection, 0, 'rooms', '']);
     }
 
-    // 8: achievements
+    // achievements
+    const achIdx = modIdxOf('achievements');
     for (const a of achievements) {
       const name = textOf(a.names, lang) || `Achievement ${a.id}`;
       const catName = textOf(achCatById.get(a.category_id)?.names, lang);
       const rName = textOf(ACHIEVEMENT_RARITY_NAMES[a.rarity], lang);
       const subParts = [catName, rName].filter(Boolean);
-      rows.push([8, a.id, name, subParts.join(' · '), 0, '', toShortIcon(a.medal_icon)]);
+      rows.push([achIdx, a.id, name, subParts.join(' · '), 0, '', toShortIcon(a.medal_icon)]);
+    }
+
+    // memory-vault (57 books + 9 gossips + 109 observations = 175 entries; titles & metadata only)
+    const mvIdx = modIdxOf('memory-vault');
+    const mvBooksHall = textOf(vaultHallByKey.get('books')?.names, lang);
+    const mvGossipHall = textOf(vaultHallByKey.get('gossip')?.names, lang);
+    const mvObsHall = textOf(vaultHallByKey.get('observations')?.names, lang);
+    const mvStrings = MEMORY_VAULT_STRINGS[lang];
+    for (const b of vaultBooks) {
+      const title = textOf(b.titles, lang) || `#${b.item_id}`;
+      const fmtLabel = mvStrings.bookFormats[b.ui_type_key] || b.ui_type_key;
+      const author = b.author1 ? textOf(b.author1, lang) : '';
+      const subParts = [mvBooksHall, fmtLabel, author].filter(Boolean);
+      rows.push([mvIdx, b.item_id, title, subParts.join(' · '), 0, 'books', toShortIcon(b.image)]);
+    }
+    for (const g of vaultGossips) {
+      const title = textOf(g.titles, lang) || `#${g.id}`;
+      const regName = textOf(vaultRegionById.get(g.region_id)?.names, lang);
+      const subRegName = textOf(vaultSubregionById.get(g.subregion_id)?.names, lang);
+      const subParts = [mvGossipHall, regName, subRegName].filter(Boolean);
+      rows.push([mvIdx, g.id, title, subParts.join(' · '), 0, 'gossip/#gossip-', '']);
+    }
+    for (const o of vaultObservations) {
+      const title = textOf(o.titles, lang) || `#${o.id}`;
+      const regName = textOf(vaultRegionById.get(o.region_id)?.names, lang);
+      const subRegName = textOf(vaultSubregionById.get(o.subregion_id)?.names, lang);
+      const subParts = [mvObsHall, regName, subRegName].filter(Boolean);
+      rows.push([mvIdx, o.id, title, subParts.join(' · '), 0, 'observations/#obs-', '']);
     }
 
     // 9: guides (mechanics research monographs)

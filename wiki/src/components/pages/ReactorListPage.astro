@@ -1,0 +1,529 @@
+---
+import Base from '../../layouts/Base.astro';
+import ViewToggle from '../ViewToggle.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  reactorData,
+  reactorConfig,
+  reactorActiveTypes,
+  reactorTypeById,
+  reactorEffectTags,
+  reactorSynergies,
+  reactorCatalysts,
+  reactorCatalystById,
+  reactorCatalystName,
+  reactorTypeName,
+  reactorTagName,
+  reactorRecommends,
+  type ReactorCatalyst,
+} from '../../data/reactor';
+import { REACTOR_STRINGS } from '../../data/reactorStrings';
+import { characters } from '../../data/characters';
+import { commissions } from '../../data/commissions';
+import { stripRichText } from '../../data/richText';
+import {
+  assetUrl,
+  commissionHref,
+  guidePartHref,
+  hotelListHref,
+  moduleIcon,
+  reactorHref,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const titleIcon = moduleIcon('reactor');
+
+const commById = new Map(commissions.map((c) => [c.id, c]));
+
+const tabCatalogBind = p.tf((l) => REACTOR_STRINGS[l].tabCatalog);
+const tabSynergiesBind = p.tf((l) => REACTOR_STRINGS[l].tabSynergies);
+const tabSimulatorBind = p.tf((l) => REACTOR_STRINGS[l].tabSimulator);
+const disambigLeadBind = p.tf((l) => REACTOR_STRINGS[l].disambigLead);
+const disambigHotelBind = p.tf((l) => REACTOR_STRINGS[l].disambigHotelLink);
+const disambigGuideBind = p.tf((l) => REACTOR_STRINGS[l].disambigGuideLink);
+const searchPhBind = p.tf((l) => REACTOR_STRINGS[l].searchPlaceholder);
+const allTypesBind = p.tf((l) => REACTOR_STRINGS[l].allGemTypes);
+const allTagsBind = p.tf((l) => REACTOR_STRINGS[l].allTags);
+const allSourcesBind = p.tf((l) => REACTOR_STRINGS[l].allSources);
+const srcPoiBind = p.tf((l) => REACTOR_STRINGS[l].sourcePoiBoss);
+const srcCommBind = p.tf((l) => REACTOR_STRINGS[l].sourceCommission);
+const srcMainBind = p.tf((l) => REACTOR_STRINGS[l].sourceMainQuest);
+
+const powerRulesTitleBind = p.tf((l) => REACTOR_STRINGS[l].powerRulesTitle);
+const slotCostHeadingBind = p.tf((l) => REACTOR_STRINGS[l].slotCostHeading);
+const worldCapsTitleBind = p.tf((l) => REACTOR_STRINGS[l].worldLevelCapsTitle);
+const crisisLabelBind = p.tf((l) => REACTOR_STRINGS[l].crisisLevelLabel);
+const teamReqLabelBind = p.tf((l) => REACTOR_STRINGS[l].teamLevelReq);
+const powerCapLabelBind = p.tf((l) => REACTOR_STRINGS[l].powerCapLabel);
+const unlockQuestLabelBind = p.tf((l) => REACTOR_STRINGS[l].unlockQuestLabel);
+const noElemLockBind = p.tf((l) => REACTOR_STRINGS[l].noElementLockNote);
+const officialRuleTitleBind = p.t(reactorConfig.official_rule_title);
+const officialRuleBodyBind = p.th(reactorConfig.official_rule_body);
+const synergyMapTitleBind = p.tf((l) => REACTOR_STRINGS[l].synergyMapTitle);
+const synergyMapSubBind = p.tf((l) => REACTOR_STRINGS[l].synergyMapSubtitle);
+const trySimBind = p.tf((l) => REACTOR_STRINGS[l].synergyTryInSim);
+
+const simTitleBind = p.tf((l) => REACTOR_STRINGS[l].simTitle);
+const simSubBind = p.tf((l) => REACTOR_STRINGS[l].simSubtitle);
+const simCrisisBind = p.tf((l) => REACTOR_STRINGS[l].simCrisisSelect);
+const simPowerUsageBind = p.tf((l) => REACTOR_STRINGS[l].simPowerUsage);
+const simQuickEquipBind = p.tf((l) => REACTOR_STRINGS[l].simQuickEquip);
+const simClearAllBind = p.tf((l) => REACTOR_STRINGS[l].simClearAll);
+const simCopyLinkBind = p.tf((l) => REACTOR_STRINGS[l].simCopyLink);
+const simActiveSynBind = p.tf((l) => REACTOR_STRINGS[l].simActiveSynergies);
+const simActiveEffBind = p.tf((l) => REACTOR_STRINGS[l].simActiveEffects);
+
+const simPayload = {
+  config: {
+    maxPerChar: reactorConfig.max_per_character,
+    slotCosts: reactorConfig.slot_costs,
+    worldLevelCaps: reactorConfig.world_level_caps.map((w) => ({
+      wl: w.world_level,
+      cap: w.max_cost,
+      reqLv: w.require_team_level,
+    })),
+  },
+  types: Object.fromEntries(
+    reactorActiveTypes.map((t) => [
+      t.id,
+      { key: t.key, color: t.color, icon: assetUrl(t.icon) || '', names: t.names },
+    ]),
+  ),
+  synergies: reactorSynergies.map((s) => ({
+    key: s.key,
+    names: s.names,
+    catalystIds: s.catalyst_ids,
+    coreId: s.core_id,
+  })),
+  catalysts: reactorCatalysts.map((c) => ({
+    id: c.id,
+    gemType: c.gem_type,
+    icon: assetUrl(c.icon) || '',
+    names: c.names,
+    descriptions: c.descriptions,
+    synergyGroup: c.synergy_group,
+    synergyRole: c.synergy_role,
+    href: reactorHref(c.id),
+  })),
+  characters: [...characters]
+    .sort((a, b) => b.rarity - a.rarity || a.id - b.id)
+    .map((c) => ({
+      id: c.id,
+      rarity: c.rarity,
+      elementId: c.element_id,
+      names: c.names,
+      icon: assetUrl(c.icons?.team_head || c.icons?.head) || '',
+    })),
+  recommends: reactorRecommends,
+  strings: REACTOR_STRINGS,
+};
+
+p.setTitle((l) => `${UI[l].reactorTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${ui.reactorTitle} · ${ui.siteTitle}`}
+  description={ui.reactorSubtitle}
+  path={path}
+  activeNav="reactor"
+  dataGeneratedAt={reactorData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[{ label: ui.reactorTitle, i18n: 'reactorTitle' }]}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
+      )}
+      <h1 data-i18n="reactorTitle">{ui.reactorTitle}</h1>
+    </div>
+    <p class="lead" data-i18n="reactorSubtitle">{ui.reactorSubtitle}</p>
+  </div>
+
+  <div class="rx-disambig arch-frame">
+    <p class="rx-disambig__lead" {...disambigLeadBind.attrs}>{disambigLeadBind.text}</p>
+    <div class="rx-disambig__links">
+      <a class="rx-disambig__pill" href={hotelListHref('gems')}>
+        <span {...disambigHotelBind.attrs}>{disambigHotelBind.text}</span>
+      </a>
+      <a class="rx-disambig__pill rx-disambig__pill--subtle" href={guidePartHref('mechanics', 'combat-guide', 'part-03')}>
+        <span {...disambigGuideBind.attrs}>{disambigGuideBind.text}</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="rx-tabs" role="tablist" id="rx-tabs">
+    <button type="button" class="rx-tab is-active" role="tab" aria-selected="true" data-rx-tab="catalog">
+      <span {...tabCatalogBind.attrs}>{tabCatalogBind.text}</span>
+      <span class="rx-tab__count">{reactorCatalysts.length}</span>
+    </button>
+    <button type="button" class="rx-tab" role="tab" aria-selected="false" data-rx-tab="synergies">
+      <span {...tabSynergiesBind.attrs}>{tabSynergiesBind.text}</span>
+      <span class="rx-tab__count">{reactorSynergies.length}</span>
+    </button>
+    <button type="button" class="rx-tab" role="tab" aria-selected="false" data-rx-tab="simulator">
+      <span {...tabSimulatorBind.attrs}>{tabSimulatorBind.text}</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: Catalog of 21 Active Catalysts -->
+  <section class="rx-panel is-active" id="rx-panel-catalog" data-rx-panel="catalog">
+    <div class="filter-bar rx-filter-bar">
+      <div class="filter-bar__main">
+        <input
+          type="search"
+          id="rx-search"
+          class="filter-input"
+          placeholder={searchPhBind.text}
+          {...p.bindAttrs({ placeholder: (l) => REACTOR_STRINGS[l].searchPlaceholder })}
+        />
+        <div class="rx-pill-row" role="group" aria-label="Category filter">
+          <button type="button" class="filter-pill is-active" data-rx-type="">
+            <span {...allTypesBind.attrs}>{allTypesBind.text}</span>
+          </button>
+          {reactorActiveTypes.map((t) => {
+            const tb = p.t(t.names);
+            return (
+              <button
+                type="button"
+                class="filter-pill"
+                data-rx-type={String(t.id)}
+                style={`--rx-color: ${t.color}`}
+              >
+                {t.icon && <img class="rx-pill-icon" src={assetUrl(t.icon)!} alt="" />}
+                <span {...tb.attrs}>{tb.text}</span>
+                <span class="rx-pill-cnt">{t.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div class="filter-bar__sub">
+        <select id="rx-tag-select" class="filter-select" aria-label="Synergy or Tag">
+          <option value="" {...allTagsBind.attrs}>{allTagsBind.text}</option>
+          {reactorEffectTags.map((tag) => {
+            const tb = p.t(tag.names);
+            return <option value={String(tag.id)} {...tb.attrs}>{tb.text}</option>;
+          })}
+        </select>
+
+        <select id="rx-source-select" class="filter-select" aria-label="Source">
+          <option value="" {...allSourcesBind.attrs}>{allSourcesBind.text}</option>
+          <option value="poi_boss" {...srcPoiBind.attrs}>{srcPoiBind.text}</option>
+          <option value="commission" {...srcCommBind.attrs}>{srcCommBind.text}</option>
+          <option value="main_quest" {...srcMainBind.attrs}>{srcMainBind.text}</option>
+        </select>
+
+        <span id="rx-result-count" class="filter-count">
+          {reactorCatalysts.length} / {reactorCatalysts.length}
+        </span>
+
+        <ViewToggle storageKey="reactor-catalog" targetId="rx-catalog-views" defaultView="gallery" />
+      </div>
+    </div>
+
+    <div id="rx-catalog-views" data-view="gallery">
+      <div class="rx-catalog-grid">
+        {reactorCatalysts.map((cat) => {
+          const nameBind = p.tf((l) => reactorCatalystName(cat, l));
+          const descBind = p.th(cat.descriptions);
+          const typeDef = reactorTypeById.get(cat.gem_type);
+          const typeBind = p.tf((l) => reactorTypeName(cat.gem_type, l));
+          const tagBinds = cat.effect_tag_ids.map((tid) => p.tf((l) => reactorTagName(tid, l)));
+          const roleBind = cat.synergy_role
+            ? p.tf((l) => {
+                const pack = REACTOR_STRINGS[l];
+                if (cat.synergy_role === 'core') return pack.roleCore;
+                if (cat.synergy_role === 'enhancer') return pack.roleEnhancer;
+                return pack.roleTeamPayoff;
+              })
+            : null;
+          const src = cat.sources[0];
+          const srcKind = src?.kind ?? '';
+          const srcBadgeBind = src
+            ? p.tf((l) => {
+                if (src.kind === 'poi_boss' && src.subregion_names) {
+                  return `${REACTOR_STRINGS[l].sourcePoiBoss} · ${src.subregion_names[l] || src.subregion_names.zh || ''}`;
+                }
+                return src.title[l] || src.title.zh || '';
+              })
+            : null;
+
+          const searchBlob = [
+            String(cat.id),
+            ...Object.values(cat.names),
+            stripRichText(cat.descriptions.zh || ''),
+            stripRichText(cat.descriptions.en || ''),
+            ...(src?.subregion_names ? Object.values(src.subregion_names) : []),
+            ...(src?.title ? Object.values(src.title) : []),
+          ]
+            .join(' ')
+            .toLowerCase();
+
+          return (
+            <a
+              class="rx-card"
+              href={reactorHref(cat.id)}
+              data-rx-card
+              data-type={String(cat.gem_type)}
+              data-tags={cat.effect_tag_ids.join(',')}
+              data-source={srcKind}
+              data-search={searchBlob}
+              style={typeDef?.color ? `--rx-color: ${typeDef.color}` : undefined}
+            >
+              <div class="rx-card__head">
+                <div class="rx-card__icon">
+                  {cat.icon && <img src={assetUrl(cat.icon)!} alt="" loading="lazy" />}
+                </div>
+                <div class="rx-card__title-wrap">
+                  <div class="rx-card__name-row">
+                    <strong class="rx-card__name" {...nameBind.attrs}>{nameBind.text}</strong>
+                    <span class="rx-card__id mono-num">#{cat.id}</span>
+                  </div>
+                  <div class="rx-card__pills">
+                    <span class="rx-type-pill">
+                      {typeDef?.icon && <img src={assetUrl(typeDef.icon)!} alt="" loading="lazy" />}
+                      <span {...typeBind.attrs}>{typeBind.text}</span>
+                    </span>
+                    {tagBinds.map((tb) => (
+                      <span class="rx-tag-pill" {...tb.attrs}>{tb.text}</span>
+                    ))}
+                    {roleBind && <span class="rx-role-pill" {...roleBind.attrs}>{roleBind.text}</span>}
+                  </div>
+                </div>
+              </div>
+              <p class="rx-card__desc" {...descBind.attrs} set:html={descBind.html} />
+              {srcBadgeBind && (
+                <div class="rx-card__foot">
+                  <span class:list={['rx-source-chip', `rx-source-chip--${srcKind}`]} {...srcBadgeBind.attrs}>
+                    {srcBadgeBind.text}
+                  </span>
+                </div>
+              )}
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: Synergy Map & Power Rules -->
+  <section class="rx-panel" id="rx-panel-synergies" data-rx-panel="synergies">
+    <div class="rx-rules-section">
+      <div class="section-title">
+        <h2 {...powerRulesTitleBind.attrs}>{powerRulesTitleBind.text}</h2>
+      </div>
+
+      <div class="rx-rules-grid">
+        <div class="rx-rule-box arch-frame">
+          <h3 {...slotCostHeadingBind.attrs}>{slotCostHeadingBind.text}</h3>
+          <div class="rx-slot-ladder">
+            {reactorConfig.slot_costs.map((cost, idx) => {
+              const nthBind = p.tf((l) => REACTOR_STRINGS[l].slotNth.replace('{n}', String(idx + 1)));
+              const cumBind = p.tf((l) =>
+                REACTOR_STRINGS[l].slotCumulative
+                  .replace('{n}', String(idx + 1))
+                  .replace('{sum}', String(reactorConfig.cumulative_costs[idx])),
+              );
+              return (
+                <div class="rx-slot-step">
+                  <span class="rx-slot-step__nth" {...nthBind.attrs}>{nthBind.text}</span>
+                  <strong class="rx-slot-step__cost mono-num">+{cost}</strong>
+                  <span class="rx-slot-step__cum" {...cumBind.attrs}>{cumBind.text}</span>
+                </div>
+              );
+            })}
+          </div>
+          <p class="rx-rule-note" {...noElemLockBind.attrs}>{noElemLockBind.text}</p>
+        </div>
+
+        <div class="rx-rule-box arch-frame">
+          <h3 {...worldCapsTitleBind.attrs}>{worldCapsTitleBind.text}</h3>
+          <div class="table-wrap">
+            <table class="data-table rx-wl-table">
+              <thead>
+                <tr>
+                  <th {...crisisLabelBind.attrs}>{crisisLabelBind.text}</th>
+                  <th {...teamReqLabelBind.attrs}>{teamReqLabelBind.text}</th>
+                  <th {...powerCapLabelBind.attrs}>{powerCapLabelBind.text}</th>
+                  <th {...unlockQuestLabelBind.attrs}>{unlockQuestLabelBind.text}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reactorConfig.world_level_caps.map((w) => {
+                  const q = w.quest_id ? commById.get(w.quest_id) : null;
+                  const qName = q ? p.t(q.names) : null;
+                  return (
+                    <tr>
+                      <td class="mono-num">Lv.{w.world_level}</td>
+                      <td class="mono-num">{w.require_team_level > 0 ? `Lv.${w.require_team_level}` : '—'}</td>
+                      <td><strong class="rx-cap-val mono-num">{w.max_cost}</strong></td>
+                      <td>
+                        {q && qName ? (
+                          <a href={commissionHref(q.id)} {...qName.attrs}>{qName.text}</a>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <details class="rx-official-rules arch-frame">
+        <summary {...officialRuleTitleBind.attrs}>{officialRuleTitleBind.text}</summary>
+        <div class="rx-official-rules__body" {...officialRuleBodyBind.attrs} set:html={officialRuleBodyBind.html} />
+      </details>
+    </div>
+
+    <div class="rx-synergy-section">
+      <div class="section-title">
+        <h2 {...synergyMapTitleBind.attrs}>{synergyMapTitleBind.text}</h2>
+      </div>
+      <p class="rx-section-sub" {...synergyMapSubBind.attrs}>{synergyMapSubBind.text}</p>
+
+      <div class="rx-synergy-list">
+        {reactorSynergies.map((syn) => {
+          const synNameBind = p.t(syn.names);
+          const typeDef = reactorTypeById.get(syn.gem_type);
+          const members = syn.catalyst_ids
+            .map((cid) => reactorCatalystById.get(cid))
+            .filter((c): c is ReactorCatalyst => Boolean(c));
+          const presetCodes = syn.catalyst_ids.map((cid) => cid % 100).join(',');
+          return (
+            <div class="rx-synergy-card arch-frame" style={typeDef?.color ? `--rx-color: ${typeDef.color}` : undefined}>
+              <div class="rx-synergy-card__head">
+                <div class="rx-synergy-card__title">
+                  {typeDef?.icon && <img src={assetUrl(typeDef.icon)!} alt="" loading="lazy" />}
+                  <h3 {...synNameBind.attrs}>{synNameBind.text}</h3>
+                  <span class="rx-tab__count">{members.length}</span>
+                </div>
+                <button
+                  type="button"
+                  class="rx-sim-cta"
+                  data-rx-load-synergy={presetCodes}
+                >
+                  <span {...trySimBind.attrs}>{trySimBind.text}</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+              <div class="rx-synergy-members">
+                {members.map((m) => {
+                  const mName = p.tf((l) => reactorCatalystName(m, l));
+                  const mDesc = p.th(m.descriptions);
+                  const mRole = p.tf((l) => {
+                    const pack = REACTOR_STRINGS[l];
+                    if (m.synergy_role === 'core') return pack.roleCore;
+                    if (m.synergy_role === 'enhancer') return pack.roleEnhancer;
+                    return pack.roleTeamPayoff;
+                  });
+                  return (
+                    <a class="rx-syn-member" href={reactorHref(m.id)}>
+                      <div class="rx-syn-member__top">
+                        {m.icon && <img src={assetUrl(m.icon)!} alt="" loading="lazy" />}
+                        <div>
+                          <strong {...mName.attrs}>{mName.text}</strong>
+                          <span class="rx-role-pill" {...mRole.attrs}>{mRole.text}</span>
+                        </div>
+                      </div>
+                      <p class="rx-syn-member__desc" {...mDesc.attrs} set:html={mDesc.html} />
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Interactive Team Reactor Power & Quick-Equip Simulator -->
+  <section class="rx-panel" id="rx-panel-simulator" data-rx-panel="simulator">
+    <div class="rx-sim-wrap arch-frame" id="rx-simulator">
+      <div class="rx-sim-header">
+        <div>
+          <h2 {...simTitleBind.attrs}>{simTitleBind.text}</h2>
+          <p class="rx-sim-sub" {...simSubBind.attrs}>{simSubBind.text}</p>
+        </div>
+      </div>
+
+      <div class="rx-sim-toolbar">
+        <div class="rx-sim-crisis">
+          <label for="rx-sim-wl" {...simCrisisBind.attrs}>{simCrisisBind.text}</label>
+          <select id="rx-sim-wl" class="filter-select">
+            <option value="1">Lv.1 (Cap 1)</option>
+            <option value="2">Lv.2 (Cap 3)</option>
+            <option value="3">Lv.3 (Cap 7)</option>
+            <option value="4" selected>Lv.4–7 (Cap 14)</option>
+          </select>
+        </div>
+
+        <div class="rx-sim-meter">
+          <div class="rx-sim-meter__labels">
+            <span {...simPowerUsageBind.attrs}>{simPowerUsageBind.text}</span>
+            <strong id="rx-sim-power-text" class="mono-num">0 / 14</strong>
+          </div>
+          <div class="rx-sim-meter__track">
+            <div id="rx-sim-power-fill" class="rx-sim-meter__fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="rx-sim-actions">
+          <button type="button" id="rx-sim-quick" class="rx-btn rx-btn--primary">
+            <span {...simQuickEquipBind.attrs}>{simQuickEquipBind.text}</span>
+          </button>
+          <button type="button" id="rx-sim-copy" class="rx-btn">
+            <span {...simCopyLinkBind.attrs}>{simCopyLinkBind.text}</span>
+          </button>
+          <button type="button" id="rx-sim-clear" class="rx-btn rx-btn--ghost">
+            <span {...simClearAllBind.attrs}>{simClearAllBind.text}</span>
+          </button>
+        </div>
+      </div>
+
+      <p id="rx-sim-toast" class="rx-sim-toast" role="status" aria-live="polite" hidden></p>
+
+      <div id="rx-sim-team" class="rx-sim-team"></div>
+
+      <div class="rx-sim-summary-grid">
+        <div class="rx-sim-summary-box">
+          <h3 {...simActiveSynBind.attrs}>{simActiveSynBind.text}</h3>
+          <div id="rx-sim-synergies" class="rx-sim-synergy-list"></div>
+        </div>
+        <div class="rx-sim-summary-box">
+          <h3 {...simActiveEffBind.attrs}>{simActiveEffBind.text}</h3>
+          <div id="rx-sim-effects" class="rx-sim-effects-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <dialog id="rx-picker-dialog" class="rx-picker-dialog">
+      <div class="rx-picker-head">
+        <h3 id="rx-picker-title"></h3>
+        <button type="button" id="rx-picker-close" class="rx-picker-close" aria-label="Close">×</button>
+      </div>
+      <div class="rx-picker-controls">
+        <input type="search" id="rx-picker-search" class="filter-input" />
+      </div>
+      <div id="rx-picker-list" class="rx-picker-list"></div>
+    </dialog>
+  </section>
+
+  <script is:inline id="rx-sim-data" type="application/json" set:html={JSON.stringify(simPayload)} />
+  <script>
+    import { initReactorPage } from '../../scripts/reactor-simulator';
+    initReactorPage();
+  </script>
+</Base>

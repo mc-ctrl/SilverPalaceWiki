@@ -1,0 +1,138 @@
+---
+import Base from '../../layouts/Base.astro';
+import ViewToggle from '../ViewToggle.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  memoryVaultData,
+  vaultHallByKey,
+  vaultBooks,
+  vaultBookTitle,
+  vaultFormatLabel,
+  type BookUiTypeKey,
+} from '../../data/memoryVault';
+import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
+import { stripRichText } from '../../data/richText';
+import { assetUrl, memoryVaultBookHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const hall = vaultHallByKey.get('books')!;
+const hallNameBind = p.t(hall.names);
+const hallNameKey = p.key(hall.names);
+const hallDescBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].hallBooksDesc);
+const allFormatsBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].allFormats);
+const emptyBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].booksEmptyResults);
+
+const formatOrder: BookUiTypeKey[] = ['book', 'paper', 'stone', 'letter', 'painting'];
+const formatCounts = new Map<BookUiTypeKey, number>();
+for (const b of vaultBooks) {
+  formatCounts.set(b.ui_type_key, (formatCounts.get(b.ui_type_key) ?? 0) + 1);
+}
+const activeFormats = formatOrder.filter((f) => (formatCounts.get(f) ?? 0) > 0);
+
+function snippetOf(text: string, maxLen = 78): string {
+  const clean = stripRichText(text).replace(/\s+/g, ' ').trim();
+  return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
+}
+
+p.setTitle((l) => `${hall.names[l] || hall.names.zh} · ${UI[l].memoryVaultTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${hallNameBind.text} · ${ui.memoryVaultTitle}`}
+  description={hallDescBind.text}
+  path={path}
+  activeNav="memory-vault"
+  dataGeneratedAt={memoryVaultData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.memoryVaultTitle, i18n: 'memoryVaultTitle', href: moduleHref('memory-vault') },
+    { label: hallNameBind.text, tKey: hallNameKey },
+  ]}
+>
+  <div class="page-heading">
+    <h1 {...hallNameBind.attrs}>{hallNameBind.text}</h1>
+    <p class="lead" {...hallDescBind.attrs}>{hallDescBind.text}</p>
+  </div>
+
+  <div class="filter-bar mv-filter-bar">
+    <div class="filter-bar__main">
+      <input
+        type="search"
+        id="mv-books-q"
+        class="filter-input"
+        placeholder={MEMORY_VAULT_STRINGS.zh.booksSearchPlaceholder}
+        {...p.bindAttrs({ placeholder: (l) => MEMORY_VAULT_STRINGS[l].booksSearchPlaceholder })}
+      />
+      <div class="mv-pill-row" role="group" aria-label="Format filter">
+        <button type="button" class="filter-pill is-active" data-mv-format="">
+          <span {...allFormatsBind.attrs}>{allFormatsBind.text}</span>
+          <span class="mv-pill-cnt">{vaultBooks.length}</span>
+        </button>
+        {activeFormats.map((fmtKey) => {
+          const fb = p.tf((l) => vaultFormatLabel(fmtKey, l));
+          return (
+            <button type="button" class="filter-pill" data-mv-format={fmtKey}>
+              <span {...fb.attrs}>{fb.text}</span>
+              <span class="mv-pill-cnt">{formatCounts.get(fmtKey) ?? 0}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+    <div class="filter-bar__sub">
+      <span id="mv-books-count" class="filter-count">{vaultBooks.length} / {vaultBooks.length}</span>
+      <ViewToggle storageKey="memory-vault-books" targetId="mv-books-views" defaultView="gallery" />
+    </div>
+  </div>
+
+  <div id="mv-books-views" data-view="gallery">
+    <div id="mv-books-grid" class="mv-books-grid">
+      {vaultBooks.map((book) => {
+        const titleZh = vaultBookTitle(book, 'zh');
+        const fmtZh = vaultFormatLabel(book.ui_type_key, 'zh');
+        const authorZh = book.author1?.zh || '';
+        const snippetZh = snippetOf(book.contents.zh || '');
+        const imgUrl = assetUrl(book.image);
+        return (
+          <a
+            class:list={['mv-book-card', `mv-book-card--${book.ui_type_key}`]}
+            href={memoryVaultBookHref(book.item_id)}
+            data-book-id={String(book.item_id)}
+            data-format={book.ui_type_key}
+            data-search={`${book.item_id} ${titleZh} ${authorZh} ${snippetZh}`.toLowerCase()}
+          >
+            <div class="mv-book-card__thumb">
+              {imgUrl && <img src={imgUrl} alt="" loading="lazy" />}
+            </div>
+            <div class="mv-book-card__body">
+              <div class="mv-book-card__meta">
+                <span class="mv-book-card__no mono-num">#{String(book.order).padStart(2, '0')}</span>
+                <span class="mv-format-pill" data-book-fmt>{fmtZh}</span>
+              </div>
+              <strong class="mv-book-card__title" data-book-title>{titleZh}</strong>
+              {authorZh ? (
+                <span class="mv-book-card__author" data-book-author>{authorZh}</span>
+              ) : (
+                <span class="mv-book-card__author" data-book-author hidden></span>
+              )}
+              <p class="mv-book-card__snippet" data-book-snippet>{snippetZh}</p>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+    <p id="mv-books-empty" class="mv-empty" {...emptyBind.attrs} hidden>{emptyBind.text}</p>
+  </div>
+
+  <script>
+    import { initMemoryVaultBooksList } from '../../scripts/memory-vault-books';
+    initMemoryVaultBooksList();
+  </script>
+</Base>

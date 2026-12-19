@@ -1,0 +1,218 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI, type Locale } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  memoryVaultData,
+  vaultHallByKey,
+  vaultBooks,
+  vaultBookTitle,
+  vaultFormatLabel,
+} from '../../data/memoryVault';
+import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
+import { characters, characterName } from '../../data/characters';
+import { renderDialogueRichText, stripRichText } from '../../data/richText';
+import { assetUrl, itemHref, memoryVaultBookHref, memoryVaultListHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+  itemId: number;
+}
+
+const { path, itemId } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const idx = vaultBooks.findIndex((b) => b.item_id === itemId);
+const book = vaultBooks[idx];
+const prev = idx > 0 ? vaultBooks[idx - 1] : null;
+const next = idx < vaultBooks.length - 1 ? vaultBooks[idx + 1] : null;
+
+const hall = vaultHallByKey.get('books')!;
+const hallNameBind = p.t(hall.names);
+const hallNameKey = p.key(hall.names);
+const titleBind = p.tf((l) => vaultBookTitle(book, l));
+const titleKey = p.keyFn((l) => vaultBookTitle(book, l));
+const fmtBind = p.tf((l) => vaultFormatLabel(book.ui_type_key, l));
+const author1Bind = book.author1 ? p.t(book.author1) : null;
+const author2Bind = book.author2 ? p.t(book.author2) : null;
+
+const munin = characters.find((c) => c.id === 1001);
+const hugin = characters.find((c) => c.id === 1002);
+const protagonistFor = (l: Locale) => ({
+  f: munin ? characterName(munin, l) : '雾宁',
+  m: hugin ? characterName(hugin, l) : '海基',
+});
+
+// 含 <Gender> 标签的文献接入双主角视角富文本，否则走标准富文本
+const contentBind = book.has_gender_tag
+  ? p.thf((l) => book.contents[l] || book.contents.zh || '')
+  : p.th(book.contents);
+const genderContentHtmlByLang = book.has_gender_tag
+  ? {
+      zh: renderDialogueRichText(book.contents.zh || '', protagonistFor('zh')),
+    }
+  : null;
+
+const orderLabelBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].bookOrderLabel);
+const itemLinkBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].bookItemRecordLink);
+const genderNoteBind = book.has_gender_tag
+  ? p.tf((l) => MEMORY_VAULT_STRINGS[l].bookGenderNote)
+  : null;
+const fNameBind = p.tf((l) => protagonistFor(l).f);
+const mNameBind = p.tf((l) => protagonistFor(l).m);
+
+const imgUrl = assetUrl(book.image);
+p.setTitle((l) => `${vaultBookTitle(book, l)} · ${hall.names[l] || hall.names.zh} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${titleBind.text} · ${hallNameBind.text}`}
+  description={stripRichText(book.contents.zh || '').slice(0, 140)}
+  path={path}
+  activeNav="memory-vault"
+  dataGeneratedAt={memoryVaultData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.memoryVaultTitle, i18n: 'memoryVaultTitle', href: moduleHref('memory-vault') },
+    { label: hallNameBind.text, tKey: hallNameKey, href: memoryVaultListHref('books') },
+    { label: titleBind.text, tKey: titleKey },
+  ]}
+>
+  <article class:list={['mv-reader arch-frame', `mv-reader--${book.ui_type_key}`]}>
+    <div class="mv-reader__meta-bar">
+      <div class="mv-reader__meta-left">
+        <span class="char-stage-folio">
+          <span {...orderLabelBind.attrs}>{orderLabelBind.text}</span> #{String(book.order).padStart(2, '0')}
+        </span>
+        <span class="mv-format-pill" {...fmtBind.attrs}>{fmtBind.text}</span>
+        <span class="mono-num mv-reader__item-id">ID {book.item_id}</span>
+      </div>
+      <div class="mv-reader__meta-right">
+        <a class="mv-meta-link" href={itemHref(book.item_id)}>
+          <span {...itemLinkBind.attrs}>{itemLinkBind.text}</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+
+    {book.has_gender_tag && genderNoteBind && (
+      <div class="mv-gender-bar" id="mv-gender-bar">
+        <span class="mv-gender-bar__note" {...genderNoteBind.attrs}>{genderNoteBind.text}</span>
+        <div class="mv-gender-toggle" role="group" aria-label="Protagonist perspective">
+          <button type="button" class="filter-pill is-active" data-mv-gender="f">
+            <span {...fNameBind.attrs}>{fNameBind.text}</span>
+          </button>
+          <button type="button" class="filter-pill" data-mv-gender="m">
+            <span {...mNameBind.attrs}>{mNameBind.text}</span>
+          </button>
+        </div>
+      </div>
+    )}
+
+    <header class="mv-reader__head">
+      {imgUrl && (
+        <figure class="mv-reader__artwork">
+          <img src={imgUrl} alt={titleBind.text} data-lightbox="true" />
+        </figure>
+      )}
+      <div class="mv-reader__titles">
+        <h1 {...titleBind.attrs}>{titleBind.text}</h1>
+        {author1Bind && (
+          <p class="mv-reader__author1" {...author1Bind.attrs}>{author1Bind.text}</p>
+        )}
+      </div>
+    </header>
+
+    <div
+      class="mv-reader__content"
+      id="mv-reader-content"
+      {...(!book.has_gender_tag ? contentBind.attrs : {})}
+      set:html={genderContentHtmlByLang ? genderContentHtmlByLang.zh : contentBind.html}
+    />
+
+    {author2Bind && (
+      <footer class="mv-reader__signature" {...author2Bind.attrs}>{author2Bind.text}</footer>
+    )}
+  </article>
+
+  <nav class="pager">
+    {prev && (() => {
+      const prevName = p.tf((l) => vaultBookTitle(prev, l));
+      return (
+        <a href={memoryVaultBookHref(prev.item_id)} style={!next ? 'margin-left: 0' : undefined}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
+        </a>
+      );
+    })()}
+    {next && (() => {
+      const nextName = p.tf((l) => vaultBookTitle(next, l));
+      return (
+        <a href={memoryVaultBookHref(next.item_id)} style="text-align: right">
+          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+          <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
+        </a>
+      );
+    })()}
+  </nav>
+
+  {book.has_gender_tag && (
+    <>
+      <script
+        is:inline
+        id="mv-gender-book-payload"
+        type="application/json"
+        set:html={JSON.stringify(
+          Object.fromEntries(
+            (['zh', 'en', 'ko', 'zhtw', 'ja', 'de', 'es', 'fr', 'id', 'pt', 'ru', 'th'] as Locale[]).map((l) => [
+              l,
+              renderDialogueRichText(book.contents[l] || book.contents.zh || '', protagonistFor(l)),
+            ]),
+          ),
+        )}
+      />
+      <script>
+        const STORAGE_KEY = 'wiki-protagonist-gender';
+        const contentEl = document.getElementById('mv-reader-content');
+        const payloadEl = document.getElementById('mv-gender-book-payload');
+        const genderBar = document.querySelector<HTMLElement>('.mv-gender-bar');
+        const btns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-mv-gender]'));
+        if (contentEl && payloadEl) {
+          const htmlByLang = JSON.parse(payloadEl.textContent || '{}') as Record<string, string>;
+          let gender: 'f' | 'm' = (() => {
+            try {
+              return localStorage.getItem(STORAGE_KEY) === 'm' ? 'm' : 'f';
+            } catch {
+              return 'f';
+            }
+          })();
+          const applyGender = () => {
+            btns.forEach((b) => b.classList.toggle('is-active', b.dataset.mvGender === gender));
+            const spans = contentEl.querySelectorAll<HTMLElement>('.dlg-gv');
+            if (genderBar) genderBar.hidden = spans.length === 0;
+            spans.forEach((el) => {
+              const val = gender === 'm' ? el.dataset.m : el.dataset.f;
+              if (val != null) el.textContent = val;
+            });
+          };
+          const renderForLang = () => {
+            const lang = window.__wikiI18n?.lang || document.documentElement.dataset.lang || 'zh';
+            contentEl.innerHTML = htmlByLang[lang] || htmlByLang.zh || '';
+            applyGender();
+          };
+          btns.forEach((b) => {
+            b.addEventListener('click', () => {
+              gender = b.dataset.mvGender === 'm' ? 'm' : 'f';
+              try {
+                localStorage.setItem(STORAGE_KEY, gender);
+              } catch {}
+              applyGender();
+            });
+          });
+          renderForLang();
+          window.addEventListener('wiki:langchange', renderForLang);
+        }
+      </script>
+    </>
+  )}
+</Base>

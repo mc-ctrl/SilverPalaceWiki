@@ -1,0 +1,91 @@
+---
+import { UI } from '../data/i18n';
+import { PageI18nCollector } from '../data/pageI18n';
+import type { Character } from '../data/characters';
+import {
+  reactorCatalystById,
+  reactorCatalystName,
+  reactorTypeById,
+  reactorTypeName,
+  reactorTagName,
+  type ReactorCharacterRecommend,
+  type ReactorCatalyst,
+} from '../data/reactor';
+import { REACTOR_STRINGS } from '../data/reactorStrings';
+import { assetUrl, moduleHref, reactorHref } from '../data/paths';
+
+interface Props {
+  character: Character;
+  recommend: ReactorCharacterRecommend;
+  p: PageI18nCollector;
+}
+
+const { character, recommend, p } = Astro.props;
+const ui = UI.zh;
+
+const batch1Catalysts = recommend.batch1
+  .map((id) => reactorCatalystById.get(id))
+  .filter((c): c is ReactorCatalyst => Boolean(c));
+
+const subBind = p.tf((l) => REACTOR_STRINGS[l].charSectionSubtitle);
+const batch1Bind = p.tf((l) => REACTOR_STRINGS[l].charBatch1Label);
+const openSimBind = p.tf((l) => REACTOR_STRINGS[l].charOpenSimulator);
+const slotCosts = [1, 2, 4];
+---
+<div class="char-reactor-box arch-frame">
+  <div class="char-reactor-head">
+    <div>
+      <span class="char-reactor-eyebrow" {...batch1Bind.attrs}>{batch1Bind.text}</span>
+      <p class="char-reactor-sub" {...subBind.attrs}>{subBind.text}</p>
+    </div>
+    <a
+      class="char-reactor-sim-link"
+      href={`${moduleHref('reactor')}?wl=4&t=${character.id}:${batch1Catalysts.map((c) => c.id % 100).join(',')}#simulator`}
+    >
+      <span {...openSimBind.attrs}>{openSimBind.text}</span>
+    </a>
+  </div>
+
+  <div class="char-reactor-grid">
+    {batch1Catalysts.map((cat, idx) => {
+      const nameBind = p.tf((l) => reactorCatalystName(cat, l));
+      const descBind = p.th(cat.descriptions);
+      const typeDef = reactorTypeById.get(cat.gem_type);
+      const typeBind = p.tf((l) => reactorTypeName(cat.gem_type, l));
+      const tagBinds = cat.effect_tag_ids.map((tid) => p.tf((l) => reactorTagName(tid, l)));
+      const iconUrl = assetUrl(cat.icon);
+      const typeIconUrl = assetUrl(typeDef?.icon);
+      const cost = slotCosts[idx] ?? 4;
+      return (
+        <a class="char-reactor-card" href={reactorHref(cat.id)}>
+          <div class="char-reactor-card__top">
+            <div class="char-reactor-card__icon" style={typeDef?.color ? `--rx-color: ${typeDef.color}` : undefined}>
+              {iconUrl && <img src={iconUrl} alt="" loading="lazy" />}
+            </div>
+            <div class="char-reactor-card__meta">
+              <strong class="char-reactor-card__name" {...nameBind.attrs}>{nameBind.text}</strong>
+              <div class="char-reactor-card__badges">
+                <span class="rx-type-pill" style={typeDef?.color ? `--rx-color: ${typeDef.color}` : undefined}>
+                  {typeIconUrl && <img src={typeIconUrl} alt="" loading="lazy" />}
+                  <span {...typeBind.attrs}>{typeBind.text}</span>
+                </span>
+                {tagBinds.map((tb) => (
+                  <span class="rx-tag-pill" {...tb.attrs}>{tb.text}</span>
+                ))}
+                <span class="rx-cost-pill">+{cost}</span>
+              </div>
+            </div>
+          </div>
+          <p class="char-reactor-card__desc" {...descBind.attrs} set:html={descBind.html} />
+        </a>
+      );
+    })}
+  </div>
+
+  <div class="char-reactor-foot">
+    <a class="char-reactor-all-link" href={moduleHref('reactor')}>
+      <span data-i18n="navReactor">{ui.navReactor}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</div>

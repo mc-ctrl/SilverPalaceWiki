@@ -10,6 +10,8 @@ import { abyssList } from '../data/abyss';
 import { achievements } from '../data/achievements';
 import { commissions } from '../data/commissions';
 import { roomTypes, talentNodes, gems, blessings, relics, hilbertCharacterProfiles } from '../data/hotel';
+import { reactorCatalysts } from '../data/reactor';
+import { memoryVaultTotal } from '../data/memoryVault';
 import { TOTAL_GUIDE_ARTICLES } from '../data/guides';
 import { moduleHref, moduleIcon } from '../data/paths';
 
@@ -44,6 +46,7 @@ const navGroups: Array<{
     labelKey: 'navGroupArsenal',
     items: [
       { key: 'equipment', labelKey: 'navEquipment', count: equipmentTotal },
+      { key: 'reactor', labelKey: 'navReactor', count: reactorCatalysts.length },
       { key: 'items', labelKey: 'navItems', count: itemsData.items.length },
     ],
   },
@@ -56,6 +59,7 @@ const navGroups: Array<{
       { key: 'hotel', labelKey: 'navHotel', count: hotelTotal },
       { key: 'achievements', labelKey: 'navAchievements', count: achievements.length },
       { key: 'commissions', labelKey: 'navCommissions', count: commissions.length },
+      { key: 'memory-vault', labelKey: 'navMemoryVault', count: memoryVaultTotal },
     ],
   },
   {

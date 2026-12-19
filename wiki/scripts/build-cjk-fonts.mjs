@@ -203,6 +203,24 @@ if equip_doc:
     for sl in equip_doc.get('Slots') or []:
         add_loc(core, sl.get('Name'))
 
+reactor_doc = load_json_opt('reactor.json')
+if reactor_doc:
+    for c in reactor_doc.get('catalysts') or []:
+        add_loc(core, c.get('names'))
+    for t in reactor_doc.get('gem_types') or []:
+        add_loc(core, t.get('names'))
+    for syn in reactor_doc.get('synergies') or []:
+        add_loc(core, syn.get('names'))
+
+mv_doc = load_json_opt('memory_vault.json')
+if mv_doc:
+    for h in mv_doc.get('halls') or []:
+        add_loc(core, h.get('names'))
+    for r in mv_doc.get('regions') or []:
+        add_loc(core, r.get('names'))
+        for sub in r.get('subregions') or []:
+            add_loc(core, sub.get('names'))
+
 # 4. All remaining entity titles across all JSONs -> ext
 def collect_titles(obj, target, key_hint=''):
     if isinstance(obj, dict):
@@ -211,7 +229,7 @@ def collect_titles(obj, target, key_hint=''):
             is_title_like = (
                 not kh
                 or any(k in kh for k in ('name', 'title', 'label', 'type', 'group', 'cat', 'tab', 'subhead', 'area'))
-            ) and 'desc' not in kh and 'intro' not in kh and 'story' not in kh and 'voice' not in kh
+            ) and 'desc' not in kh and 'intro' not in kh and 'story' not in kh and 'voice' not in kh and 'content' not in kh and 'hint' not in kh and 'body' not in kh
             if is_title_like:
                 add_loc(target, obj)
             return

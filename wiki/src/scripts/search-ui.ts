@@ -40,12 +40,14 @@ const MODULE_NAV_KEY: Record<string, keyof Strings> = {
   characters: 'navCharacters',
   motives: 'navMotives',
   equipment: 'navEquipment',
+  reactor: 'navReactor',
   items: 'navItems',
   enemies: 'navEnemies',
   dungeons: 'navDungeons',
   abyss: 'navAbyss',
   hotel: 'navHotel',
   achievements: 'navAchievements',
+  'memory-vault': 'navMemoryVault',
   guides: 'navGuides',
   commissions: 'navCommissions',
 };
@@ -54,12 +56,14 @@ const MODULE_ZH_FALLBACK: Record<string, string> = {
   characters: '角色',
   motives: '动机',
   equipment: '装备',
+  reactor: '反应釜',
   items: '物品',
   enemies: '敌人',
   dungeons: '历练',
   abyss: '假想实验',
   hotel: '希尔伯特旅馆',
   achievements: '成就',
+  'memory-vault': '记忆宫殿',
   guides: '攻略',
   commissions: '委托',
 };
@@ -68,12 +72,14 @@ const MODULE_WEIGHT: Record<string, number> = {
   characters: 12,
   guides: 11,
   motives: 10,
+  reactor: 7,
   equipment: 6,
   enemies: 5,
   dungeons: 4,
   abyss: 4,
   hotel: 3,
   achievements: 2,
+  'memory-vault': 2,
   commissions: 1,
   items: 0,
 };
@@ -129,7 +135,11 @@ function loadIndex(lang: Locale): Promise<LoadedIndex> {
         const entries: IndexedEntry[] = payload.r.map((row) => {
           const [modIdx, id, name, sub, rarity, subPath, shortIcon] = row;
           const modKey = modules[modIdx] || 'items';
-          const relUrl = subPath ? `${modKey}/${subPath}/${id}/` : `${modKey}/${id}/`;
+          const relUrl = subPath
+            ? subPath.includes('#')
+              ? `${modKey}/${subPath}${id}`
+              : `${modKey}/${subPath}/${id}/`
+            : `${modKey}/${id}/`;
           const icon = shortIcon
             ? shortIcon.startsWith('/')
               ? basePrefix + shortIcon.slice(1)

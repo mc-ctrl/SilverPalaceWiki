@@ -1,0 +1,18 @@
+---
+import ReactorDetailPage from '../../components/pages/ReactorDetailPage.astro';
+import { reactorCatalysts } from '../../data/reactor';
+
+export function getStaticPaths() {
+  return reactorCatalysts.map((c) => ({
+    params: { id: String(c.id) },
+    props: { id: c.id },
+  }));
+}
+
+interface Props {
+  id: number;
+}
+
+const { id } = Astro.props;
+---
+<ReactorDetailPage path={`/reactor/${id}/`} id={id} />

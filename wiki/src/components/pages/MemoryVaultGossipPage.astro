@@ -1,0 +1,127 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  memoryVaultData,
+  vaultHallByKey,
+  vaultGossips,
+  vaultRegionName,
+  vaultSubregionName,
+  type MemoryVaultGossip,
+} from '../../data/memoryVault';
+import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
+import { assetUrl, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const hall = vaultHallByKey.get('gossip')!;
+const hallNameBind = p.t(hall.names);
+const hallNameKey = p.key(hall.names);
+const subBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].gossipSubtitle);
+const unlockLabelBind = p.tf((l) => MEMORY_VAULT_STRINGS[l].gossipUnlockHintLabel);
+
+// 按 (region_id, subregion_id) 分组展示并保留原始顺序
+interface SubregionGroup {
+  regionId: number;
+  subregionId: number;
+  areaBg: string | null;
+  items: MemoryVaultGossip[];
+}
+const groupMap = new Map<number, SubregionGroup>();
+for (const g of vaultGossips) {
+  let grp = groupMap.get(g.subregion_id);
+  if (!grp) {
+    grp = {
+      regionId: g.region_id,
+      subregionId: g.subregion_id,
+      areaBg: g.area_bg,
+      items: [],
+    };
+    groupMap.set(g.subregion_id, grp);
+  }
+  grp.items.push(g);
+}
+const groups = Array.from(groupMap.values());
+
+p.setTitle((l) => `${hall.names[l] || hall.names.zh} · ${UI[l].memoryVaultTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${hallNameBind.text} · ${ui.memoryVaultTitle}`}
+  description={subBind.text}
+  path={path}
+  activeNav="memory-vault"
+  dataGeneratedAt={memoryVaultData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.memoryVaultTitle, i18n: 'memoryVaultTitle', href: moduleHref('memory-vault') },
+    { label: hallNameBind.text, tKey: hallNameKey },
+  ]}
+>
+  <div class="page-heading">
+    <h1 {...hallNameBind.attrs}>{hallNameBind.text}</h1>
+    <p class="lead" {...subBind.attrs}>{subBind.text}</p>
+  </div>
+
+  <div class="mv-gossip-groups">
+    {groups.map((grp) => {
+      const regBind = p.tf((l) => vaultRegionName(grp.regionId, l));
+      const subRegBind = p.tf((l) => vaultSubregionName(grp.subregionId, l));
+      const bgUrl = assetUrl(grp.areaBg);
+      return (
+        <section class="mv-gossip-group">
+          <div class="mv-district-banner arch-frame">
+            {bgUrl && <img class="mv-district-banner__bg" src={bgUrl} alt="" loading="lazy" aria-hidden="true" />}
+            <div class="mv-district-banner__scrim" aria-hidden="true"></div>
+            <div class="mv-district-banner__body">
+              <span class="mv-district-banner__region" {...regBind.attrs}>{regBind.text}</span>
+              <h2 {...subRegBind.attrs}>{subRegBind.text}</h2>
+            </div>
+            <span class="mv-district-banner__count mono-num">{grp.items.length}</span>
+          </div>
+
+          <div class="mv-gossip-list">
+            {grp.items.map((g) => {
+              const titleBind = p.t(g.titles);
+              const contentBind = p.th(g.contents);
+              const hintBind = p.th(g.locked_hints);
+              return (
+                <article id={`gossip-${g.id}`} class="mv-gossip-card arch-frame">
+                  <div class="mv-gossip-card__head">
+                    <h3 {...titleBind.attrs}>{titleBind.text}</h3>
+                    <span class="mono-num mv-gossip-card__id">#{g.id}</span>
+                  </div>
+                  <p class="mv-gossip-card__body" {...contentBind.attrs} set:html={contentBind.html} />
+                  <details class="mv-gossip-hint">
+                    <summary {...unlockLabelBind.attrs}>{unlockLabelBind.text}</summary>
+                    <div class="mv-gossip-hint__body" {...hintBind.attrs} set:html={hintBind.html} />
+                  </details>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      );
+    })}
+  </div>
+
+  <script>
+    const highlightHashTarget = () => {
+      const id = window.location.hash.replace(/^#/, '');
+      if (!id) return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      document.querySelectorAll('.mv-anchor-flash').forEach((n) => n.classList.remove('mv-anchor-flash'));
+      el.classList.add('mv-anchor-flash');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    highlightHashTarget();
+    window.addEventListener('hashchange', highlightHashTarget);
+  </script>
+</Base>

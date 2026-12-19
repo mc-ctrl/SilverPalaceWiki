@@ -13,7 +13,16 @@ import {
   textOf,
 } from '../../data/items';
 import { stripRichText } from '../../data/richText';
-import { itemHref, moduleHref, dungeonHref, assetUrl, subEquipmentHref, mainEquipmentHref } from '../../data/paths';
+import {
+  itemHref,
+  moduleHref,
+  dungeonHref,
+  assetUrl,
+  subEquipmentHref,
+  mainEquipmentHref,
+  reactorHref,
+  memoryVaultBookHref,
+} from '../../data/paths';
 import {
   equipmentData,
   subEquipmentVariantById,
@@ -29,6 +38,14 @@ import {
   categoryName,
   groupName,
 } from '../../data/dungeons';
+import {
+  reactorCatalystById,
+  reactorCatalystName,
+  reactorTypeName,
+  legacyCatalystReplacement,
+} from '../../data/reactor';
+import { vaultBookByItemId, vaultFormatLabel } from '../../data/memoryVault';
+import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
 
 interface Props {
   path: string;
@@ -64,6 +81,21 @@ const legacyMainTarget = legacyMainEquipmentTargetById.get(item.id) ?? null;
 const legacyMainGroup =
   legacyMainTarget?.kind === 'main' ? (mainEquipmentGroupByKey.get(legacyMainTarget.key) ?? null) : null;
 const legacyMainNameBind = legacyMainGroup ? p.tf((l) => equipName(legacyMainGroup.canonical, l)) : null;
+
+const reactorMatch = reactorCatalystById.get(item.id) ?? null;
+const reactorTypeBind = reactorMatch ? p.tf((l) => reactorTypeName(reactorMatch.gem_type, l)) : null;
+const legacyCatalystMatch = !reactorMatch ? legacyCatalystReplacement(item.id) : null;
+const legacyCatalystNameBind = legacyCatalystMatch
+  ? p.tf((l) => reactorCatalystName(legacyCatalystMatch, l))
+  : null;
+
+const vaultBookMatch = vaultBookByItemId.get(item.id) ?? null;
+const vaultBookFmtBind = vaultBookMatch
+  ? p.tf((l) => vaultFormatLabel(vaultBookMatch.ui_type_key, l))
+  : null;
+const vaultBookMetaBind = vaultBookMatch
+  ? p.tf((l) => MEMORY_VAULT_STRINGS[l].readInMemoryVaultMeta)
+  : null;
 
 const sources = item.sources ?? [];
 const dungeonSources = dungeonsDroppingItem(item.id);
@@ -167,6 +199,58 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
           <span {...legacyMainNameBind.attrs}>{legacyMainNameBind.text}</span>
           {' · '}
           <span class="mono-num">#{legacyMainGroup.key}</span>
+        </span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {reactorMatch && reactorTypeBind && (
+    <a class="eq-item-jump-card" href={reactorHref(reactorMatch.id)}>
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" data-i18n="viewReactorDetailLabel">
+          {ui.viewReactorDetailLabel}
+        </span>
+        <span class="eq-item-jump-card__meta">
+          <span data-i18n="navReactor">{ui.navReactor}</span>
+          {' · '}
+          <span {...reactorTypeBind.attrs}>{reactorTypeBind.text}</span>
+          {' · '}
+          <span class="mono-num">#{reactorMatch.id}</span>
+        </span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {!reactorMatch && legacyCatalystMatch && legacyCatalystNameBind && (
+    <a class="eq-item-jump-card" href={reactorHref(legacyCatalystMatch.id)}>
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" data-i18n="legacyItemRedirectHint">
+          {ui.legacyItemRedirectHint}
+        </span>
+        <span class="eq-item-jump-card__meta">
+          <span {...legacyCatalystNameBind.attrs}>{legacyCatalystNameBind.text}</span>
+          {' · '}
+          <span class="mono-num">#{legacyCatalystMatch.id}</span>
+        </span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {vaultBookMatch && vaultBookFmtBind && vaultBookMetaBind && (
+    <a class="eq-item-jump-card" href={memoryVaultBookHref(vaultBookMatch.item_id)}>
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" data-i18n="viewMemoryVaultBookLabel">
+          {ui.viewMemoryVaultBookLabel}
+        </span>
+        <span class="eq-item-jump-card__meta">
+          <span data-i18n="navMemoryVault">{ui.navMemoryVault}</span>
+          {' · '}
+          <span {...vaultBookFmtBind.attrs}>{vaultBookFmtBind.text}</span>
+          {' · '}
+          <span {...vaultBookMetaBind.attrs}>{vaultBookMetaBind.text}</span>
         </span>
       </span>
       <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>

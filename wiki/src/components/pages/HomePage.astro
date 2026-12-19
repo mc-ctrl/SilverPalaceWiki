@@ -13,6 +13,8 @@ import { abyssList } from '../../data/abyss';
 import { achievements, achievementCategories, achievementGroups } from '../../data/achievements';
 import { commissions, displayTaskTypes, usedTaskSets } from '../../data/commissions';
 import { roomTypes, talentNodes, gems, blessings, relics, hilbertCharacterProfiles } from '../../data/hotel';
+import { reactorCatalysts, reactorSynergies } from '../../data/reactor';
+import { vaultBooks, vaultGossips, vaultObservations, memoryVaultTotal } from '../../data/memoryVault';
 import { elementByIdNum } from '../../data/elements';
 import { LAUNCH_SPOTLIGHT, MECHANICS_ARCHIVE } from '../../data/spotlight';
 import { TOTAL_GUIDE_ARTICLES } from '../../data/guides';
@@ -62,13 +64,15 @@ const totalEntries =
   characters.length +
   motives.length +
   equipmentTotal +
+  reactorCatalysts.length +
   publicItems.length +
   enemies.length +
   dungeonTotal +
   abyssTotal +
   hotelTotal +
   achievementTotal +
-  commissions.length;
+  commissions.length +
+  memoryVaultTotal;
 
 const syncDate = LATEST_DATA_GENERATED_AT.slice(0, 10);
 
@@ -163,6 +167,13 @@ interface ArchiveModule {
 }
 
 const archiveModules: ArchiveModule[] = [
+  {
+    key: 'reactor',
+    labelKey: 'navReactor',
+    descKey: 'reactorModuleDesc',
+    descVars: { n: reactorCatalysts.length, syn: reactorSynergies.length },
+    count: reactorCatalysts.length,
+  },
   { key: 'items', labelKey: 'navItems', descKey: 'itemsModuleDesc', count: publicItems.length },
   {
     key: 'enemies',
@@ -211,6 +222,17 @@ const archiveModules: ArchiveModule[] = [
       set: usedTaskSets.length,
     },
     count: commissions.length,
+  },
+  {
+    key: 'memory-vault',
+    labelKey: 'navMemoryVault',
+    descKey: 'memoryVaultModuleDesc',
+    descVars: {
+      books: vaultBooks.length,
+      gossips: vaultGossips.length,
+      obs: vaultObservations.length,
+    },
+    count: memoryVaultTotal,
   },
   {
     key: 'guides',

@@ -11,6 +11,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSET_MANIFEST } from '../src/generated/asset-manifest.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
+import {
+  LEGACY_CBT_CATALYST_ID_MIN,
+  LEGACY_CBT_CATALYST_ID_MAX,
+  LEGACY_CATALYST_REPLACEMENT_BY_ID,
+} from '../src/data/reactorCatalog.ts';
 import { groupSubEquipment } from '../src/data/subEquipmentGroups.ts';
 import { groupMainEquipment } from '../src/data/mainEquipmentGroups.ts';
 
@@ -172,6 +177,8 @@ const manifestUrls = [
   ...Object.values(ASSET_MANIFEST.data.catalysts),
   ...(ASSET_MANIFEST.data.dungeons ? Object.values(ASSET_MANIFEST.data.dungeons) : []),
   ...(ASSET_MANIFEST.data.achievements ? Object.values(ASSET_MANIFEST.data.achievements) : []),
+  ...(ASSET_MANIFEST.data.memoryVaultBooks ? Object.values(ASSET_MANIFEST.data.memoryVaultBooks) : []),
+  ...(ASSET_MANIFEST.data.memoryVaultObs ? Object.values(ASSET_MANIFEST.data.memoryVaultObs) : []),
   ...(ASSET_MANIFEST.dialogues
     ? Object.values(ASSET_MANIFEST.dialogues).flatMap((byLang) => Object.values(byLang))
     : []),
@@ -216,7 +223,11 @@ for (const url of manifestUrls) {
     for (const row of parsed.r || []) {
       const [mIdx, id, , , , subPath, shortIcon] = row;
       const mod = mods[mIdx];
-      const targetUrl = subPath ? `/${mod}/${subPath}/${id}/` : `/${mod}/${id}/`;
+      const targetUrl = subPath
+        ? subPath.includes('#')
+          ? `/${mod}/${subPath}${id}`
+          : `/${mod}/${subPath}/${id}/`
+        : `/${mod}/${id}/`;
       checkRootTarget(rel, targetUrl);
       if (shortIcon) {
         const iconUrl = shortIcon.startsWith('/') ? shortIcon : `/icons/${shortIcon}`;
@@ -498,6 +509,162 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
   }
 }
 
+// 3a3. Verify Reactor module (21 active catalysts) & legacy CBT catalyst demotion (17 items)
+if (existsSync(path.join(outputDir, 'reactor.json'))) {
+  const rawReactor = JSON.parse(readFileSync(path.join(outputDir, 'reactor.json'), 'utf-8'));
+  const expectedReactorCount = (rawReactor.catalysts ?? []).length;
+  const builtReactorPages = htmlFiles.filter((f) =>
+    /^reactor\/\d+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtReactorPages.length !== expectedReactorCount) {
+    semanticErrors.push(
+      `reactor detail page count mismatch: built=${builtReactorPages.length} vs expected=${expectedReactorCount}`,
+    );
+  }
+  for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
+    const sFile = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(sFile)) continue;
+    const parsed = JSON.parse(readFileSync(sFile, 'utf-8'));
+    const rxModIdx = (parsed.m || []).indexOf('reactor');
+    if (rxModIdx < 0) {
+      semanticErrors.push(`search index (${lang}) missing reactor module`);
+    } else {
+      const rxRows = (parsed.r || []).filter((row) => row[0] === rxModIdx);
+      if (rxRows.length !== expectedReactorCount) {
+        semanticErrors.push(`search index (${lang}) reactor count mismatch: ${rxRows.length} vs ${expectedReactorCount}`);
+      }
+    }
+  }
+
+  const rxIndexHtml = readDistHtml('reactor/index.html');
+  if (rxIndexHtml) {
+    if (!rxIndexHtml.includes('id="rx-sim-data"') || !rxIndexHtml.includes('href="/hotel/gems/"') || !rxIndexHtml.includes('href="/guides/mechanics/combat-guide/part-03/"')) {
+      semanticErrors.push('reactor/index.html missing simulator payload or Hilbert/Guide disambiguation links');
+    }
+  }
+  const rx21501025 = readDistHtml('reactor/21501025/index.html');
+  if (rx21501025 && !rx21501025.includes('href="/items/21501025/"')) {
+    semanticErrors.push('reactor/21501025 missing item back-link /items/21501025/');
+  }
+  const rx21501037 = readDistHtml('reactor/21501037/index.html');
+  if (rx21501037) {
+    if (!rx21501037.includes('href="/items/21501037/"') || !rx21501037.includes('/characters/1501/#char-reactor')) {
+      semanticErrors.push('reactor/21501037 missing item back-link or character #char-reactor cross-link');
+    }
+  }
+  const item21501025 = readDistHtml('items/21501025/index.html');
+  if (item21501025 && !item21501025.includes('href="/reactor/21501025/"')) {
+    semanticErrors.push('items/21501025 missing jump link to /reactor/21501025/');
+  }
+
+  const legacyIds = [];
+  for (let lid = LEGACY_CBT_CATALYST_ID_MIN; lid <= LEGACY_CBT_CATALYST_ID_MAX; lid += 1) {
+    legacyIds.push(lid);
+  }
+  for (const legacyId of legacyIds) {
+    const html = readDistHtml(`items/${legacyId}/index.html`);
+    if (html && !html.includes('content="noindex, follow"')) {
+      semanticErrors.push(`items/${legacyId} missing noindex meta tag (legacy CBT catalyst)`);
+    }
+    const replacementId = LEGACY_CATALYST_REPLACEMENT_BY_ID[legacyId];
+    if (replacementId && html && !html.includes(`href="/reactor/${replacementId}/"`)) {
+      semanticErrors.push(`items/${legacyId} missing replacement jump link to /reactor/${replacementId}/`);
+    }
+  }
+  for (const file of htmlFiles) {
+    const rel = path.relative(distRoot, file).replace(/\\/g, '/');
+    if (!rel.startsWith('reactor/')) continue;
+    const html = readFileSync(file, 'utf-8');
+    if (/\|plural\(|<TextMask\b/.test(html)) {
+      semanticErrors.push(`${rel} leaked raw |plural(...) or <TextMask> syntax`);
+    }
+  }
+  console.log(
+    `[check-links] reactor: catalysts=${builtReactorPages.length}, legacy_cbt_demoted=${legacyIds.length}`,
+  );
+}
+
+// 3a4. Verify Memory Vault module (57 books + 9 gossips + 109 observations = 175 entries)
+if (existsSync(path.join(outputDir, 'memory_vault.json'))) {
+  const rawMv = JSON.parse(readFileSync(path.join(outputDir, 'memory_vault.json'), 'utf-8'));
+  const expectedBookCount = (rawMv.books ?? []).length;
+  const expectedGossipCount = (rawMv.gossips ?? []).length;
+  const expectedObsCount = (rawMv.observations ?? []).length;
+  const expectedMvTotal = expectedBookCount + expectedGossipCount + expectedObsCount;
+
+  const builtBookPages = htmlFiles.filter((f) =>
+    /^memory-vault\/books\/\d+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtBookPages.length !== expectedBookCount) {
+    semanticErrors.push(
+      `memory-vault book detail page count mismatch: built=${builtBookPages.length} vs expected=${expectedBookCount}`,
+    );
+  }
+  for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
+    const sFile = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(sFile)) continue;
+    const parsed = JSON.parse(readFileSync(sFile, 'utf-8'));
+    const mvModIdx = (parsed.m || []).indexOf('memory-vault');
+    if (mvModIdx < 0) {
+      semanticErrors.push(`search index (${lang}) missing memory-vault module`);
+    } else {
+      const mvRows = (parsed.r || []).filter((row) => row[0] === mvModIdx);
+      if (mvRows.length !== expectedMvTotal) {
+        semanticErrors.push(`search index (${lang}) memory-vault count mismatch: ${mvRows.length} vs ${expectedMvTotal}`);
+      }
+    }
+  }
+
+  const mvIndexHtml = readDistHtml('memory-vault/index.html');
+  if (mvIndexHtml) {
+    for (const href of ['/memory-vault/books/', '/memory-vault/gossip/', '/memory-vault/observations/', '/equipment/#main']) {
+      if (!mvIndexHtml.includes(`href="${href}"`)) {
+        semanticErrors.push(`memory-vault/index.html missing hall link ${href}`);
+      }
+    }
+  }
+  const mvBooksHtml = readDistHtml('memory-vault/books/index.html');
+  if (mvBooksHtml) {
+    const cardCount = (mvBooksHtml.match(/data-book-id="/g) || []).length;
+    if (cardCount !== expectedBookCount) {
+      semanticErrors.push(`memory-vault/books/index.html expected ${expectedBookCount} cards, got ${cardCount}`);
+    }
+  }
+  const mvBookSample = readDistHtml('memory-vault/books/21700007/index.html');
+  if (mvBookSample && !mvBookSample.includes('href="/items/21700007/"')) {
+    semanticErrors.push('memory-vault/books/21700007 missing item back-link /items/21700007/');
+  }
+  const itemBookSample = readDistHtml('items/21700007/index.html');
+  if (itemBookSample && !itemBookSample.includes('href="/memory-vault/books/21700007/"')) {
+    semanticErrors.push('items/21700007 missing jump link to /memory-vault/books/21700007/');
+  }
+  const mvGossipHtml = readDistHtml('memory-vault/gossip/index.html');
+  if (mvGossipHtml) {
+    const gCount = (mvGossipHtml.match(/id="gossip-\d+"/g) || []).length;
+    if (gCount !== expectedGossipCount) {
+      semanticErrors.push(`memory-vault/gossip/index.html expected ${expectedGossipCount} #gossip-* anchors, got ${gCount}`);
+    }
+  }
+  const mvObsHtml = readDistHtml('memory-vault/observations/index.html');
+  if (mvObsHtml) {
+    const oCount = (mvObsHtml.match(/id="obs-\d+"/g) || []).length;
+    if (oCount !== expectedObsCount) {
+      semanticErrors.push(`memory-vault/observations/index.html expected ${expectedObsCount} #obs-* anchors, got ${oCount}`);
+    }
+  }
+  for (const file of htmlFiles) {
+    const rel = path.relative(distRoot, file).replace(/\\/g, '/');
+    if (!rel.startsWith('memory-vault/')) continue;
+    const html = readFileSync(file, 'utf-8');
+    if (/<TextMask\b/i.test(html)) {
+      semanticErrors.push(`${rel} leaked raw <TextMask> tag`);
+    }
+  }
+  console.log(
+    `[check-links] memory-vault: books=${builtBookPages.length}, gossips=${expectedGossipCount}, observations=${expectedObsCount} (total=${expectedMvTotal})`,
+  );
+}
+
 // 3b. Semantic regressions on built HTML pages
 function readDistHtml(rel) {
   const full = path.join(distRoot, rel);
@@ -738,6 +905,9 @@ for (const file of htmlFiles) {
     semanticErrors.push(`${rel} missing #char-hilbert section`);
     continue;
   }
+  if (!html.includes('id="char-reactor"')) {
+    semanticErrors.push(`${rel} missing #char-reactor section`);
+  }
   if (/\|plural\(|\{\d+\}/.test(hilbertHtml)) {
     semanticErrors.push(`${rel} leaked raw plural/placeholder syntax in #char-hilbert`);
   }
@@ -779,6 +949,8 @@ for (const sampleRoute of [
   'motives/12051001/index.html',
   'equipment/sub/011/index.html',
   'equipment/main/001/index.html',
+  'reactor/index.html',
+  'reactor/21501025/index.html',
   'items/1/index.html',
   'enemies/index.html',
   'dungeons/201011/index.html',
@@ -791,6 +963,11 @@ for (const sampleRoute of [
   'commissions/70127/index.html',
   'commissions/11035/index.html',
   'commissions/111001/index.html',
+  'memory-vault/index.html',
+  'memory-vault/books/index.html',
+  'memory-vault/books/21700007/index.html',
+  'memory-vault/gossip/index.html',
+  'memory-vault/observations/index.html',
   'guides/index.html',
   'guides/mechanics/index.html',
   'guides/mechanics/combat-guide/index.html',

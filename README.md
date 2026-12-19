@@ -20,23 +20,25 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 
 | Module | Route | Scope |
 |---|---|---|
-| **Characters** | `/characters/` | 21 playable characters, Lv.1–80 stats & breakthroughs, skills & hidden hit frames, personas, skins, signature Motives, and **Hilbert's Hotel character profiles & assist skills** |
+| **Characters** | `/characters/` | 21 playable characters, Lv.1–80 stats & breakthroughs, skills & hidden hit frames, personas, skins, signature Motives, **Reactor recommended catalysts**, and **Hilbert's Hotel character profiles & assist skills** |
 | **Motives** | `/motives/` | 72 Motives with Lv.1–80 growth, refinement curves, and Breakthrough 7 flip-card skins & lore |
 | **Equipment** | `/equipment/` | 64 Implements (covering 1,280 Lv.20–70 × 1–5★ variants with live tier switchers, 0–5 refine sliders & comparison matrices), 29 Epiphanies (covering 145 active 1–5★ variants with rarity & 0–5 study switchers, unified matrices, enchant pools & enchant epilogues), and 13 Suit sets |
-| **Items** | `/items/` | 3,084 public items with structured acquisition sources |
+| **Reactor** | `/reactor/` | 21 active regular-squad catalysts, `1+2+4` additive power & Crisis Level scaling rules, 5 synergy archetypes, 21/21 verified acquisition sources, character Quick-Equip links, and an interactive **4-character Team Power & Quick-Equip Simulator** |
+| **Items** | `/items/` | 3,037 public items with structured acquisition sources (legacy CBT epiphanies & catalysts cleanly archived under `noindex`) |
 | **Enemies** | `/enemies/` | 102 enemy profiles with types, lore descriptions, and armor/resistance metadata |
 | **Thought Experiment** | `/abyss/` | 3 themes, 24 layers, 44 rooms, and star-tier rewards |
 | **Challenges** | `/dungeons/` | 156 stages across 5 categories with verified enemy waves and split drop-rate tables |
-| **Hilbert's Hotel** | `/hotel/` | 54 Talent Tree nodes, 269 Catalysts, 181 Privilege Cards, 54 Mementos, **21 Character Hotel Profiles & Assist Skill Matrix**, and **19 Official Recommended Teams** |
+| **Hilbert's Hotel** | `/hotel/` | 54 Talent Tree nodes, 269 run-only Catalysts, 181 Privilege Cards, 54 Mementos, **21 Character Hotel Profiles & Assist Skill Matrix**, and **19 Official Recommended Teams** |
 | **Achievements** | `/achievements/` | 265 achievements across 5 categories and 21 groups |
 | **Commissions** | `/commissions/` | 234 visible tasks, including 164 tasks with full 12-language branching story dialogue (1,750 scenarios, 13,230 lines, protagonist gender toggle) |
+| **Memory Vault** | `/memory-vault/` | 175 12-language archival entries across 4 halls: 57 Classical Curations (5 format layouts & protagonist perspective toggle), 9 Words on the Street with district backdrops, 109 City Observations across 3 regions / 11 districts, and the Destined Epiphany portal |
 | **Mechanics Guides** | `/guides/` | Bilingual (CN / EN) Combat Mechanics & Data Monograph with SSR KaTeX formulas and lossless diagrams |
 
 ---
 
 ## Architecture Highlights
 
-- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (~5,221 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
+- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (5,158 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
   1. Content-hashed global UI dictionaries (`/i18n/{lang}.<hash>.json`),
   2. Minimal per-page differential translation payloads (`<script id="page-i18n" type="application/json">`),
   3. On-demand hashed list/dialogue payloads (`/data/*-{lang}.<hash>.json`), including 220 bucketed commission-dialogue chunks.
@@ -55,9 +57,11 @@ This open-source repository tracks the static website source, build/verification
 ├── LICENSE                  # GPL-3.0 license (applies to original website code & scripts)
 ├── README.md                # English documentation
 ├── README.zh-CN.md          # Simplified Chinese documentation
-├── WikiOutput/              # 16 canonical structured JSON datasets consumed by Astro
+├── WikiOutput/              # 17 canonical structured JSON datasets (+ index.json) consumed by Astro
 │   ├── index.json
 │   ├── characters.json
+│   ├── reactor.json
+│   ├── memory_vault.json
 │   ├── hotel.json
 │   ├── commissions.json
 │   ├── commissions_dialogues.json

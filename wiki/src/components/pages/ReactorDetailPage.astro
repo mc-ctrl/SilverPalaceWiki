@@ -1,0 +1,291 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  reactorCatalysts,
+  reactorCatalystById,
+  reactorCatalystName,
+  reactorTypeById,
+  reactorTypeName,
+  reactorTagName,
+  reactorSynergyByKey,
+  reactorBatch1CharsOf,
+  reactorData,
+  type ReactorCatalyst,
+} from '../../data/reactor';
+import { REACTOR_STRINGS } from '../../data/reactorStrings';
+import { characters, characterName } from '../../data/characters';
+import { stripRichText } from '../../data/richText';
+import {
+  assetUrl,
+  characterReactorHref,
+  commissionHref,
+  itemHref,
+  moduleHref,
+  reactorHref,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const idx = reactorCatalysts.findIndex((c) => c.id === id);
+const cat = reactorCatalysts[idx];
+const prev = idx > 0 ? reactorCatalysts[idx - 1] : null;
+const next = idx < reactorCatalysts.length - 1 ? reactorCatalysts[idx + 1] : null;
+
+const nameBind = p.tf((l) => reactorCatalystName(cat, l));
+const nameKey = p.keyFn((l) => reactorCatalystName(cat, l));
+const descBind = p.th(cat.descriptions);
+const typeDef = reactorTypeById.get(cat.gem_type);
+const typeBind = p.tf((l) => reactorTypeName(cat.gem_type, l));
+const tagBinds = cat.effect_tag_ids.map((tid) => p.tf((l) => reactorTagName(tid, l)));
+const synergyGroup = cat.synergy_group ? (reactorSynergyByKey.get(cat.synergy_group) ?? null) : null;
+const synergyNameBind = synergyGroup ? p.t(synergyGroup.names) : null;
+
+const roleLabelBind = cat.synergy_role
+  ? p.tf((l) => {
+      const pack = REACTOR_STRINGS[l];
+      if (cat.synergy_role === 'core') return pack.roleCore;
+      if (cat.synergy_role === 'enhancer') return pack.roleEnhancer;
+      return pack.roleTeamPayoff;
+    })
+  : null;
+
+const relatedCatalysts = cat.related_catalyst_ids
+  .map((rid) => reactorCatalystById.get(rid))
+  .filter((c): c is ReactorCatalyst => Boolean(c));
+
+const charById = new Map(characters.map((c) => [c.id, c]));
+const recommendedChars = reactorBatch1CharsOf(cat.id)
+  .map((cid) => charById.get(cid))
+  .filter((c): c is (typeof characters)[number] => Boolean(c));
+
+const uniqueBadgeBind = p.tf((l) => REACTOR_STRINGS[l].uniquePerTeamBadge);
+const triggerBadgeBind = p.tf((l) => REACTOR_STRINGS[l].tacticalTriggerBadge);
+const effectTitleBind = p.tf((l) => REACTOR_STRINGS[l].effectSectionTitle);
+const sourceTitleBind = p.tf((l) => REACTOR_STRINGS[l].sourceSectionTitle);
+const relatedTitleBind = p.tf((l) => REACTOR_STRINGS[l].relatedSynergyTitle);
+const recTitleBind = p.tf((l) => REACTOR_STRINGS[l].recommendedCharsTitle);
+const recEmptyBind = p.tf((l) => REACTOR_STRINGS[l].recommendedCharsEmpty);
+const hiddenNotesTitleBind = p.tf((l) => REACTOR_STRINGS[l].hiddenNotesTitle);
+const trySimBind = p.tf((l) => REACTOR_STRINGS[l].synergyTryInSim);
+const coordsLabelBind = p.tf((l) => REACTOR_STRINGS[l].coordsLabel);
+
+const hiddenNoteBinds = cat.hidden_synergy_notes.map((code) =>
+  p.tf((l) => REACTOR_STRINGS[l].hiddenNotesMap[code] || code),
+);
+
+const simPresetCodes = synergyGroup
+  ? synergyGroup.catalyst_ids.map((cid) => cid % 100).join(',')
+  : String(cat.id % 100);
+const defaultSimChar = recommendedChars[0]?.id ?? 1501;
+
+p.setTitle((l) => `${reactorCatalystName(cat, l)} · ${UI[l].reactorTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${nameBind.text} · ${ui.reactorTitle}`}
+  description={stripRichText(cat.descriptions.zh || '') || ui.reactorSubtitle}
+  path={path}
+  activeNav="reactor"
+  dataGeneratedAt={reactorData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.reactorTitle, i18n: 'reactorTitle', href: moduleHref('reactor') },
+    { label: nameBind.text, tKey: nameKey },
+  ]}
+>
+  <article class="rx-detail">
+    <div class="rx-hero arch-frame" style={typeDef?.color ? `--rx-color: ${typeDef.color}` : undefined}>
+      <div class="rx-hero__icon">
+        {cat.icon && <img src={assetUrl(cat.icon)!} alt={nameBind.text} />}
+      </div>
+      <div class="rx-hero__body">
+        <div class="rx-hero__folio-row">
+          <span class="char-stage-folio">CATALYST #{cat.id}</span>
+          <a class="rx-item-link" href={itemHref(cat.id)}>
+            <span data-i18n="viewItemRecordLabel">{ui.viewItemRecordLabel}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <h1 {...nameBind.attrs}>{nameBind.text}</h1>
+        <div class="rx-hero__badges">
+          <span class="rx-type-pill" style={typeDef?.color ? `--rx-color: ${typeDef.color}` : undefined}>
+            {typeDef?.icon && <img src={assetUrl(typeDef.icon)!} alt="" />}
+            <span {...typeBind.attrs}>{typeBind.text}</span>
+          </span>
+          {tagBinds.map((tb) => (
+            <span class="rx-tag-pill rx-tag-pill--accent" {...tb.attrs}>{tb.text}</span>
+          ))}
+          {roleLabelBind && (
+            <span class="rx-role-pill" {...roleLabelBind.attrs}>{roleLabelBind.text}</span>
+          )}
+          <span class="rx-meta-pill" {...uniqueBadgeBind.attrs}>{uniqueBadgeBind.text}</span>
+          <span class="rx-meta-pill" {...triggerBadgeBind.attrs}>{triggerBadgeBind.text}</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="rx-section">
+      <div class="section-title">
+        <h2 {...effectTitleBind.attrs}>{effectTitleBind.text}</h2>
+      </div>
+      <div class="rx-effect-panel arch-frame">
+        <p class="rx-effect-text" {...descBind.attrs} set:html={descBind.html} />
+
+        {hiddenNoteBinds.length > 0 && (
+          <details class="rx-tech-notes">
+            <summary {...hiddenNotesTitleBind.attrs}>{hiddenNotesTitleBind.text}</summary>
+            <ul>
+              {hiddenNoteBinds.map((nb) => (
+                <li {...nb.attrs}>{nb.text}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </section>
+
+    <section class="rx-section">
+      <div class="section-title">
+        <h2 {...sourceTitleBind.attrs}>{sourceTitleBind.text}</h2>
+      </div>
+      <div class="rx-sources-list">
+        {cat.sources.map((src) => {
+          const kindBind = p.tf((l) => {
+            const pack = REACTOR_STRINGS[l];
+            if (src.kind === 'poi_boss') return pack.sourcePoiBoss;
+            if (src.kind === 'main_quest') return pack.sourceMainQuest;
+            return pack.sourceCommission;
+          });
+          const titleBind = p.t(src.title);
+          const regBind = src.region_names ? p.t(src.region_names) : null;
+          const subRegBind = src.subregion_names ? p.t(src.subregion_names) : null;
+          const inner = (
+            <div class="rx-source-card__content">
+              <span class:list={['rx-source-badge', `rx-source-badge--${src.kind}`]} {...kindBind.attrs}>
+                {kindBind.text}
+              </span>
+              <strong class="rx-source-card__title" {...titleBind.attrs}>{titleBind.text}</strong>
+              {regBind && subRegBind && (
+                <span class="rx-source-card__loc">
+                  <span {...regBind.attrs}>{regBind.text}</span>
+                  {' · '}
+                  <span {...subRegBind.attrs}>{subRegBind.text}</span>
+                </span>
+              )}
+              {src.coords && (
+                <span class="rx-source-card__coords mono-num">
+                  <span {...coordsLabelBind.attrs}>{coordsLabelBind.text}</span>:{' '}
+                  {src.coords[0].toFixed(0)}, {src.coords[1].toFixed(0)}
+                </span>
+              )}
+            </div>
+          );
+          return src.commission_id ? (
+            <a class="rx-source-card rx-source-card--link" href={commissionHref(src.commission_id)}>
+              {inner}
+              <span class="rx-source-card__arrow" aria-hidden="true">→</span>
+            </a>
+          ) : (
+            <div class="rx-source-card">{inner}</div>
+          );
+        })}
+      </div>
+    </section>
+
+    {synergyGroup && synergyNameBind && relatedCatalysts.length > 0 && (
+      <section class="rx-section">
+        <div class="section-title rx-section-head-split">
+          <h2>
+            <span {...relatedTitleBind.attrs}>{relatedTitleBind.text}</span>
+            {' · '}
+            <span {...synergyNameBind.attrs}>{synergyNameBind.text}</span>
+          </h2>
+          <a
+            class="rx-sim-cta"
+            href={`${moduleHref('reactor')}?wl=4&t=${defaultSimChar}:${simPresetCodes}#simulator`}
+          >
+            <span {...trySimBind.attrs}>{trySimBind.text}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <div class="rx-related-grid">
+          {relatedCatalysts.map((rel) => {
+            const rName = p.tf((l) => reactorCatalystName(rel, l));
+            const rDesc = p.th(rel.descriptions);
+            const rRole = rel.synergy_role
+              ? p.tf((l) => {
+                  const pack = REACTOR_STRINGS[l];
+                  if (rel.synergy_role === 'core') return pack.roleCore;
+                  if (rel.synergy_role === 'enhancer') return pack.roleEnhancer;
+                  return pack.roleTeamPayoff;
+                })
+              : null;
+            return (
+              <a class="rx-related-card" href={reactorHref(rel.id)}>
+                <div class="rx-related-card__top">
+                  {rel.icon && <img class="rx-related-card__icon" src={assetUrl(rel.icon)!} alt="" loading="lazy" />}
+                  <div>
+                    <strong {...rName.attrs}>{rName.text}</strong>
+                    {rRole && <span class="rx-role-pill" {...rRole.attrs}>{rRole.text}</span>}
+                  </div>
+                </div>
+                <p class="rx-related-card__desc" {...rDesc.attrs} set:html={rDesc.html} />
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    <section class="rx-section">
+      <div class="section-title">
+        <h2 {...recTitleBind.attrs}>{recTitleBind.text}</h2>
+      </div>
+      {recommendedChars.length > 0 ? (
+        <div class="rx-char-grid">
+          {recommendedChars.map((ch) => {
+            const cName = p.tf((l) => characterName(ch, l));
+            const avatar = assetUrl(ch.icons?.team_head || ch.icons?.head);
+            return (
+              <a class="rx-char-chip" href={characterReactorHref(ch.id)}>
+                {avatar && <img src={avatar} alt="" loading="lazy" />}
+                <span {...cName.attrs}>{cName.text}</span>
+              </a>
+            );
+          })}
+        </div>
+      ) : (
+        <p class="rx-muted-note" {...recEmptyBind.attrs}>{recEmptyBind.text}</p>
+      )}
+    </section>
+
+    <nav class="pager">
+      {prev && (() => {
+        const prevName = p.tf((l) => reactorCatalystName(prev, l));
+        return (
+          <a href={reactorHref(prev.id)} style={!next ? 'margin-left: 0' : undefined}>
+            <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+            <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
+          </a>
+        );
+      })()}
+      {next && (() => {
+        const nextName = p.tf((l) => reactorCatalystName(next, l));
+        return (
+          <a href={reactorHref(next.id)} style="text-align: right">
+            <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+            <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
+          </a>
+        );
+      })()}
+    </nav>
+  </article>
+</Base>

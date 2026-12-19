@@ -1,0 +1,18 @@
+---
+import MemoryVaultBookDetailPage from '../../../components/pages/MemoryVaultBookDetailPage.astro';
+import { vaultBooks } from '../../../data/memoryVault';
+
+export function getStaticPaths() {
+  return vaultBooks.map((b) => ({
+    params: { id: String(b.item_id) },
+    props: { itemId: b.item_id },
+  }));
+}
+
+interface Props {
+  itemId: number;
+}
+
+const { itemId } = Astro.props;
+---
+<MemoryVaultBookDetailPage path={`/memory-vault/books/${itemId}/`} itemId={itemId} />

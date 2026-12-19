@@ -17,6 +17,7 @@ export const MODULE_GENERATED_AT: Record<string, string> = {
   characters: readGeneratedAt('characters.json'),
   motives: readGeneratedAt('motives.json'),
   equipment: readGeneratedAt('equipment.json'),
+  reactor: readGeneratedAt('reactor.json'),
   items: readGeneratedAt('items.json'),
   enemies: readGeneratedAt('enemies.json'),
   dungeons: readGeneratedAt('dungeons_wiki_data.json'),
@@ -32,6 +33,7 @@ export const MODULE_GENERATED_AT: Record<string, string> = {
     readGeneratedAt('commissions.json'),
     readGeneratedAt('commissions_dialogues.json'),
   ]),
+  'memory-vault': readGeneratedAt('memory_vault.json'),
 };
 
 export const LATEST_DATA_GENERATED_AT: string = maxIso(Object.values(MODULE_GENERATED_AT));

@@ -36,5 +36,64 @@
   "CommissionScenarioCount": 1750,
   "CommissionDialogueLineCount": 13230,
   "HotelCharacterProfileCount": 21,
-  "HotelRecommendedTeamCount": 19
+  "HotelRecommendedTeamCount": 19,
+  "reactor": {
+    "file": "reactor.json",
+    "display_name": {
+      "zh": "反应釜",
+      "en": "Reactor",
+      "ko": "리액터",
+      "zhtw": "反應釜",
+      "ja": "リアクター",
+      "de": "Reaktor",
+      "es": "Reactor",
+      "fr": "Réacteur",
+      "id": "Reaktor",
+      "pt": "Reator",
+      "ru": "Реактор",
+      "th": "เครื่องปฏิกรณ์"
+    },
+    "stats": {
+      "catalyst_count": 21,
+      "synergy_group_count": 5,
+      "standalone_count": 7,
+      "character_recommend_count": 21,
+      "source_covered_count": 21,
+      "legacy_cbt_count": 17
+    },
+    "generated_at": "2026-12-19T22:29:42+0800"
+  },
+  "memory_vault": {
+    "file": "memory_vault.json",
+    "display_name": {
+      "zh": "记忆宫殿",
+      "en": "Memory Vault",
+      "ko": "기억 궁전",
+      "zhtw": "記憶宮殿",
+      "ja": "メモリーパレス",
+      "de": "Erinnerungshort",
+      "es": "Archivo de memoria",
+      "fr": "Chambre aux souvenirs",
+      "id": "Memory Vault",
+      "pt": "Cofre de Memórias",
+      "ru": "Хранилище памяти",
+      "th": "วังความทรงจำ"
+    },
+    "stats": {
+      "book_count": 57,
+      "gossip_count": 9,
+      "observation_count": 109,
+      "observation_filtered_empty": 41,
+      "total_entries": 175,
+      "region_count": 3,
+      "subregion_count": 11,
+      "book_ui_types": {
+        "book": 24,
+        "letter": 19,
+        "paper": 8,
+        "stone": 6
+      }
+    },
+    "generated_at": "2026-12-19T22:03:07+0800"
+  }
 }

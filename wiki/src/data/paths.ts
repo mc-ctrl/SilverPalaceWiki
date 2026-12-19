@@ -73,6 +73,7 @@ export function moduleIcon(key: string): string | null {
     characters: '/icons/Title/icon_title_role.png',
     motives: '/icons/sprites/CommonSubModule/CharacterShow/Tab/icon_role_zhuanwu_01.png',
     equipment: '/icons/sprites/CommonSubModule/CharacterShow/Tab/icon_role_nengli_01.png',
+    reactor: '/icons/Title/icon_title_gem.png',
     items: '/icons/Title/icon_title_bag.png',
     enemies: '/icons/Title/icon_title_Rewatch.png',
     abyss: '/icons/Title/T_Title_Thought_Experiment.png',
@@ -80,6 +81,7 @@ export function moduleIcon(key: string): string | null {
     hotel: '/icons/Title/icon_title_HilbertHotel.png',
     achievements: '/icons/Title/icon_title_achievement.png',
     commissions: '/icons/Title/icon_title_commision.png',
+    'memory-vault': '/icons/Title/icon_title_MemoryPalace.png',
     guides: '/icons/Title/icon_title_tutorial.png',
   };
   return icons[key] ? assetUrl(icons[key])! : null;
@@ -154,6 +156,30 @@ export function characterHref(id: number): string {
 
 export function characterHilbertHref(id: number): string {
   return `${siteHref(`/characters/${id}`)}#char-hilbert`;
+}
+
+export function characterReactorHref(id: number): string {
+  return `${siteHref(`/characters/${id}`)}#char-reactor`;
+}
+
+export function reactorHref(id: number): string {
+  return siteHref(`/reactor/${id}`);
+}
+
+export function memoryVaultListHref(kind: 'books' | 'gossip' | 'observations'): string {
+  return siteHref(`/memory-vault/${kind}`);
+}
+
+export function memoryVaultBookHref(itemId: number): string {
+  return siteHref(`/memory-vault/books/${itemId}`);
+}
+
+export function memoryVaultGossipAnchorHref(id: number): string {
+  return `${siteHref('/memory-vault/gossip')}#gossip-${id}`;
+}
+
+export function memoryVaultObservationAnchorHref(id: number): string {
+  return `${siteHref('/memory-vault/observations')}#obs-${id}`;
 }
 
 export function commissionHref(id: number): string {

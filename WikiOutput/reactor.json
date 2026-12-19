@@ -1,0 +1,3204 @@
+{
+  "_meta": {
+    "module": "reactor",
+    "display_name": {
+      "zh": "反应釜",
+      "en": "Reactor",
+      "ko": "리액터",
+      "zhtw": "反應釜",
+      "ja": "リアクター",
+      "de": "Reaktor",
+      "es": "Reactor",
+      "fr": "Réacteur",
+      "id": "Reaktor",
+      "pt": "Reator",
+      "ru": "Реактор",
+      "th": "เครื่องปฏิกรณ์"
+    },
+    "schema_version": "1.0",
+    "generated_at": "2026-12-19T22:29:42+0800",
+    "source_files": [
+      "Data/TableData/Binary/Client/p/gemtable.json (P_GemTable)",
+      "Data/TableData/Binary/Client/p/gemglobalconfig.json (P_GemGlobalConfig)",
+      "Data/TableData/Binary/Client/p/worldleveltable.json (P_WorldLevelTable)",
+      "Data/TableData/Binary/Client/c/gemtypeconfig.json (C_GemTypeConfig)",
+      "Data/TableData/Binary/Client/c/gemrecommend.json (C_GemRecommend)",
+      "Data/TableData/Binary/Client/c/featureinfotable.json (C_FeatureInfoTable)",
+      "Data/TableData/Binary/Client/c/itemuitable.json (C_ItemUITable)",
+      "Data/TableData/Binary/Client/p/itemtable.json (P_ItemTable)",
+      "Data/TableData/Binary/Client/c/affixtable.json (C_AffixTable)",
+      "Data/TableData/Binary/Client/c/affixatomtable.json (C_AffixAtomTable)",
+      "Data/TableData/Binary/Client/p/droptable/system.json (P_DropTable/system)",
+      "Data/TableData/Binary/Client/p/taskslist/poiquest.json (P_TasksList/poiquest)",
+      "Data/TableData/Binary/Client/c/tasktaskuitable/poi.json (C_TaskTaskUITable/poi)",
+      "Data/TableData/Binary/Client/p/taskactions/questmain.json (P_TaskActions/questmain)",
+      "Data/TableData/Binary/Client/p/taskslist/questmain.json (P_TasksList/questmain)",
+      "Data/TableData/Binary/Client/c/regiondata.json (C_RegionData)",
+      "Data/TableData/Binary/Client/c/subregiondata.json (C_SubRegionData)",
+      "Data/Localization/{12 langs}/c_{lang}.json"
+    ]
+  },
+  "stats": {
+    "catalyst_count": 21,
+    "synergy_group_count": 5,
+    "standalone_count": 7,
+    "character_recommend_count": 21,
+    "source_covered_count": 21,
+    "legacy_cbt_count": 17
+  },
+  "config": {
+    "max_per_character": 3,
+    "slot_costs": [
+      1,
+      2,
+      4
+    ],
+    "cumulative_costs": [
+      1,
+      3,
+      7
+    ],
+    "element_lock_active": false,
+    "world_level_caps": [
+      {
+        "world_level": 1,
+        "require_team_level": 0,
+        "max_team_level": 20,
+        "max_character_level": 30,
+        "max_cost": 1,
+        "quest_id": null
+      },
+      {
+        "world_level": 2,
+        "require_team_level": 20,
+        "max_team_level": 30,
+        "max_character_level": 40,
+        "max_cost": 3,
+        "quest_id": 31100
+      },
+      {
+        "world_level": 3,
+        "require_team_level": 30,
+        "max_team_level": 40,
+        "max_character_level": 50,
+        "max_cost": 7,
+        "quest_id": 31101
+      },
+      {
+        "world_level": 4,
+        "require_team_level": 40,
+        "max_team_level": 50,
+        "max_character_level": 60,
+        "max_cost": 14,
+        "quest_id": 31102
+      },
+      {
+        "world_level": 5,
+        "require_team_level": 50,
+        "max_team_level": 60,
+        "max_character_level": 70,
+        "max_cost": 14,
+        "quest_id": 31103
+      },
+      {
+        "world_level": 6,
+        "require_team_level": 60,
+        "max_team_level": 70,
+        "max_character_level": 80,
+        "max_cost": 14,
+        "quest_id": 31104
+      },
+      {
+        "world_level": 7,
+        "require_team_level": 70,
+        "max_team_level": 80,
+        "max_character_level": 80,
+        "max_cost": 14,
+        "quest_id": 31137
+      }
+    ],
+    "official_rule_title": {
+      "zh": "催化剂说明",
+      "en": "About Catalysts",
+      "ko": "촉매제 설명",
+      "zhtw": "催化劑說明",
+      "ja": "触媒について",
+      "de": "Über Katalysatoren",
+      "es": "Acerca de los Catalizadores",
+      "fr": "À propos des catalyseurs",
+      "id": "Panduan Catalyst",
+      "pt": "Sobre Catalisadores",
+      "ru": "О катализаторах",
+      "th": "คำอธิบายตัวเร่งปฏิกิริยา"
+    },
+    "official_rule_body": {
+      "zh": "<Title3>【催化剂获取】</>\n<Text>·催化剂会在进阶考核任务“心境突破”中发放，也可在任务与各种奖励中获取。</>\n\n<Title3>【催化剂装配】</>\n<Text>·每个角色最多可以给反应釜装配3种不同的催化剂。根据催化剂的装配数量，依次消耗1、2、4点反应釜功率。</>\n<Text>·同一种催化剂，在同一支队伍内只能装配1个。</>\n<Text>·一支队伍可装配的催化剂存在功率上限，该上限会随着危情等级的提升而扩容。</>\n\n<Title3>【催化剂效果】</>\n<Text>·装配完催化剂后，在战斗中释放奇袭技时可以触发对应的催化剂效果。</>\n<Text>·多次触发同一个角色的催化剂效果，只会刷新催化剂的持续时间，不会叠加催化剂的增益效果。</>",
+      "en": "<Title3>Acquiring Catalysts</>\n<Text>· Catalysts are obtained through the Advancement Test \"Mental Breakthrough\" or acquired from various quests and rewards.</>\n\n<Title3>Equipping Catalysts</>\n<Text>· Each character can equip up to 3 different Catalysts in their Reactor. Equipping the first, second, and third Catalyst expends 1, 2, and 4 Reactor Power units, respectively.</>\n<Text>· The same Catalyst can only be applied once per team.</>\n<Text>· Each team has a Catalyst Power limit, which increases as the Crisis Level rises.</>\n\n<Title3>Catalyst Effect</>\n<Text>· Once a Catalyst is equipped, using Tactical Assault in combat will trigger its effect.</>\n<Text>· Triggering the same character's Catalyst effect multiple times will only refresh its duration and will not stack its buff.</>",
+      "ko": "<Title3>[촉매제 획득]</>\n<Text>· 촉매제는 진급 시험 퀘스트 '자아 극복'을 통해 지급되며, 퀘스트나 다양한 보상에서 획득할 수도 있습니다.</>\n\n<Title3>[촉매제 장착]</>\n<Text>· 각 캐릭터는 리액터에 최대 3개의 서로 다른 촉매제를 장착할 수 있으며, 장착 수에 따라 리액터 출력을 각각 1pt, 2pt, 4pt 소모합니다.</>\n<Text>· 같은 촉매제는 한 파티에서 1개만 장착할 수 있습니다.</>\n<Text>· 한 파티가 장착할 수 있는 촉매제에는 출력 상한이 있으며, 위기 등급이 오르면 해당 상한이 확장됩니다.</>\n\n<Title3>[촉매제 효과]</>\n<Text>· 촉매제를 장착한 상태에서 전투 중 기습기를 발동하면 해당 촉매제의 효과가 발동됩니다.</>\n<Text>· 같은 캐릭터의 촉매제 효과를 여러 번 발동하면 지속시간이 초기화될 뿐, 버프 효과는 중첩되지 않습니다.</>",
+      "zhtw": "<Title3>【催化劑獲取】</>\n<Text>・催化劑會在進階考核任務「心境突破」中發放，也可在任務與各種獎勵中獲取。</>\n\n<Title3>【催化劑配備】</>\n<Text>・每個角色最多可以給反應釜配備3種不同的催化劑。根據催化劑的配備數量，依次消耗1、2、4點反應釜功率。</>\n<Text>・同一種催化劑，在同一支隊伍內只能配備1個。</>\n<Text>・一支隊伍可配備的催化劑存在功率上限，該上限會隨著危情等級的提升而擴容。</>\n\n<Title3>【催化劑效果】</>\n<Text>・配備完催化劑後，在戰鬥中施放奇襲技時可以觸發對應的催化劑效果。</>\n<Text>・多次觸發同一個角色的催化劑效果，只會刷新催化劑的持續時間，不會疊加催化劑的增益效果。</>",
+      "ja": "<Title3>【触媒の入手方法】</>\n<Text>・触媒は、昇格審査ミッション「心境突破」で入手できます。ミッションや各種報酬からも入手できます。</>\n\n<Title3>【触媒の装着】</>\n<Text>・各キャラクターは、リアクターに最大3種類の触媒を装着できます。装着した触媒の数に応じて、リアクターパワーをそれぞれ1pt、2pt、4pt消費します。</>\n<Text>・同じ種類の触媒は、同じチーム内で1つだけ装着できます。</>\n<Text>・チーム全体で触媒の装着に使えるリアクターパワーには上限があります。クライシスレベルが上がると、上限も上がります。</>\n\n<Title3>【触媒の効果】</>\n<Text>・触媒を装着した後、戦闘中に奇襲を発動すると、対応する触媒効果が発動します。</>\n<Text>・同じキャラクターの触媒効果が再発動すると、持続時間が更新されます。強化効果はスタックしません。</>",
+      "de": "<Title3>Katalysatoren erhalten</>\n<Text>· Katalysatoren erhältst du in der Aufstiegsprüfung Geistiger Durchbruch, bei verschiedenen Quests oder als Belohnungen.</>\n\n<Title3>Katalysatoren ausrüsten</>\n<Text>· Jeder Charakter kann seinen Reaktor mit bis zu 3 verschiedenen Katalysatoren ausrüsten. Beim Ausrüsten kostet der erste Katalysator 1, der zweite 2 und der dritte 4 Einheiten Reaktorleistung.</>\n<Text>· Derselbe Katalysator kann pro Team nur einmal ausgerüstet werden.</>\n<Text>· Für die Katalysatoren eines Teams gilt eine Leistungsgrenze, die mit steigender Krisenstufe zunimmt.</>\n\n<Title3>Katalysatoreffekt</>\n<Text>· Ist ein Katalysator ausgerüstet, wird sein Effekt ausgelöst, sobald der entsprechende Charakter im Kampf einen taktischen Angriff einsetzt.</>\n<Text>· Wird der Katalysatoreffekt desselben Charakters mehrfach ausgelöst, wird lediglich seine Wirkungsdauer erneuert. Der Buff wird nicht gestapelt.</>",
+      "es": "<Title3>Obtención de catalizadores</>\n<Text>· Los catalizadores se obtienen en la Prueba de ascenso \"Avance mental\" o en diversas misiones y recompensas.</>\n\n<Title3>Equipar catalizadores</>\n<Text>· Cada personaje puede equipar hasta 3 catalizadores distintos en su Reactor. El primero, el segundo y el tercero consumen 1, 2 y 4 unidades de potencia del Reactor, respectivamente.</>\n<Text>· Solo se puede equipar un catalizador de cada tipo por equipo.</>\n<Text>· Cada equipo tiene un Límite de potencia para catalizadores que aumenta con el Nivel de crisis.</>\n\n<Title3>Efecto del catalizador</>\n<Text>· Tras equipar un catalizador, usar el Asalto táctico en combate activa su efecto.</>\n<Text>· Activar varias veces el efecto del catalizador de un mismo personaje solo renueva su duración; no acumula su mejora.</>",
+      "fr": "<Title3>Acquisition de catalyseurs</>\n<Text>· La plupart des catalyseurs s'obtiennent via le test de progression « Révélation psychique », mais vous pouvez en recevoir en récompense de diverses activités, notamment des quêtes.</>\n\n<Title3>Équiper des catalyseurs</>\n<Text>· Chaque personnage peut équiper son réacteur d'un maximum de 3 catalyseurs différents. Le premier catalyseur consomme 1 unité de puissance du réacteur, le deuxième en consomme 2 et le troisième en consomme 4.</>\n<Text>· Une équipe ne peut bénéficier qu'une seule fois d'un même catalyseur.</>\n<Text>· Chaque équipe est soumise à une limite de puissance de catalyseur, qui augmente en fonction du niveau de crise.</>\n\n<Title3>Effet du catalyseur</>\n<Text>· Une fois un catalyseur équipé, effectuez un assaut tactique en combat pour déclencher son effet.</>\n<Text>· Si vous déclenchez plusieurs fois le même effet de catalyseur d'un personnage, sa durée est réinitialisée, mais l'effet ne se cumule pas.</>",
+      "id": "<Title3>Sumber Catalyst</>\n<Text>- Catalyst bisa diperoleh melalui misi Ujian Lanjutan \"Mental Breakthrough\" atau dari berbagai misi dan hadiah.</>\n\n<Title3>Pemasangan Catalyst</>\n<Text>- Setiap karakter bisa memasangkan hingga 3 jenis Catalyst yang berbeda untuk reaktornya. Catalyst yang pertama, kedua, dan ketiga masing-masing akan mengonsumsi 1, 2, dan 4 Reactor Power.</>\n<Text>- Catalyst sejenis hanya bisa dipasangkan 1 buah dalam satu tim yang sama.</>\n<Text>- Terdapat limit daya untuk Catalyst yang dipasangkan dalam satu tim. Limit ini akan bertambah seiring dengan meningkatkan Level Krisis.</>\n\n<Title3>Efek Catalyst</>\n<Text>- Setelah Catalyst dipasangkan, melancarkan Tactical Assault dalam pertempuran dapat memicu efek Catalyst yang sesuai.</>\n<Text>- Memicu efek Catalyst dari karakter yang sama berulang kali hanya akan mereset durasi Catalyst dan tidak akan menumpuk buff dari Catalyst tersebut.</>",
+      "pt": "<Title3>Obtenção de Catalisadores</>\n<Text>· Catalisadores podem ser obtidos no Teste de Progressão \"Avanço Mental\" ou por meio de missões e recompensas diversas.</>\n\n<Title3>Como Equipar Catalisadores</>\n<Text>· Cada personagem pode equipar até 3 Catalisadores diferentes no próprio Reator. Equipar o primeiro, o segundo e o terceiro Catalisador consome, respectivamente, 1, 2 e 4 unidades de Potência do Reator.</>\n<Text>· O mesmo Catalisador só pode ser equipado uma vez por equipe.</>\n<Text>· Cada equipe tem um limite de Potência dos Catalisadores, que aumenta conforme o Nível de Crise sobe.</>\n\n<Title3>Efeito do Catalisador</>\n<Text>· Após equipar um Catalisador, usar Ataque Tático em combate aciona o efeito dele.</>\n<Text>· Acionar repetidas vezes o efeito do Catalisador do mesmo personagem apenas renova sua duração, o bônus não se acumula.</>",
+      "ru": "<Title3>Получение катализаторов</>\n<Text>· Катализаторы можно получить при прохождении квалификационного теста «Умственный прорыв», за выполнение различных заданий и в качестве наград.</>\n\n<Title3>Экипировка катализаторов</>\n<Text>· В реактор каждого персонажа можно экипировать до 3 разных катализаторов. Первый, второй и третий катализаторы потребляют 1, 2 и 4 ед. мощности реактора соответственно.</>\n<Text>· В одной команде нельзя использовать два одинаковых катализатора.</>\n<Text>· У каждой команды есть лимит мощности катализаторов, который увеличивается по мере повышения уровня угрозы.</>\n\n<Title3>Эффект катализатора</>\n<Text>· Когда катализатор экипирован, использование тактической атаки в бою активирует его эффект.</>\n<Text>· Повторная активация катализатора одного и того же персонажа лишь обновляет длительность эффекта, а не суммирует усиление.</>",
+      "th": "<Title3>[การรับตัวเร่งปฏิกิริยา]</>\n<Text>- ตัวเร่งปฏิกิริยาจะมอบให้ในการทดสอบขั้นสูง \"ก้าวข้ามภาวะจิตใจ\" และยังสามารถรับได้จากภารกิจและรางวัลต่าง ๆ</>\n\n<Title3>[การติดตั้งตัวเร่งปฏิกิริยา]</>\n<Text>- ตัวละครแต่ละตัวสามารถติดตั้งตัวเร่งปฏิกิริยาในเครื่องปฏิกรณ์ได้สูงสุด 3 ชนิด โดยจะใช้กำลังของเครื่องปฏิกรณ์ 1, 2 และ 4 หน่วย ตามจำนวนตัวเร่งปฏิกิริยาที่ติดตั้ง</>\n<Text>- ในแต่ละทีมสามารถติดตั้งตัวเร่งชนิดเดียวกันได้เพียง 1 ชิ้น</>\n<Text>- แต่ละทีมมีขีดจำกัดกำลังในการปฏิกิริยาติดตั้งตัวเร่งปฏิกิริยา ซึ่งจะเพิ่มขึ้นตามเลเวลวิกฤต</>\n\n<Title3>[เอฟเฟกต์ตัวเร่งปฏิกิริยา]</>\n<Text>- หลังติดตั้งตัวเร่งปฏิกิริยาแล้ว เมื่อใช้สกิลจู่โจมในการต่อสู้ จะเกิดเอฟเฟกต์ตัวเร่งปฏิกิริยาตามชนิดที่ติดตั้ง</>\n<Text>- หากเกิดเอฟเฟกต์ตัวเร่งปฏิกิริยาของตัวละครตัวเดิมหลายครั้ง จะรีเซ็ตระยะเวลาเอฟเฟกต์เท่านั้น ไม่ซ้อนทับเอฟเฟกต์บัฟของตัวเร่งปฏิกิริยา</>"
+    }
+  },
+  "gem_types": [
+    {
+      "id": 1,
+      "key": "universal",
+      "color": "#9aa4b2",
+      "icon": "/icons/Character/CharacterElement/icon_attribute_tongyong.png",
+      "names": {
+        "zh": "通用",
+        "en": "Universal",
+        "ko": "공용",
+        "zhtw": "通用",
+        "ja": "汎用",
+        "de": "Universal",
+        "es": "Universal",
+        "fr": "Universel",
+        "id": "Universal",
+        "pt": "Universal",
+        "ru": "Универсальный",
+        "th": "ทั่วไป"
+      },
+      "count": 6
+    },
+    {
+      "id": 2,
+      "key": "ignis",
+      "color": "#D55737",
+      "icon": "/icons/Character/CharacterElement/icon_attribute_fire.png",
+      "names": {
+        "zh": "燃烧",
+        "en": "Ignis",
+        "ko": "연소",
+        "zhtw": "燃燒",
+        "ja": "燃焼",
+        "de": "Ignis",
+        "es": "Ignio",
+        "fr": "Ignis",
+        "id": "Ignis",
+        "pt": "Ignis",
+        "ru": "Игнис",
+        "th": "เผาไหม้"
+      },
+      "count": 6
+    },
+    {
+      "id": 3,
+      "key": "glacies",
+      "color": "#63C7EC",
+      "icon": "/icons/Character/CharacterElement/icon_attribute_ice.png",
+      "names": {
+        "zh": "凝结",
+        "en": "Glacies",
+        "ko": "응결",
+        "zhtw": "凝結",
+        "ja": "凍結",
+        "de": "Glacies",
+        "es": "Glacio",
+        "fr": "Glacies",
+        "id": "Glacies",
+        "pt": "Glacies",
+        "ru": "Гляцио",
+        "th": "เยือกแข็ง"
+      },
+      "count": 0
+    },
+    {
+      "id": 4,
+      "key": "fulmen",
+      "color": "#E3C045",
+      "icon": "/icons/Character/CharacterElement/icon_attribute_thunder.png",
+      "names": {
+        "zh": "电激",
+        "en": "Fulmen",
+        "ko": "전격",
+        "zhtw": "電激",
+        "ja": "電撃",
+        "de": "Fulmen",
+        "es": "Fulmio",
+        "fr": "Fulmen",
+        "id": "Fulmen",
+        "pt": "Fulmen",
+        "ru": "Фульмен",
+        "th": "ไฟฟ้า"
+      },
+      "count": 5
+    },
+    {
+      "id": 5,
+      "key": "gravitas",
+      "color": "#9968EC",
+      "icon": "/icons/Character/CharacterElement/icon_attribute_gravity.png",
+      "names": {
+        "zh": "重力",
+        "en": "Gravitas",
+        "ko": "중력",
+        "zhtw": "重力",
+        "ja": "重力",
+        "de": "Gravitas",
+        "es": "Gravitio",
+        "fr": "Gravitas",
+        "id": "Gravitas",
+        "pt": "Gravitas",
+        "ru": "Гравитас",
+        "th": "แรงโน้มถ่วง"
+      },
+      "count": 4
+    },
+    {
+      "id": 6,
+      "key": "radiatio",
+      "color": "#8EC023",
+      "icon": "/icons/Character/CharacterElement/icon_attribute_radiation.png",
+      "names": {
+        "zh": "辐射",
+        "en": "Radiatio",
+        "ko": "방사",
+        "zhtw": "輻射",
+        "ja": "輝核",
+        "de": "Radiatio",
+        "es": "Radiatio",
+        "fr": "Radiatio",
+        "id": "Radiatio",
+        "pt": "Radiatio",
+        "ru": "Радиацио",
+        "th": "รังสี"
+      },
+      "count": 0
+    },
+    {
+      "id": 7,
+      "key": "alba",
+      "color": "#EEEEEE",
+      "icon": "/icons/Character/CharacterElement/icon_attribute_burst.png",
+      "names": {
+        "zh": "纯化",
+        "en": "Alba",
+        "ko": "정화",
+        "zhtw": "純化",
+        "ja": "純化",
+        "de": "Alba",
+        "es": "Albio",
+        "fr": "Alba",
+        "id": "Alba",
+        "pt": "Alba",
+        "ru": "Альба",
+        "th": "ชำระล้าง"
+      },
+      "count": 0
+    },
+    {
+      "id": 8,
+      "key": "ferrugo",
+      "color": "#795D6A",
+      "icon": "/icons/Character/CharacterElement/icon_attribute_tongyong.png",
+      "names": {
+        "zh": "腐化",
+        "en": "Ferrugo",
+        "ko": "부식",
+        "zhtw": "腐化",
+        "ja": "腐食",
+        "de": "Ferrugo",
+        "es": "Ferrugio",
+        "fr": "Ferrugo",
+        "id": "Ferrugo",
+        "pt": "Ferrugo",
+        "ru": "Ферруго",
+        "th": "กัดกร่อน"
+      },
+      "count": 0
+    }
+  ],
+  "effect_tags": [
+    {
+      "id": 1700000501,
+      "key": "resonance",
+      "is_synergy": false,
+      "names": {
+        "zh": "谐振效应",
+        "en": "Resonance Effect",
+        "ko": "공명 효과",
+        "zhtw": "諧振效應",
+        "ja": "共振効果",
+        "de": "Resonanzeffekt",
+        "es": "Efecto de resonancia",
+        "fr": "Effet de résonance",
+        "id": "Resonance Effect",
+        "pt": "Efeito de Ressonância",
+        "ru": "Эффект резонанса",
+        "th": "เอฟเฟกต์สั่นพ้อง"
+      }
+    },
+    {
+      "id": 1700000503,
+      "key": "crit",
+      "is_synergy": false,
+      "names": {
+        "zh": "暴击",
+        "en": "CRIT Bonus",
+        "ko": "치명타",
+        "zhtw": "暴擊",
+        "ja": "会心",
+        "de": "KT-Bonus",
+        "es": "Bonificación de CRIT",
+        "fr": "Bonus de CRIT",
+        "id": "Bonus CRIT",
+        "pt": "Bônus de Crítico",
+        "ru": "Бонус к крит. удару",
+        "th": "CRIT"
+      }
+    },
+    {
+      "id": 1700000512,
+      "key": "bleed",
+      "is_synergy": true,
+      "names": {
+        "zh": "流血",
+        "en": "Bleed",
+        "ko": "출혈",
+        "zhtw": "流血",
+        "ja": "出血",
+        "de": "Blutung",
+        "es": "Sangrado",
+        "fr": "Saignement",
+        "id": "Bleed",
+        "pt": "Sangramento",
+        "ru": "Кровотечение",
+        "th": "หลั่งโลหิต"
+      }
+    },
+    {
+      "id": 1700000513,
+      "key": "jovian",
+      "is_synergy": true,
+      "names": {
+        "zh": "木星",
+        "en": "Jovian",
+        "ko": "목성",
+        "zhtw": "木星",
+        "ja": "木星",
+        "de": "Jupiter",
+        "es": "Júpiter",
+        "fr": "Jupiter",
+        "id": "Jovian",
+        "pt": "Joviano",
+        "ru": "Юпитер",
+        "th": "ดาวพฤหัสบดี"
+      }
+    },
+    {
+      "id": 1700000514,
+      "key": "thundercall",
+      "is_synergy": true,
+      "names": {
+        "zh": "引雷",
+        "en": "Thundercall",
+        "ko": "낙뢰 유도",
+        "zhtw": "引雷",
+        "ja": "引雷",
+        "de": "Donnerruf",
+        "es": "Llamada del trueno",
+        "fr": "Tonnerre",
+        "id": "Thundercall",
+        "pt": "Chamado do Trovão",
+        "ru": "Зов грома",
+        "th": "ล่ออัสนี"
+      }
+    },
+    {
+      "id": 1700000515,
+      "key": "scorch",
+      "is_synergy": true,
+      "names": {
+        "zh": "灼烧",
+        "en": "Scorch",
+        "ko": "작열",
+        "zhtw": "灼燒",
+        "ja": "灼熱",
+        "de": "Versengen",
+        "es": "Abrasamiento",
+        "fr": "Brûlure",
+        "id": "Scorch",
+        "pt": "Queimadura",
+        "ru": "Жар",
+        "th": "แผดเผา"
+      }
+    },
+    {
+      "id": 1700000516,
+      "key": "trauma",
+      "is_synergy": true,
+      "names": {
+        "zh": "创伤",
+        "en": "Trauma",
+        "ko": "상처",
+        "zhtw": "創傷",
+        "ja": "創傷",
+        "de": "Trauma",
+        "es": "Trauma",
+        "fr": "Traumatisme",
+        "id": "Trauma",
+        "pt": "Trauma",
+        "ru": "Травма",
+        "th": "บาดแผล"
+      }
+    }
+  ],
+  "synergy_groups": [
+    {
+      "tag_id": 1700000512,
+      "key": "bleed",
+      "names": {
+        "zh": "流血",
+        "en": "Bleed",
+        "ko": "출혈",
+        "zhtw": "流血",
+        "ja": "出血",
+        "de": "Blutung",
+        "es": "Sangrado",
+        "fr": "Saignement",
+        "id": "Bleed",
+        "pt": "Sangramento",
+        "ru": "Кровотечение",
+        "th": "หลั่งโลหิต"
+      },
+      "gem_type": 1,
+      "core_id": 21501025,
+      "catalyst_ids": [
+        21501025,
+        21501026,
+        21501027
+      ]
+    },
+    {
+      "tag_id": 1700000513,
+      "key": "jovian",
+      "names": {
+        "zh": "木星",
+        "en": "Jovian",
+        "ko": "목성",
+        "zhtw": "木星",
+        "ja": "木星",
+        "de": "Jupiter",
+        "es": "Júpiter",
+        "fr": "Jupiter",
+        "id": "Jovian",
+        "pt": "Joviano",
+        "ru": "Юпитер",
+        "th": "ดาวพฤหัสบดี"
+      },
+      "gem_type": 5,
+      "core_id": 21501028,
+      "catalyst_ids": [
+        21501028,
+        21501029,
+        21501030
+      ]
+    },
+    {
+      "tag_id": 1700000514,
+      "key": "thundercall",
+      "names": {
+        "zh": "引雷",
+        "en": "Thundercall",
+        "ko": "낙뢰 유도",
+        "zhtw": "引雷",
+        "ja": "引雷",
+        "de": "Donnerruf",
+        "es": "Llamada del trueno",
+        "fr": "Tonnerre",
+        "id": "Thundercall",
+        "pt": "Chamado do Trovão",
+        "ru": "Зов грома",
+        "th": "ล่ออัสนี"
+      },
+      "gem_type": 4,
+      "core_id": 21501031,
+      "catalyst_ids": [
+        21501031,
+        21501032,
+        21501033
+      ]
+    },
+    {
+      "tag_id": 1700000515,
+      "key": "scorch",
+      "names": {
+        "zh": "灼烧",
+        "en": "Scorch",
+        "ko": "작열",
+        "zhtw": "灼燒",
+        "ja": "灼熱",
+        "de": "Versengen",
+        "es": "Abrasamiento",
+        "fr": "Brûlure",
+        "id": "Scorch",
+        "pt": "Queimadura",
+        "ru": "Жар",
+        "th": "แผดเผา"
+      },
+      "gem_type": 2,
+      "core_id": 21501034,
+      "catalyst_ids": [
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "tag_id": 1700000516,
+      "key": "trauma",
+      "names": {
+        "zh": "创伤",
+        "en": "Trauma",
+        "ko": "상처",
+        "zhtw": "創傷",
+        "ja": "創傷",
+        "de": "Trauma",
+        "es": "Trauma",
+        "fr": "Traumatisme",
+        "id": "Trauma",
+        "pt": "Trauma",
+        "ru": "Травма",
+        "th": "บาดแผล"
+      },
+      "gem_type": 1,
+      "core_id": 21501037,
+      "catalyst_ids": [
+        21501037,
+        21501038
+      ]
+    }
+  ],
+  "catalysts": [
+    {
+      "id": 21501018,
+      "rarity": 4,
+      "gem_type": 2,
+      "icon": "/icons/Gem/icon_gem_004.png",
+      "names": {
+        "zh": "金虎眼",
+        "en": "Tiger's Eye",
+        "ko": "골든 타이거아이",
+        "zhtw": "金虎眼",
+        "ja": "金虎目",
+        "de": "Tigerauge",
+        "es": "Ojo de tigre",
+        "fr": "Œil-de-tigre",
+        "id": "Tiger's Eye",
+        "pt": "Olho de Tigre",
+        "ru": "Тигровый глаз",
+        "th": "ตาพยัคฆ์ทอง"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后的20秒内，每次技能命中时，获得1层【狩猎】，最高可叠加20层。每层【狩猎】增加蓄力攻击0.72%的暴击伤害。",
+        "en": "For 20s after using a Tactical Assault, grants 1 stack of Predation on every Skill hit, up to 20 stacks. Each stack of Predation increases Charged Attack CRIT DMG by 0.72%.",
+        "ko": "기습기 발동 후 20초 동안 스킬이 적중할 때마다 [사냥]을 1스택 획득한다, 최대 20스택 중첩. [사냥] 1스택당 차지 공격의 치명타 피해가 0.72% 증가한다.",
+        "zhtw": "施放奇襲技後的20秒內，每次技能命中時，獲得1層【狩獵】，最高可疊加20層。每層【狩獵】增加蓄力攻擊0.72%暴擊傷害。",
+        "ja": "奇襲発動後20秒間、スキルが命中するたびに、【狩猟】を1スタック獲得する（最大20スタック）。【狩猟】1スタックにつき、チャージ攻撃の会心ダメージが0.72%上昇する。",
+        "de": "Für 20 s nach dem Einsatz eines taktischen Angriffs gewährt jeder Treffer mit einer Fähigkeit 1 Stapel „Jagd“, bis zu 20 Stapeln. Jeder Stapel „Jagd“ erhöht den KSCH aufgeladener Angriffe um 0.72 %.",
+        "es": "Durante 20 s tras activar el Asalto táctico: otorga 1 acumulación de Depredación por cada golpe de Habilidad, hasta un máximo de 20 acumulaciones. Cada acumulación de Depredación aumenta el Daño CRIT del Ataque cargado en un 0.72 %.",
+        "fr": "Pendant 20 s qui suivent un assaut tactique, chaque coup de compétence qui touche sa cible confère 1 cumul de Prédation, jusqu'à un maximum de 20. Chaque cumul de Prédation augmente les DGT CRIT des attaques chargées de 0.72 %.",
+        "id": "Dalam 20 dtk setelah melancarkan Tactical Assault, akan memperoleh 1 lapis Predation setiap kali Skill mengenai musuh, maks 20 lapis. Setiap lapis Predation menambah 0.72% CRIT DMG yang diakibatkan Charged Attack.",
+        "pt": "Por 20s após usar um Ataque Tático, cada acerto de Habilidade concede 1 acúmulo de Predação, até o máximo de 20 acúmulos. Cada acúmulo de Predação aumenta em 0.72% o Dano Crítico dos Ataques Carregados.",
+        "ru": "В течение 20 сек. после использования тактической атаки каждое попадание навыком дает 1 ур. «Охоты». Суммируется до 20 ур. Каждый уровень «Охоты» повышает крит. урон заряженной атаки на 0.72%.",
+        "th": "ภายใน 20 วินาทีหลังใช้สกิลจู่โจม ทุกครั้งที่สกิลโจมตีโดนเป้าหมาย จะได้รับ [การล่า] 1 ชั้น ซ้อนทับได้สูงสุด 20 ชั้น แต่ละชั้นเพิ่ม CRIT DMG ของการโจมตีชาร์จพลัง 0.72%"
+      },
+      "desc_params": [
+        "20",
+        "1",
+        "20",
+        "0.72"
+      ],
+      "effect_tag_ids": [
+        1700000503
+      ],
+      "synergy_group": null,
+      "synergy_role": null,
+      "affix_ids": [
+        3050
+      ],
+      "affix_atom_count": 3,
+      "related_catalyst_ids": [],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 9018,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001001,
+          "region_names": {
+            "zh": "莫戈街",
+            "en": "Morgue Street",
+            "ko": "모르그 거리",
+            "zhtw": "莫戈街",
+            "ja": "モーグ街区",
+            "de": "Morgueviertel",
+            "es": "Calle Mortuoria",
+            "fr": "Rue Morgue",
+            "id": "Morgue Street",
+            "pt": "Rua Morgue",
+            "ru": "Морг-стрит",
+            "th": "ย่านถนน Morgue"
+          },
+          "subregion_id": 100001001001,
+          "subregion_names": {
+            "zh": "临河区",
+            "en": "Riverside",
+            "ko": "리버사이드구",
+            "zhtw": "臨河區",
+            "ja": "リバーブロック",
+            "de": "Uferquartier",
+            "es": "Distrito Ribereño",
+            "fr": "Les Rives",
+            "id": "Riverside",
+            "pt": "Ribeira",
+            "ru": "Риверсайд",
+            "th": "โซน Riverside"
+          },
+          "coords": [
+            123613.1,
+            31714.34,
+            33217.97
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501019,
+      "rarity": 4,
+      "gem_type": 4,
+      "icon": "/icons/Gem/icon_gem_001.png",
+      "names": {
+        "zh": "夜明方",
+        "en": "Nightshine Pearl",
+        "ko": "루미너스 큐브",
+        "zhtw": "夜明方",
+        "ja": "夜明方",
+        "de": "Nachtglanzperle",
+        "es": "Perla noctilucente",
+        "fr": "Perle vespérale",
+        "id": "Nightshine Pearl",
+        "pt": "Pérola de Brilho Noturno",
+        "ru": "Ночной жемчуг",
+        "th": "มุกไนท์ไซน์"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后的20秒内，立即获得【多形态】、【复合态】、【模因态】各一层。当【多形态】、【复合态】、【模因态】被消耗完时，重新获得【多形态】、【复合态】、【模因态】各一层。\n【多形态】：释放技能时消耗，使本次技能伤害的谐振暴击倍率增加7.2%。\n【复合态】：释放普攻时消耗，使本次普攻伤害的谐振暴击倍率增加7.2%。\n【模因态】：释放蓄力普攻时消耗，使本次蓄力普攻伤害的谐振暴击倍率增加7.2%。",
+        "en": "For 20s after using a Tactical Assault, immediately gain 1 Polymorphic State, Composite State, and Mimetic State each. When all stacks of Polymorphic State, Composite State, and Mimetic State have been expended, regain 1 of each.\nPolymorphic State: Consumed when unleashing a skill, increasing the Resonance CRIT Multiplier of that skill's DMG by 7.2%.\nComposite State: Consumed when unleashing a Basic Attack, increasing the Resonance CRIT Multiplier of that Basic Attack's DMG by 7.2%.\nMimetic State: Consumed when unleashing a Charged Basic Attack, increasing the Resonance CRIT Multiplier of that Charged Basic Attack's DMG by 7.2%.",
+        "ko": "기습기 발동 후 20초 동안 [다중 형태], [복합 형태], [밈 형태]를 즉시 1스택씩 획득한다. [다중 형태], [복합 형태], [밈 형태]를 모두 소모하면 다시 1스택씩 획득한다.\n[다중 형태]: 스킬 발동 시 소모되며, 해당 스킬 피해의 공명 치명타 배율이 7.2% 증가한다.\n[복합 형태]: 일반 공격 발동 시 소모되며, 해당 일반 공격 피해의 공명 치명타 배율이 7.2% 증가한다.\n[밈 형태]: 차지 공격 발동 시 소모되며, 해당 차지 공격 피해의 공명 치명타 배율이 7.2% 증가한다.",
+        "zhtw": "施放奇襲技後的20秒內，立即獲得【多形態】、【複合態】、【迷因態】各一層。當【多形態】、【複合態】、【迷因態】被消耗完時，重新獲得【多形態】、【複合態】、【迷因態】各一層。\n【多形態】：施放技能時消耗，使該次技能傷害的諧振暴擊倍率增加7.2%。\n【複合態】：發動普通攻擊時消耗，使該次普攻傷害的諧振暴擊倍率增加7.2%。\n【迷因態】：發動蓄力普通攻擊時消耗，使該次蓄力普攻傷害的諧振暴擊倍率增加7.2%。",
+        "ja": "奇襲発動後20秒間、以下の効果が有効になる。【マルチフォーム】【複合フォーム】【ミームフォーム】をただちにそれぞれ1スタック獲得する。【マルチフォーム】【複合フォーム】【ミームフォーム】をすべて消費すると、それぞれ1スタックを再獲得する。\n【マルチフォーム】：スキルを発動すると消費し、その攻撃の共振会心倍率が7.2%上昇する。\n【複合フォーム】：通常攻撃を発動すると消費し、その攻撃の共振会心倍率が7.2%上昇する。\n【ミームフォーム】：通常攻撃をチャージして発動すると消費し、その攻撃の共振会心倍率が7.2%上昇する。",
+        "de": "Für 20 s nach dem Einsatz eines taktischen Angriffs erhält der Charakter sofort je 1 Stapel „Polymorpher Zustand“, „Kompositzustand“ und „Mimetischer Zustand“. Sobald alle Stapel dieser drei Zustände verbraucht sind, erhält er erneut je 1 Stapel.\nPolymorpher Zustand: Wird beim Einsatz einer Fähigkeit verbraucht und erhöht den Resonanz-Krit-Multiplikator des durch diese Fähigkeit verursachten SCH um 7.2 %.\nKompositzustand: Wird beim Einsatz eines Grundangriffs verbraucht und erhöht den Resonanz-Krit-Multiplikator des durch diesen Grundangriff verursachten SCH um 7.2 %.\nMimetischer Zustand: Wird beim Einsatz eines aufgeladenen Grundangriffs verbraucht und erhöht den Resonanz-Krit-Multiplikator des durch diesen aufgeladenen Grundangriff verursachten SCH um 7.2 %.",
+        "es": "Durante 20 s tras activar el Asalto táctico, se obtiene inmediatamente una acumulación de Estado polimórfico, Estado compuesto y Estado mimético. Cuando se consumen todas las acumulaciones de Estado polimórfico, Estado compuesto y Estado mimético, se recupera una acumulación de cada uno.\nEstado polimórfico: se consume al ejecutar una Habilidad y aumenta el Multiplicador CRIT de resonancia del Daño de esa Habilidad en un 7.2 %.\nEstado compuesto: se consume al ejecutar un Ataque básico y aumenta el Multiplicador CRIT de resonancia del Daño de ese Ataque básico en un 7.2 %.\nEstado mimético: se consume al ejecutar un Ataque básico cargado y aumenta el Multiplicador CRIT de resonancia del Daño de ese Ataque básico cargado en un 7.2 %.",
+        "fr": "Après un assaut tactique, vous gagnez aussitôt 1 cumul de chacun des états suivants : État polymorphe, État composite et État mimétique. Pendant les 20 s qui suivent, chaque fois que vous avez consommé tous les cumuls de ces trois états, vous regagnez 1 cumul de chaque.\nÉtat polymorphe : l'utilisation d'une compétence consomme un cumul pour augmenter de 7.2 % le multiplicateur de CRIT de résonance des DGT de cette compétence.\nÉtat composite : l'utilisation d'une attaque basique consomme un cumul pour augmenter de 7.2 % le multiplicateur de CRIT de résonance des DGT de cette attaque.\nÉtat mimétique : l'utilisation d'une attaque basique chargée consomme un cumul pour augmenter de 7.2 % le multiplicateur de CRIT de résonance des DGT de cette attaque.",
+        "id": "Dalam 20 dtk setelah melancarkan Tactical Assault, akan langsung mendapat Polymorphic State, Composite State, dan Mimetic State, masing-masing 1 lapis. Ketika Polymorphic State, Composite State, dan Mimetic State habis dikonsumsi, karakter akan kembali mendapat Polymorphic State, Composite State, dan Mimetic State, masing-masing 1 lapis.\nPolymorphic State: Dikonsumsi ketika melancarkan Skill untuk menambah Resonance CRIT Multiplier dari Skill DMG kali ini sebesar 7.2%.\nComposite State: Dikonsumsi ketika melancarkan Basic Attack untuk meningkatkan Resonance CRIT Multiplier dari Basic Attack DMG kali ini sebesar 7.2%.\nMimetic State: Dikonsumsi ketika melancarkan Charged Basic Attack untuk meningkatkan Resonance CRIT Multiplier dari Charged Basic Attack kali ini sebesar 7.2%.",
+        "pt": "Por 20s após usar um Ataque Tático, recebe imediatamente 1 acúmulo de cada: Estado Polimórfico, Estado Composto e Estado Mimético. Quando todos os acúmulos de Estado Polimórfico, Estado Composto e Estado Mimético forem consumidos, recebe novamente 1 de cada.\nEstado Polimórfico: Consumido ao usar uma Habilidade, aumentando em 7.2% o Multiplicador de Crítico de Ressonância do dano dessa Habilidade.\nEstado Composto: Consumido ao desferir um Ataque Básico, aumentando em 7.2% o Multiplicador de Crítico de Ressonância do dano desse Ataque Básico.\nEstado Mimético: Consumido ao desferir um Ataque Básico Carregado, aumentando em 7.2% o Multiplicador de Crítico de Ressonância do dano desse Ataque Básico Carregado.",
+        "ru": "После использования тактической атаки персонаж немедленно получает по одному уровню эффектов «Полиморфное состояние», «Составное состояние» и «Миметическое состояние». В течение 20 с после использования тактической атаки, когда все уровни этих трех эффектов израсходованы, персонаж вновь получает по одному уровню каждого из них.\nПолиморфное состояние: расходуется при использовании навыка, увеличивая множитель крит. урона резонанса этого навыка на 7.2%.\nСоставное состояние: расходуется при выполнении базовой атаки, увеличивая множитель крит. урона резонанса этой базовой атаки на 7.2%.\nМиметическое состояние: расходуется при выполнении заряженной базовой атаки, увеличивая множитель крит. урона резонанса этой заряженной базовой атаки на 7.2%.",
+        "th": "ภายใน 20 วินาทีหลังจากใช้สกิลจู่โจม จะได้รับ [พหุรูปแบบ], [รูปแบบผสม] และ [รูปแบบมีม] อย่างละ 1 ชั้นทันที เมื่อ [พหุรูปแบบ], [รูปแบบผสม] และ [รูปแบบมีม] ถูกใช้จนหมด จะได้รับ [พหุรูปแบบ], [รูปแบบผสม] และ [รูปแบบมีม] ใหม่อย่างละ 1 ชั้น\n[พหุรูปแบบ]: ใช้เมื่อใช้สกิล ทำให้ตัวคูณ CRIT สั่นพ้องของ DMG สกิลครั้งนี้เพิ่มขึ้น 7.2%\n[รูปแบบผสม]: ใช้เมื่อใช้การโจมตีปกติ ทำให้ตัวคูณ CRIT สั่นพ้องของ DMG โจมตีปกติครั้งนี้เพิ่มขึ้น 7.2%\n[รูปแบบมีม]: ใช้เมื่อใช้การโจมตีปกติชาร์จพลัง ทำให้ตัวคูณ CRIT สั่นพ้องของ DMG โจมตีปกติชาร์จพลังครั้งนี้เพิ่มขึ้น 7.2%"
+      },
+      "desc_params": [
+        "20",
+        "7.2",
+        "7.2",
+        "7.2"
+      ],
+      "effect_tag_ids": [
+        1700000501
+      ],
+      "synergy_group": null,
+      "synergy_role": null,
+      "affix_ids": [
+        3051
+      ],
+      "affix_atom_count": 8,
+      "related_catalyst_ids": [],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11120702,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001001,
+          "region_names": {
+            "zh": "莫戈街",
+            "en": "Morgue Street",
+            "ko": "모르그 거리",
+            "zhtw": "莫戈街",
+            "ja": "モーグ街区",
+            "de": "Morgueviertel",
+            "es": "Calle Mortuoria",
+            "fr": "Rue Morgue",
+            "id": "Morgue Street",
+            "pt": "Rua Morgue",
+            "ru": "Морг-стрит",
+            "th": "ย่านถนน Morgue"
+          },
+          "subregion_id": 100001001002,
+          "subregion_names": {
+            "zh": "福荣区",
+            "en": "Felix",
+            "ko": "펠릭스구",
+            "zhtw": "福榮區",
+            "ja": "フェリックスブロック",
+            "de": "Felixquartier",
+            "es": "Distrito Félix",
+            "fr": "Félix",
+            "id": "Felix",
+            "pt": "Felix",
+            "ru": "Феликс",
+            "th": "โซน Felix"
+          },
+          "coords": [
+            126585.49,
+            53718.6,
+            32161.42
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501020,
+      "rarity": 4,
+      "gem_type": 5,
+      "icon": "/icons/Gem/icon_gem_005.png",
+      "names": {
+        "zh": "石灰岩",
+        "en": "Limestone",
+        "ko": "석회암",
+        "zhtw": "石灰岩",
+        "ja": "石灰岩",
+        "de": "Kalkstein",
+        "es": "Piedra caliza",
+        "fr": "Craie",
+        "id": "Limestone",
+        "pt": "Calcário",
+        "ru": "Известняк",
+        "th": "ไลม์สโตน"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后的20秒内，获得【压缩】效果。在累积使用8次技能后，【压缩】会转化为【内燃】效果。\n【压缩】：自身攻击力下降10%，增加17.2%技能攻击伤害。\n【内燃】：自身攻击力下降10%，增加17.2%的绝技伤害。",
+        "en": "Grants Compression for 20s after using a Tactical Assault. After using a Skill 8 times in total, Compression is replaced with Internal Combustion.\nCompression: Reduces ATK by 10% and increases Skill DMG by 17.2%.\nInternal Combustion: Reduces ATK by 10% and increases Ultimate DMG by 17.2%.",
+        "ko": "기습기 발동 후 20초 동안 [압축] 효과를 획득한다. 스킬을 8회 누적 사용하면 [압축]이 [내연] 효과로 전환된다.\n[압축]: 자신의 공격력이 10% 감소하고 스킬 피해가 17.2% 증가한다.\n[내연]: 자신의 공격력이 10% 감소하고 필살기 피해가 17.2% 증가한다.",
+        "zhtw": "施放奇襲技後的20秒內，獲得【壓縮】效果。在累積施放8次技能後，【壓縮】會轉化為【內燃】效果。\n【壓縮】：自身攻擊力下降10%，但增加17.2%技能攻擊傷害。\n【內燃】：自身攻擊力下降10%，但增加17.2%的絕技傷害。",
+        "ja": "奇襲発動後の20秒間、【圧縮】が付与される。スキルを累計8回使用すると、【圧縮】が【内燃】に変わる。\n【圧縮】：自身の攻撃力が10%低下し、スキルダメージが17.2%上昇する。\n【内燃】：自身の攻撃力が10%低下し、必殺技ダメージが17.2%上昇する。",
+        "de": "Gewährt nach dem Einsatz eines taktischen Angriffs 20 s lang Kompression. Nach insgesamt 8 Fähigkeitseinsätzen wird Kompression durch Innere Verbrennung ersetzt.\nKompression: Verringert ANG um 10 % und erhöht den Fähigkeits-SCH um 17.2 %.\nInnere Verbrennung: Verringert ANG um 10 % und erhöht den Ultimate-SCH um 17.2 %.",
+        "es": "Otorga Compresión durante 20 s tras usar un Asalto táctico. Tras usar una Habilidad un total de 8 veces, Compresión se transforma en Combustión interna.\nCompresión: Reduce el ATQ en un 10 % y aumenta el Daño de habilidad en un 17.2 %.\nCombustión interna: Reduce el ATQ en un 10 % y aumenta el Daño de la Definitiva en un 17.2 %.",
+        "fr": "Confère Compression pendant 20 s après l'utilisation d'un assaut tactique. Après avoir utilisé une compétence 8 fois, Combustion interne remplace Compression.\nCompression : réduit l'ATQ de 10 % et augmente les DGT de compétence de 17.2 %.\nCombustion interne : réduit l'ATQ de 10 % et augmente les DGT d'attaque ultime de 17.2 %.",
+        "id": "Dalam 20 dtk setelah melancarkan Tactical Assault, akan memperoleh efek Compression. Setelah menggunakan Skill sebanyak 8 kali, efek Compression akan berubah menjadi Internal Combustion.\nCompression: ATK diri sendiri berkurang 10%, Skill DMG bertambah 17.2%.\nInternal Combustion: ATK diri sendiri berkurang 10%, Ultimate DMG bertambah 17.2%.",
+        "pt": "Após usar um Ataque Tático, concede Compressão por 20s. Após 8 usos de Habilidade no total, Compressão é substituída por Combustão Interna.\nCompressão: Reduz em 10% o ATQ e aumenta em 17.2% o Dano de Habilidade.\nCombustão Interna: Reduz em 10% o ATQ e aumenta em 17.2% o Dano da Ultimate.",
+        "ru": "При использовании тактической атаки дается «Сжатие» на 20 сек. При использовании навыка 8 раз «Сжатие» заменяется на «Внутреннее сгорание».\nСжатие: снижает атаку на 10% и повышает урон навыка на 17.2%.\nВнутреннее сгорание: снижает атаку на 10% и повышает урон сверхспособности на 17.2%.",
+        "th": "ภายใน 20 วินาทีหลังใช้สกิลจู่โจม จะได้รับเอฟเฟกต์ [บีบอัด] เมื่อใช้สกิลครบ 8 ครั้ง [บีบอัด] จะเปลี่ยนเป็นเอฟเฟกต์ [เพลิงสุม]\n[บีบอัด]: ATK ของตนเองลดลง 10% แต่เพิ่ม DMG สกิลโจมตี 17.2%\n[เพลิงสุม]: ATK ของตนเองลดลง 10% แต่เพิ่ม DMG ไม้ตาย 17.2%"
+      },
+      "desc_params": [
+        "20",
+        "8",
+        "10",
+        "17.2",
+        "10",
+        "17.2"
+      ],
+      "effect_tag_ids": [
+        1700000503
+      ],
+      "synergy_group": null,
+      "synergy_role": null,
+      "affix_ids": [
+        3052
+      ],
+      "affix_atom_count": 3,
+      "related_catalyst_ids": [],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11130901,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001001,
+          "region_names": {
+            "zh": "莫戈街",
+            "en": "Morgue Street",
+            "ko": "모르그 거리",
+            "zhtw": "莫戈街",
+            "ja": "モーグ街区",
+            "de": "Morgueviertel",
+            "es": "Calle Mortuoria",
+            "fr": "Rue Morgue",
+            "id": "Morgue Street",
+            "pt": "Rua Morgue",
+            "ru": "Морг-стрит",
+            "th": "ย่านถนน Morgue"
+          },
+          "subregion_id": 100001001003,
+          "subregion_names": {
+            "zh": "丰草区",
+            "en": "Meadow",
+            "ko": "메도우구",
+            "zhtw": "豐草區",
+            "ja": "メドーブロック",
+            "de": "Auenquartier",
+            "es": "Pradaverde",
+            "fr": "Verchamp",
+            "id": "Meadow",
+            "pt": "Prado",
+            "ru": "Мэдоу",
+            "th": "โซน Meadow"
+          },
+          "coords": [
+            79300.39,
+            36529.97,
+            38907.87
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501021,
+      "rarity": 4,
+      "gem_type": 4,
+      "icon": "/icons/Gem/icon_gem_001.png",
+      "names": {
+        "zh": "黑索金",
+        "en": "Hexogen",
+        "ko": "헥소젠",
+        "zhtw": "黑索金",
+        "ja": "シクロナイト",
+        "de": "Hexogen",
+        "es": "Hexógeno",
+        "fr": "Hexogène",
+        "id": "Hexogen",
+        "pt": "Hexogênio",
+        "ru": "Гексоген",
+        "th": "เฮกโซเจน"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后的20秒内，获得【雷管】，期间自身当前血量少于80%时转化为【哑火】。\n【雷管】：提高自身7.2%的暴击率。\n【哑火】：自身防御力降低15%。",
+        "en": "Grants Detonator for 20s after using a Tactical Assault. During this time, it changes to Misfire if the holder's current HP falls below 80%.\nDetonator: Increases CRIT Rate by 7.2%.\nMisfire: Reduces DEF by 15%.",
+        "ko": "기습기 발동 후 20초 동안 [뇌관]을 획득한다. 해당 기간에 자신의 현재 HP가 80% 미만이 되면 [불발]로 전환된다.\n[뇌관]: 자신의 치명타 확률이 7.2% 증가한다.\n[불발]: 자신의 방어력이 15% 감소한다.",
+        "zhtw": "施放奇襲技後的20秒內，獲得【雷管】，期間自身現有生命值少於80%時轉化為【啞火】。\n【雷管】：提高自身7.2%暴擊率。\n【啞火】：自身防禦力降低15%。",
+        "ja": "奇襲発動後20秒間、【雷管】を獲得する。期間中、自身のHPが80%未満の場合、【不発】に変換される。\n【雷管】：自身の会心率が7.2%上昇する。\n【不発】：自身の防御力が15%低下する。",
+        "de": "Nach einem taktischen Angriff erhält der Träger für 20 s „Zünder“. Fallen seine aktuellen LP währenddessen unter 80 %, wird „Zünder“ durch „Fehlzündung“ ersetzt.\nZünder: Erhöht die KT um 7.2 %.\nFehlzündung: Verringert die VTD um 15 %.",
+        "es": "Tras activar el Asalto táctico, se obtiene Detonador durante 20 s. Durante este tiempo, cambia a Fallo de ignición si los PV actuales de quien lo equipa caen por debajo del 80 %.\nDetonador: aumenta la Prob. CRIT en un 7.2 %.\nFallo de ignición: reduce la DEF en un 15 %.",
+        "fr": "Après un assaut tactique, le porteur obtient Détonateur pendant 20 s. Si ses PV passent sous 80 % pendant cette période, Détonateur devient Raté.\nDétonateur : augmente le taux CRIT du porteur de 7.2 %.\nRaté : réduit sa DÉF de 15 %.",
+        "id": "Dalam 20 dtk setelah melancarkan Tactical Assault, akan memperoleh efek Detonator. Jika HP saat ini kurang dari 80% saat efek berlangsung, Detonator akan berubah menjadi Misfire.\nDetonator: CRIT Rate diri sendiri meningkat 7.2%.\nMisfire: DEF diri sendiri berkurang 15%.",
+        "pt": "Após usar um Ataque Tático, o portador recebe Detonador por 20s. Durante esse período, Detonador se transforma em Falha de Disparo se os PV atuais do portador caírem abaixo de 80%.\nDetonador: Aumenta em 7.2% a Taxa de Crítico.\nFalha de Disparo: Reduz em 15% a DEF.",
+        "ru": "После использования тактической атаки экипированный персонаж получает «Детонатор» на 20 сек. Если в это время его текущее здоровье опускается ниже 80%, «Детонатор» сменяется «Осечкой».\n«Детонатор»: увеличивает шанс крит. удара на 7.2%.\n«Осечка»: уменьшает защиту на 15%.",
+        "th": "ภายใน 20 วินาทีหลังใช้สกิลจู่โจม จะได้รับ [ชนวนระเบิด] ระหว่างนั้นหาก HP ปัจจุบันต่ำกว่า 80% จะเปลี่ยนเป็น [ระเบิดด้าน]\n[ชนวนระเบิด]: เพิ่ม CRIT Rate ของตนเอง 7.2%\n[ระเบิดด้าน]: DEF ของตนเองลดลง 15%"
+      },
+      "desc_params": [
+        "20",
+        "80",
+        "7.2",
+        "15"
+      ],
+      "effect_tag_ids": [
+        1700000503
+      ],
+      "synergy_group": null,
+      "synergy_role": null,
+      "affix_ids": [
+        3053
+      ],
+      "affix_atom_count": 3,
+      "related_catalyst_ids": [],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11140901,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001001,
+          "region_names": {
+            "zh": "莫戈街",
+            "en": "Morgue Street",
+            "ko": "모르그 거리",
+            "zhtw": "莫戈街",
+            "ja": "モーグ街区",
+            "de": "Morgueviertel",
+            "es": "Calle Mortuoria",
+            "fr": "Rue Morgue",
+            "id": "Morgue Street",
+            "pt": "Rua Morgue",
+            "ru": "Морг-стрит",
+            "th": "ย่านถนน Morgue"
+          },
+          "subregion_id": 100001001004,
+          "subregion_names": {
+            "zh": "桥前区",
+            "en": "Bridgehead",
+            "ko": "브릿지헤드구",
+            "zhtw": "橋前區",
+            "ja": "ブリッジブロック",
+            "de": "Brückenkopfquartier",
+            "es": "Bajopuente",
+            "fr": "La Passerelle",
+            "id": "Bridgehead",
+            "pt": "Cabeceira da Ponte",
+            "ru": "Бриджхед",
+            "th": "โซน Bridgehead"
+          },
+          "coords": [
+            59246.25,
+            14270.97,
+            35483.55
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501022,
+      "rarity": 4,
+      "gem_type": 2,
+      "icon": "/icons/Gem/icon_gem_004.png",
+      "names": {
+        "zh": "重黑铅",
+        "en": "Heavy Black Lead",
+        "ko": "중흑연",
+        "zhtw": "重黑鉛",
+        "ja": "重黒鉛",
+        "de": "Schweres Schwarzblei",
+        "es": "Grafito pesado",
+        "fr": "Plomb noir",
+        "id": "Heavy Black Lead",
+        "pt": "Chumbo Preto Pesado",
+        "ru": "Тяжелый графит",
+        "th": "ตะกั่วดำหนัก"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后的20秒内，成功化解时获得1层【识破】。期间首次累积获得6层【识破】时，使得全队暴击伤害增加14.4%，持续50秒。",
+        "en": "For 20s after using a Tactical Assault, grants 1 stack of Anticipation on a successful Parry. The first time 6 stacks of Anticipation are accumulated during this period, all characters in the team also gain 14.4% CRIT DMG for 50s.",
+        "ko": "기습기 발동 후 20초 동안 패링에 성공하면 [간파]를 1스택 획득한다. 해당 기간에 처음으로 [간파]를 6스택 누적 획득하면 파티 내 모든 캐릭터의 치명타 피해가 14.4% 증가한다, 지속시간: 50초.",
+        "zhtw": "施放奇襲技後的20秒內，成功化解時獲得1層【識破】。期間首次累積獲得6層【識破】時，使全隊暴擊傷害增加14.4%，持續50秒。",
+        "ja": "奇襲発動後20秒間、パリィに成功すると【看破】を1スタック獲得する。この期間中、【看破】が初めて6スタックに達すると、チーム全員の会心ダメージが14.4%上昇する（50秒間持続）。",
+        "de": "Für 20 s nach dem Einsatz eines taktischen Angriffs erhält der Träger bei erfolgreichem Parieren 1 Stapel „Vorahnung“. Sobald während dieser Zeit zum ersten Mal 6 Stapel „Vorahnung“ angesammelt wurden, erhalten alle Charaktere im Team für 50 s zusätzlich 14.4 % KSCH.",
+        "es": "Durante 20 s tras activar el Asalto táctico, cada Desvío exitoso otorga 1 acumulación de Anticipación. La primera vez que se alcancen 6 acumulaciones de Anticipación durante este periodo, todos los personajes del equipo también obtienen un 14.4 % de Daño CRIT durante 50 s.",
+        "fr": "Pendant 20 s après l'utilisation d'un assaut tactique, octroie 1 cumul d'Anticipation lorsque vous réussissez une parade. La première fois que vous atteignez 6 cumuls d'Anticipation pendant cette durée, les DGT CRIT de tous les membres de l'équipe augmentent de 14.4 % pendant 50 s.",
+        "id": "Dalam 20 dtk setelah melancarkan Tactical Assault, akan memperoleh 1 lapis Anticipation saat berhasil melakukan Parry. Ketika mengumpulkan 6 lapis Anticipation untuk pertama kalinya selama periode ini, CRIT DMG seluruh tim akan bertambah 14.4% selama 50 dtk.",
+        "pt": "Por 20s após usar um Ataque Tático, concede 1 acúmulo de Antecipação ao aparar com sucesso. Na primeira vez que acumular 6 acúmulos de Antecipação nesse período, todos os personagens da equipe também recebem 14.4% de Dano Crítico por 50s.",
+        "ru": "В течение 20 сек. после использования тактической атаки успешное парирование дает 1 ур. «Предвкушения». При первом накоплении 6 ур. «Предвкушения» за это время крит. урон всех членов команды повышается на 14.4% на 50 сек.",
+        "th": "ภายใน 20 วินาทีหลังใช้สกิลจู่โจม เมื่อปัดป้องสำเร็จ จะได้รับ [มองทะลุ] 1 ชั้น ระหว่างนั้นหากสะสม [มองทะลุ] ครบ 6 ชั้นเป็นครั้งแรก จะเพิ่ม CRIT DMG ให้ทั้งทีม 14.4% เป็นเวลา 50 วินาที"
+      },
+      "desc_params": [
+        "20",
+        "1",
+        "6",
+        "14.4",
+        "50"
+      ],
+      "effect_tag_ids": [
+        1700000503
+      ],
+      "synergy_group": null,
+      "synergy_role": null,
+      "affix_ids": [
+        3054
+      ],
+      "affix_atom_count": 3,
+      "related_catalyst_ids": [],
+      "hidden_synergy_notes": [
+        "shared_insight_doubler"
+      ],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11210901,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001002,
+          "region_names": {
+            "zh": "四冠街",
+            "en": "Four Crowns Street",
+            "ko": "포 크라운즈 거리",
+            "zhtw": "四冠街",
+            "ja": "フォークラウンズ街区",
+            "de": "Viertel der Vier Kronen",
+            "es": "Calle Tetracorona",
+            "fr": "Rue des Quatre-Couronnes",
+            "id": "Four Crowns Street",
+            "pt": "Rua das Quatro Coroas",
+            "ru": "Улица Четырех Корон",
+            "th": "ย่านถนน Four Crowns"
+          },
+          "subregion_id": 100001002001,
+          "subregion_names": {
+            "zh": "布客区",
+            "en": "Boutique",
+            "ko": "부티크구",
+            "zhtw": "布客區",
+            "ja": "ブティックブロック",
+            "de": "Boutiquequartier",
+            "es": "Boutique",
+            "fr": "Vogue",
+            "id": "Boutique",
+            "pt": "Boutique",
+            "ru": "Модный квартал",
+            "th": "โซน Boutique"
+          },
+          "coords": [
+            118042.29,
+            74016.24,
+            32437.22
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501023,
+      "rarity": 4,
+      "gem_type": 1,
+      "icon": "/icons/Gem/icon_gem_009.png",
+      "names": {
+        "zh": "浓硝酸",
+        "en": "Concentrated Nitric Acid",
+        "ko": "진한 질산",
+        "zhtw": "濃硝酸",
+        "ja": "濃硝酸",
+        "de": "Konzentrierte Salpetersäure",
+        "es": "Ácido nítrico concentrado",
+        "fr": "Concentré d'acide nitrique",
+        "id": "Concentrated Nitric Acid",
+        "pt": "Ácido Nítrico Concentrado",
+        "ru": "Концентрированная азотная кислота",
+        "th": "กรดไนตริกเข้มข้น"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后的20秒内，获得【硝酸】，期间自身当前血量少于80%时，转化为【挥发】。\n【硝酸】：提高自身7.2%的谐振暴击。\n【挥发】：自身防御力降低15%。",
+        "en": "For 20s after using a Tactical Assault, grants Nitric Acid. Nitric Acid is replaced by Volatilisation if the holder's HP falls below 80%.\nNitric Acid: Increases Resonance CRIT by 7.2%.\nVolatilisation: Reduces DEF by 15%.",
+        "ko": "기습기 발동 후 20초 동안 [질산]을 획득한다. 해당 기간에 자신의 현재 HP가 80% 미만이 되면 [휘발]로 전환된다.\n[질산]: 자신의 공명 치명타 확률이 7.2% 증가한다.\n[휘발]: 자신의 방어력이 15% 감소한다.",
+        "zhtw": "施放奇襲技後的20秒內，獲得【硝酸】，期間自身現有生命值少於80%時，轉化為【揮發】。\n【硝酸】：提高自身7.2%諧振暴擊。\n【揮發】：自身防禦力降低15%。",
+        "ja": "奇襲発動後20秒間、【硝酸】を獲得する。期間中、自身のHPが80%未満の場合、【揮発】に変換される。\n【硝酸】：自身の共振会心が7.2%上昇する。\n【揮発】：自身の防御力が15%低下する。",
+        "de": "Nach einem taktischen Angriff erhält der Träger für 20 s „Salpetersäure“. Fallen seine LP währenddessen unter 80 %, wird „Salpetersäure“ durch „Verflüchtigung“ ersetzt.\nSalpetersäure: Erhöht die Resonanz-KT um 7.2 %.\nVerflüchtigung: Verringert die VTD um 15 %.",
+        "es": "Durante 20 s después de usar un Asalto táctico, otorga Ácido nítrico. Si los PV del portador caen por debajo del 80 %, Ácido nítrico se reemplaza por Volatilización.\nÁcido nítrico: aumenta la probabilidad de CRIT de resonancia un 7.2 %.\nVolatilización: reduce la DEF un 15 %.",
+        "fr": "Pendant 20 s après un assaut tactique, octroie Acide nitrique. Acide nitrique est remplacé par Volatilisation si les PV du porteur tombent sous les 80 %.\nAcide nitrique : augmente le CRIT de résonance de 7.2 %.\nVolatilisation : réduit la DÉF de 15 %.",
+        "id": "Dalam 20 dtk setelah melancarkan Tactical Assault, akan memperoleh efek Nitric Acid. Jika HP saat ini kurang dari 80% saat efek berlangsung, Nitric Acid akan berubah menjadi Volatilization.\nNitric Acid: Resonance CRIT diri sendiri meningkat 7.2%.\nVolatilization: DEF diri sendiri berkurang 15%.",
+        "pt": "Ao usar um Ataque Tático, o portador recebe Ácido Nítrico por 20s. Se, durante esse período, os PV do portador caírem abaixo de 80%, Ácido Nítrico é substituído por Volatilização.\nÁcido Nítrico: Aumenta em 7.2% o Crítico de Ressonância.\nVolatilização: Reduz em 15% a DEF.",
+        "ru": "На 20 сек. после тактической атаки дает эффект «Азотная кислота». Если ОЗ экипированного персонажа падает ниже 80%, «Азотная кислота» сменяется «Испарением».\n«Азотная кислота»: повышает шанс крит. удара резонанса на 7.2%.\n«Испарение»: снижает защиту на 15%.",
+        "th": "ภายใน 20 วินาทีหลังใช้สกิลจู่โจม จะได้รับ [กรดไนตริก] ระหว่างนั้นหาก HP ปัจจุบันต่ำกว่า 80% จะเปลี่ยนเป็น [ระเหย]\n[กรดไนตริก]: เพิ่ม CRIT สั่นพ้องของตนเอง 7.2%\n[ระเหย]: DEF ของตนเองลดลง 15%"
+      },
+      "desc_params": [
+        "20",
+        "80",
+        "7.2",
+        "15"
+      ],
+      "effect_tag_ids": [
+        1700000501
+      ],
+      "synergy_group": null,
+      "synergy_role": null,
+      "affix_ids": [
+        3055
+      ],
+      "affix_atom_count": 3,
+      "related_catalyst_ids": [],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11220901,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001002,
+          "region_names": {
+            "zh": "四冠街",
+            "en": "Four Crowns Street",
+            "ko": "포 크라운즈 거리",
+            "zhtw": "四冠街",
+            "ja": "フォークラウンズ街区",
+            "de": "Viertel der Vier Kronen",
+            "es": "Calle Tetracorona",
+            "fr": "Rue des Quatre-Couronnes",
+            "id": "Four Crowns Street",
+            "pt": "Rua das Quatro Coroas",
+            "ru": "Улица Четырех Корон",
+            "th": "ย่านถนน Four Crowns"
+          },
+          "subregion_id": 100001002002,
+          "subregion_names": {
+            "zh": "哨区",
+            "en": "Sentinel",
+            "ko": "초소구",
+            "zhtw": "哨區",
+            "ja": "ホイッスルブロック",
+            "de": "Wächterquartier",
+            "es": "Centinela",
+            "fr": "Le Guet",
+            "id": "Sentinel",
+            "pt": "Sentinela",
+            "ru": "Дозорный квартал",
+            "th": "โซน Sentinel"
+          },
+          "coords": [
+            109377.77,
+            113968.6,
+            32036.64
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501024,
+      "rarity": 4,
+      "gem_type": 2,
+      "icon": "/icons/Gem/icon_gem_004.png",
+      "names": {
+        "zh": "方铅矿",
+        "en": "Galena",
+        "ko": "방연광",
+        "zhtw": "方鉛礦",
+        "ja": "ガレナ",
+        "de": "Bleiglanz",
+        "es": "Galena",
+        "fr": "Galène",
+        "id": "Galena",
+        "pt": "Galena",
+        "ru": "Галенит",
+        "th": "แร่กาลีนา"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后的20秒内，成功闪避时获得1层【识破】。期间首次累积获得6层【识破】时，使得全队谐振暴击倍率增加14.4%，持续50秒。",
+        "en": "For 20s after using a Tactical Assault, grants 1 stack of Anticipation on a successful Dodge. The first time 6 stacks of Anticipation are accumulated during this period, all characters in the team will also see their Resonance CRIT Multiplier increase by 14.4% for 50s.",
+        "ko": "기습기 발동 후 20초 동안 회피에 성공하면 [간파] 1스택을 획득한다. 해당 기간에 처음으로 [간파]를 6스택 누적 획득하면 파티 내 모든 캐릭터의 공명 치명타 배율이 14.4% 증가한다, 지속시간: 50초.",
+        "zhtw": "施放奇襲技後的20秒內，成功閃避時獲得1層【識破】。期間首次累積獲得6層【識破】時，使全隊諧振暴擊倍率增加14.4%，持續50秒。",
+        "ja": "奇襲発動後20秒以内に回避に成功すると、【看破】を1スタック獲得する。この期間中、初めて【看破】が6スタックに達すると、チーム全員の共振会心倍率が14.4%上昇する（50秒間持続）。",
+        "de": "Gewährt nach dem Einsatz eines taktischen Angriffs 20 s lang bei einem erfolgreichen Ausweichmanöver 1 Stapel Vorahnung. Werden während dieses Zeitraums erstmals 6 Stapel Vorahnung angesammelt, erhöht sich außerdem der Resonanz-Krit-Multiplikator aller Charaktere im Team 50 s lang um 14.4 %.",
+        "es": "Durante 20 s tras usar un Asalto táctico, Esquivar con éxito otorga 1 acumulación de Anticipación. La primera vez que Anticipación alcanza 6 acumulaciones en ese periodo, el Multiplicador CRIT de resonancia de todos los personajes del equipo también aumenta en un 14.4 % durante 50 s.",
+        "fr": "Pendant les 20 s qui suivent un assaut tactique, chaque esquive réussie octroie 1 cumul d'Anticipation. La première fois que vous atteignez 6 cumuls d'Anticipation pendant cette durée, le multiplicateur de CRIT de Résonance de tous les membres de l'équipe augmente de 14.4 % pendant 50 s.",
+        "id": "Dalam 20 dtk setelah melancarkan Tactical Assault, akan memperoleh 1 lapis Anticipation saat berhasil melakukan Dodge. Ketika mengumpulkan 6 lapis Anticipation untuk pertama kalinya dalam periode ini, Resonance CRIT Multiplier seluruh anggota tim akan bertambah 14.4% selama 50 dtk.",
+        "pt": "Por 20s após usar um Ataque Tático, Esquivar com sucesso concede 1 acúmulo de Antecipação. Ao atingir 6 acúmulos de Antecipação pela primeira vez nesse período, o Multiplicador de Crítico de Ressonância de toda a equipe aumenta em 14.4% por 50s.",
+        "ru": "В течение 20 сек. после использования тактической атаки при успешном уклонении дается 1 ур. «Предвкушения». При первом накоплении 6 ур. «Предвкушения» за это время множитель крит. урона резонанса всех членов команды повышается на 14.4% на 50 сек.",
+        "th": "ภายใน 20 วินาทีหลังใช้สกิลจู่โจม เมื่อหลบหลีกสำเร็จ จะได้รับ [มองทะลุ] 1 ชั้น ระหว่างนั้นหากสะสม [มองทะลุ] ครบ 6 ชั้นเป็นครั้งแรก จะเพิ่มตัวคูณ CRIT สั่นพ้องให้ทั้งทีม 14.4% เป็นเวลา 50 วินาที"
+      },
+      "desc_params": [
+        "20",
+        "1",
+        "6",
+        "14.4",
+        "50"
+      ],
+      "effect_tag_ids": [
+        1700000501
+      ],
+      "synergy_group": null,
+      "synergy_role": null,
+      "affix_ids": [
+        3056
+      ],
+      "affix_atom_count": 3,
+      "related_catalyst_ids": [],
+      "hidden_synergy_notes": [
+        "shared_insight_doubler"
+      ],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11230901,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001002,
+          "region_names": {
+            "zh": "四冠街",
+            "en": "Four Crowns Street",
+            "ko": "포 크라운즈 거리",
+            "zhtw": "四冠街",
+            "ja": "フォークラウンズ街区",
+            "de": "Viertel der Vier Kronen",
+            "es": "Calle Tetracorona",
+            "fr": "Rue des Quatre-Couronnes",
+            "id": "Four Crowns Street",
+            "pt": "Rua das Quatro Coroas",
+            "ru": "Улица Четырех Корон",
+            "th": "ย่านถนน Four Crowns"
+          },
+          "subregion_id": 100001002003,
+          "subregion_names": {
+            "zh": "金融区",
+            "en": "Finance Quarter",
+            "ko": "금융구",
+            "zhtw": "金融區",
+            "ja": "ファイナンスブロック",
+            "de": "Finanzquartier",
+            "es": "Distrito Financiero",
+            "fr": "Quartier financier",
+            "id": "Finance Quarter",
+            "pt": "Setor Financeiro",
+            "ru": "Финансовый квартал",
+            "th": "โซน Finance "
+          },
+          "coords": [
+            98058.04,
+            123095.89,
+            33443.75
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501025,
+      "rarity": 4,
+      "gem_type": 1,
+      "icon": "/icons/Gem/icon_gem_009.png",
+      "names": {
+        "zh": "压缩钨",
+        "en": "Wolframite",
+        "ko": "압축 텅스텐",
+        "zhtw": "壓縮鎢",
+        "ja": "タングステン",
+        "de": "Wolframit",
+        "es": "Wolframita",
+        "fr": "Tungstène",
+        "id": "Wolframite",
+        "pt": "Wolframita",
+        "ru": "Вольфрамит",
+        "th": "ทังสเตนอัด"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后的10秒内获得【流血】效果。【流血】：每秒自身血量下降1%，同时获得1层【奉献】。在离场时，每层【奉献】为全队提供0.3%的攻击力加成，持续50秒。",
+        "en": "Applies Bleed for 10s after using a Tactical Assault. Bleed: Reduces holder's HP by 1% and applies 1 stack of Devotion every second. Upon leaving the battlefield, each stack of Devotion grants all characters in the team an additional 0.3% ATK for 50s.",
+        "ko": "기습기 발동 후 10초 동안 [출혈] 효과를 획득한다. [출혈]: 매초 자신의 HP가 1% 감소하는 동시에 [헌신]을 1스택 획득한다. 퇴장 시 [헌신] 1스택당 파티 내 모든 캐릭터의 공격력 보너스가 0.3% 증가한다, 지속시간: 50초.",
+        "zhtw": "施放奇襲技後的10秒內獲得【流血】效果。【流血】：每秒自身生命值下降1%，同時獲得1層【奉獻】。在離場時，每層【奉獻】為全隊提供0.3%攻擊力加成，持續50秒。",
+        "ja": "奇襲発動後10秒間、【出血】効果を獲得する。【出血】：1秒ごとに自身のHPが1%減少し、さらに【献身】を1スタック獲得する。フィールドを離れると、【献身】1スタックにつき、チーム全員の攻撃力が0.3%上昇する（50秒間持続）。",
+        "de": "Nach dem Einsatz eines taktischen Angriffs erhält der Träger für 10 s „Blutung“. Blutung: Verringert jede Sekunde die LP des Trägers um 1 % und gewährt ihm 1 Stapel „Hingabe“. Verlässt der Träger das Kampffeld, erhöht jeder Stapel „Hingabe“ den ANG aller Charaktere im Team für 50 s zusätzlich um 0.3 %.",
+        "es": "Tras activar el Asalto táctico, aplica Sangrado durante 10 s. Sangrado: reduce los PV de quien lo equipa en un 1 % y aplica 1 acumulación de Devoción cada segundo. Al abandonar el campo de batalla, cada acumulación de Devoción otorga a todos los personajes del equipo un 0.3 % de ATQ adicional durante 50 s.",
+        "fr": "Après un assaut tactique, le porteur subit un saignement pendant 10 s. Saignement : chaque seconde, le porteur perd 1 % de ses PV et gagne 1 cumul de Dévotion. Lorsqu'il quitte le champ de bataille, chaque cumul de Dévotion augmente l'ATQ de tous les membres de l'équipe de 0.3 % pendant 50 s.",
+        "id": "Dalam 10 dtk setelah melancarkan Tactical Assault, akan memperoleh efek Bleed. Bleed: HP diri sendiri berkurang 1% setiap detik dan memperoleh 1 lapis Devotion. Ketika meninggalkan medan pertempuran, setiap lapis Devotion akan memberikan 0.3% Bonus ATK pada seluruh tim selama 50 detik.",
+        "pt": "Após usar um Ataque Tático, aplica Sangramento por 10s. Sangramento: A cada segundo, reduz em 1% os PV do portador e aplica 1 acúmulo de Devoção. Ao deixar o campo de batalha, cada acúmulo de Devoção aumenta em 0.3% o ATQ de toda a equipe por 50s.",
+        "ru": "После использования тактической атаки накладывает «Кровотечение» на 10 сек. Кровотечение: каждую секунду снижает здоровье экипированного персонажа на 1% и дает 1 ур. «Преданности». При уходе с поля боя каждый уровень «Преданности» повышает атаку всех персонажей команды на 0.3% на 50 сек.",
+        "th": "ภายใน 10 วินาทีหลังใช้สกิลจู่โจม จะได้รับเอฟเฟกต์ [หลั่งโลหิต] [หลั่งโลหิต]: HP ของตนเองลดลง 1% ต่อวินาที พร้อมได้รับ [อุทิศตน] 1 ชั้น เมื่อออกจากการต่อสู้ แต่ละชั้นของ [อุทิศตน] จะมอบโบนัส ATK ให้ทั้งทีม 0.3% เป็นเวลา 50 วินาที"
+      },
+      "desc_params": [
+        "10",
+        "1",
+        "1",
+        "0.3",
+        "50"
+      ],
+      "effect_tag_ids": [
+        1700000512
+      ],
+      "synergy_group": "bleed",
+      "synergy_role": "core",
+      "affix_ids": [
+        3057
+      ],
+      "affix_atom_count": 6,
+      "related_catalyst_ids": [
+        21501026,
+        21501027
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11240901,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001002,
+          "region_names": {
+            "zh": "四冠街",
+            "en": "Four Crowns Street",
+            "ko": "포 크라운즈 거리",
+            "zhtw": "四冠街",
+            "ja": "フォークラウンズ街区",
+            "de": "Viertel der Vier Kronen",
+            "es": "Calle Tetracorona",
+            "fr": "Rue des Quatre-Couronnes",
+            "id": "Four Crowns Street",
+            "pt": "Rua das Quatro Coroas",
+            "ru": "Улица Четырех Корон",
+            "th": "ย่านถนน Four Crowns"
+          },
+          "subregion_id": 100001002004,
+          "subregion_names": {
+            "zh": "首冠区",
+            "en": "First Crown",
+            "ko": "퍼스트 크라운구",
+            "zhtw": "首冠區",
+            "ja": "ファーストクラウンズブロック",
+            "de": "Quartier der Ersten Krone",
+            "es": "Distrito Primacorona",
+            "fr": "Première-Couronne",
+            "id": "First Crown",
+            "pt": "Primeira Coroa",
+            "ru": "Первая Корона",
+            "th": "โซน First Crown"
+          },
+          "coords": [
+            53366.66,
+            98780.72,
+            32802.26
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501026,
+      "rarity": 4,
+      "gem_type": 1,
+      "icon": "/icons/Gem/icon_gem_009.png",
+      "names": {
+        "zh": "绿硫矾",
+        "en": "Green Vitriol",
+        "ko": "녹반",
+        "zhtw": "綠硫礬",
+        "ja": "緑硫ミョウバン",
+        "de": "Eisenvitriol",
+        "es": "Vitriolo verde",
+        "fr": "Vitriol vert",
+        "id": "Green Vitriol",
+        "pt": "Vitríolo Verde",
+        "ru": "Железный купорос",
+        "th": "กรีนไวเทรียล"
+      },
+      "descriptions": {
+        "zh": "自身获得【流血】效果时，转化为【血祭】效果。【血祭】：每秒全队血量下降2%，获得【奉献】时额外获得1层。",
+        "en": "When gaining Bleed, converts it to Blood Sacrifice. Blood Sacrifice: All characters on the team lose 2% HP per second. Whenever the holder gains Devotion, they gain 1 additional stack.",
+        "ko": "자신이 [출혈] 효과를 획득하면 [혈제] 효과로 전환된다. [혈제]: 매초 파티 내 모든 캐릭터의 HP가 2% 감소하며, [헌신] 획득 시 1스택을 추가로 획득한다.",
+        "zhtw": "自身獲得【流血】效果時，轉化為【血祭】效果。【血祭】：每秒全隊生命值下降2%，獲得【奉獻】時額外獲得1層。",
+        "ja": "自身が【出血】効果を獲得すると、【血祭り】効果に変換される。【血祭り】：1秒ごとにチーム全員のHPが2%低下し、【献身】の獲得時に、追加で1スタック獲得する。",
+        "de": "Beim Erhalt von „Blutung“ wird dieser Effekt in „Blutopfer“ umgewandelt. Blutopfer: Alle Charaktere im Team verlieren jede Sekunde 2 % LP. Wann immer der Träger „Hingabe“ erhält, gewährt dies 1 zusätzlichen Stapel.",
+        "es": "Al recibir Sangrado, se convierte en Sacrificio de sangre. Sacrificio de sangre: todos los personajes del equipo pierden un 2 % de PV por segundo. Cada vez que el portador obtiene Devoción, obtiene 1 acumulación adicional.",
+        "fr": "Les cumuls de Saignement sont convertis en Sacrifice sanglant. Sacrifice sanglant : tous les membres de l'équipe perdent 2 % de PV par seconde. Chaque fois que le porteur gagne Dévotion, ils reçoivent 1 cumul supplémentaire.",
+        "id": "Ketika karakter pengguna memperoleh efek Bleed, efek tersebut akan berubah menjadi Blood Sacrifice. Blood Sacrifice: HP seluruh anggota tim berkurang 2% setiap dtk. Ketika karakter pengguna memperoleh efek Devotion, akan mendapatkan 1 lapis tambahan.",
+        "pt": "Ao receber Sangramento, converte-o em Sacrifício de Sangue. Sacrifício de Sangue: todos os personagens da equipe perdem 2% de PV por segundo. Sempre que o portador recebe Devoção, ganha 1 acúmulo adicional.",
+        "ru": "При получении эффекта «Кровотечение» преобразует его в «Кровавую жертву». «Кровавая жертва»: все члены команды теряют 2% ОЗ в секунду. При получении «Преданности» экипированному персонажу дополнительно дается 1 ур. этого эффекта.",
+        "th": "เมื่อได้รับเอฟเฟกต์ [หลั่งโลหิต] จะเปลี่ยนเป็นเอฟเฟกต์ [สังเวยโลหิต] [สังเวยโลหิต]: HP ของทั้งทีมลดลง 2% ต่อวินาที และเมื่อได้รับ [อุทิศตน] จะได้รับเพิ่มอีก 1 ชั้น"
+      },
+      "desc_params": [
+        "2",
+        "1"
+      ],
+      "effect_tag_ids": [
+        1700000512
+      ],
+      "synergy_group": "bleed",
+      "synergy_role": "enhancer",
+      "affix_ids": [
+        3058
+      ],
+      "affix_atom_count": 1,
+      "related_catalyst_ids": [
+        21501025,
+        21501027
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11250901,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001002,
+          "region_names": {
+            "zh": "四冠街",
+            "en": "Four Crowns Street",
+            "ko": "포 크라운즈 거리",
+            "zhtw": "四冠街",
+            "ja": "フォークラウンズ街区",
+            "de": "Viertel der Vier Kronen",
+            "es": "Calle Tetracorona",
+            "fr": "Rue des Quatre-Couronnes",
+            "id": "Four Crowns Street",
+            "pt": "Rua das Quatro Coroas",
+            "ru": "Улица Четырех Корон",
+            "th": "ย่านถนน Four Crowns"
+          },
+          "subregion_id": 100001002005,
+          "subregion_names": {
+            "zh": "公司分部",
+            "en": "UMI Branch Quarter",
+            "ko": "UMI 지부",
+            "zhtw": "公司分部",
+            "ja": "ミネラル支社ブロック",
+            "de": "UMI-Niederlassung-Quartier",
+            "es": "Sede de la U. M. I.",
+            "fr": "Quartier de la succursale de l'UMI",
+            "id": "UMI Branch Quarter",
+            "pt": "Setor da Filial da UMI",
+            "ru": "Квартал филиала ЕДК",
+            "th": "สาขาย่อย UMI"
+          },
+          "coords": [
+            68322.02,
+            68073.65,
+            33609.9
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501027,
+      "rarity": 4,
+      "gem_type": 1,
+      "icon": "/icons/Gem/icon_gem_009.png",
+      "names": {
+        "zh": "红莲玉",
+        "en": "Lotus Agate",
+        "ko": "홍련옥",
+        "zhtw": "紅蓮玉",
+        "ja": "紅蓮玉",
+        "de": "Lotus-Achat",
+        "es": "Ágata de loto",
+        "fr": "Agate lotus",
+        "id": "Lotus Agate",
+        "pt": "Ágata de Lótus",
+        "ru": "Лотосовый агат",
+        "th": "หยกบัวแดง"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后触发，为全队施加【洗礼】效果，持续50秒。【洗礼】：【流血】/【血祭】的血量下降的效果改为血量恢复效果，获得【奉献】时额外获得1层。",
+        "en": "Triggers after using a Tactical Assault. Grants Baptism to all characters in the team for 50s after using a Tactical Assault. Baptism: Converts HP loss from Bleed/Blood Sacrifice into HP recovery. Gain 1 additional stack when Devotion is applied.",
+        "ko": "기습기 발동 시 효과가 발동되며 파티 내 모든 캐릭터에게 [세례] 효과를 부여한다, 지속시간: 50초. [세례]: [출혈]/[혈제]의 HP 감소 효과가 HP 회복 효과로 바뀌며, [헌신] 획득 시 1스택을 추가로 획득한다.",
+        "zhtw": "施放奇襲技後觸發，為全隊施加【洗禮】效果，持續50秒。【洗禮】：【流血】/【血祭】的生命值下降的效果改為生命值恢復效果，獲得【奉獻】時額外獲得1層。",
+        "ja": "奇襲の発動後、チーム全員に【洗礼】を付与する（50秒間持続）。【洗礼】：【出血】または【血祭り】によるHP減少がHP回復に変わる。【献身】を獲得すると、追加で1スタック獲得する。",
+        "de": "Wird nach dem Einsatz eines taktischen Angriffs ausgelöst. Gewährt allen Charakteren im Team nach einem taktischen Angriff für 50 s die Taufe. Taufe: Wandelt LP-Verlust durch Blutung/Blutopfer in LP-Wiederherstellung um. Wird Hingabe gewährt, erhält der betroffene Charakter 1 zusätzlichen Stapel Hingabe.",
+        "es": "Se activa tras usar un Asalto táctico y otorga Bautismo a todos los personajes del equipo durante 50 s. Bautismo: convierte la pérdida de PV causada por Sangrado/Sacrificio de sangre en recuperación de PV. Al aplicar Devoción, obtienes 1 acumulación adicional.",
+        "fr": "Se déclenche après l'utilisation d'un assaut tactique et octroie Baptême à tous les membres de l'équipe pendant 50 s. Baptême : convertit en soins les PV perdus sous l'effet de Saignement/Sacrifice sanglant. Quand Dévotion est appliquée, octroie 1 cumul de plus.",
+        "id": "Terpicu setelah melancarkan Tactical Assault, akan memberikan efek Baptism pada seluruh anggota tim selama 50 dtk. Baptism: Efek pengurangan HP dari Bleed/ Blood Sacrifice berubah menjadi efek pemulihan HP. Ketika memperoleh Devotion, akan mendapatkan 1 lapis tambahan.",
+        "pt": "Após usar um Ataque Tático, o efeito é acionado e concede Batismo a todos os personagens da equipe por 50s. Batismo: Converte a perda de PV por Sangramento/Sacrifício de Sangue em recuperação de PV. Ao receber Devoção, ganha 1 acúmulo adicional.",
+        "ru": "После применения тактической атаки все члены команды получают «Крещение» на 50 сек. «Крещение» превращает потерю ОЗ от кровотечения или кровавой жертвы в восстановление ОЗ. При наложении «Преданности» дает дополнительно 1 ур. этого эффекта.",
+        "th": "เรียกใช้หลังใช้สกิลจู่โจม โดยมอบเอฟเฟกต์ [ล้างบาป] ให้ทั้งทีมเป็นเวลา 50 วินาที [ล้างบาป]: เปลี่ยนเอฟเฟกต์ลด HP ของ [หลั่งโลหิต]/[สังเวยโลหิต] ให้เป็นการฟื้นฟู HP และเมื่อได้รับ [อุทิศตน] จะได้รับเพิ่มอีก 1 ชั้น"
+      },
+      "desc_params": [
+        "50",
+        "1"
+      ],
+      "effect_tag_ids": [
+        1700000512
+      ],
+      "synergy_group": "bleed",
+      "synergy_role": "team_payoff",
+      "affix_ids": [
+        3059
+      ],
+      "affix_atom_count": 1,
+      "related_catalyst_ids": [
+        21501025,
+        21501026
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11260901,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001002,
+          "region_names": {
+            "zh": "四冠街",
+            "en": "Four Crowns Street",
+            "ko": "포 크라운즈 거리",
+            "zhtw": "四冠街",
+            "ja": "フォークラウンズ街区",
+            "de": "Viertel der Vier Kronen",
+            "es": "Calle Tetracorona",
+            "fr": "Rue des Quatre-Couronnes",
+            "id": "Four Crowns Street",
+            "pt": "Rua das Quatro Coroas",
+            "ru": "Улица Четырех Корон",
+            "th": "ย่านถนน Four Crowns"
+          },
+          "subregion_id": 100001002006,
+          "subregion_names": {
+            "zh": "中心环塔",
+            "en": "Central Toroid",
+            "ko": "센터 원탑",
+            "zhtw": "中心環塔",
+            "ja": "リングタワーブロック",
+            "de": "Zentral-Toroid-Quartier",
+            "es": "Toroide Central",
+            "fr": "Tore central",
+            "id": "Central Toroid",
+            "pt": "Toroide Central",
+            "ru": "Центральный тороид",
+            "th": "หอคอย Central Toroid"
+          },
+          "coords": [
+            75005.24,
+            83180.51,
+            33257.94
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501028,
+      "rarity": 4,
+      "gem_type": 5,
+      "icon": "/icons/Gem/icon_gem_005.png",
+      "names": {
+        "zh": "金托帕",
+        "en": "Golden Topaz",
+        "ko": "골든 토파즈",
+        "zhtw": "金托帕",
+        "ja": "金黄玉",
+        "de": "Goldtopas",
+        "es": "Topacio dorado",
+        "fr": "Topaze dorée",
+        "id": "Golden Topaz",
+        "pt": "Topázio Dourado",
+        "ru": "Золотистый топаз",
+        "th": "โทแพซทอง"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后自身获得【木星】，持续12秒。【木星】存在期间，每秒获得一层【星屑】。【木星】将会在自身受到攻击或【星屑】达到12层时消失，并触发【彗星撞击】，消耗所有【星屑】获得【星屑】层数*1%重力伤害加成，持续10秒。",
+        "en": "Grants the holder Jupiter for 12s after they use a Tactical Assault. Jupiter adds a stack of Stardust every second while active, and expires when the holder is attacked or Stardust reaches 12 stacks. As it expires, it expends all Stardust to trigger Comet Impact, which grants a Gravitas DMG Bonus equal to the number of Stardust stacks expended × 1% for 10s.",
+        "ko": "기습기 발동 시 자신이 [목성]을 획득한다, 지속시간: 12초. [목성]이 존재하는 동안 매초 [별가루]를 1스택 획득한다. 자신이 공격을 받거나 [별가루]가 12스택에 도달하면 [목성]이 사라지고 [혜성 충돌]이 발동되어, 모든 [별가루]를 소모하고 [별가루] 스택 수*1%의 중력 피해 보너스를 획득한다, 지속시간: 10초.",
+        "zhtw": "施放奇襲技後自身獲得【木星】，持續12秒。【木星】存在期間，每秒獲得一層【星屑】。【木星】將會在自身受到攻擊或【星屑】達到12層時消失，並觸發【彗星撞擊】，消耗所有【星屑】獲得【星屑】層數×1%重力傷害加成，持續10秒。",
+        "ja": "奇襲発動後に自身が【木星】を獲得する（12秒間持続）。【木星】の持続期間中、1秒ごとに【星屑】を1スタック獲得する。自身が攻撃を受けるか、【星屑】が12スタックに達すると、【木星】が消失して「彗星衝突」が発動する。その際【星屑】をすべて消費し、消費したスタック数×1%分、重力ダメージが上昇する（10秒間持続）。",
+        "de": "Nach dem Einsatz eines taktischen Angriffs erhält der Träger für 12 s „Jupiter“. Solange „Jupiter“ aktiv ist, erhält er jede Sekunde 1 Stapel „Sternenstaub“. „Jupiter“ endet, wenn der Träger angegriffen wird oder „Sternenstaub“ 12 Stapel erreicht. Beim Ende werden alle Stapel „Sternenstaub“ verbraucht und „Kometeneinschlag“ ausgelöst. Dadurch erhält der Träger für 10 s einen SCH-Bonus (Gravitas) in Höhe der Anzahl verbrauchter „Sternenstaub“-Stapel × 1 %.",
+        "es": "Tras activar el Asalto táctico, se otorga Júpiter a quien lo equipa durante 12 s. Mientras Júpiter está activo, agrega una acumulación de Polvo estelar cada segundo y termina cuando quien lo equipa recibe un ataque o Polvo estelar alcanza 12 acumulaciones. Al terminar, consume todas las acumulaciones de Polvo estelar para activar Impacto de cometa, que otorga una Bonif. de daño Gravitio equivalente al número de acumulaciones de Polvo estelar consumidas × 1 % durante 10 s.",
+        "fr": "Après un assaut tactique, le porteur obtient Jupiter pendant 12 s. Jupiter lui confère un cumul de Poussière d'étoile par seconde et prend fin si le porteur subit une attaque ou atteint 12 cumuls. À son expiration, Jupiter consomme tous ces cumuls et déclenche Impact de comète. Le porteur bénéficie alors pendant 10 s d'un bonus de DGT de Gravitas égal au nombre de cumuls consommés × 1 %.",
+        "id": "Setelah melancarkan Tactical Assault, akan memperoleh Jupiter selama 12 dtk. Selama memiliki Jupiter, pengguna akan memperoleh 1 lapis Stardust setiap detik. Ketika pengguna terkena serangan atau Stardust mencapai 12 lapis, Jupiter akan menghilang dan memicu Comet Impact yang mengonsumsi semua Stardust sekaligus memperoleh Bonus Gravitas DMG sebesar jumlah lapisan Stardust × 1% selama 10 dtk.",
+        "pt": "Concede Júpiter ao portador por 12s após usar um Ataque Tático. Enquanto ativo, Júpiter adiciona um acúmulo de Poeira Estelar a cada segundo e expira quando o portador sofre um ataque ou Poeira Estelar atinge 12 acúmulos. Ao expirar, consome todos os acúmulos de Poeira Estelar para acionar Impacto Cometário, que concede um Bônus de Dano de Gravitas igual ao número de acúmulos de Poeira Estelar consumidos × 1% por 10s.",
+        "ru": "После использования тактической атаки экипированный персонаж получает «Юпитер» на 12 сек. Пока действует «Юпитер», каждую секунду добавляется 1 уровень «Звездной пыли». «Юпитер» исчезает, когда экипированный персонаж получает удар или «Звездная пыль» достигает 12 ур. При этом вся «Звездная пыль» расходуется и срабатывает «Удар кометы»: бонус к урону от Гравитас, равный количеству потраченных уровней «Звездной пыли» × 1%, на 10 сек.",
+        "th": "หลังใช้สกิลจู่โจม ตนเองจะได้รับ [ดาวพฤหัสบดี] เป็นเวลา 12 วินาที ระหว่างที่ [ดาวพฤหัสบดี] ยังคงอยู่ ทุกวินาทีจะได้รับ [เศษดาว] 1 ชั้น [ดาวพฤหัสบดี] จะหายไปเมื่อตนเองถูกโจมตีหรือเมื่อ [เศษดาว] สะสมครบ 12 ชั้น พร้อมทั้งเรียกใช้ [ดาวหางพุ่งชน] ใช้ [เศษดาว] ทั้งหมดเพื่อรับโบนัส DMG แรงโน้มถ่วงเท่ากับจำนวนชั้นของ [เศษดาว] x 1% เป็นเวลา 10 วินาที"
+      },
+      "desc_params": [
+        "12",
+        "12",
+        "1",
+        "10"
+      ],
+      "effect_tag_ids": [
+        1700000513
+      ],
+      "synergy_group": "jovian",
+      "synergy_role": "core",
+      "affix_ids": [
+        3060
+      ],
+      "affix_atom_count": 5,
+      "related_catalyst_ids": [
+        21501029,
+        21501030
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11410901,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001004,
+          "region_names": {
+            "zh": "白日大道",
+            "en": "Dayfair Way",
+            "ko": "데이라이트 대로",
+            "zhtw": "白日大道",
+            "ja": "デイフェア大通り特区",
+            "de": "Tagesglanzviertel",
+            "es": "Vía Feriadía",
+            "fr": "Avenue du Grand-Jour",
+            "id": "Dayfair Way",
+            "pt": "Via Diurna",
+            "ru": "Дэйфэр-Уэй",
+            "th": "ถนนใหญ่ Dayfair"
+          },
+          "subregion_id": 100001004001,
+          "subregion_names": {
+            "zh": "教堂北区",
+            "en": "North Church Quarter",
+            "ko": "교회 북쪽 구역",
+            "zhtw": "教堂北區",
+            "ja": "教会北ブロック",
+            "de": "Nordkirchquartier",
+            "es": "Distrito Iglesia Norte",
+            "fr": "Quartier de l'Église nord",
+            "id": "North Church Quarter",
+            "pt": "Setor Norte da Igreja",
+            "ru": "Северный церковный квартал",
+            "th": "โซน North Church"
+          },
+          "coords": [
+            180110.64,
+            60971.19,
+            33955.49
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501029,
+      "rarity": 4,
+      "gem_type": 5,
+      "icon": "/icons/Gem/icon_gem_005.png",
+      "names": {
+        "zh": "金榍石",
+        "en": "Titanite",
+        "ko": "골든 스펜",
+        "zhtw": "金榍石",
+        "ja": "金楔石",
+        "de": "Titanit",
+        "es": "Titanita",
+        "fr": "Sphène",
+        "id": "Titanite",
+        "pt": "Titanita",
+        "ru": "Титанит",
+        "th": "การ์เนตทอง"
+      },
+      "descriptions": {
+        "zh": "与【木星】一同携带时，每秒额外获得1层【星屑】。若触发时拥有12层【星屑】，则触发后重新获得1层【木星】。",
+        "en": "When equipped alongside Jupiter, gain an additional 1 stacks of Stardust per second. If you have 12 stacks of Stardust when this effect triggers, regain 1 stacks of Jupiter afterwards.",
+        "ko": "[목성]과 함께 장착하면 매초 [별가루]를 1스택 추가로 획득한다. [별가루]가 12스택일 때 발동하면 발동 시 [목성]을 1스택 다시 획득한다.",
+        "zhtw": "與【木星】一同攜帶時，每秒額外獲得1層【星屑】。若觸發時擁有12層【星屑】，則觸發後重新獲得1層【木星】。",
+        "ja": "【木星】を付与する触媒と同時に装着すると、1秒ごとに追加で【星屑】を1スタック獲得する。発動時に【星屑】が12スタックある場合、発動後、新たに【木星】を1スタック獲得する。",
+        "de": "Wenn zusammen mit „Jupiter“ ausgerüstet, werden jede Sekunde 1 zusätzliche Stapel „Sternenstaub“ gewährt. Wenn bei Auslösung dieses Effekts 12 Stapel „Sternenstaub“ vorhanden sind, werden danach 1 Stapel „Jupiter“ wiederhergestellt.",
+        "es": "Al equiparlo junto con Júpiter, obtienes 1 acumulaciones de Polvo estelar adicionales por segundo. Si tienes 12 acumulaciones de Polvo estelar cuando se activa este efecto, recuperas 1 acumulaciones de Júpiter.",
+        "fr": "Associé à Jupiter, octroie 1 cumuls de Poussière d'étoile supplémentaire par seconde. Si vous avez déjà 12 cumuls de Poussière d'étoile quand cet effet se déclenche, vous récupérez 1 cumuls de Jupiter ensuite.",
+        "id": "Ketika digunakan bersama Jupiter, akan memperoleh 1 lapis Stardust tambahan setiap detik. Jika karakter pengguna memiliki 12 lapis Stardust saat efek terpicu, akan kembali memperoleh 1 lapis Jupiter setelah pemicuan.",
+        "pt": "Quando equipado junto com Júpiter, concede 1 acúmulos adicionais de Poeira Estelar por segundo. Se você tiver 12 acúmulos de Poeira Estelar quando este efeito for ativado, recupera 1 acúmulos de Júpiter em seguida.",
+        "ru": "При экипировке вместе с «Юпитером» дает дополнительные уровни «Звездной пыли» (1 в секунду). Если на момент активации эффекта у вас есть 12 ур. «Звездной пыли», после этого вы вновь получите 1 ур. «Юпитера».",
+        "th": "เมื่อใช้งานร่วมกับ [ดาวพฤหัสบดี] จะได้รับ [เศษดาว] เพิ่มอีก 1 ชั้นต่อวินาที หากมี [เศษดาว] 12 ชั้น ขณะเรียกใช้ หลังเรียกใช้จะได้รับ [ดาวพฤหัสบดี] ใหม่ 1 ชั้น"
+      },
+      "desc_params": [
+        "1",
+        "12",
+        "1"
+      ],
+      "effect_tag_ids": [
+        1700000513
+      ],
+      "synergy_group": "jovian",
+      "synergy_role": "enhancer",
+      "affix_ids": [
+        3061
+      ],
+      "affix_atom_count": 2,
+      "related_catalyst_ids": [
+        21501028,
+        21501030
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "commission",
+          "task_id": 31104,
+          "commission_id": 31104,
+          "title": {
+            "zh": "心境突破·五",
+            "en": "Mental Breakthrough: V",
+            "ko": "자아 극복·5",
+            "zhtw": "心境突破・五",
+            "ja": "心境突破・Ⅴ",
+            "de": "Geistiger Durchbruch: V",
+            "es": "Avance mental: V",
+            "fr": "Révélation psychique V",
+            "id": "Mental Breakthrough V",
+            "pt": "Avanço Mental V",
+            "ru": "Умственный прорыв: V",
+            "th": "ก้าวข้ามภาวะจิตใจ - 5"
+          },
+          "task_type_id": 5
+        }
+      ]
+    },
+    {
+      "id": 21501030,
+      "rarity": 4,
+      "gem_type": 5,
+      "icon": "/icons/Gem/icon_gem_005.png",
+      "names": {
+        "zh": "辉晨星",
+        "en": "Starbrite",
+        "ko": "모닝 스타",
+        "zhtw": "輝晨星",
+        "ja": "輝朝星",
+        "de": "Sternenglanz",
+        "es": "Estelarita",
+        "fr": "Astralite",
+        "id": "Starbrite",
+        "pt": "Brilho Estelar",
+        "ru": "Звездолит",
+        "th": "มอร์นิ่งสตาร์"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后触发，在本场战斗中，队伍中有角色触发【彗星撞击】时拥有12层【星屑】，则全队获得3%的伤害加成，持续50秒。",
+        "en": "Triggers after using a Tactical Assault. For the rest of the battle, whenever a character on the team triggers Comet Impact while having 12 stacks of Stardust, all characters in the team gain a 3% DMG Bonus for 50s.",
+        "ko": "기습기 발동 시 효과가 발동된다. 해당 전투에서 파티 내 캐릭터가 [혜성 충돌]을 발동할 때 [별가루]가 12스택이면 파티 내 모든 캐릭터의 피해 보너스가 3% 증가한다, 지속시간: 50초.",
+        "zhtw": "施放奇襲技後觸發，在本場戰鬥中，隊伍中有角色觸發【彗星撞擊】時擁有12層【星屑】，則全隊獲得3%傷害加成，持續50秒。",
+        "ja": "奇襲発動後、この戦闘中にチーム内のキャラクターが【星屑】を12スタック所持した状態で【彗星衝突】を発動すると、チーム全員の与ダメージが3%上昇する（50秒間持続）。",
+        "de": "Wird nach dem Einsatz eines taktischen Angriffs aktiviert. Für den Rest des Kampfes erhalten alle Charaktere im Team jedes Mal für 50 s einen SCH-Bonus von 3 %, wenn ein Charakter im Team „Kometeneinschlag“ auslöst und dabei 12 Stapel „Sternenstaub“ besitzt.",
+        "es": "Se activa tras usar un Asalto táctico. Durante el resto del combate, cada vez que un personaje del equipo activa Impacto de cometa mientras tiene 12 acumulaciones de Polvo estelar, todos los personajes del equipo obtienen un 3 % de Bonif. de daño durante 50 s.",
+        "fr": "Après un assaut tactique et jusqu'à la fin du combat, chaque fois qu'un membre de l'équipe déclenche Impact de comète avec 12 cumuls de Poussière d'étoile, toute l'équipe bénéficie d'un bonus de DGT de 3 % pendant 50 s.",
+        "id": "Terpicu setelah melancarkan Tactical Assault. Selama pertempuran ini berlangsung, jika ada karakter dalam tim yang memicu Comet Impact saat memiliki 12 lapis Stardust, seluruh tim akan memperoleh Bonus DMG sebesar 3% selama 50 dtk.",
+        "pt": "O efeito é acionado após usar um Ataque Tático. Até o fim da batalha, sempre que um personagem da equipe acionar Impacto Cometário enquanto tiver 12 acúmulos de Poeira Estelar, todos os personagens da equipe recebem 3% de Bônus de Dano por 50s.",
+        "ru": "Срабатывает после использования тактической атаки. До конца боя каждый раз, когда персонаж команды вызывает «Удар кометы», имея 12 ур. «Звездной пыли», все персонажи команды получают бонус к урону 3% на 50 сек.",
+        "th": "เรียกใช้หลังใช้สกิลจู่โจม ในการต่อสู้ครั้งนี้ หากมีตัวละครในทีมที่มี [เศษดาว] 12 ชั้น ขณะเรียกใช้ [ดาวหางพุ่งชน] ทั้งทีมจะได้รับโบนัส DMG 3% เป็นเวลา 50 วินาที"
+      },
+      "desc_params": [
+        "12",
+        "3",
+        "50"
+      ],
+      "effect_tag_ids": [
+        1700000513
+      ],
+      "synergy_group": "jovian",
+      "synergy_role": "team_payoff",
+      "affix_ids": [
+        3062
+      ],
+      "affix_atom_count": 1,
+      "related_catalyst_ids": [
+        21501028,
+        21501029
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "commission",
+          "task_id": 31104,
+          "commission_id": 31104,
+          "title": {
+            "zh": "心境突破·五",
+            "en": "Mental Breakthrough: V",
+            "ko": "자아 극복·5",
+            "zhtw": "心境突破・五",
+            "ja": "心境突破・Ⅴ",
+            "de": "Geistiger Durchbruch: V",
+            "es": "Avance mental: V",
+            "fr": "Révélation psychique V",
+            "id": "Mental Breakthrough V",
+            "pt": "Avanço Mental V",
+            "ru": "Умственный прорыв: V",
+            "th": "ก้าวข้ามภาวะจิตใจ - 5"
+          },
+          "task_type_id": 5
+        }
+      ]
+    },
+    {
+      "id": 21501031,
+      "rarity": 4,
+      "gem_type": 4,
+      "icon": "/icons/Gem/icon_gem_001.png",
+      "names": {
+        "zh": "电气石",
+        "en": "Tourmaline",
+        "ko": "투르말린",
+        "zhtw": "電氣石",
+        "ja": "電気石",
+        "de": "Turmalin",
+        "es": "Turmalina",
+        "fr": "Tourmaline",
+        "id": "Tourmaline",
+        "pt": "Turmalina",
+        "ru": "Турмалин",
+        "th": "ทัวร์มาลีน"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后自身获得【引雷】，持续20秒。【引雷】存在期间，普通攻击命中时，为自己添加1层【导电】，有1秒的冷却时间。【导电】达到16层时，消耗所有导电触发【雷击】，获得12%的电激伤害加成，持续10秒。",
+        "en": "Grants the holder Thundercall for 20s after they use a Tactical Assault. While Thundercall is active, Basic Attacks grant 1 stack of Conductivity on hit. (CD: 1s) When Conductivity reaches 16 stacks, it is fully expended to trigger Lightning Strike, which grants a 12% Fulmen DMG Bonus for 10s.",
+        "ko": "기습기 발동 시 자신이 [낙뢰 유도]를 획득한다, 지속시간: 20초. [낙뢰 유도]가 존재하는 동안 일반 공격이 적중하면 자신에게 [전도]를 1스택 부여한다, 재사용 대기시간: 1초. [전도]가 16스택에 도달하면 [전도]를 전부 소모하여 [낙뢰]를 발동하고 전격 피해 보너스 12%를 획득한다, 지속시간: 10초.",
+        "zhtw": "施放奇襲技後自身獲得【引雷】，持續20秒。【引雷】存在期間，普通攻擊命中時，為自己添加1層【導電】，有1秒的冷卻時間。【導電】達到16層時，消耗所有導電觸發【雷擊】，獲得12%電激傷害加成，持續10秒。",
+        "ja": "奇襲発動後、自身が【引雷】を獲得する（20秒間持続）。【引雷】の持続期間中、通常攻撃が命中すると、自身に【導電】を1スタック付与する（クールダウン時間1秒）。【導電】が16スタックに達すると、すべての【導電】を消費して【雷撃】を発動し、電撃ダメージが12%上昇する（10秒間持続）。",
+        "de": "Nach dem Einsatz eines taktischen Angriffs erhält der Träger für 20 s „Donnerruf“. Solange „Donnerruf“ aktiv ist, gewähren Treffer mit Grundangriffen 1 Stapel „Leitfähigkeit“. (Abklingzeit: 1 s) Sobald „Leitfähigkeit“ 16 Stapel erreicht, werden alle Stapel verbraucht und „Blitzschlag“ ausgelöst. Dadurch erhält der Träger für 10 s einen Fulmen-SCH-Bonus von 12 %.",
+        "es": "Tras activar el Asalto táctico, se otorga Llamada del trueno a quien lo equipa durante 20 s. Mientras Llamada del trueno está activa, los Ataques básicos otorgan 1 acumulación de Conductividad al golpear. (Enfriamiento: 1 s). Cuando Conductividad alcanza 16 acumulaciones, se consumen todas para activar Descarga de relámpago, que otorga un 12 % de Bonif. de daño Fulmio durante 10 s.",
+        "fr": "Après un assaut tactique, octroie Tonnerre au porteur pendant 20 s. Tant que Tonnerre est actif, les attaques basiques confèrent 1 cumul de Conductivité à l'impact (recharge : 1 s). À 16 cumuls de Conductivité, ils sont tous consommés pour lancer Éclair, qui octroie un bonus de DGT de Fulmen de 12 % pendant 10 s.",
+        "id": "Setelah melancarkan Tactical Assault, akan memperoleh Thundercall selama 20 dtk. Selama memiliki Thundercall, Basic Attack yang mengenai musuh akan menambah 1 lapis Conductivity untuk diri sendiri dengan CD 1 dtk. Ketika Conductivity mencapai 16 lapis, seluruh lapisan akan dikonsumsi untuk memicu Lightning Strike dan memperoleh Bonus Fulmen DMG sebesar 12% selama 10 dtk.",
+        "pt": "Concede Chamado do Trovão ao portador por 20s após usar um Ataque Tático. Enquanto Chamado do Trovão estiver ativo, Ataques Básicos concedem 1 acúmulo de Condutividade ao acertar. (TR: 1s) Quando Condutividade atingir 16 acúmulos, todos são consumidos para acionar Queda de Raio, que concede 12% de Bônus de Dano de Fulmen por 10s.",
+        "ru": "После использования тактической атаки дает экипированному персонажу «Зов грома» на 20 сек. Пока действует «Зов грома», попадания базовыми атаками дают 1 ур. «Проводимости». Перезарядка: 1 сек. При накоплении 16 ур. «Проводимости» все они расходуются, вызывая «Удар молнии», который дает бонус к урону от Фульмен 12% на 10 сек.",
+        "th": "หลังใช้สกิลจู่โจม ตนเองจะได้รับ [ล่ออัสนี] เป็นเวลา 20 วินาที ระหว่างที่ [ล่ออัสนี] ยังอยู่ เมื่อโจมตีปกติโดนเป้าหมาย จะได้รับ [นำไฟฟ้า] 1 ชั้น โดยมีเวลาคูลดาวน์ 1 วินาที เมื่อ [นำไฟฟ้า] ครบ 16 ชั้น จะใช้ [นำไฟฟ้า] ทั้งหมดเพื่อเรียกใช้ [ฟ้าผ่า] และได้รับโบนัส DMG ไฟฟ้า 12% เป็นเวลา 10 วินาที"
+      },
+      "desc_params": [
+        "20",
+        "1",
+        "1",
+        "16",
+        "12",
+        "10"
+      ],
+      "effect_tag_ids": [
+        1700000514
+      ],
+      "synergy_group": "thundercall",
+      "synergy_role": "core",
+      "affix_ids": [
+        3063
+      ],
+      "affix_atom_count": 4,
+      "related_catalyst_ids": [
+        21501032,
+        21501033
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "poi_boss",
+          "task_id": 11420901,
+          "commission_id": null,
+          "title": {
+            "zh": "对决强敌",
+            "en": "Powerful Adversary",
+            "ko": "강적과 대결하기",
+            "zhtw": "對決強敵",
+            "ja": "強敵との対決",
+            "de": "Mächtiger Widersacher",
+            "es": "Adversario poderoso",
+            "fr": "Adversaire coriace",
+            "id": "Musuh Tangguh",
+            "pt": "Adversário Poderoso",
+            "ru": "Грозный противник",
+            "th": "ดวลศัตรูแกร่ง"
+          },
+          "region_id": 100001004,
+          "region_names": {
+            "zh": "白日大道",
+            "en": "Dayfair Way",
+            "ko": "데이라이트 대로",
+            "zhtw": "白日大道",
+            "ja": "デイフェア大通り特区",
+            "de": "Tagesglanzviertel",
+            "es": "Vía Feriadía",
+            "fr": "Avenue du Grand-Jour",
+            "id": "Dayfair Way",
+            "pt": "Via Diurna",
+            "ru": "Дэйфэр-Уэй",
+            "th": "ถนนใหญ่ Dayfair"
+          },
+          "subregion_id": 100001004002,
+          "subregion_names": {
+            "zh": "教堂南区",
+            "en": "South Church Quarter",
+            "ko": "교회 남쪽 구역",
+            "zhtw": "教堂南區",
+            "ja": "教会南ブロック",
+            "de": "Südkirchquartier",
+            "es": "Distrito Iglesia Sur",
+            "fr": "Quartier de l'Église sud",
+            "id": "South Church Quarter",
+            "pt": "Setor Sul da Igreja",
+            "ru": "Южный церковный квартал",
+            "th": "โซน South Church"
+          },
+          "coords": [
+            149184.76,
+            86686.45,
+            34960.49
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21501032,
+      "rarity": 4,
+      "gem_type": 4,
+      "icon": "/icons/Gem/icon_gem_001.png",
+      "names": {
+        "zh": "电锡石",
+        "en": "Refined Tourmaline",
+        "ko": "볼트 틴스톤",
+        "zhtw": "電錫石",
+        "ja": "電錫石",
+        "de": "Veredelter Turmalin",
+        "es": "Turmalina refinada",
+        "fr": "Tourmaline raffinée",
+        "id": "Refined Tourmaline",
+        "pt": "Turmalina Refinada",
+        "ru": "Качественный турмалин",
+        "th": "แคสซิเทอไรต์"
+      },
+      "descriptions": {
+        "zh": "与【引雷】一同携带时，触发【雷击】所需的【导电】层数需求减半。触发【雷击】后，重置【引雷】的持续时间。",
+        "en": "When equipped alongside Thundercall, halves the number of Conductivity stacks required to trigger Lightning Strike. Triggering Lightning Strike resets Thundercall's duration.",
+        "ko": "[낙뢰 유도]와 함께 장착하면 [낙뢰] 발동에 필요한 [전도] 스택 수가 절반으로 감소한다. [낙뢰] 발동 시 [낙뢰 유도]의 지속시간이 초기화된다.",
+        "zhtw": "與【引雷】一同攜帶時，觸發【雷擊】所需的【導電】層數需求減半。觸發【雷擊】後，重置【引雷】的持續時間。",
+        "ja": "【引雷】を付与する触媒と同時に装着すると、【雷撃】に必要な【導電】のスタック数が半分になる。【雷撃】発動後、【引雷】の持続時間はリセットされる。",
+        "de": "Wenn zusammen mit „Donnerruf“ ausgerüstet, halbiert sich die Anzahl der Stapel von „Leitfähigkeit“, die zum Auslösen von „Blitzschlag“ erforderlich sind. Das Auslösen von „Blitzschlag“ setzt die Dauer von „Donnerruf“ zurück.",
+        "es": "Al equiparlo junto con Llamada del trueno, la cantidad de acumulaciones de Conductividad necesarias para activar Descarga de relámpago se reduce a la mitad. Activar Descarga de relámpago reinicia la duración de Llamada del trueno.",
+        "fr": "Associé à Tonnerre, réduit de moitié le nombre de cumuls de Conductivité requis pour déclencher Éclair. Le déclenchement d'Éclair réinitialise la durée de Tonnerre.",
+        "id": "Ketika digunakan bersama Thundercall, jumlah lapisan Conductivity yang diperlukan untuk memicu Lightning Strike berkurang setengah. Setelah memicu Lightning Strike, durasi Thundercall akan direset.",
+        "pt": "Quando equipado junto com Chamado do Trovão, reduz pela metade o número de acúmulos de Condutividade necessários para ativar Queda de Raio. Ao ativar Queda de Raio, reinicia a duração de Chamado do Trovão.",
+        "ru": "При экипировке вместе с «Зовом грома» уменьшает количество уровней «Проводимости», необходимое для активации «Удара молнии», вдвое. Активация «Удара молнии» обновляет длительность «Зова грома».",
+        "th": "เมื่อใช้งานร่วมกับ [ล่ออัสนี] จำนวนชั้นของ [นำไฟฟ้า] ที่ต้องใช้เพื่อเรียกใช้ [ฟ้าผ่า] จะลดลงครึ่งหนึ่ง หลังเรียกใช้ [ฟ้าผ่า] จะรีเซ็ตระยะเวลาของ [ล่ออัสนี]"
+      },
+      "desc_params": [],
+      "effect_tag_ids": [
+        1700000514
+      ],
+      "synergy_group": "thundercall",
+      "synergy_role": "enhancer",
+      "affix_ids": [
+        3064
+      ],
+      "affix_atom_count": 2,
+      "related_catalyst_ids": [
+        21501031,
+        21501033
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "commission",
+          "task_id": 31137,
+          "commission_id": 31137,
+          "title": {
+            "zh": "心境突破·六",
+            "en": "Mental Breakthrough: VI",
+            "ko": "자아 극복·6",
+            "zhtw": "心境突破・六",
+            "ja": "心境突破・Ⅵ",
+            "de": "Geistiger Durchbruch: VI",
+            "es": "Avance mental: VI",
+            "fr": "Révélation psychique VI",
+            "id": "Mental Breakthrough VI",
+            "pt": "Avanço Mental VI",
+            "ru": "Умственный прорыв: VI",
+            "th": "ก้าวข้ามภาวะจิตใจ - 6"
+          },
+          "task_type_id": 5
+        }
+      ]
+    },
+    {
+      "id": 21501033,
+      "rarity": 4,
+      "gem_type": 4,
+      "icon": "/icons/Gem/icon_gem_001.png",
+      "names": {
+        "zh": "金河沙",
+        "en": "Aurum Sand",
+        "ko": "사금",
+        "zhtw": "金河沙",
+        "ja": "金川砂",
+        "de": "Aurumsand",
+        "es": "Arena de oro",
+        "fr": "Sable aurifère",
+        "id": "Aurum Sand",
+        "pt": "Areia de Ouro",
+        "ru": "Золотой песок",
+        "th": "ทรายทองคำ"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后触发，在本场战斗中，队伍中有角色触发【雷击】时，为全队提供3%的伤害加成，持续50秒。",
+        "en": "Triggers after using a Tactical Assault. For the rest of the battle, whenever a character on the team triggers Lightning Strike, all characters in the team gain a 3% DMG Bonus for 50s.",
+        "ko": "기습기 발동 시 효과가 발동된다. 해당 전투에서 파티 내 캐릭터가 [낙뢰]를 발동하면 파티 내 모든 캐릭터의 피해 보너스가 3% 증가한다, 지속시간: 50초.",
+        "zhtw": "施放奇襲技後觸發，在本場戰鬥中，隊伍中有角色觸發【雷擊】時，為全隊提供3%傷害加成，持續50秒。",
+        "ja": "奇襲発動後、この戦闘中にチーム内のキャラクターが【雷撃】を発動すると、チーム全員の与ダメージが3%上昇する（50秒間持続）。",
+        "de": "Wird nach dem Einsatz eines taktischen Angriffs aktiviert. Für den Rest des Kampfes erhalten alle Charaktere im Team jedes Mal für 50 s einen SCH-Bonus von 3 %, wenn ein Charakter im Team „Blitzschlag“ auslöst.",
+        "es": "Se activa tras usar un Asalto táctico. Durante el resto del combate, cada vez que un personaje del equipo activa Descarga de relámpago, todos los personajes del equipo obtienen un 3 % de Bonif. de daño durante 50 s.",
+        "fr": "Après un assaut tactique et jusqu'à la fin du combat, chaque fois qu'un membre de l'équipe déclenche Éclair, toute l'équipe bénéficie d'un bonus de DGT de 3 % pendant 50 s.",
+        "id": "Terpicu setelah melancarkan Tactical Assault. Selama pertempuran ini berlangsung, karakter dalam tim yang memicu Lightning Strike akan memberi Bonus DMG sebesar 3% selama 50 dtk untuk seluruh tim.",
+        "pt": "O efeito é acionado após usar um Ataque Tático. Até o fim da batalha, sempre que um personagem da equipe acionar Queda de Raio, todos os personagens da equipe recebem 3% de Bônus de Dano por 50s.",
+        "ru": "Срабатывает после использования тактической атаки. До конца боя каждый раз, когда персонаж команды вызывает «Удар молнии», все персонажи команды получают бонус к урону 3% на 50 сек.",
+        "th": "เรียกใช้หลังใช้สกิลจู่โจม ในการต่อสู้ครั้งนี้ เมื่อมีตัวละครในทีมเรียกใช้ [ฟ้าผ่า] ทั้งทีมจะได้รับโบนัส DMG 3% เป็นเวลา 50 วินาที"
+      },
+      "desc_params": [
+        "3",
+        "50"
+      ],
+      "effect_tag_ids": [
+        1700000514
+      ],
+      "synergy_group": "thundercall",
+      "synergy_role": "team_payoff",
+      "affix_ids": [
+        3065
+      ],
+      "affix_atom_count": 1,
+      "related_catalyst_ids": [
+        21501031,
+        21501032
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "commission",
+          "task_id": 31137,
+          "commission_id": 31137,
+          "title": {
+            "zh": "心境突破·六",
+            "en": "Mental Breakthrough: VI",
+            "ko": "자아 극복·6",
+            "zhtw": "心境突破・六",
+            "ja": "心境突破・Ⅵ",
+            "de": "Geistiger Durchbruch: VI",
+            "es": "Avance mental: VI",
+            "fr": "Révélation psychique VI",
+            "id": "Mental Breakthrough VI",
+            "pt": "Avanço Mental VI",
+            "ru": "Умственный прорыв: VI",
+            "th": "ก้าวข้ามภาวะจิตใจ - 6"
+          },
+          "task_type_id": 5
+        }
+      ]
+    },
+    {
+      "id": 21501034,
+      "rarity": 4,
+      "gem_type": 2,
+      "icon": "/icons/Gem/icon_gem_004.png",
+      "names": {
+        "zh": "异火盐",
+        "en": "Blaze Salts",
+        "ko": "이화염",
+        "zhtw": "異火鹽",
+        "ja": "異火塩",
+        "de": "Flammensalz",
+        "es": "Sales ígneas",
+        "fr": "Sels de feu",
+        "id": "Blaze Salts",
+        "pt": "Sais Flamejantes",
+        "ru": "Пламенная соль",
+        "th": "เกลือเพลิงพิสดาร"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后自身获得【灼烧】，持续20秒。【灼烧】存在期间，成功化解/闪避时获得1层【识破】。首次累积获得8层【识破】时，消耗8层【识破】触发【炎爆】，获得12%的燃烧伤害加成，持续10秒。",
+        "en": "Grants the holder Scorch for 20s after they use a Tactical Assault. While Scorch is active, a successful Parry or Dodge grants 1 stack of Anticipation. The first time the holder accumulates 8 stacks of Anticipation, 8 stacks of Anticipation are expended to trigger Flame Burst, which grants a 12% Ignis DMG Bonus for 10s.",
+        "ko": "기습기 발동 시 자신이 [작열]을 획득한다, 지속시간: 20초. [작열]이 존재하는 동안 패링/회피에 성공하면 [간파]를 1스택 획득한다. [간파]를 처음으로 8스택 모으면 [간파]를 8스택 소모하여 [화염 폭발]을 발동하고 연소 피해 보너스를 12% 획득한다, 지속시간: 10초.",
+        "zhtw": "施放奇襲技後自身獲得【灼燒】，持續20秒。【灼燒】存在期間，成功化解/閃避時獲得1層【識破】。首次累積獲得8層【識破】時，消耗8層【識破】觸發【炎爆】，獲得12%燃燒傷害加成，持續10秒。",
+        "ja": "奇襲発動後、自身が【灼熱】を獲得する（20秒間持続）。【灼熱】の持続期間中、パリィまたは回避に成功すると【看破】を1スタック獲得する。【看破】の累計獲得数が初めて8スタックに達すると、【看破】を8スタック消費して【炎爆】を発動し、燃焼ダメージが12%上昇する（10秒間持続）。",
+        "de": "Nach dem Einsatz eines taktischen Angriffs erhält der Träger für 20 s „Versengen“. Solange „Versengen“ aktiv ist, erhält der Träger bei erfolgreichem Parieren oder Ausweichen 1 Stapel „Vorahnung“. Sobald der Träger zum ersten Mal 8 Stapel „Vorahnung“ angesammelt hat, werden 8 Stapel „Vorahnung“ verbraucht und „Flammenstoß“ ausgelöst. Dadurch erhält der Träger für 10 s einen Ignis-SCH-Bonus von 12 %.",
+        "es": "Tras activar el Asalto táctico, se otorga Abrasamiento a quien lo equipa durante 20 s. Mientras Abrasamiento está activo, cada Desvío o Esquiva exitosos otorga 1 acumulación de Anticipación. La primera vez que quien lo equipa acumula 8 acumulaciones de Anticipación, se consumen 8 acumulaciones de Anticipación para activar Estallido ígneo, que otorga un 12 % de Bonif. de daño Ignio durante 10 s.",
+        "fr": "Après un assaut tactique, octroie Brûlure au porteur pendant 20 s. Tant que Brûlure est actif, une parade ou une esquive réussies confèrent 1 cumul d'Anticipation. La première fois que le porteur atteint 8 cumuls d'Anticipation, 8 cumuls sont consommés pour déclencher Explosion de flammes, qui octroie un bonus de DGT d'Ignis de 12 % pendant 10 s.",
+        "id": "Setelah melancarkan Tactical Assault, akan memperoleh Scorch selama 20 dtk. Selama memiliki Scorch, pengguna akan memperoleh 1 lapis Anticipation ketika berhasil melakukan Parry/Dodge. Ketika mengumpulkan 8 lapis Anticipation untuk pertama kalinya, pengguna akan mengonsumsi 8 lapis Anticipation untuk memicu Flame Burst dan memperoleh Bonus Ignis DMG sebesar 12% selama 10 dtk.",
+        "pt": "Concede Queimadura ao portador por 20s após usar um Ataque Tático. Enquanto Queimadura estiver ativa, um Aparo ou uma Esquiva bem-sucedida concede 1 acúmulo de Antecipação. Na primeira vez que o portador acumular 8 acúmulos de Antecipação, consome 8 acúmulos de Antecipação para acionar Explosão de Chamas, que concede 12% de Bônus de Dano de Ignis por 10s.",
+        "ru": "После использования тактической атаки дает экипированному персонажу «Жар» на 20 сек. Пока действует «Жар», успешное парирование или уклонение дает 1 ур. «Предвкушения». Когда экипированный персонаж впервые накапливает 8 ур. «Предвкушения», расходуется 8 ур. «Предвкушения» и срабатывает «Вспышка пламени», дающая бонус к урону от Игнис 12% на 10 сек.",
+        "th": "หลังใช้สกิลจู่โจม ตนเองจะได้รับ [แผดเผา] เป็นเวลา 20 วินาที ระหว่างที่ [แผดเผา] ยังคงอยู่ เมื่อปัดป้องหรือหลบหลีกสำเร็จ จะได้รับ [มองทะลุ] 1 ชั้น เมื่อสะสม [มองทะลุ] ได้ถึง 8 ชั้นเป็นครั้งแรก จะใช้ [มองทะลุ] 8 ชั้นเพื่อเรียกใช้ [ระเบิดเพลิง] และได้รับโบนัส DMG เผาไหม้ 12% เป็นเวลา 10 วินาที"
+      },
+      "desc_params": [
+        "20",
+        "1",
+        "8",
+        "8",
+        "12",
+        "10"
+      ],
+      "effect_tag_ids": [
+        1700000515
+      ],
+      "synergy_group": "scorch",
+      "synergy_role": "core",
+      "affix_ids": [
+        3066
+      ],
+      "affix_atom_count": 5,
+      "related_catalyst_ids": [
+        21501035,
+        21501036
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "commission",
+          "task_id": 31101,
+          "commission_id": 31101,
+          "title": {
+            "zh": "心境突破·二",
+            "en": "Mental Breakthrough: II",
+            "ko": "자아 극복·2",
+            "zhtw": "心境突破・二",
+            "ja": "心境突破・Ⅱ",
+            "de": "Geistiger Durchbruch: II",
+            "es": "Avance mental: II",
+            "fr": "Révélation psychique II",
+            "id": "Mental Breakthrough II",
+            "pt": "Avanço Mental II",
+            "ru": "Умственный прорыв: II",
+            "th": "ก้าวข้ามภาวะจิตใจ - 2"
+          },
+          "task_type_id": 5
+        }
+      ]
+    },
+    {
+      "id": 21501035,
+      "rarity": 4,
+      "gem_type": 2,
+      "icon": "/icons/Gem/icon_gem_004.png",
+      "names": {
+        "zh": "异火矿",
+        "en": "Galmei",
+        "ko": "이화 광석",
+        "zhtw": "異火礦",
+        "ja": "異火鉱",
+        "de": "Galmei",
+        "es": "Calamina",
+        "fr": "Calamine",
+        "id": "Galmei",
+        "pt": "Calamina",
+        "ru": "Галмей",
+        "th": "แร่เพลิงพิสดาร"
+      },
+      "descriptions": {
+        "zh": "与【灼烧】一同携带时，【识破】的获取速率翻倍。触发【炎爆】后，重置【灼烧】的持续时间。",
+        "en": "When equipped alongside Scorch, doubles the rate at which Anticipation is gained. Triggering Flame Burst resets Scorch's duration.",
+        "ko": "[작열]과 함께 장착하면 [간파] 획득 속도가 2배가 된다. [화염 폭발] 발동 후 [작열]의 지속시간이 초기화된다.",
+        "zhtw": "與【灼燒】一同攜帶時，【識破】的獲得速率翻倍。觸發【炎爆】後，重置【灼燒】的持續時間。",
+        "ja": "【灼熱】を付与する触媒と同時に装着すると、【看破】の獲得速度が2倍になる。【炎爆】発動後、【灼熱】の持続時間はリセットされる。",
+        "de": "Wenn zusammen mit „Versengen“ ausgerüstet, verdoppelt sich die Rate, mit der „Vorahnung“ gewonnen wird. Das Auslösen von „Flammenstoß“ setzt die Dauer von „Versengen“ zurück.",
+        "es": "Al equiparlo junto con Abrasamiento, se duplica la velocidad de obtención de Anticipación. Activar Explosión ígnea reinicia la duración de Abrasamiento.",
+        "fr": "Associé à Brûlure, double la vitesse des gains d'Anticipation. Le déclenchement d'Explosion de flammes réinitialise la durée de Brûlure.",
+        "id": "Ketika digunakan bersama Scorch, laju perolehan Anticipation meningkat 2× lipat. Setelah memicu Flame Burst, durasi Scorch akan direset.",
+        "pt": "Quando equipado junto com Queimadura, dobra a taxa de ganho de Antecipação. Ao ativar Explosão de Chamas, reinicia a duração de Queimadura.",
+        "ru": "При экипировке вместе с «Жаром» удваивает скорость накопления «Предвкушения». Активация «Вспышки пламени» обновляет длительность «Жара».",
+        "th": "เมื่อใช้งานร่วมกับ [แผดเผา] จะได้รับ [มองทะลุ] เร็วขึ้น 2 เท่า หลังจากเกิดผล [ระเบิดเพลิง] จะรีเซ็ตระยะเวลาของ [แผดเผา]"
+      },
+      "desc_params": [],
+      "effect_tag_ids": [
+        1700000515
+      ],
+      "synergy_group": "scorch",
+      "synergy_role": "enhancer",
+      "affix_ids": [
+        3067
+      ],
+      "affix_atom_count": 2,
+      "related_catalyst_ids": [
+        21501034,
+        21501036
+      ],
+      "hidden_synergy_notes": [
+        "shared_insight_doubler_provider"
+      ],
+      "sources": [
+        {
+          "kind": "commission",
+          "task_id": 31102,
+          "commission_id": 31102,
+          "title": {
+            "zh": "心境突破·三",
+            "en": "Mental Breakthrough: III",
+            "ko": "자아 극복·3",
+            "zhtw": "心境突破・三",
+            "ja": "心境突破・Ⅲ",
+            "de": "Geistiger Durchbruch: III",
+            "es": "Avance mental: III",
+            "fr": "Révélation psychique III",
+            "id": "Mental Breakthrough III",
+            "pt": "Avanço Mental III",
+            "ru": "Умственный прорыв: III",
+            "th": "ก้าวข้ามภาวะจิตใจ - 3"
+          },
+          "task_type_id": 5
+        }
+      ]
+    },
+    {
+      "id": 21501036,
+      "rarity": 4,
+      "gem_type": 2,
+      "icon": "/icons/Gem/icon_gem_004.png",
+      "names": {
+        "zh": "玫瑰辉",
+        "en": "Rhodonite",
+        "ko": "로즈 글로우",
+        "zhtw": "玫瑰輝",
+        "ja": "薔薇輝",
+        "de": "Rhodonit",
+        "es": "Rodonita",
+        "fr": "Rhodonite",
+        "id": "Rhodonite",
+        "pt": "Rodonita",
+        "ru": "Родонит",
+        "th": "โรโดไนต์"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技后触发，在本场战斗中，队伍中有角色触发【炎爆】时，为全队提供3%的伤害加成，持续50秒。",
+        "en": "Triggers after using a Tactical Assault. For the rest of the battle, whenever a character in the team triggers Flame Burst, all characters in the team gain a 3% DMG Bonus for 50s.",
+        "ko": "기습기 발동 시 효과가 발동된다. 해당 전투에서 파티 내 캐릭터가 [화염 폭발]을 발동하면 파티 내 모든 캐릭터의 피해 보너스가 3% 증가한다, 지속시간: 50초.",
+        "zhtw": "施放奇襲技後觸發，在本場戰鬥中，隊伍中有角色觸發【炎爆】時，為全隊提供3%傷害加成，持續50秒。",
+        "ja": "奇襲発動後、この戦闘中にチーム内のキャラクターが【炎爆】を発動すると、チーム全員の与ダメージが3%上昇する（50秒間持続）。",
+        "de": "Wird nach dem Einsatz eines taktischen Angriffs aktiviert. Für den Rest des Kampfes erhalten alle Charaktere im Team jedes Mal für 50 s einen SCH-Bonus von 3 %, wenn ein Charakter im Team „Flammenstoß“ auslöst.",
+        "es": "Se activa tras usar un Asalto táctico. Durante el resto del combate, cada vez que un personaje del equipo activa Estallido ígneo, todos los personajes del equipo obtienen un 3 % de Bonif. de daño durante 50 s.",
+        "fr": "Après un assaut tactique et jusqu'à la fin du combat, chaque fois qu'un membre de l'équipe déclenche Explosion de flammes, toute l'équipe bénéficie d'un bonus de DGT de 3 % pendant 50 s.",
+        "id": "Terpicu setelah melancarkan Tactical Assault. Selama pertempuran ini berlangsung, karakter dalam tim yang memicu Flame Burst akan memberi Bonus DMG sebesar 3% selama 50 dtk untuk seluruh tim.",
+        "pt": "O efeito é acionado após usar um Ataque Tático. Até o fim da batalha, sempre que um personagem da equipe acionar Explosão de Chamas, todos os personagens da equipe recebem 3% de Bônus de Dano por 50s.",
+        "ru": "Срабатывает после использования тактической атаки. До конца боя каждый раз, когда персонаж команды вызывает «Вспышку пламени», все персонажи команды получают бонус к урону 3% на 50 сек.",
+        "th": "เรียกใช้หลังใช้สกิลจู่โจม ในการต่อสู้ครั้งนี้ เมื่อในทีมมีตัวละครที่เรียกใช้ [ระเบิดเพลิง] จะเพิ่มโบนัส DMG ให้ทั้งทีม 3% เป็นเวลา 50 วินาที"
+      },
+      "desc_params": [
+        "3",
+        "50"
+      ],
+      "effect_tag_ids": [
+        1700000515
+      ],
+      "synergy_group": "scorch",
+      "synergy_role": "team_payoff",
+      "affix_ids": [
+        3068
+      ],
+      "affix_atom_count": 1,
+      "related_catalyst_ids": [
+        21501034,
+        21501035
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "commission",
+          "task_id": 31103,
+          "commission_id": 31103,
+          "title": {
+            "zh": "心境突破·四",
+            "en": "Mental Breakthrough: IV",
+            "ko": "자아 극복·4",
+            "zhtw": "心境突破・四",
+            "ja": "心境突破・Ⅳ",
+            "de": "Geistiger Durchbruch: IV",
+            "es": "Avance mental: IV",
+            "fr": "Révélation psychique IV",
+            "id": "Mental Breakthrough IV",
+            "pt": "Avanço Mental IV",
+            "ru": "Умственный прорыв: IV",
+            "th": "ก้าวข้ามภาวะจิตใจ - 4"
+          },
+          "task_type_id": 5
+        }
+      ]
+    },
+    {
+      "id": 21501037,
+      "rarity": 4,
+      "gem_type": 1,
+      "icon": "/icons/Gem/icon_gem_009.png",
+      "names": {
+        "zh": "沥青铀",
+        "en": "Asphaltnium",
+        "ko": "우라니나이트",
+        "zhtw": "瀝青鈾",
+        "ja": "ウラニナイト",
+        "de": "Asphalturanium",
+        "es": "Asfaltanio",
+        "fr": "Asphaltite",
+        "id": "Asphaltnium",
+        "pt": "Asfaltânio",
+        "ru": "Гудроний",
+        "th": "แอสฟัลทัม"
+      },
+      "descriptions": {
+        "zh": "释放奇袭技命中目标时，添加【创伤】。【创伤】：受到伤害增加3%，持续20秒。",
+        "en": "Grants Trauma when a Tactical Assault hits the target. Trauma: Increases DMG taken by 3% for 20s.",
+        "ko": "기습기가 대상에게 적중하면 [상처]를 부여한다. [상처]: 받는 피해가 3% 증가한다, 지속시간: 20초.",
+        "zhtw": "施放奇襲技命中目標時，對目標施加【創傷】。【創傷】：承受的傷害增加3%，持續20秒。",
+        "ja": "奇襲が命中すると、その敵に【創傷】を付与する。【創傷】：被ダメージが3%上昇する（20秒間持続）。",
+        "de": "Trifft ein taktischer Angriff das Ziel, wird ihm „Trauma“ zugefügt. Trauma: Erhöht den erlittenen SCH für 20 s um 3 %.",
+        "es": "Cuando el Asalto táctico golpea al objetivo, aplica Trauma. Trauma: aumenta el Daño recibido en un 3 % durante 20 s.",
+        "fr": "Lorsqu'un assaut tactique touche une cible, il lui applique Traumatisme. Traumatisme : les DGT subis par la cible augmentent de 3 % pendant 20 s.",
+        "id": "Ketika Tactical Assault mengenai target, target akan terkena Trauma. Trauma: DMG yang diterima bertambah 3% selama 20 dtk.",
+        "pt": "Concede Trauma quando um Ataque Tático atinge o alvo. Trauma: Aumenta em 3% o Dano recebido pelo alvo por 20s.",
+        "ru": "Попадание тактической атакой по цели накладывает травму. Травма: получаемый урон +3% на 20 сек.",
+        "th": "เมื่อสกิลจู่โจมโจมตีโดนเป้าหมาย จะเพิ่มสถานะ [บาดแผล] [บาดแผล]: DMG ที่ได้รับเพิ่มขึ้น 3% เป็นเวลา 20 วินาที"
+      },
+      "desc_params": [
+        "3",
+        "20"
+      ],
+      "effect_tag_ids": [
+        1700000516
+      ],
+      "synergy_group": "trauma",
+      "synergy_role": "core",
+      "affix_ids": [
+        3069
+      ],
+      "affix_atom_count": 1,
+      "related_catalyst_ids": [
+        21501038
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "main_quest",
+          "task_id": 11006,
+          "commission_id": 11006,
+          "step_id": 11006011,
+          "title": {
+            "zh": "验真",
+            "en": "All Becomes Clear",
+            "ko": "진위 확인",
+            "zhtw": "驗真",
+            "ja": "真相調査",
+            "de": "Alles wird klar",
+            "es": "Todo queda claro",
+            "fr": "Tout s'éclaire",
+            "id": "Memeriksa Keaslian",
+            "pt": "Tudo se Esclarece",
+            "ru": "Все проясняется",
+            "th": "พิสูจน์ความจริง"
+          }
+        }
+      ]
+    },
+    {
+      "id": 21501038,
+      "rarity": 4,
+      "gem_type": 1,
+      "icon": "/icons/Gem/icon_gem_009.png",
+      "names": {
+        "zh": "荧光铀",
+        "en": "Fluorescent Uranium",
+        "ko": "형광 우라늄",
+        "zhtw": "螢光鈾",
+        "ja": "蛍光ウラン",
+        "de": "Fluoreszierendes Uran",
+        "es": "Uranio fluorescente",
+        "fr": "Uranium fluorescent",
+        "id": "Fluorescent Uranium",
+        "pt": "Urânio Fluorescente",
+        "ru": "Флуоресцентный уран",
+        "th": "ยูเรเนียมเรืองแสง"
+      },
+      "descriptions": {
+        "zh": "与【创伤】一同携带时，【创伤】的持续时间增加至50秒。",
+        "en": "When equipped alongside Trauma, increases Trauma's duration to 50s.",
+        "ko": "[상처]와 함께 장착하면 [상처]의 지속시간이 50초로 증가한다.",
+        "zhtw": "與【創傷】一同攜帶時，【創傷】的持續時間增加至50秒。",
+        "ja": "【創傷】を付与する触媒と同時に装着すると、【創傷】の持続時間が50秒に延長される。",
+        "de": "Bei gemeinsamer Ausrüstung mit „Trauma“ verlängert sich dessen Dauer auf 50 s.",
+        "es": "Al equiparse junto con Trauma, aumenta su duración a 50 s.",
+        "fr": "Si cet effet est équipé en même temps que Traumatisme, la durée de Traumatisme passe à 50 s.",
+        "id": "Ketika digunakan bersama Trauma, durasi Trauma bertambah menjadi 50 dtk.",
+        "pt": "Ao equipar junto com Trauma, aumenta a duração de Trauma para 50s.",
+        "ru": "При совместной экипировке с «Травмой» длительность «Травмы» увеличивается до 50 сек.",
+        "th": "เมื่อใช้งานร่วมกับ [บาดแผล] ระยะเวลาของ [บาดแผล] จะเพิ่มเป็น 50 วินาที"
+      },
+      "desc_params": [
+        "50"
+      ],
+      "effect_tag_ids": [
+        1700000516
+      ],
+      "synergy_group": "trauma",
+      "synergy_role": "enhancer",
+      "affix_ids": [
+        3070
+      ],
+      "affix_atom_count": 1,
+      "related_catalyst_ids": [
+        21501037
+      ],
+      "hidden_synergy_notes": [],
+      "sources": [
+        {
+          "kind": "commission",
+          "task_id": 31100,
+          "commission_id": 31100,
+          "title": {
+            "zh": "心境突破·一",
+            "en": "Mental Breakthrough: I",
+            "ko": "자아 극복·1",
+            "zhtw": "心境突破・一",
+            "ja": "心境突破・Ⅰ",
+            "de": "Geistiger Durchbruch: I",
+            "es": "Avance mental: I",
+            "fr": "Révélation psychique I",
+            "id": "Mental Breakthrough I",
+            "pt": "Avanço Mental I",
+            "ru": "Умственный прорыв: I",
+            "th": "ก้าวข้ามภาวะจิตใจ - 1"
+          },
+          "task_type_id": 5
+        }
+      ]
+    }
+  ],
+  "character_recommends": [
+    {
+      "character_id": 1001,
+      "priority": 41001,
+      "max_num": 3,
+      "batch1": [
+        21501020,
+        21501037,
+        21501038
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1002,
+      "priority": 41002,
+      "max_num": 3,
+      "batch1": [
+        21501020,
+        21501037,
+        21501038
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1003,
+      "priority": 11003,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1004,
+      "priority": 41004,
+      "max_num": 3,
+      "batch1": [
+        21501023,
+        21501037,
+        21501038
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1006,
+      "priority": 31006,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1007,
+      "priority": 21007,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1501,
+      "priority": 41501,
+      "max_num": 3,
+      "batch1": [
+        21501018,
+        21501037,
+        21501038
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1502,
+      "priority": 11502,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1505,
+      "priority": 21505,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1016,
+      "priority": 21016,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1005,
+      "priority": 21005,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1504,
+      "priority": 21504,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1503,
+      "priority": 41503,
+      "max_num": 3,
+      "batch1": [
+        21501019,
+        21501037,
+        21501038
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1008,
+      "priority": 41008,
+      "max_num": 3,
+      "batch1": [
+        21501023,
+        21501037,
+        21501038
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1009,
+      "priority": 31009,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1507,
+      "priority": 21507,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1013,
+      "priority": 21013,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1014,
+      "priority": 11014,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1011,
+      "priority": 31011,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1509,
+      "priority": 31509,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    },
+    {
+      "character_id": 1010,
+      "priority": 21010,
+      "max_num": 3,
+      "batch1": [
+        21501025,
+        21501026,
+        21501027
+      ],
+      "batch2": [
+        21501019,
+        21501020,
+        21501021,
+        21501022,
+        21501023,
+        21501024,
+        21501025,
+        21501026,
+        21501027,
+        21501028,
+        21501029,
+        21501030,
+        21501031,
+        21501032,
+        21501033,
+        21501034,
+        21501035,
+        21501036
+      ]
+    }
+  ],
+  "legacy_cbt_ids": [
+    21501001,
+    21501002,
+    21501003,
+    21501004,
+    21501005,
+    21501006,
+    21501007,
+    21501008,
+    21501009,
+    21501010,
+    21501011,
+    21501012,
+    21501013,
+    21501014,
+    21501015,
+    21501016,
+    21501017
+  ]
+}

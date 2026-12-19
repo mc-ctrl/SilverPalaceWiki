@@ -6,11 +6,12 @@
  * 状态分级：
  * - public       ：默认展示，纳入物品列表、分页、首页统计、全局搜索与站点地图
  * - id_only      ：所有 12 语名称均为空；保留直达 /items/<id>/ 路由（附 noindex 与说明），不进入列表/搜索/站点地图
- * - needs_review ：中文名含“测试”，或为旧版 CBT 废弃启示残留（72{20/40/60/70/80}5{NN}5）；保留直达 /items/<id>/ 路由供人工核查（附 noindex 与说明），不进入公开列表/搜索/站点地图
+ * - needs_review ：中文名含“测试”，或为旧版 CBT 废弃启示（72{20/40/60/70/80}5{NN}5）或旧版 CBT 废弃催化剂（21501001–21501017）；保留直达 /items/<id>/ 路由供人工核查（附 noindex 与说明），不进入公开列表/搜索/站点地图
  * - excluded     ：中文名为“作废”；完全排除，不生成路由
  */
 
 import { isLegacyCbtMainEquipmentId } from './mainEquipmentGroups.ts';
+import { isLegacyCbtCatalystId } from './reactorCatalog.ts';
 
 export type ItemVisibilityStatus = 'public' | 'id_only' | 'needs_review' | 'excluded';
 
@@ -43,6 +44,10 @@ export function classifyItemVisibility(item: ItemLikeForVisibility): ItemVisibil
 
   if (isLegacyCbtMainEquipmentId(item.id)) {
     return { status: 'needs_review', reason: 'legacy_epiphany_cbt' };
+  }
+
+  if (isLegacyCbtCatalystId(item.id)) {
+    return { status: 'needs_review', reason: 'legacy_catalyst_cbt' };
   }
 
   return { status: 'public', reason: null };
