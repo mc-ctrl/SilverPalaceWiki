@@ -1,9 +1,44 @@
 import type { Locale } from './i18n';
 import type { SkillAttack } from './characters';
 import { loadWikiJson, textOf, type LocalizedText } from './shared';
-import { HILBERT_STRINGS } from './hotelStrings';
+import { BLESSING_STRINGS, HILBERT_STRINGS } from './hotelStrings';
+import {
+  BLESSING_ARCHETYPE_ORDER,
+  BLESSING_POOL_ORDER,
+  BLESSING_QUALITY_ORDER,
+  BLESSING_ROLE_ORDER,
+  blessingQualityTier,
+  classifyBlessingVisibility,
+  formatFinalDamagePct,
+  isPublicBlessing,
+  isTalentUnlockedBlessing,
+  summarizeBlessings,
+  type BlessingArchetypeKey,
+  type BlessingPoolFilter,
+  type BlessingRoleKey,
+  type BlessingStatus,
+  type BlessingVisibilityDecision,
+  type BlessingVisibilitySummary,
+} from './hotelBlessings';
 
-export { textOf };
+export {
+  textOf,
+  BLESSING_ARCHETYPE_ORDER,
+  BLESSING_POOL_ORDER,
+  BLESSING_QUALITY_ORDER,
+  BLESSING_ROLE_ORDER,
+  blessingQualityTier,
+  classifyBlessingVisibility,
+  formatFinalDamagePct,
+  isPublicBlessing,
+  isTalentUnlockedBlessing,
+  type BlessingArchetypeKey,
+  type BlessingPoolFilter,
+  type BlessingRoleKey,
+  type BlessingStatus,
+  type BlessingVisibilityDecision,
+  type BlessingVisibilitySummary,
+};
 
 export interface RoomType {
   key: string;
@@ -70,6 +105,12 @@ export interface Gem {
   pool_groups: number[];
 }
 
+export interface BlessingLockInfo {
+  lock_type: number;
+  lock_type_desc: string;
+  lock_param: number;
+}
+
 export interface Blessing {
   id: number;
   names: LocalizedText;
@@ -78,13 +119,24 @@ export interface Blessing {
   desc_values: string[];
   quality: string;
   quality_short: string;
+  bless_type?: number;
   bless_mode?: number;
   team_limit_type?: number | null;
   team_limit_param?: number[];
+  status?: BlessingStatus;
+  in_wpshop?: boolean;
+  shop_cost?: number | null;
+  final_damage_bp?: number;
+  archetype_key?: BlessingArchetypeKey;
+  role_key?: BlessingRoleKey;
+  anomalies?: string[];
+  lock_info?: BlessingLockInfo | null;
   category: string;
   category_index: number;
   tier: string;
   tier_index: number;
+  main_icon_id?: number;
+  sub_icon_id?: number;
   icon: string | null;
   sub_icon: string | null;
 }
@@ -420,12 +472,71 @@ const gemById = new Map(gems.map((entry) => [entry.id, entry]));
 
 export const blessingData = loadWikiJson<{
   display_name: LocalizedText;
+  status_counts?: Record<string, number>;
   categories: Array<{ category_index: number; items: Blessing[] }>;
 }>('wantedposterbless.json');
 
-export const blessings: Blessing[] = [
+/** 全部非占位礼宾卡（181 张，按 ID 排序；供全量直达路由与历史查考使用） */
+export const allBlessings: Blessing[] = [
   ...blessingData.categories.flatMap((category) => category.items),
 ].sort((a, b) => a.id - b.id);
+
+const blessingVis = summarizeBlessings(allBlessings);
+
+/** 公开实装礼宾卡（126 张 = 96 现行商店 + 30 角色专属；供列表、统计、搜索、站点地图与上下页流转统一消费） */
+export const publicBlessings: Blessing[] = blessingVis.publicBlessings;
+export const archivedBlessings: Blessing[] = blessingVis.archivedBlessings;
+export const blessingVisibilitySummary: BlessingVisibilitySummary = blessingVis.summary;
+export const blessingById = new Map<number, Blessing>(allBlessings.map((entry) => [entry.id, entry]));
+export const publicBlessingIndexById = new Map<number, number>(
+  publicBlessings.map((entry, idx) => [entry.id, idx]),
+);
+/** 默认公开礼宾卡集合别名（等价于 publicBlessings） */
+export const blessings: Blessing[] = publicBlessings;
+
+export function blessingVisibilityOf(blessing: Blessing): BlessingVisibilityDecision {
+  return classifyBlessingVisibility(blessing);
+}
+
+export function blessingQualityLabel(blessing: Blessing, lang: Locale): string {
+  const tier = blessingQualityTier(blessing);
+  return BLESSING_STRINGS[lang].quality[tier] ?? BLESSING_STRINGS.en.quality[tier];
+}
+
+export function blessingArchetypeLabel(key: string | null | undefined, lang: Locale): string {
+  if (!key) return '';
+  return BLESSING_STRINGS[lang].archetype[key] ?? BLESSING_STRINGS.en.archetype[key] ?? key;
+}
+
+export function blessingRoleLabel(key: string | null | undefined, lang: Locale): string {
+  if (!key) return '';
+  return BLESSING_STRINGS[lang].role[key] ?? BLESSING_STRINGS.en.role[key] ?? key;
+}
+
+export function blessingStatusLabel(status: string | null | undefined, lang: Locale): string {
+  if (!status) return '';
+  return BLESSING_STRINGS[lang].status[status] ?? BLESSING_STRINGS.en.status[status] ?? status;
+}
+
+export function blessingArchiveNotice(status: string | null | undefined, lang: Locale): string {
+  const pack = BLESSING_STRINGS[lang].archiveNotice;
+  if (status === 'legacy_cbt_tiered') return pack.legacy_cbt_tiered;
+  return pack.unpooled_legacy_shop;
+}
+
+export function blessingAnomalyText(code: string, lang: Locale): string {
+  return BLESSING_STRINGS[lang].anomalies[code] ?? BLESSING_STRINGS.en.anomalies[code] ?? code;
+}
+
+export function blessingDescText(blessing: Blessing, lang: Locale): string {
+  return fillParams(textOf(blessing.descriptions, lang), blessing.desc_values ?? []);
+}
+
+export function blessingBriefText(blessing: Blessing, lang: Locale): string {
+  const brief = blessing.brief_descriptions ? textOf(blessing.brief_descriptions, lang) : '';
+  if (brief) return fillParams(brief, blessing.desc_values ?? []);
+  return blessingDescText(blessing, lang);
+}
 
 export const relicData = loadWikiJson<{
   display_name: LocalizedText;

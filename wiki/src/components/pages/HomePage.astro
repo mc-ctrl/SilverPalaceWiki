@@ -12,7 +12,7 @@ import { dungeonData, dungeonList } from '../../data/dungeons';
 import { abyssList } from '../../data/abyss';
 import { achievements, achievementCategories, achievementGroups } from '../../data/achievements';
 import { commissions, displayTaskTypes, usedTaskSets } from '../../data/commissions';
-import { roomTypes, talentNodes, gems, blessings, relics, hilbertCharacterProfiles } from '../../data/hotel';
+import { roomTypes, talentNodes, gems, publicBlessings, relics, hilbertCharacterProfiles } from '../../data/hotel';
 import { reactorCatalysts, reactorSynergies } from '../../data/reactor';
 import { vaultBooks, vaultGossips, vaultObservations, memoryVaultTotal } from '../../data/memoryVault';
 import { elementByIdNum } from '../../data/elements';
@@ -56,7 +56,7 @@ const hotelTotal =
   roomTypes.length +
   talentNodes.length +
   gems.length +
-  blessings.length +
+  publicBlessings.length +
   relics.length +
   hilbertCharacterProfiles.length;
 
@@ -196,7 +196,7 @@ const archiveModules: ArchiveModule[] = [
     descVars: {
       talents: talentNodes.length,
       gems: gems.length,
-      blessings: blessings.length,
+      blessings: publicBlessings.length,
       relics: relics.length,
     },
     count: hotelTotal,

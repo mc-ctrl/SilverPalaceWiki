@@ -24,11 +24,11 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 | **Motives** | `/motives/` | 72 Motives with Lv.1–80 growth, refinement curves, and Breakthrough 7 flip-card skins & lore |
 | **Equipment** | `/equipment/` | 64 Implements (covering 1,280 Lv.20–70 × 1–5★ variants with live tier switchers, 0–5 refine sliders & comparison matrices), 29 Epiphanies (covering 145 active 1–5★ variants with rarity & 0–5 study switchers, unified matrices, enchant pools & enchant epilogues), and 13 Suit sets |
 | **Reactor** | `/reactor/` | 21 active regular-squad catalysts, `1+2+4` additive power & Crisis Level scaling rules, 5 synergy archetypes, 21/21 verified acquisition sources, character Quick-Equip links, and an interactive **4-character Team Power & Quick-Equip Simulator** |
-| **Items** | `/items/` | 3,037 public items with structured acquisition sources (legacy CBT epiphanies & catalysts cleanly archived under `noindex`) |
+| **Items** | `/items/` | 1,322 public items (93 collapsed canonical equipment mirrors with live tier/rarity & variant ID switchers, disambiguated affinity/stabilizer/hotel-ticket labels, and structured acquisition sources; 96 dungeon previews & 347 legacy/internal entries cleanly archived under `noindex`) |
 | **Enemies** | `/enemies/` | 102 enemy profiles with types, lore descriptions, and armor/resistance metadata |
 | **Thought Experiment** | `/abyss/` | 3 themes, 24 layers, 44 rooms, and star-tier rewards |
 | **Challenges** | `/dungeons/` | 156 stages across 5 categories with verified enemy waves and split drop-rate tables |
-| **Hilbert's Hotel** | `/hotel/` | 54 Talent Tree nodes, 269 run-only Catalysts, 181 Privilege Cards, 54 Mementos, **21 Character Hotel Profiles & Assist Skill Matrix**, and **19 Official Recommended Teams** |
+| **Hilbert's Hotel** | `/hotel/` | 54 Talent Tree nodes, 269 run-only Catalysts, 126 active Privilege Cards (96 shop + 30 character-exclusive with multi-dimensional filtering, shop cost & hidden final-damage stats; 55 legacy cards archived under `noindex`), 54 Mementos, **21 Character Hotel Profiles & Assist Skill Matrix**, and **19 Official Recommended Teams** |
 | **Achievements** | `/achievements/` | 265 achievements across 5 categories and 21 groups |
 | **Commissions** | `/commissions/` | 234 visible tasks, including 164 tasks with full 12-language branching story dialogue (1,750 scenarios, 13,230 lines, protagonist gender toggle) |
 | **Memory Vault** | `/memory-vault/` | 175 12-language archival entries across 4 halls: 57 Classical Curations (5 format layouts & protagonist perspective toggle), 9 Words on the Street with district backdrops, 109 City Observations across 3 regions / 11 districts, and the Destined Epiphany portal |
@@ -38,7 +38,7 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 
 ## Architecture Highlights
 
-- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (5,158 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
+- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (3,826 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
   1. Content-hashed global UI dictionaries (`/i18n/{lang}.<hash>.json`),
   2. Minimal per-page differential translation payloads (`<script id="page-i18n" type="application/json">`),
   3. On-demand hashed list/dialogue payloads (`/data/*-{lang}.<hash>.json`), including 220 bucketed commission-dialogue chunks.

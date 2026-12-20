@@ -7,7 +7,10 @@ import {
   roomTypes,
   talentNodes,
   gems,
-  blessings,
+  allBlessings,
+  publicBlessings,
+  blessingById,
+  publicBlessingIndexById,
   relics,
   textOf,
   fillParams,
@@ -17,6 +20,16 @@ import {
   gemLevels,
   sourceGemsOf,
   blessingName,
+  blessingQualityTier,
+  blessingQualityLabel,
+  blessingArchetypeLabel,
+  blessingRoleLabel,
+  blessingStatusLabel,
+  blessingArchiveNotice,
+  blessingAnomalyText,
+  formatFinalDamagePct,
+  isPublicBlessing,
+  isTalentUnlockedBlessing,
   relicName,
   type RoomType,
   type TalentNode,
@@ -26,7 +39,7 @@ import {
 } from '../../data/hotel';
 import { stripRichText } from '../../data/richText';
 import { characters, characterName, type Character } from '../../data/characters';
-import { assetUrl, characterHref, hotelHref, moduleHref } from '../../data/paths';
+import { assetUrl, characterHref, hotelHref, hotelListHref, moduleHref } from '../../data/paths';
 
 type HotelKind = 'rooms' | 'talents' | 'gems' | 'blessings' | 'relics';
 
@@ -55,11 +68,23 @@ let nextBind: TextBinding | null = null;
 let sourceGems: Gem[] = [];
 let relicQuality = 0;
 let blessTier = 0;
+let blessSubIcon: string | null = null;
 let preTalents: TalentNode[] = [];
 let unlockGems: Gem[] = [];
 let unlockBlessings: Blessing[] = [];
 let exclusiveChars: Character[] = [];
 let briefDescBind: HtmlBinding | null = null;
+let isArchivedBlessing = false;
+let archiveNoticeBind: TextBinding | null = null;
+let blessingMetaRows: Array<{
+  labelKey: keyof Strings;
+  valueBind?: TextBinding;
+  valueText?: string;
+  unitKey?: keyof Strings;
+  subIcon?: string | null;
+}> = [];
+let blessingUnlockTalent: TalentNode | null = null;
+let blessingAnomalyBinds: TextBinding[] = [];
 
 if (kind === 'rooms') {
   const index = roomTypes.findIndex((room) => room.key === id);
@@ -102,7 +127,7 @@ if (kind === 'rooms') {
     .map((gemId) => gems.find((entry) => entry.id === gemId))
     .filter((entry): entry is Gem => Boolean(entry));
   unlockBlessings = (talent.bless_ids ?? [])
-    .map((blessId) => blessings.find((entry) => entry.id === blessId))
+    .map((blessId) => blessingById.get(blessId))
     .filter((entry): entry is Blessing => Boolean(entry));
   const prevTalent = index > 0 ? talentNodes[index - 1] : null;
   const nextTalent = index < talentNodes.length - 1 ? talentNodes[index + 1] : null;
@@ -147,32 +172,85 @@ if (kind === 'rooms') {
     nextBind = p.tf((l) => gemName(nextGem, l));
   }
 } else if (kind === 'blessings') {
-  const index = blessings.findIndex((blessing) => String(blessing.id) === id);
-  const blessing: Blessing = blessings[index];
+  const blessing: Blessing = blessingById.get(Number(id)) ?? allBlessings.find((b) => String(b.id) === id)!;
   titleFn = (l) => blessingName(blessing, l);
   titleBind = p.tf(titleFn);
   titleKey = p.keyFn(titleFn);
   icon = blessing.icon ?? null;
-  blessTier = blessing.tier_index ?? 0;
+  blessSubIcon = blessing.sub_icon ?? null;
+  blessTier = blessingQualityTier(blessing) - 2;
+  isArchivedBlessing = !isPublicBlessing(blessing);
+  if (isArchivedBlessing) {
+    archiveNoticeBind = p.tf((l) => blessingArchiveNotice(blessing.status, l));
+  }
+
+  const qualBind = p.tf((l) => blessingQualityLabel(blessing, l));
+  const archBind = blessing.archetype_key ? p.tf((l) => blessingArchetypeLabel(blessing.archetype_key, l)) : null;
+  const roleBind =
+    blessing.role_key && blessing.role_key !== 'general'
+      ? p.tf((l) => blessingRoleLabel(blessing.role_key, l))
+      : null;
+  const statusBind = p.tf((l) => blessingStatusLabel(blessing.status, l));
+
   tags = [
     { text: `#${blessing.id}` },
-    ...(blessing.category ? [{ text: blessing.category }] : []),
+    { text: qualBind.text, attrs: qualBind.attrs },
+    ...(archBind ? [{ text: archBind.text, attrs: archBind.attrs }] : []),
+    ...(roleBind ? [{ text: roleBind.text, attrs: roleBind.attrs }] : []),
     ...(blessing.tier ? [{ text: blessing.tier }] : []),
-    ...(blessing.quality_short ? [{ text: blessing.quality_short }] : []),
+    { text: statusBind.text, attrs: statusBind.attrs },
   ];
-  descZh = textOf(blessing.descriptions, 'zh');
-  if (descZh) descBind = p.th(blessing.descriptions);
-  const briefZh = blessing.brief_descriptions ? textOf(blessing.brief_descriptions, 'zh') : '';
-  if (briefZh && briefZh !== descZh) {
-    briefDescBind = p.th(blessing.brief_descriptions);
+
+  descZh = fillParams(textOf(blessing.descriptions, 'zh'), blessing.desc_values ?? []);
+  if (descZh) {
+    descBind = p.thf((l) => fillParams(textOf(blessing.descriptions, l), blessing.desc_values ?? []));
   }
+  const briefZh = blessing.brief_descriptions
+    ? fillParams(textOf(blessing.brief_descriptions, 'zh'), blessing.desc_values ?? [])
+    : '';
+  if (briefZh && briefZh !== descZh) {
+    briefDescBind = p.thf((l) =>
+      fillParams(textOf(blessing.brief_descriptions ?? undefined, l), blessing.desc_values ?? []),
+    );
+  }
+
+  blessingMetaRows = [
+    { labelKey: 'blessingStatusLabel', valueBind: statusBind },
+    ...(archBind ? [{ labelKey: 'blessingArchetypeLabel' as keyof Strings, valueBind: archBind }] : []),
+    ...(roleBind
+      ? [{ labelKey: 'blessingRoleLabel' as keyof Strings, valueBind: roleBind, subIcon: blessSubIcon }]
+      : []),
+  ];
+  if (blessing.shop_cost != null) {
+    blessingMetaRows.push({
+      labelKey: 'blessingShopCostLabel',
+      valueText: String(blessing.shop_cost),
+      unitKey: 'blessingTicketUnit',
+    });
+  }
+  if ((blessing.final_damage_bp ?? 0) > 0) {
+    blessingMetaRows.push({
+      labelKey: 'blessingFinalDamageLabel',
+      valueText: `+${formatFinalDamagePct(blessing.final_damage_bp!)}`,
+    });
+  }
+
+  if (isTalentUnlockedBlessing(blessing) && blessing.lock_info?.lock_param) {
+    blessingUnlockTalent = talentNodes.find((t) => t.id === blessing.lock_info!.lock_param) ?? null;
+  }
+
   if (blessing.team_limit_param && blessing.team_limit_param.length > 0) {
     exclusiveChars = blessing.team_limit_param
       .map((cid) => characters.find((c) => c.id === cid))
       .filter((c): c is Character => Boolean(c));
   }
-  const prevBlessing = index > 0 ? blessings[index - 1] : null;
-  const nextBlessing = index < blessings.length - 1 ? blessings[index + 1] : null;
+
+  blessingAnomalyBinds = (blessing.anomalies ?? []).map((code) => p.tf((l) => blessingAnomalyText(code, l)));
+
+  const pubIdx = publicBlessingIndexById.get(blessing.id);
+  const prevBlessing = pubIdx != null && pubIdx > 0 ? publicBlessings[pubIdx - 1] : null;
+  const nextBlessing =
+    pubIdx != null && pubIdx < publicBlessings.length - 1 ? publicBlessings[pubIdx + 1] : null;
   if (prevBlessing) {
     prevHref = hotelHref('blessings', String(prevBlessing.id));
     prevBind = p.tf((l) => blessingName(prevBlessing, l));
@@ -204,6 +282,17 @@ if (kind === 'rooms') {
   }
 }
 
+const sectionCrumb =
+  kind === 'talents'
+    ? { label: ui.talentSection, i18n: 'talentSection' as keyof Strings, href: hotelListHref('talents') }
+    : kind === 'gems'
+      ? { label: ui.gemSection, i18n: 'gemSection' as keyof Strings, href: hotelListHref('gems') }
+      : kind === 'blessings'
+        ? { label: ui.blessingSection, i18n: 'blessingSection' as keyof Strings, href: hotelListHref('blessings') }
+        : kind === 'relics'
+          ? { label: ui.relicSection, i18n: 'relicSection' as keyof Strings, href: hotelListHref('relics') }
+          : null;
+
 p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
 ---
 <Base
@@ -211,12 +300,20 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
   description={stripRichText(descZh) || ui.hotelTitle}
   path={path}
   activeNav="hotel"
+  noindex={isArchivedBlessing}
   i18n={p}
   breadcrumbs={[
     { label: ui.hotelTitle, i18n: 'hotelTitle', href: moduleHref('hotel') },
+    ...(sectionCrumb ? [sectionCrumb] : []),
     { label: titleBind.text, tKey: titleKey },
   ]}
 >
+  {isArchivedBlessing && archiveNoticeBind && (
+    <p class="notice-callout notice-callout--info" style="margin-bottom: 16px" {...archiveNoticeBind.attrs}>
+      {archiveNoticeBind.text}
+    </p>
+  )}
+
   <div class="item-hero arch-frame">
     <ItemIcon
       icon={icon}
@@ -257,6 +354,74 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
     </section>
   )}
 
+  {descBind && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
+      </div>
+      <p class="prose" {...descBind.attrs} set:html={descBind.html} />
+    </section>
+  )}
+
+  {blessingMetaRows.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="blessingInfoSection">{ui.blessingInfoSection}</h2>
+      </div>
+      <dl class="bless-meta-grid">
+        {blessingMetaRows.map((row) => (
+          <div class="bless-meta-cell">
+            <dt data-i18n={row.labelKey}>{ui[row.labelKey]}</dt>
+            <dd>
+              {row.subIcon && (
+                <img class="bless-meta-subicon" src={assetUrl(row.subIcon)!} alt="" loading="lazy" />
+              )}
+              {row.valueBind ? (
+                <span {...row.valueBind.attrs}>{row.valueBind.text}</span>
+              ) : (
+                <span class="mono-num">
+                  {row.valueText}
+                  {row.unitKey && (
+                    <>
+                      {' '}
+                      <span data-i18n={row.unitKey}>{ui[row.unitKey]}</span>
+                    </>
+                  )}
+                </span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )}
+
+  {blessingUnlockTalent && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="blessingUnlockTalentLabel">{ui.blessingUnlockTalentLabel}</h2>
+      </div>
+      <ul class="source-list">
+        {(() => {
+          const tBind = p.t(blessingUnlockTalent.names);
+          return (
+            <li>
+              <a href={hotelHref('talents', String(blessingUnlockTalent.id))}>
+                <span class="item-link-icon">
+                  {blessingUnlockTalent.icon && (
+                    <img src={assetUrl(blessingUnlockTalent.icon)!} alt="" loading="lazy" />
+                  )}
+                </span>
+                <span {...tBind.attrs}>{tBind.text}</span>
+              </a>
+              <span class="src-id">#{blessingUnlockTalent.id}</span>
+            </li>
+          );
+        })()}
+      </ul>
+    </section>
+  )}
+
   {exclusiveChars.length > 0 && (
     <section>
       <div class="section-title">
@@ -281,12 +446,16 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
     </section>
   )}
 
-  {descBind && (
+  {blessingAnomalyBinds.length > 0 && (
     <section>
-      <div class="section-title">
-        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
-      </div>
-      <p class="prose" {...descBind.attrs} set:html={descBind.html} />
+      <details class="bless-anomaly-box" open>
+        <summary data-i18n="blessingAnomaliesTitle">{ui.blessingAnomaliesTitle}</summary>
+        <ul class="bless-anomaly-list">
+          {blessingAnomalyBinds.map((ab) => (
+            <li {...ab.attrs}>{ab.text}</li>
+          ))}
+        </ul>
+      </details>
     </section>
   )}
 
@@ -410,18 +579,20 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
     </section>
   )}
 
-  <nav class="pager">
-    {prevHref && prevBind && (
-      <a href={prevHref}>
-        <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
-        <span class="pg-name" {...prevBind.attrs}>{prevBind.text}</span>
-      </a>
-    )}
-    {nextHref && nextBind && (
-      <a href={nextHref} style="text-align: right">
-        <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
-        <span class="pg-name" {...nextBind.attrs}>{nextBind.text}</span>
-      </a>
-    )}
-  </nav>
+  {(prevHref || nextHref) && (
+    <nav class="pager">
+      {prevHref && prevBind && (
+        <a href={prevHref}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" {...prevBind.attrs}>{prevBind.text}</span>
+        </a>
+      )}
+      {nextHref && nextBind && (
+        <a href={nextHref} style="text-align: right">
+          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+          <span class="pg-name" {...nextBind.attrs}>{nextBind.text}</span>
+        </a>
+      )}
+    </nav>
+  )}
 </Base>

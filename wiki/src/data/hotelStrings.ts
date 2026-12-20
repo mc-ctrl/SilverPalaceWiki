@@ -414,3 +414,513 @@ export const HILBERT_STRINGS: Record<Locale, HilbertLocalePack> = {
   ru: EN_PACK,
   th: EN_PACK,
 };
+
+export interface BlessingLocalePack {
+  quality: Record<2 | 3 | 4, string>;
+  archetype: Record<string, string>;
+  role: Record<string, string>;
+  status: Record<string, string>;
+  archiveNotice: {
+    legacy_cbt_tiered: string;
+    unpooled_legacy_shop: string;
+  };
+  anomalies: Record<string, string>;
+}
+
+const BLESSING_ZH: BlessingLocalePack = {
+  quality: { 2: '稀有', 3: '史诗', 4: '传说' },
+  archetype: {
+    high_freq: '高频直伤',
+    low_freq: '低频直伤',
+    break: '击破',
+    dot: '持续异常',
+    crit_direct: '直伤暴击',
+    resonance_abn: '谐振异常',
+    attack: '攻击加成',
+    hp_heal: '生命治疗',
+    def_shield: '防御护盾',
+    general_mech: '通用机制',
+    skill_enhance: '技能强化',
+    char_exclusive: '角色专属',
+    legacy_stat: '旧版纯数值',
+  },
+  role: {
+    attack: '攻击',
+    defense: '防御',
+    debuff: '减益',
+    buff: '增益',
+    recovery: '回复',
+    general: '通用',
+  },
+  status: {
+    active_shop: '现行商店',
+    char_exclusive: '角色专属',
+    unpooled_legacy_shop: '未入商店池（遗留）',
+    legacy_cbt_tiered: '旧版测试归档',
+  },
+  archiveNotice: {
+    legacy_cbt_tiered:
+      '该条目为旧版测试时期的纯数值分档礼宾卡（现行版本旅馆商店不可获取），仅保留直达档案以供历史查考，不纳入公开列表与全站搜索。',
+    unpooled_legacy_shop:
+      '该条目当前未配置于现行希尔伯特旅馆礼宾商店刷新池中（属遗留配置或未启用条目），仅保留直达档案供查考，不纳入公开列表与全站搜索。',
+  },
+  anomalies: {
+    engine_handled_primary_affix:
+      '该礼宾卡的核心战斗效果由引擎内部逻辑直接驱动，客户端静态词缀表中未展开对应细项数值；实际效果以卡面描述与实战为准。',
+    cbt_name_cinderella:
+      '游戏内卡面文案仍保留厄什栗的早期测试代号「灰姑娘 / Cinderella」。',
+    placeholder_effect_mismatch:
+      '该遗留条目的卡面说明与底层词缀模板存在不一致（属未实装/未完成配置）。',
+    noop_primary_affix:
+      '该遗留条目的底层主词缀指向空效果模板，当前版本无实际生效数值。',
+  },
+};
+
+const BLESSING_EN: BlessingLocalePack = {
+  quality: { 2: 'Rare', 3: 'Epic', 4: 'Legendary' },
+  archetype: {
+    high_freq: 'High-Freq DMG',
+    low_freq: 'Low-Freq DMG',
+    break: 'Break',
+    dot: 'DoT / Ailment',
+    crit_direct: 'Direct CRIT',
+    resonance_abn: 'Resonance Ailment',
+    attack: 'ATK Boost',
+    hp_heal: 'HP & Healing',
+    def_shield: 'DEF & Shield',
+    general_mech: 'General Utility',
+    skill_enhance: 'Skill Enhance',
+    char_exclusive: 'Character Exclusive',
+    legacy_stat: 'Legacy Flat Stat',
+  },
+  role: {
+    attack: 'Attack',
+    defense: 'Defense',
+    debuff: 'Debuff',
+    buff: 'Buff',
+    recovery: 'Recovery',
+    general: 'General',
+  },
+  status: {
+    active_shop: 'Active Shop',
+    char_exclusive: 'Character Exclusive',
+    unpooled_legacy_shop: 'Unpooled (Legacy)',
+    legacy_cbt_tiered: 'Legacy CBT Archive',
+  },
+  archiveNotice: {
+    legacy_cbt_tiered:
+      'This entry is a legacy tiered stat Privilege Card from earlier test builds and cannot be obtained in the current Hilbert’s Hotel shop. It is archived for reference only and excluded from public lists and search.',
+    unpooled_legacy_shop:
+      'This entry is not present in the active Hilbert’s Hotel Privilege Shop pool in the current release. It is archived for reference only and excluded from public lists and search.',
+  },
+  anomalies: {
+    engine_handled_primary_affix:
+      'The primary combat effect of this card is handled directly by engine logic rather than expanded in the static affix table; refer to the card description and live combat behavior.',
+    cbt_name_cinderella:
+      'In-game card text still retains Ashly’s early test codename ("Cinderella").',
+    placeholder_effect_mismatch:
+      'The card description and underlying effect template of this unpooled legacy entry do not match.',
+    noop_primary_affix:
+      'The underlying primary affix of this unpooled legacy entry points to a no-op template.',
+  },
+};
+
+const BLESSING_ZHTW: BlessingLocalePack = {
+  quality: { 2: '稀有', 3: '史詩', 4: '傳說' },
+  archetype: {
+    high_freq: '高頻直傷',
+    low_freq: '低頻直傷',
+    break: '擊破',
+    dot: '持續異常',
+    crit_direct: '直傷暴擊',
+    resonance_abn: '諧振異常',
+    attack: '攻擊加成',
+    hp_heal: '生命治療',
+    def_shield: '防禦護盾',
+    general_mech: '通用機制',
+    skill_enhance: '技能強化',
+    char_exclusive: '角色專屬',
+    legacy_stat: '舊版純數值',
+  },
+  role: {
+    attack: '攻擊',
+    defense: '防禦',
+    debuff: '減益',
+    buff: '增益',
+    recovery: '回復',
+    general: '通用',
+  },
+  status: {
+    active_shop: '現行商店',
+    char_exclusive: '角色專屬',
+    unpooled_legacy_shop: '未入商店池（遺留）',
+    legacy_cbt_tiered: '舊版測試歸檔',
+  },
+  archiveNotice: {
+    legacy_cbt_tiered:
+      '此條目為舊版測試時期的純數值分檔禮賓卡（現行版本旅館商店無法取得），僅保留直達檔案供查考，不納入公開列表與全站搜尋。',
+    unpooled_legacy_shop:
+      '此條目目前未配置於現行希爾伯特旅館禮賓商店刷新池中（屬遺留或未啟用配置），僅保留直達檔案供查考，不納入公開列表與全站搜尋。',
+  },
+  anomalies: {
+    engine_handled_primary_affix:
+      '此禮賓卡的核心戰鬥效果由引擎內部邏輯直接驅動，靜態詞綴表未展開細項數值；實際效果請以卡面說明與實戰為準。',
+    cbt_name_cinderella:
+      '遊戲內卡面文案仍保留厄什栗的早期測試代號「灰姑娘 / Cinderella」。',
+    placeholder_effect_mismatch:
+      '此遺留條目的卡面說明與底層詞綴範本不一致（屬未實裝配置）。',
+    noop_primary_affix:
+      '此遺留條目的底層主詞綴指向空效果範本，目前版本無實際數值。',
+  },
+};
+
+const BLESSING_JA: BlessingLocalePack = {
+  quality: { 2: 'レア', 3: 'エピック', 4: 'レジェンド' },
+  archetype: {
+    high_freq: '高頻度直撃',
+    low_freq: '低頻度直撃',
+    break: 'ブレイク',
+    dot: '持続異常',
+    crit_direct: '直撃会心',
+    resonance_abn: '共振異常',
+    attack: '攻撃力強化',
+    hp_heal: 'HP・回復',
+    def_shield: '防御・シールド',
+    general_mech: '汎用ギミック',
+    skill_enhance: 'スキル強化',
+    char_exclusive: 'キャラ専用',
+    legacy_stat: '旧版ステータス',
+  },
+  role: {
+    attack: '攻撃',
+    defense: '防御',
+    debuff: 'デバフ',
+    buff: 'バフ',
+    recovery: '回復',
+    general: '汎用',
+  },
+  status: {
+    active_shop: '現行ショップ',
+    char_exclusive: 'キャラ専用',
+    unpooled_legacy_shop: '未実装（旧ショップ）',
+    legacy_cbt_tiered: '旧CBTアーカイブ',
+  },
+  archiveNotice: {
+    legacy_cbt_tiered:
+      'この項目は旧テスト版の段階別ステータスVIPカードであり、現行のヒルベルトホテル・ショップでは入手できません。参照用アーカイブとしてのみ保持され、公開一覧・検索から除外されています。',
+    unpooled_legacy_shop:
+      'この項目は現行バージョンのヒルベルトホテル・VIPショップ出現プールに含まれていません。参照用アーカイブとしてのみ保持され、公開一覧・検索から除外されています。',
+  },
+  anomalies: {
+    engine_handled_primary_affix:
+      'このカードの主要効果はエンジン側ロジックで直接処理されており、静的アフィックス表に詳細数値は展開されていません。実際の挙動はカード説明と実戦に準じます。',
+    cbt_name_cinderella:
+      'ゲーム内テキストにアシュリーの旧テスト名（「灰姑娘 / Cinderella」）が残っています。',
+    placeholder_effect_mismatch:
+      'この未実装項目の説明文と内部効果テンプレートが一致していません。',
+    noop_primary_affix:
+      'この未実装項目の主アフィックスは空テンプレートを参照しています。',
+  },
+};
+
+const BLESSING_KO: BlessingLocalePack = {
+  quality: { 2: '희귀', 3: '에픽', 4: '전설' },
+  archetype: {
+    high_freq: '고빈도 직격',
+    low_freq: '저빈도 직격',
+    break: '격파',
+    dot: '지속 이상',
+    crit_direct: '직격 치명',
+    resonance_abn: '공진 이상',
+    attack: '공격 강화',
+    hp_heal: '생명·치유',
+    def_shield: '방어·보호막',
+    general_mech: '범용 메커니즘',
+    skill_enhance: '스킬 강화',
+    char_exclusive: '캐릭터 전용',
+    legacy_stat: '구버전 스탯',
+  },
+  role: {
+    attack: '공격',
+    defense: '방어',
+    debuff: '디버프',
+    buff: '버프',
+    recovery: '회복',
+    general: '범용',
+  },
+  status: {
+    active_shop: '현행 상점',
+    char_exclusive: '캐릭터 전용',
+    unpooled_legacy_shop: '미출현(구 상점)',
+    legacy_cbt_tiered: '구 CBT 아카이브',
+  },
+  archiveNotice: {
+    legacy_cbt_tiered:
+      '이 항목은 이전 테스트 버전의 단계별 스탯 컨시어지 카드로 현행 힐베르트 호텔 상점에서 획득할 수 없습니다. 참고용 아카이브로만 유지되며 공개 목록 및 검색에서 제외됩니다.',
+    unpooled_legacy_shop:
+      '이 항목은 현행 힐베르트 호텔 상점 출현 풀에 포함되지 않은 잔존 설정입니다. 참고용 아카이브로만 유지되며 공개 목록 및 검색에서 제외됩니다.',
+  },
+  anomalies: {
+    engine_handled_primary_affix:
+      '이 카드의 핵심 전투 효과는 엔진 내부 로직으로 직접 처리되어 정적 어픽스 테이블에 세부 수치가 전개되지 않습니다.',
+    cbt_name_cinderella:
+      '게임 내 카드 문구에 구 테스트 코드명(「Cinderella」)이 남아 있습니다.',
+    placeholder_effect_mismatch:
+      '이 잔존 항목의 설명과 내부 효과 템플릿이 서로 일치하지 않습니다.',
+    noop_primary_affix:
+      '이 잔존 항목의 기본 어픽스가 빈 효과 템플릿을 가리키고 있습니다.',
+  },
+};
+
+const BLESSING_DE: BlessingLocalePack = {
+  ...BLESSING_EN,
+  quality: { 2: 'Selten', 3: 'Episch', 4: 'Legendär' },
+  archetype: {
+    high_freq: 'Hochfrequenz',
+    low_freq: 'Niederfrequenz',
+    break: 'Bruch',
+    dot: 'DoT / Leiden',
+    crit_direct: 'Direkt-KRIT',
+    resonance_abn: 'Resonanz-Leiden',
+    attack: 'ANG-Bonus',
+    hp_heal: 'LP & Heilung',
+    def_shield: 'VTD & Schild',
+    general_mech: 'Allgemein',
+    skill_enhance: 'Fertigkeits-Boost',
+    char_exclusive: 'Charakter-exklusiv',
+    legacy_stat: 'Alt-Basiswerte',
+  },
+  role: {
+    attack: 'Angriff',
+    defense: 'Verteidigung',
+    debuff: 'Debuff',
+    buff: 'Buff',
+    recovery: 'Erholung',
+    general: 'Allgemein',
+  },
+  status: {
+    active_shop: 'Aktiver Shop',
+    char_exclusive: 'Charakter-exklusiv',
+    unpooled_legacy_shop: 'Nicht im Pool (Alt)',
+    legacy_cbt_tiered: 'CBT-Archiv',
+  },
+};
+
+const BLESSING_ES: BlessingLocalePack = {
+  ...BLESSING_EN,
+  quality: { 2: 'Raro', 3: 'Épico', 4: 'Legendario' },
+  archetype: {
+    high_freq: 'Alta frecuencia',
+    low_freq: 'Baja frecuencia',
+    break: 'Ruptura',
+    dot: 'Daño continuo',
+    crit_direct: 'CRIT directo',
+    resonance_abn: 'Anomalía reson.',
+    attack: 'Mejora ATQ',
+    hp_heal: 'PS y curación',
+    def_shield: 'DEF y escudo',
+    general_mech: 'Utilidad general',
+    skill_enhance: 'Mejora habilidad',
+    char_exclusive: 'Exclusiva de personaje',
+    legacy_stat: 'Estadística antigua',
+  },
+  role: {
+    attack: 'Ataque',
+    defense: 'Defensa',
+    debuff: 'Desventaja',
+    buff: 'Mejora',
+    recovery: 'Recuperación',
+    general: 'General',
+  },
+  status: {
+    active_shop: 'Tienda activa',
+    char_exclusive: 'Exclusiva',
+    unpooled_legacy_shop: 'Fuera de pool (antigua)',
+    legacy_cbt_tiered: 'Archivo CBT',
+  },
+};
+
+const BLESSING_FR: BlessingLocalePack = {
+  ...BLESSING_EN,
+  quality: { 2: 'Rare', 3: 'Épique', 4: 'Légendaire' },
+  archetype: {
+    high_freq: 'Haute fréquence',
+    low_freq: 'Basse fréquence',
+    break: 'Rupture',
+    dot: 'Dégâts continus',
+    crit_direct: 'CRIT direct',
+    resonance_abn: 'Résonance',
+    attack: 'Bonus ATQ',
+    hp_heal: 'PV & Soin',
+    def_shield: 'DÉF & Bouclier',
+    general_mech: 'Utilitaire',
+    skill_enhance: 'Compétences',
+    char_exclusive: 'Exclusif perso',
+    legacy_stat: 'Stats héritées',
+  },
+  role: {
+    attack: 'Attaque',
+    defense: 'Défense',
+    debuff: 'Malus',
+    buff: 'Bonus',
+    recovery: 'Récupération',
+    general: 'Général',
+  },
+  status: {
+    active_shop: 'Boutique active',
+    char_exclusive: 'Exclusif perso',
+    unpooled_legacy_shop: 'Hors pool (ancien)',
+    legacy_cbt_tiered: 'Archive CBT',
+  },
+};
+
+const BLESSING_ID: BlessingLocalePack = {
+  ...BLESSING_EN,
+  quality: { 2: 'Langka', 3: 'Epik', 4: 'Legendaris' },
+  archetype: {
+    high_freq: 'Frekuensi Tinggi',
+    low_freq: 'Frekuensi Rendah',
+    break: 'Break',
+    dot: 'DoT / Ailment',
+    crit_direct: 'CRIT Langsung',
+    resonance_abn: 'Resonansi',
+    attack: 'Boost ATK',
+    hp_heal: 'HP & Pemulihan',
+    def_shield: 'DEF & Perisai',
+    general_mech: 'Utilitas Umum',
+    skill_enhance: 'Penguatan Skill',
+    char_exclusive: 'Eksklusif Karakter',
+    legacy_stat: 'Stat Lama',
+  },
+  role: {
+    attack: 'Serangan',
+    defense: 'Pertahanan',
+    debuff: 'Debuff',
+    buff: 'Buff',
+    recovery: 'Pemulihan',
+    general: 'Umum',
+  },
+  status: {
+    active_shop: 'Toko Aktif',
+    char_exclusive: 'Eksklusif Karakter',
+    unpooled_legacy_shop: 'Di luar pool (lama)',
+    legacy_cbt_tiered: 'Arsip CBT',
+  },
+};
+
+const BLESSING_PT: BlessingLocalePack = {
+  ...BLESSING_EN,
+  quality: { 2: 'Raro', 3: 'Épico', 4: 'Lendário' },
+  archetype: {
+    high_freq: 'Alta frequência',
+    low_freq: 'Baixa frequência',
+    break: 'Quebra',
+    dot: 'Dano contínuo',
+    crit_direct: 'CRÍT direto',
+    resonance_abn: 'Anomalia resson.',
+    attack: 'Bônus ATQ',
+    hp_heal: 'PV e cura',
+    def_shield: 'DEF e escudo',
+    general_mech: 'Utilidade geral',
+    skill_enhance: 'Melhoria de habilidade',
+    char_exclusive: 'Exclusivo de personagem',
+    legacy_stat: 'Atributo antigo',
+  },
+  role: {
+    attack: 'Ataque',
+    defense: 'Defesa',
+    debuff: 'Debuff',
+    buff: 'Buff',
+    recovery: 'Recuperação',
+    general: 'Geral',
+  },
+  status: {
+    active_shop: 'Loja ativa',
+    char_exclusive: 'Exclusivo',
+    unpooled_legacy_shop: 'Fora do pool (antigo)',
+    legacy_cbt_tiered: 'Arquivo CBT',
+  },
+};
+
+const BLESSING_RU: BlessingLocalePack = {
+  ...BLESSING_EN,
+  quality: { 2: 'Редкая', 3: 'Эпическая', 4: 'Легендарная' },
+  archetype: {
+    high_freq: 'Частые удары',
+    low_freq: 'Редкие удары',
+    break: 'Пробитие',
+    dot: 'Периодический урон',
+    crit_direct: 'Прямой крит',
+    resonance_abn: 'Резонанс-аномалия',
+    attack: 'Бонус атаки',
+    hp_heal: 'ОЗ и лечение',
+    def_shield: 'Защита и щит',
+    general_mech: 'Общая механика',
+    skill_enhance: 'Усиление навыков',
+    char_exclusive: 'Эксклюзив персонажа',
+    legacy_stat: 'Старые статы',
+  },
+  role: {
+    attack: 'Атака',
+    defense: 'Защита',
+    debuff: 'Ослабление',
+    buff: 'Усиление',
+    recovery: 'Восстановление',
+    general: 'Общее',
+  },
+  status: {
+    active_shop: 'Активный магазин',
+    char_exclusive: 'Эксклюзив',
+    unpooled_legacy_shop: 'Вне пула (архив)',
+    legacy_cbt_tiered: 'Архив ЗБТ',
+  },
+};
+
+const BLESSING_TH: BlessingLocalePack = {
+  ...BLESSING_EN,
+  quality: { 2: 'หายาก', 3: 'อีปิก', 4: 'ตำนาน' },
+  archetype: {
+    high_freq: 'โจมตีถี่',
+    low_freq: 'โจมตีหนัก',
+    break: 'ทำลายเกราะ',
+    dot: 'ดาเมจต่อเนื่อง',
+    crit_direct: 'คริติคอลตรง',
+    resonance_abn: 'สั่นพ้องผิดปกติ',
+    attack: 'เสริม ATK',
+    hp_heal: 'HP และฟื้นฟู',
+    def_shield: 'DEF และโล่',
+    general_mech: 'กลไกทั่วไป',
+    skill_enhance: 'เสริมสกิล',
+    char_exclusive: 'เฉพาะตัวละคร',
+    legacy_stat: 'ค่าสถานะเก่า',
+  },
+  role: {
+    attack: 'โจมตี',
+    defense: 'ป้องกัน',
+    debuff: 'ดีบัฟ',
+    buff: 'บัฟ',
+    recovery: 'ฟื้นฟู',
+    general: 'ทั่วไป',
+  },
+  status: {
+    active_shop: 'ร้านค้าปัจจุบัน',
+    char_exclusive: 'เฉพาะตัวละคร',
+    unpooled_legacy_shop: 'ไม่อยู่ในพูล (เก่า)',
+    legacy_cbt_tiered: 'คลังข้อมูล CBT',
+  },
+};
+
+export const BLESSING_STRINGS: Record<Locale, BlessingLocalePack> = {
+  zh: BLESSING_ZH,
+  en: BLESSING_EN,
+  ko: BLESSING_KO,
+  zhtw: BLESSING_ZHTW,
+  ja: BLESSING_JA,
+  de: BLESSING_DE,
+  es: BLESSING_ES,
+  fr: BLESSING_FR,
+  id: BLESSING_ID,
+  pt: BLESSING_PT,
+  ru: BLESSING_RU,
+  th: BLESSING_TH,
+};

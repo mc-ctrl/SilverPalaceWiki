@@ -1,9 +1,9 @@
 ---
 import HotelDetailPage from '../../../components/pages/HotelDetailPage.astro';
-import { blessings } from '../../../data/hotel';
+import { allBlessings } from '../../../data/hotel';
 
 export function getStaticPaths() {
-  return blessings.map((blessing) => ({
+  return allBlessings.map((blessing) => ({
     params: { id: String(blessing.id) },
     props: { id: String(blessing.id) },
   }));

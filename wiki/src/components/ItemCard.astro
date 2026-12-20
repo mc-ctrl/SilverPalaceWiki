@@ -8,13 +8,15 @@ interface Props {
 }
 
 const { summary, href } = Astro.props;
+const subText = [summary.typeName, summary.subMeta].filter(Boolean).join(' · ');
 ---
 <a class="item-card" href={href}>
   <ItemIcon icon={summary.icon} name={summary.name} rarity={summary.rarity} />
   <span class="meta">
     <span class="name">{summary.name}</span>
     <span class="sub">
-      <span class="type">{summary.typeName}</span>
+      <span class="type">{subText}</span>
+      {summary.variantBadge && <span class="item-variant-badge">{summary.variantBadge}</span>}
       <span class="id">#{summary.id}</span>
     </span>
   </span>

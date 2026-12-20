@@ -1,0 +1,701 @@
+---
+import Base from '../../layouts/Base.astro';
+import FilterPills from '../FilterPills.astro';
+import ViewToggle from '../ViewToggle.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  BLESSING_ARCHETYPE_ORDER,
+  BLESSING_QUALITY_ORDER,
+  BLESSING_ROLE_ORDER,
+  blessingArchetypeLabel,
+  blessingBriefText,
+  blessingName,
+  blessingQualityLabel,
+  blessingQualityTier,
+  blessingRoleLabel,
+  blessingVisibilitySummary,
+  formatFinalDamagePct,
+  isTalentUnlockedBlessing,
+  publicBlessings,
+} from '../../data/hotel';
+import { BLESSING_STRINGS } from '../../data/hotelStrings';
+import { characters, characterName } from '../../data/characters';
+import { stripRichText } from '../../data/richText';
+import { assetUrl, hotelHref, siteHref, withBase } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const titleText = p.setTitle((l) => `${UI[l].blessingSection} · ${UI[l].hotelTitle}`);
+
+const total = publicBlessings.length;
+const activeShopCount = blessingVisibilitySummary.activeShop;
+const charExclusiveCount = blessingVisibilitySummary.charExclusive;
+const talentUnlockCount = blessingVisibilitySummary.talentUnlocked;
+
+const charById = new Map(characters.map((c) => [c.id, c]));
+
+const qualityCounts = new Map<2 | 3 | 4, number>();
+const archCounts = new Map<string, number>();
+const roleCounts = new Map<string, number>();
+const charCounts = new Map<number, number>();
+
+for (const b of publicBlessings) {
+  const q = blessingQualityTier(b);
+  qualityCounts.set(q, (qualityCounts.get(q) ?? 0) + 1);
+  if (b.archetype_key) archCounts.set(b.archetype_key, (archCounts.get(b.archetype_key) ?? 0) + 1);
+  if (b.role_key) roleCounts.set(b.role_key, (roleCounts.get(b.role_key) ?? 0) + 1);
+  if (b.team_limit_type === 2) {
+    for (const cid of b.team_limit_param ?? []) {
+      charCounts.set(cid, (charCounts.get(cid) ?? 0) + 1);
+    }
+  }
+}
+
+const qualityPillOptions = BLESSING_QUALITY_ORDER.map((q) => {
+  const count = qualityCounts.get(q) ?? 0;
+  return {
+    value: String(q),
+    label: `${BLESSING_STRINGS.zh.quality[q]} · ${count}`,
+    tKey: p.keyFn((l) => `${BLESSING_STRINGS[l].quality[q]} · ${count}`),
+    color: q === 4 ? 'var(--r5)' : q === 3 ? 'var(--r4)' : 'var(--r3)',
+  };
+});
+
+const poolPillOptions = [
+  {
+    value: 'active_shop',
+    label: `${ui.blessingPoolActiveShop} · ${activeShopCount}`,
+    tKey: p.keyFn((l) => `${UI[l].blessingPoolActiveShop} · ${activeShopCount}`),
+  },
+  {
+    value: 'char_exclusive',
+    label: `${ui.blessingPoolCharExclusive} · ${charExclusiveCount}`,
+    tKey: p.keyFn((l) => `${UI[l].blessingPoolCharExclusive} · ${charExclusiveCount}`),
+  },
+  {
+    value: 'talent_unlock',
+    label: `${ui.blessingPoolTalentUnlock} · ${talentUnlockCount}`,
+    tKey: p.keyFn((l) => `${UI[l].blessingPoolTalentUnlock} · ${talentUnlockCount}`),
+  },
+];
+
+const archetypeOptions = BLESSING_ARCHETYPE_ORDER
+  .filter((k) => (archCounts.get(k) ?? 0) > 0)
+  .map((k) => ({ key: k, count: archCounts.get(k)! }));
+
+const roleOptions = BLESSING_ROLE_ORDER
+  .filter((k) => (roleCounts.get(k) ?? 0) > 0)
+  .map((k) => ({ key: k, count: roleCounts.get(k)! }));
+
+const charOptions = [...charCounts.entries()]
+  .sort((a, b) => a[0] - b[0])
+  .map(([cid, count]) => ({ cid, count, ch: charById.get(cid) }));
+---
+<Base
+  title={titleText}
+  description={fmt(ui.blessingsSubtitle, { n: total, shop: activeShopCount, char: charExclusiveCount })}
+  path={path}
+  activeNav="hotel"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.hotelTitle, i18n: 'hotelTitle', href: siteHref('/hotel') },
+    { label: ui.blessingSection, i18n: 'blessingSection' },
+  ]}
+>
+  <div class="page-heading">
+    <h1 data-i18n="blessingSection">{ui.blessingSection}</h1>
+    <p
+      class="lead"
+      data-i18n="blessingsSubtitle"
+      data-i18n-vars={JSON.stringify({ n: total, shop: activeShopCount, char: charExclusiveCount })}
+    >
+      {fmt(ui.blessingsSubtitle, { n: total, shop: activeShopCount, char: charExclusiveCount })}
+    </p>
+  </div>
+
+  <form
+    id="bless-filter-form"
+    class="arch-filter"
+    role="search"
+    data-blessing-filter
+    data-total={total}
+    data-href-base={siteHref('/hotel/blessings')}
+    data-base={withBase('/')}
+    data-count-tpl={ui.blessingResultCount}
+  >
+    <div class="arch-filter__top">
+      <div class="field arch-filter__search">
+        <label for="bless-q" data-i18n="blessingSearchPlaceholder">{ui.blessingSearchPlaceholder}</label>
+        <input
+          id="bless-q"
+          name="q"
+          type="search"
+          placeholder={ui.blessingSearchPlaceholder}
+          data-i18n-attr="placeholder:blessingSearchPlaceholder"
+          autocomplete="off"
+        />
+      </div>
+      <div class="arch-filter__mobile-bar">
+        <button
+          type="button"
+          id="bless-more-toggle"
+          class="btn arch-filter__more-btn"
+          aria-expanded="false"
+          aria-controls="bless-more-filters"
+        >
+          <span data-i18n="moreFiltersLabel">{ui.moreFiltersLabel}</span>
+        </button>
+        <button type="button" id="bless-clear-mobile" class="filter-reset-btn" data-i18n="clearSelectedFiltersLabel" hidden>
+          {ui.clearSelectedFiltersLabel}
+        </button>
+      </div>
+    </div>
+
+    <div class="arch-filter__pills">
+      <FilterPills
+        name="quality"
+        label={ui.qualityLabel}
+        labelI18n="qualityLabel"
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={qualityPillOptions}
+      />
+      <FilterPills
+        name="pool"
+        label={ui.blessingPoolLabel}
+        labelI18n="blessingPoolLabel"
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={poolPillOptions}
+      />
+    </div>
+
+    <div id="bless-more-filters" class="arch-filter__advanced">
+      <div class="arch-filter__top arch-filter__advanced-row">
+        <div class="field arch-filter__select">
+          <label for="bless-arch" data-i18n="blessingArchetypeLabel">{ui.blessingArchetypeLabel}</label>
+          <select id="bless-arch" name="arch">
+            <option value="" data-i18n="blessingAllArchetypes">{ui.blessingAllArchetypes}</option>
+            {archetypeOptions.map((opt) => {
+              const ob = p.tf((l) => `${blessingArchetypeLabel(opt.key, l)} · ${opt.count}`);
+              return <option value={opt.key} {...ob.attrs}>{ob.text}</option>;
+            })}
+          </select>
+        </div>
+        <div class="field arch-filter__select">
+          <label for="bless-role" data-i18n="blessingRoleLabel">{ui.blessingRoleLabel}</label>
+          <select id="bless-role" name="role">
+            <option value="" data-i18n="blessingAllRoles">{ui.blessingAllRoles}</option>
+            {roleOptions.map((opt) => {
+              const ob = p.tf((l) => `${blessingRoleLabel(opt.key, l)} · ${opt.count}`);
+              return <option value={opt.key} {...ob.attrs}>{ob.text}</option>;
+            })}
+          </select>
+        </div>
+        <div class="field arch-filter__select">
+          <label for="bless-char" data-i18n="blessingCharLabel">{ui.blessingCharLabel}</label>
+          <select id="bless-char" name="char">
+            <option value="" data-i18n="blessingAllChars">{ui.blessingAllChars}</option>
+            {charOptions.map((opt) => {
+              const ob = p.tf((l) => `${opt.ch ? characterName(opt.ch, l) : `#${opt.cid}`} · ${opt.count}`);
+              return <option value={opt.cid} {...ob.attrs}>{ob.text}</option>;
+            })}
+          </select>
+        </div>
+        <div class="field arch-filter__select" style="flex: 0 1 150px; min-width: 120px">
+          <label for="bless-sort" data-i18n="sortLabel">{ui.sortLabel}</label>
+          <select id="bless-sort" name="sort">
+            <option value="id" data-i18n="sortId">{ui.sortId}</option>
+            <option value="name" data-i18n="sortName">{ui.sortName}</option>
+            <option value="quality" data-i18n="blessingSortQuality">{ui.blessingSortQuality}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div id="bless-toolbar" class="filter-toolbar" tabindex="-1">
+    <div class="filter-toolbar__meta">
+      <span id="bless-count">{fmt(ui.blessingResultCount, { shown: total, total })}</span>
+      <button type="button" id="bless-reset" class="filter-reset-btn" data-i18n="resetFiltersLabel" hidden>
+        {ui.resetFiltersLabel}
+      </button>
+    </div>
+    <div class="filter-toolbar__actions">
+      <ViewToggle storageKey="hotel-blessings" targetId="bless-views" defaultView="gallery" />
+    </div>
+  </div>
+
+  <div id="bless-status" class="list-status-banner" role="alert" aria-live="polite" hidden></div>
+
+  <div id="bless-views" data-view="gallery">
+    <div id="bless-grid" class="item-grid bless-grid">
+      {publicBlessings.map((b) => {
+        const tier = blessingQualityTier(b) - 2;
+        const archLabel = blessingArchetypeLabel(b.archetype_key, 'zh');
+        const roleLabel = blessingRoleLabel(b.role_key, 'zh');
+        const charNames =
+          b.team_limit_type === 2
+            ? (b.team_limit_param ?? [])
+                .map((cid) => {
+                  const ch = charById.get(cid);
+                  return ch ? characterName(ch, 'zh') : `#${cid}`;
+                })
+                .filter(Boolean)
+            : [];
+        const subText =
+          charNames.length > 0
+            ? `${charNames.join(' / ')} · ${roleLabel}`
+            : [archLabel, roleLabel].filter(Boolean).join(' · ');
+        const brief = stripRichText(blessingBriefText(b, 'zh'));
+        const isTalent = isTalentUnlockedBlessing(b);
+        return (
+          <a class="item-card bless-card" href={hotelHref('blessings', String(b.id))}>
+            <span class={`capsule cap-4 bless-tier-${tier} bless-cap`}>
+              {b.icon ? (
+                <img src={assetUrl(b.icon)!} alt="" loading="lazy" decoding="async" />
+              ) : (
+                <span class="drop" aria-hidden="true" />
+              )}
+              {b.sub_icon && (
+                <span class="bless-sub-badge" aria-hidden="true">
+                  <img src={assetUrl(b.sub_icon)!} alt="" loading="lazy" decoding="async" />
+                </span>
+              )}
+            </span>
+            <span class="meta bless-card__meta">
+              <span class="bless-card__head">
+                <span class="name">{blessingName(b, 'zh')}</span>
+                <span class="id">#{b.id}</span>
+              </span>
+              <span class="sub">
+                <span class="type">{subText}</span>
+                <span class="bless-qual-tag" data-qual={String(blessingQualityTier(b))}>
+                  {blessingQualityLabel(b, 'zh')}
+                </span>
+              </span>
+              {brief && <span class="bless-brief">{brief}</span>}
+              <span class="bless-badges">
+                {b.shop_cost != null && (
+                  <span class="bless-badge bless-badge--cost">{b.shop_cost} {ui.blessingTicketUnit}</span>
+                )}
+                {(b.final_damage_bp ?? 0) > 0 && (
+                  <span class="bless-badge bless-badge--fd">
+                    +{formatFinalDamagePct(b.final_damage_bp!)}
+                  </span>
+                )}
+                {b.status === 'char_exclusive' && (
+                  <span class="bless-badge bless-badge--char">{ui.blessingPoolCharExclusive}</span>
+                )}
+                {isTalent && (
+                  <span class="bless-badge bless-badge--talent">{ui.blessingPoolTalentUnlock}</span>
+                )}
+              </span>
+            </span>
+          </a>
+        );
+      })}
+    </div>
+  </div>
+
+  <div id="bless-empty" class="empty-state" data-i18n="blessingNoMatch" hidden>{ui.blessingNoMatch}</div>
+
+  <script>
+    import type { Locale } from '../../data/i18n';
+    import { createListStatusBanner } from '../../scripts/list-controls';
+
+    interface BlessingRow {
+      id: number;
+      name: string;
+      brief: string;
+      search: string;
+      quality: 2 | 3 | 4;
+      qualityLabel: string;
+      status: string;
+      poolKind: 'active_shop' | 'char_exclusive';
+      archetypeKey: string;
+      archetypeLabel: string;
+      roleKey: string;
+      roleLabel: string;
+      shopCost: number | null;
+      finalDamageBp: number;
+      lockTalentId: number | null;
+      exclusiveCharIds: number[];
+      exclusiveCharNames: string[];
+      icon: string | null;
+      subIcon: string | null;
+    }
+
+    interface BlessingsDataset {
+      archetypes: Array<{ key: string; label: string; count: number }>;
+      roles: Array<{ key: string; label: string; count: number }>;
+      characters: Array<{ id: number; name: string; count: number }>;
+      items: BlessingRow[];
+    }
+
+    const form = document.getElementById('bless-filter-form') as HTMLFormElement | null;
+    const grid = document.getElementById('bless-grid');
+    const statusEl = document.getElementById('bless-status');
+    const emptyEl = document.getElementById('bless-empty');
+    const countLabel = document.getElementById('bless-count');
+    const resetBtn = document.getElementById('bless-reset') as HTMLButtonElement | null;
+    const moreToggleBtn = document.getElementById('bless-more-toggle') as HTMLButtonElement | null;
+    const morePanel = document.getElementById('bless-more-filters');
+    const clearMobileBtn = document.getElementById('bless-clear-mobile') as HTMLButtonElement | null;
+    const qInput = document.getElementById('bless-q') as HTMLInputElement | null;
+    const archSel = document.getElementById('bless-arch') as HTMLSelectElement | null;
+    const roleSel = document.getElementById('bless-role') as HTMLSelectElement | null;
+    const charSel = document.getElementById('bless-char') as HTMLSelectElement | null;
+    const sortSel = document.getElementById('bless-sort') as HTMLSelectElement | null;
+
+    if (form && grid && emptyEl && countLabel && resetBtn && qInput && archSel && roleSel && charSel && sortSel) {
+      const ssrTotal = Number(form.dataset.total || '0');
+      const hrefBase = form.dataset.hrefBase || '/hotel/blessings/';
+      const assetBase = form.dataset.base || '/';
+      const fallbackCountTpl = form.dataset.countTpl || '显示 {shown} / {total} 张';
+      const banner = createListStatusBanner(statusEl);
+
+      let dataset: BlessingsDataset | null = null;
+      let loadedLang: Locale | null = null;
+      let loadSeq = 0;
+
+      const currentLang = (): Locale =>
+        (window.__wikiI18n?.lang || (document.documentElement.dataset.lang as Locale) || 'zh');
+
+      const pillVal = (name: string) =>
+        form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
+
+      const setPillVal = (name: string, val: string) => {
+        const group = form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`);
+        if (!group) return;
+        group.dataset.value = val;
+        group.querySelectorAll<HTMLButtonElement>('[data-pill-value]').forEach((btn) => {
+          const active = (btn.dataset.pillValue || '') === val;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      };
+
+      const fmtPct = (bp: number) => {
+        const pct = bp / 100;
+        return Number.isInteger(pct) ? `${pct}%` : `${Number(pct.toFixed(2))}%`;
+      };
+
+      const countAdvancedActive = (): number => {
+        let n = 0;
+        if (archSel.value) n += 1;
+        if (roleSel.value) n += 1;
+        if (charSel.value) n += 1;
+        if (sortSel.value !== 'id') n += 1;
+        return n;
+      };
+
+      const updateFilterChrome = () => {
+        const hasAny = Boolean(
+          qInput.value.trim() ||
+          pillVal('quality') ||
+          pillVal('pool') ||
+          archSel.value ||
+          roleSel.value ||
+          charSel.value ||
+          sortSel.value !== 'id',
+        );
+        resetBtn.hidden = !hasAny;
+        if (clearMobileBtn) clearMobileBtn.hidden = !hasAny;
+        if (moreToggleBtn) {
+          const span = moreToggleBtn.querySelector('span');
+          const adv = countAdvancedActive();
+          const ui = window.__wikiI18n?.ui;
+          if (span) {
+            if (adv > 0) {
+              span.textContent = (ui?.moreFiltersActiveLabel || '更多筛选 ({n})').replace('{n}', String(adv));
+            } else {
+              span.textContent = ui?.moreFiltersLabel || '更多筛选';
+            }
+          }
+        }
+      };
+
+      const syncUrl = () => {
+        const params = new URLSearchParams();
+        const qv = qInput.value.trim();
+        const qual = pillVal('quality');
+        const pool = pillVal('pool');
+        if (qv) params.set('q', qv);
+        if (qual) params.set('quality', qual);
+        if (pool) params.set('pool', pool);
+        if (archSel.value) params.set('arch', archSel.value);
+        if (roleSel.value) params.set('role', roleSel.value);
+        if (charSel.value) params.set('char', charSel.value);
+        if (sortSel.value !== 'id') params.set('sort', sortSel.value);
+        const qs = params.toString();
+        const nextUrl = `${location.pathname}${qs ? `?${qs}` : ''}${location.hash || ''}`;
+        if (nextUrl !== `${location.pathname}${location.search}${location.hash || ''}`) {
+          history.replaceState(null, '', nextUrl);
+        }
+      };
+
+      const fillMeta = (shown: number, total: number) => {
+        const ui = window.__wikiI18n?.ui;
+        const tpl = ui?.blessingResultCount || fallbackCountTpl;
+        countLabel.textContent = tpl
+          .replace('{shown}', String(shown))
+          .replace('{total}', String(total));
+      };
+
+      const renderCard = (item: BlessingRow) => {
+        const ui = window.__wikiI18n?.ui;
+        const a = document.createElement('a');
+        a.className = 'item-card bless-card';
+        a.href = `${hrefBase}${item.id}/`;
+
+        const cap = document.createElement('span');
+        cap.className = `capsule cap-4 bless-tier-${item.quality - 2} bless-cap`;
+        if (item.icon) {
+          const img = document.createElement('img');
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.alt = '';
+          img.src = assetBase + item.icon.replace(/^\//, '');
+          cap.appendChild(img);
+        } else {
+          const drop = document.createElement('span');
+          drop.className = 'drop';
+          drop.setAttribute('aria-hidden', 'true');
+          cap.appendChild(drop);
+        }
+        if (item.subIcon) {
+          const badge = document.createElement('span');
+          badge.className = 'bless-sub-badge';
+          badge.setAttribute('aria-hidden', 'true');
+          const simg = document.createElement('img');
+          simg.loading = 'lazy';
+          simg.decoding = 'async';
+          simg.alt = '';
+          simg.src = assetBase + item.subIcon.replace(/^\//, '');
+          badge.appendChild(simg);
+          cap.appendChild(badge);
+        }
+
+        const meta = document.createElement('span');
+        meta.className = 'meta bless-card__meta';
+
+        const head = document.createElement('span');
+        head.className = 'bless-card__head';
+        const nameEl = document.createElement('span');
+        nameEl.className = 'name';
+        nameEl.textContent = item.name;
+        const idEl = document.createElement('span');
+        idEl.className = 'id';
+        idEl.textContent = `#${item.id}`;
+        head.append(nameEl, idEl);
+
+        const sub = document.createElement('span');
+        sub.className = 'sub';
+        const typeEl = document.createElement('span');
+        typeEl.className = 'type';
+        typeEl.textContent =
+          item.exclusiveCharNames.length > 0
+            ? `${item.exclusiveCharNames.join(' / ')} · ${item.roleLabel}`
+            : [item.archetypeLabel, item.roleLabel].filter(Boolean).join(' · ');
+        const qualEl = document.createElement('span');
+        qualEl.className = 'bless-qual-tag';
+        qualEl.dataset.qual = String(item.quality);
+        qualEl.textContent = item.qualityLabel;
+        sub.append(typeEl, qualEl);
+
+        meta.append(head, sub);
+
+        if (item.brief) {
+          const briefEl = document.createElement('span');
+          briefEl.className = 'bless-brief';
+          briefEl.textContent = item.brief;
+          meta.appendChild(briefEl);
+        }
+
+        const badges = document.createElement('span');
+        badges.className = 'bless-badges';
+        if (item.shopCost != null) {
+          const costEl = document.createElement('span');
+          costEl.className = 'bless-badge bless-badge--cost';
+          costEl.textContent = `${item.shopCost} ${ui?.blessingTicketUnit || '入住招待券'}`;
+          badges.appendChild(costEl);
+        }
+        if (item.finalDamageBp > 0) {
+          const fdEl = document.createElement('span');
+          fdEl.className = 'bless-badge bless-badge--fd';
+          fdEl.textContent = `+${fmtPct(item.finalDamageBp)}`;
+          badges.appendChild(fdEl);
+        }
+        if (item.status === 'char_exclusive') {
+          const chEl = document.createElement('span');
+          chEl.className = 'bless-badge bless-badge--char';
+          chEl.textContent = ui?.blessingPoolCharExclusive || '角色专属';
+          badges.appendChild(chEl);
+        }
+        if (item.lockTalentId != null) {
+          const tlEl = document.createElement('span');
+          tlEl.className = 'bless-badge bless-badge--talent';
+          tlEl.textContent = ui?.blessingPoolTalentUnlock || '天赋解锁';
+          badges.appendChild(tlEl);
+        }
+        if (badges.childElementCount > 0) {
+          meta.appendChild(badges);
+        }
+
+        a.append(cap, meta);
+        return a;
+      };
+
+      const filtered = (): BlessingRow[] => {
+        if (!dataset) return [];
+        const query = qInput.value.trim().toLowerCase();
+        const qual = pillVal('quality');
+        const pool = pillVal('pool');
+        const arch = archSel.value;
+        const role = roleSel.value;
+        const charId = charSel.value ? Number(charSel.value) : null;
+
+        const list = dataset.items.filter((item) => {
+          if (qual && String(item.quality) !== qual) return false;
+          if (pool === 'active_shop' && item.poolKind !== 'active_shop') return false;
+          if (pool === 'char_exclusive' && item.poolKind !== 'char_exclusive') return false;
+          if (pool === 'talent_unlock' && item.lockTalentId == null) return false;
+          if (arch && item.archetypeKey !== arch) return false;
+          if (role && item.roleKey !== role) return false;
+          if (charId != null && !item.exclusiveCharIds.includes(charId)) return false;
+          if (query && !item.search.includes(query)) return false;
+          return true;
+        });
+
+        const htmlLang = window.__wikiI18n?.htmlLang || document.documentElement.lang || 'zh-CN';
+        if (sortSel.value === 'name') {
+          list.sort((a, b) => a.name.localeCompare(b.name, htmlLang) || a.id - b.id);
+        } else if (sortSel.value === 'quality') {
+          list.sort((a, b) => b.quality - a.quality || (b.shopCost ?? 0) - (a.shopCost ?? 0) || a.id - b.id);
+        } else {
+          list.sort((a, b) => a.id - b.id);
+        }
+        return list;
+      };
+
+      const apply = () => {
+        if (!dataset) return;
+        const rows = filtered();
+        const frag = document.createDocumentFragment();
+        for (const row of rows) frag.appendChild(renderCard(row));
+        grid.replaceChildren(frag);
+        grid.hidden = rows.length === 0;
+        emptyEl.hidden = rows.length !== 0;
+        fillMeta(rows.length, dataset.items.length);
+        updateFilterChrome();
+        syncUrl();
+      };
+
+      const ensureLoaded = async (lang: Locale, retryAction: () => void): Promise<boolean> => {
+        if (dataset && loadedLang === lang) {
+          banner.clear();
+          return true;
+        }
+        const api = window.__wikiI18n;
+        if (!api) return false;
+        const seq = ++loadSeq;
+        banner.showLoading();
+        try {
+          const data = await api.fetchListData<BlessingsDataset>('blessings', lang);
+          if (seq !== loadSeq) return false;
+          dataset = data;
+          loadedLang = lang;
+          banner.clear();
+          return true;
+        } catch (err) {
+          console.error('[blessings] failed to load list dataset:', err);
+          if (seq === loadSeq) banner.showError(retryAction);
+          return false;
+        }
+      };
+
+      const refresh = async () => {
+        const ok = await ensureLoaded(currentLang(), () => void refresh());
+        if (!ok) return;
+        apply();
+      };
+
+      const resetAll = () => {
+        qInput.value = '';
+        archSel.value = '';
+        roleSel.value = '';
+        charSel.value = '';
+        sortSel.value = 'id';
+        window.__wikiResetPillGroups?.(form);
+        void refresh();
+      };
+
+      moreToggleBtn?.addEventListener('click', () => {
+        if (!morePanel) return;
+        const expanded = morePanel.classList.toggle('is-open');
+        moreToggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      });
+
+      form.addEventListener('submit', (e) => e.preventDefault());
+      form.addEventListener('pillchange', () => void refresh());
+      qInput.addEventListener('input', () => void refresh());
+      archSel.addEventListener('change', () => void refresh());
+      roleSel.addEventListener('change', () => void refresh());
+      charSel.addEventListener('change', () => {
+        if (charSel.value && pillVal('pool') === 'active_shop') {
+          setPillVal('pool', '');
+        }
+        void refresh();
+      });
+      sortSel.addEventListener('change', () => void refresh());
+      resetBtn.addEventListener('click', resetAll);
+      clearMobileBtn?.addEventListener('click', resetAll);
+
+      window.addEventListener('wiki:langchange', () => {
+        const lang = currentLang();
+        if (lang !== 'zh' || dataset !== null) {
+          void refresh();
+        } else {
+          fillMeta(ssrTotal, ssrTotal);
+          updateFilterChrome();
+        }
+      });
+
+      // Hydrate initial URL query deep-links if present
+      const initParams = new URLSearchParams(location.search);
+      const initQ = initParams.get('q') || '';
+      const initQual = initParams.get('quality') || '';
+      const initPool = initParams.get('pool') || '';
+      const initArch = initParams.get('arch') || '';
+      const initRole = initParams.get('role') || '';
+      const initChar = initParams.get('char') || '';
+      const initSort = initParams.get('sort') || 'id';
+      const hasInitFilter = Boolean(
+        initQ || initQual || initPool || initArch || initRole || initChar || initSort !== 'id',
+      );
+      if (initQ) qInput.value = initQ;
+      if (initQual) setPillVal('quality', initQual);
+      if (initPool) setPillVal('pool', initPool);
+      if (initArch) archSel.value = initArch;
+      if (initRole) roleSel.value = initRole;
+      if (initChar) charSel.value = initChar;
+      if (initSort === 'name' || initSort === 'quality') sortSel.value = initSort;
+      if (countAdvancedActive() > 0) {
+        morePanel?.classList.add('is-open');
+        moreToggleBtn?.setAttribute('aria-expanded', 'true');
+      }
+
+      updateFilterChrome();
+      if (hasInitFilter || currentLang() !== 'zh') {
+        void refresh();
+      }
+    }
+  </script>
+</Base>

@@ -7,6 +7,7 @@ interface MainEquipRarityData {
 
 interface MainEquipDetailPayload {
   key: string;
+  defaultItemId: number;
   defaultRarity: number;
   rarities: number[];
   studyLevels: number[];
@@ -107,7 +108,12 @@ function initMainEquipmentDetail(): void {
 
     // 2. Hero ID, Item link & Rarity tag
     if (variantIdEl) variantIdEl.textContent = String(rareData.id);
-    if (itemLinkEl) itemLinkEl.href = `${payload!.itemHrefBase}${rareData.id}/`;
+    if (itemLinkEl) {
+      itemLinkEl.href =
+        activeRarity === payload!.defaultRarity
+          ? `${payload!.itemHrefBase}${payload!.defaultItemId}/`
+          : `${payload!.itemHrefBase}${payload!.defaultItemId}/?r=${activeRarity}`;
+    }
     if (heroRarityEl) {
       heroRarityEl.textContent = '★'.repeat(activeRarity);
       heroRarityEl.classList.remove('r-1', 'r-2', 'r-3', 'r-4', 'r-5');

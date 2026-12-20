@@ -10,6 +10,7 @@ interface SubEquipRarityData {
 
 interface SubEquipDetailPayload {
   key: string;
+  defaultItemId: number;
   defaultLevel: number;
   defaultRarity: number;
   levels: number[];
@@ -121,7 +122,13 @@ function initSubEquipmentDetail(): void {
 
     // 2. Hero ID, Item link, Level & Rarity tags
     if (variantIdEl) variantIdEl.textContent = String(variant.id);
-    if (itemLinkEl) itemLinkEl.href = `${payload!.itemHrefBase}${variant.id}/`;
+    if (itemLinkEl) {
+      const isDefaultTier =
+        activeLevel === payload!.defaultLevel && activeRarity === payload!.defaultRarity;
+      itemLinkEl.href = isDefaultTier
+        ? `${payload!.itemHrefBase}${payload!.defaultItemId}/`
+        : `${payload!.itemHrefBase}${payload!.defaultItemId}/?lv=${activeLevel}&r=${activeRarity}`;
+    }
     if (heroLevelEl) heroLevelEl.textContent = String(activeLevel);
     if (heroRarityEl) {
       heroRarityEl.textContent = '★'.repeat(activeRarity);

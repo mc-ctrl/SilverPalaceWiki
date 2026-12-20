@@ -242,6 +242,12 @@
     border-color: rgba(28, 26, 23, 0.24);
   }
 
+  :root[data-theme='light'] .capsule.bless-tier-0,
+  :root[data-theme='light'] .capsule.bless-tier-1,
+  :root[data-theme='light'] .capsule.bless-tier-2 {
+    background: #23201c;
+  }
+
   /* ========================================================================
      Item Links, Reward Chips & Source Lists
      ======================================================================== */

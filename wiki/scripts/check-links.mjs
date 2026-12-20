@@ -11,6 +11,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSET_MANIFEST } from '../src/generated/asset-manifest.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
+import { buildEquipmentItemGroups } from '../src/data/itemGroups.ts';
+import { summarizeBlessings } from '../src/data/hotelBlessings.ts';
 import {
   LEGACY_CBT_CATALYST_ID_MIN,
   LEGACY_CBT_CATALYST_ID_MAX,
@@ -175,6 +177,7 @@ const manifestUrls = [
   ...Object.values(ASSET_MANIFEST.data.items),
   ...Object.values(ASSET_MANIFEST.data.equipment),
   ...Object.values(ASSET_MANIFEST.data.catalysts),
+  ...(ASSET_MANIFEST.data.blessings ? Object.values(ASSET_MANIFEST.data.blessings) : []),
   ...(ASSET_MANIFEST.data.dungeons ? Object.values(ASSET_MANIFEST.data.dungeons) : []),
   ...(ASSET_MANIFEST.data.achievements ? Object.values(ASSET_MANIFEST.data.achievements) : []),
   ...(ASSET_MANIFEST.data.memoryVaultBooks ? Object.values(ASSET_MANIFEST.data.memoryVaultBooks) : []),
@@ -214,6 +217,10 @@ for (const url of manifestUrls) {
         checkedIcons.add(row.icon);
         checkRootTarget(rel, row.icon);
       }
+      if (row.subIcon && !checkedIcons.has(row.subIcon)) {
+        checkedIcons.add(row.subIcon);
+        checkRootTarget(rel, row.subIcon);
+      }
     }
   }
 
@@ -249,14 +256,35 @@ if (i18nOobPages > 0) {
   );
 }
 
-// 3a. Verify public item ID set matches across items.json, /data/items-zh, /search/index-*, and sitemap
+// 3a. Verify public item ID set & equipment-item grouping consistency across items.json, dist HTML, /data/items-zh, /search/index-*, and sitemap
 if (existsSync(path.join(outputDir, 'items.json'))) {
   const rawItems = JSON.parse(readFileSync(path.join(outputDir, 'items.json'), 'utf-8'));
-  const vis = summarizeItemVisibility(rawItems.items ?? []);
+  const rawEquipForItemVis = existsSync(path.join(outputDir, 'equipment.json'))
+    ? JSON.parse(readFileSync(path.join(outputDir, 'equipment.json'), 'utf-8'))
+    : { SubEquipment: [], MainEquipment: [] };
+  const equipItemGrouping = buildEquipmentItemGroups(rawItems.items ?? [], rawEquipForItemVis);
+  const vis = summarizeItemVisibility(rawItems.items ?? [], {
+    collapsedVariantIds: equipItemGrouping.collapsedEquipmentVariantIds,
+  });
   const expectedPublicIds = new Set(vis.publicItems.map((x) => x.id));
   console.log(
-    `[check-links] items counts: raw=${vis.summary.raw}, public=${vis.summary.public}, id_only=${vis.summary.idOnly}, needs_review=${vis.summary.needsReview}, excluded=${vis.summary.excluded}`,
+    `[check-links] items counts: raw=${vis.summary.raw}, public=${vis.summary.public}, merged_variant=${vis.summary.mergedVariant}, preview_only=${vis.summary.previewOnly}, id_only=${vis.summary.idOnly}, needs_review=${vis.summary.needsReview}, excluded=${vis.summary.excluded}, routable=${vis.summary.routable}`,
   );
+
+  const builtItemPages = htmlFiles.filter((f) =>
+    /^items\/\d+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtItemPages.length !== vis.routableItems.length) {
+    semanticErrors.push(
+      `items HTML page count mismatch: built=${builtItemPages.length} vs expected routable=${vis.routableItems.length}`,
+    );
+  }
+
+  for (const collapsedId of [71201011, 72100001]) {
+    if (exactDistFiles.has(`items/${collapsedId}/index.html`)) {
+      semanticErrors.push(`collapsed equipment item route items/${collapsedId}/index.html should not be built`);
+    }
+  }
 
   const zhItemsFile = path.join(distRoot, ASSET_MANIFEST.data.items.zh.replace(/^\//, ''));
   if (existsSync(zhItemsFile)) {
@@ -325,6 +353,43 @@ if (existsSync(path.join(outputDir, 'items.json'))) {
         semanticErrors.push(`sitemap contains non-public item /items/${id}/`);
         break;
       }
+    }
+  }
+
+  // Verify preview_only (72010001 with suit 1 link, 72010016 without suit 16 dead link) & B-class noindex samples
+  const iPreview1 = readDistHtml('items/72010001/index.html');
+  if (iPreview1) {
+    if (!iPreview1.includes('content="noindex, follow"') || !iPreview1.includes('data-i18n="itemPreviewOnlyNotice"')) {
+      semanticErrors.push('items/72010001 missing noindex or itemPreviewOnlyNotice');
+    }
+    if (!iPreview1.includes('href="/equipment/suit/1/"')) {
+      semanticErrors.push('items/72010001 missing suit jump link /equipment/suit/1/');
+    }
+  }
+  const iPreview16 = readDistHtml('items/72010016/index.html');
+  if (iPreview16) {
+    if (!iPreview16.includes('content="noindex, follow"') || !iPreview16.includes('data-i18n="itemPreviewOnlyNotice"')) {
+      semanticErrors.push('items/72010016 missing noindex or itemPreviewOnlyNotice');
+    }
+    if (iPreview16.includes('/equipment/suit/16/')) {
+      semanticErrors.push('items/72010016 should not link to non-existent /equipment/suit/16/');
+    }
+  }
+  for (const bNoiseId of [81201001, 72000001, 29900001, 14110001, 22210024, 22230007, 21700043]) {
+    if (expectedPublicIds.has(bNoiseId)) {
+      semanticErrors.push(`B-class noise item ${bNoiseId} should not be in publicItems`);
+    }
+    const html = readDistHtml(`items/${bNoiseId}/index.html`);
+    if (html && !html.includes('content="noindex, follow"')) {
+      semanticErrors.push(`items/${bNoiseId} missing noindex meta tag`);
+    }
+  }
+
+  // Verify 404.html includes client-side fallback redirects for collapsed equipment items
+  const html404 = readDistHtml('404.html');
+  if (html404) {
+    if (!html404.includes('71705') || !html404.includes('72500')) {
+      semanticErrors.push('404.html missing client-side fallback redirect for collapsed /items/71... and /items/72...');
     }
   }
 }
@@ -439,18 +504,29 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
     }
   }
 
-  const itemSubSample = readDistHtml('items/71201011/index.html');
-  if (itemSubSample && !/href="\/equipment\/sub\/011\/\?lv=20(?:&amp;|&#38;|&)r=1"/.test(itemSubSample)) {
-    semanticErrors.push('items/71201011 missing bidirectional link to /equipment/sub/011/?lv=20&r=1');
+  const itemSubSample = readDistHtml('items/71705011/index.html');
+  if (itemSubSample) {
+    if (!/href="\/equipment\/sub\/011\/"/.test(itemSubSample)) {
+      semanticErrors.push('items/71705011 missing bidirectional link to /equipment/sub/011/');
+    }
+    if (!itemSubSample.includes('data-item-equip-variants') || !itemSubSample.includes('id="item-equip-variants-data"')) {
+      semanticErrors.push('items/71705011 missing equipment variant switcher');
+    }
   }
 
-  const itemMain1Sample = readDistHtml('items/72100001/index.html');
-  if (itemMain1Sample && !/href="\/equipment\/main\/001\/\?r=1"/.test(itemMain1Sample)) {
-    semanticErrors.push('items/72100001 missing bidirectional link to /equipment/main/001/?r=1');
-  }
   const itemMain5Sample = readDistHtml('items/72500001/index.html');
-  if (itemMain5Sample && !/href="\/equipment\/main\/001\/"/.test(itemMain5Sample)) {
-    semanticErrors.push('items/72500001 missing bidirectional link to /equipment/main/001/');
+  if (itemMain5Sample) {
+    if (!/href="\/equipment\/main\/001\/"/.test(itemMain5Sample)) {
+      semanticErrors.push('items/72500001 missing bidirectional link to /equipment/main/001/');
+    }
+    if (!itemMain5Sample.includes('data-item-equip-variants') || !itemMain5Sample.includes('id="item-equip-variants-data"')) {
+      semanticErrors.push('items/72500001 missing equipment variant switcher');
+    }
+  }
+
+  const cm31100 = readDistHtml('commissions/31100/index.html');
+  if (cm31100 && !/href="\/items\/71705111\/\?lv=20(?:&amp;|&#38;|&)r=1"/.test(cm31100)) {
+    semanticErrors.push('commissions/31100 missing canonical item reward link /items/71705111/?lv=20&r=1');
   }
 
   // Validate Cloudflare Pages _redirects limits & legacy redirect targets
@@ -662,6 +738,115 @@ if (existsSync(path.join(outputDir, 'memory_vault.json'))) {
   }
   console.log(
     `[check-links] memory-vault: books=${builtBookPages.length}, gossips=${expectedGossipCount}, observations=${expectedObsCount} (total=${expectedMvTotal})`,
+  );
+}
+
+// 3a5. Verify Hilbert Hotel Privilege Cards (Blessings) visibility convergence (181 HTML / 126 public)
+if (existsSync(path.join(outputDir, 'wantedposterbless.json'))) {
+  const rawBless = JSON.parse(readFileSync(path.join(outputDir, 'wantedposterbless.json'), 'utf-8'));
+  const allBless = (rawBless.categories ?? []).flatMap((c) => c.items ?? []);
+  const blessVis = summarizeBlessings(allBless);
+  const expectedPublicBlessIds = new Set(blessVis.publicBlessings.map((b) => b.id));
+
+  const builtBlessPages = htmlFiles.filter((f) =>
+    /^hotel\/blessings\/\d+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtBlessPages.length !== allBless.length) {
+    semanticErrors.push(
+      `hotel/blessings HTML page count mismatch: built=${builtBlessPages.length} vs expected=${allBless.length}`,
+    );
+  }
+
+  const zhBlessDataUrl = ASSET_MANIFEST.data.blessings?.zh;
+  if (!zhBlessDataUrl) {
+    semanticErrors.push('ASSET_MANIFEST.data.blessings.zh missing');
+  } else {
+    const zhBlessFile = path.join(distRoot, zhBlessDataUrl.replace(/^\//, ''));
+    if (existsSync(zhBlessFile)) {
+      const parsed = JSON.parse(readFileSync(zhBlessFile, 'utf-8'));
+      const dataIds = new Set((parsed.items || []).map((x) => x.id));
+      if (
+        dataIds.size !== expectedPublicBlessIds.size ||
+        [...expectedPublicBlessIds].some((id) => !dataIds.has(id))
+      ) {
+        semanticErrors.push(
+          `blessings list dataset ID mismatch: data=${dataIds.size} vs expected public=${expectedPublicBlessIds.size}`,
+        );
+      }
+    }
+  }
+
+  for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
+    const sFile = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(sFile)) continue;
+    const parsed = JSON.parse(readFileSync(sFile, 'utf-8'));
+    const hotelModIdx = (parsed.m || []).indexOf('hotel');
+    const searchBlessIds = new Set(
+      (parsed.r || [])
+        .filter((row) => row[0] === hotelModIdx && row[5] === 'blessings')
+        .map((row) => row[1]),
+    );
+    if (
+      searchBlessIds.size !== expectedPublicBlessIds.size ||
+      [...expectedPublicBlessIds].some((id) => !searchBlessIds.has(id))
+    ) {
+      semanticErrors.push(
+        `search index (${lang}) blessings ID set mismatch: search=${searchBlessIds.size} vs public=${expectedPublicBlessIds.size}`,
+      );
+    }
+  }
+
+  const sitemapFilesForBless = allFiles.filter((f) => /sitemap-\d+\.xml$/i.test(f));
+  for (const sm of sitemapFilesForBless) {
+    const xml = readFileSync(sm, 'utf-8');
+    for (const id of blessVis.archivedBlessingIds) {
+      if (xml.includes(`/hotel/blessings/${id}/</loc>`)) {
+        semanticErrors.push(`sitemap contains archived blessing /hotel/blessings/${id}/`);
+        break;
+      }
+    }
+  }
+
+  const blessListHtml = readDistHtml('hotel/blessings/index.html');
+  if (blessListHtml) {
+    if (!blessListHtml.includes('data-blessing-filter')) {
+      semanticErrors.push('hotel/blessings/index.html missing data-blessing-filter');
+    }
+    if (blessListHtml.includes('矩阵乘法')) {
+      semanticErrors.push('hotel/blessings/index.html leaked archived CBT card 矩阵乘法');
+    }
+  }
+
+  const b10101 = readDistHtml('hotel/blessings/10101/index.html');
+  if (b10101) {
+    if (b10101.includes('content="noindex, follow"')) {
+      semanticErrors.push('hotel/blessings/10101 should be indexable (active_shop)');
+    }
+    if (!b10101.includes('+5%') || !b10101.includes('120')) {
+      semanticErrors.push('hotel/blessings/10101 missing +5% hidden final damage or 120 shop cost');
+    }
+  }
+  const b11208 = readDistHtml('hotel/blessings/11208/index.html');
+  if (b11208 && !b11208.includes('href="/hotel/talents/1126/"')) {
+    semanticErrors.push('hotel/blessings/11208 missing talent unlock link /hotel/talents/1126/');
+  }
+  const b12209 = readDistHtml('hotel/blessings/12209/index.html');
+  if (b12209 && (!b12209.includes('360') || !b12209.includes('+22.5%'))) {
+    semanticErrors.push('hotel/blessings/12209 missing special 360 cost or +22.5% final damage');
+  }
+  const b150101 = readDistHtml('hotel/blessings/150101/index.html');
+  if (b150101 && !b150101.includes('bless-anomaly-box')) {
+    semanticErrors.push('hotel/blessings/150101 missing collapsible CBT name anomaly note');
+  }
+  for (const archId of [1001, 10202]) {
+    const html = readDistHtml(`hotel/blessings/${archId}/index.html`);
+    if (html && (!html.includes('content="noindex, follow"') || !html.includes('notice-callout--info'))) {
+      semanticErrors.push(`hotel/blessings/${archId} missing noindex or archive notice callout`);
+    }
+  }
+
+  console.log(
+    `[check-links] hotel/blessings: total=${builtBlessPages.length} HTML, public=${expectedPublicBlessIds.size} (shop=${blessVis.summary.activeShop}, char=${blessVis.summary.charExclusive}), archived=${blessVis.summary.archived}`,
   );
 }
 

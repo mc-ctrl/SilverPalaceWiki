@@ -1,7 +1,6 @@
 ---
 import ItemIcon from './ItemIcon.astro';
-import { itemById, textOf } from '../data/items';
-import { itemHref } from '../data/paths';
+import { canonicalItemHref, itemById, textOf } from '../data/items';
 import type { PageI18nCollector } from '../data/pageI18n';
 
 interface Props {
@@ -20,7 +19,7 @@ const rarity = item?.rarity ?? 1;
 const showCount = count != null && count !== '' && count !== 0 && count !== '0';
 ---
 {item ? (
-  <a class="item-link" href={itemHref(itemId)}>
+  <a class="item-link" href={canonicalItemHref(itemId)}>
     {icon && <ItemIcon icon={icon} name={name} nameKey={nameKey} rarity={rarity} size={48} />}
     <span class="item-link-name" data-t={nameKey !== undefined ? String(nameKey) : undefined}>{name}</span>
     {showCount && <span class="item-link-count">× {count}</span>}

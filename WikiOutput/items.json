@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "schema_version": "1.1",
-    "generated_at": "2026-12-19T22:29:44+0800",
-    "description": "Structured Item data for Release wiki consumption (12 languages, AccessPathIDs + DescParams)",
+    "schema_version": "1.2",
+    "generated_at": "2026-12-20T19:32:22+0800",
+    "description": "Structured Item data for Release wiki consumption (12 languages, AccessPathIDs + DescParams + disambiguation metadata)",
     "source_files": [
       "Data/TableData/Binary/Client/p/itemtable.json (P_ItemTable)",
       "Data/TableData/Binary/Client/c/itemuitable.json (C_ItemUITable)",
@@ -10,6 +10,11 @@
       "Data/TableData/Binary/Client/c/itemtypedesctable.json (C_ItemTypeDescTable)",
       "Data/TableData/Binary/Client/c/accesspathtable.json (C_AccessPathTable)",
       "Data/TableData/Binary/Client/c/systemjumptable.json (C_SystemJumpTable)",
+      "Data/TableData/Binary/Client/p/affinitylevel.json (P_AffinityLevel)",
+      "Data/TableData/Binary/Client/c/characterclienttable.json (C_CharacterClientTable)",
+      "Data/TableData/Binary/Client/p/wantedpostertable.json (P_WantedPosterTable)",
+      "Data/TableData/Binary/Client/p/headicontable.json (P_HeadIconTable)",
+      "Data/TableData/Binary/Client/p/titletable.json (P_TitleTable)",
       "Data/TableData/Binary/Client/c/{12 langs}.json"
     ]
   },
@@ -38769,7 +38774,15 @@
       "hold_limit": 99999999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "time_limit": {
+        "type": 1,
+        "absolute_expire_time": "2027-01-25 05:59:59",
+        "exchange_item": [
+          770002,
+          90
+        ]
+      }
     },
     {
       "id": 21206001,
@@ -49519,7 +49532,11 @@
             "th": "แผนประจำขั้น"
           }
         }
-      ]
+      ],
+      "time_limit": {
+        "type": 1,
+        "absolute_expire_time": "2027-01-25 05:59:59"
+      }
     },
     {
       "id": 21308003,
@@ -49643,7 +49660,14 @@
             "th": "แผนประจำขั้น"
           }
         }
-      ]
+      ],
+      "time_limit": {
+        "type": 4,
+        "exchange_item": [
+          770002,
+          10
+        ]
+      }
     },
     {
       "id": 21308004,
@@ -49767,7 +49791,15 @@
             "th": "แผนประจำขั้น"
           }
         }
-      ]
+      ],
+      "time_limit": {
+        "type": 3,
+        "clear_cycle": 1,
+        "exchange_item": [
+          1,
+          1000
+        ]
+      }
     },
     {
       "id": 21308005,
@@ -49891,7 +49923,11 @@
             "th": "แผนประจำขั้น"
           }
         }
-      ]
+      ],
+      "time_limit": {
+        "type": 3,
+        "clear_cycle": 2
+      }
     },
     {
       "id": 21308006,
@@ -50015,7 +50051,15 @@
             "th": "แผนประจำขั้น"
           }
         }
-      ]
+      ],
+      "time_limit": {
+        "type": 3,
+        "clear_cycle": 3,
+        "exchange_item": [
+          1,
+          1000
+        ]
+      }
     },
     {
       "id": 21308007,
@@ -50139,7 +50183,11 @@
             "th": "แผนประจำขั้น"
           }
         }
-      ]
+      ],
+      "time_limit": {
+        "type": 2,
+        "expire_cd_second": 3600
+      }
     },
     {
       "id": 21400001,
@@ -72065,7 +72113,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1004,
+      "affinity_level": 1
     },
     {
       "id": 21900020,
@@ -72142,7 +72192,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1501,
+      "affinity_level": 1
     },
     {
       "id": 21900021,
@@ -72219,7 +72271,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1505,
+      "affinity_level": 1
     },
     {
       "id": 21900022,
@@ -72296,7 +72350,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1004,
+      "affinity_level": 3
     },
     {
       "id": 21900023,
@@ -72373,7 +72429,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1501,
+      "affinity_level": 3
     },
     {
       "id": 21900024,
@@ -72450,7 +72508,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1505,
+      "affinity_level": 3
     },
     {
       "id": 21900025,
@@ -72527,7 +72587,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1004,
+      "affinity_level": 7
     },
     {
       "id": 21900026,
@@ -72604,7 +72666,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1501,
+      "affinity_level": 9
     },
     {
       "id": 21900027,
@@ -72681,7 +72745,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1505,
+      "affinity_level": 9
     },
     {
       "id": 21900028,
@@ -72758,7 +72824,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1003,
+      "affinity_level": 1
     },
     {
       "id": 21900029,
@@ -72835,7 +72903,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1504,
+      "affinity_level": 1
     },
     {
       "id": 21900030,
@@ -72912,7 +72982,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1008,
+      "affinity_level": 1
     },
     {
       "id": 21900031,
@@ -72989,7 +73061,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1503,
+      "affinity_level": 1
     },
     {
       "id": 21900032,
@@ -73066,7 +73140,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1006,
+      "affinity_level": 1
     },
     {
       "id": 21900033,
@@ -73143,7 +73219,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1007,
+      "affinity_level": 1
     },
     {
       "id": 21900034,
@@ -73220,7 +73298,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1005,
+      "affinity_level": 1
     },
     {
       "id": 21900035,
@@ -73297,7 +73377,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1009,
+      "affinity_level": 1
     },
     {
       "id": 21900036,
@@ -73374,7 +73456,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1502,
+      "affinity_level": 1
     },
     {
       "id": 21900037,
@@ -73451,7 +73535,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1016,
+      "affinity_level": 1
     },
     {
       "id": 21900038,
@@ -73528,7 +73614,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1003,
+      "affinity_level": 3
     },
     {
       "id": 21900039,
@@ -73605,7 +73693,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1504,
+      "affinity_level": 3
     },
     {
       "id": 21900040,
@@ -73682,7 +73772,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1008,
+      "affinity_level": 3
     },
     {
       "id": 21900041,
@@ -73759,7 +73851,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1503,
+      "affinity_level": 3
     },
     {
       "id": 21900042,
@@ -73836,7 +73930,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1006,
+      "affinity_level": 3
     },
     {
       "id": 21900043,
@@ -73913,7 +74009,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1007,
+      "affinity_level": 3
     },
     {
       "id": 21900044,
@@ -73990,7 +74088,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1005,
+      "affinity_level": 3
     },
     {
       "id": 21900045,
@@ -74067,7 +74167,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1009,
+      "affinity_level": 3
     },
     {
       "id": 21900046,
@@ -74144,7 +74246,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1502,
+      "affinity_level": 3
     },
     {
       "id": 21900047,
@@ -74221,7 +74325,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1016,
+      "affinity_level": 3
     },
     {
       "id": 21900048,
@@ -74298,7 +74404,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1004,
+      "affinity_level": 9
     },
     {
       "id": 21900049,
@@ -74375,7 +74483,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1003,
+      "affinity_level": 9
     },
     {
       "id": 21900050,
@@ -74452,7 +74562,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1504,
+      "affinity_level": 9
     },
     {
       "id": 21900051,
@@ -74529,7 +74641,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1008,
+      "affinity_level": 9
     },
     {
       "id": 21900052,
@@ -74606,7 +74720,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1503,
+      "affinity_level": 9
     },
     {
       "id": 21900053,
@@ -74683,7 +74799,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1003
     },
     {
       "id": 21900054,
@@ -74760,7 +74877,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1504
     },
     {
       "id": 21900055,
@@ -74837,7 +74955,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1008
     },
     {
       "id": 21900056,
@@ -74914,7 +75033,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1503
     },
     {
       "id": 21900057,
@@ -74991,7 +75111,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1006
     },
     {
       "id": 21900058,
@@ -75068,7 +75189,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1007
     },
     {
       "id": 21900059,
@@ -75145,7 +75267,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1005
     },
     {
       "id": 21900060,
@@ -75222,7 +75345,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1009,
+      "affinity_level": 9
     },
     {
       "id": 21900061,
@@ -75299,7 +75424,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1502
     },
     {
       "id": 21900062,
@@ -75376,7 +75502,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1016
     },
     {
       "id": 21900063,
@@ -75453,7 +75580,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1004
     },
     {
       "id": 21900064,
@@ -75530,7 +75658,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1505
     },
     {
       "id": 21900065,
@@ -76377,7 +76506,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1507,
+      "affinity_level": 1
     },
     {
       "id": 21900076,
@@ -76454,7 +76585,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1509,
+      "affinity_level": 1
     },
     {
       "id": 21900077,
@@ -76531,7 +76664,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1011,
+      "affinity_level": 1
     },
     {
       "id": 21900078,
@@ -76608,7 +76743,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1014,
+      "affinity_level": 1
     },
     {
       "id": 21900079,
@@ -76685,7 +76822,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1013,
+      "affinity_level": 1
     },
     {
       "id": 21900080,
@@ -76762,7 +76901,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1010,
+      "affinity_level": 1
     },
     {
       "id": 21900081,
@@ -76839,7 +76980,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1507,
+      "affinity_level": 3
     },
     {
       "id": 21900082,
@@ -76916,7 +77059,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1509,
+      "affinity_level": 3
     },
     {
       "id": 21900083,
@@ -76993,7 +77138,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1011,
+      "affinity_level": 3
     },
     {
       "id": 21900084,
@@ -77070,7 +77217,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1014,
+      "affinity_level": 3
     },
     {
       "id": 21900085,
@@ -77147,7 +77296,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1013,
+      "affinity_level": 3
     },
     {
       "id": 21900086,
@@ -77224,7 +77375,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1010,
+      "affinity_level": 3
     },
     {
       "id": 21900087,
@@ -77301,7 +77454,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1507,
+      "affinity_level": 9
     },
     {
       "id": 21900088,
@@ -77378,7 +77533,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1502,
+      "affinity_level": 9
     },
     {
       "id": 21900089,
@@ -77455,7 +77612,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1013,
+      "affinity_level": 9
     },
     {
       "id": 21900090,
@@ -77532,7 +77691,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1016,
+      "affinity_level": 9
     },
     {
       "id": 21900091,
@@ -77609,7 +77770,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1014,
+      "affinity_level": 9
     },
     {
       "id": 21900092,
@@ -77686,7 +77849,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1011,
+      "affinity_level": 9
     },
     {
       "id": 21900093,
@@ -77763,7 +77928,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1007,
+      "affinity_level": 9
     },
     {
       "id": 21900094,
@@ -77840,7 +78007,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1006,
+      "affinity_level": 9
     },
     {
       "id": 21900095,
@@ -77917,7 +78086,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1005,
+      "affinity_level": 9
     },
     {
       "id": 21900096,
@@ -77994,7 +78165,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1010,
+      "affinity_level": 9
     },
     {
       "id": 21900097,
@@ -78071,7 +78244,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1509,
+      "affinity_level": 9
     },
     {
       "id": 21900098,
@@ -78148,7 +78323,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1004,
+      "affinity_level": 4
     },
     {
       "id": 21900099,
@@ -78225,7 +78402,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1004,
+      "affinity_level": 10
     },
     {
       "id": 21900100,
@@ -78302,7 +78481,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1501,
+      "affinity_level": 4
     },
     {
       "id": 21900101,
@@ -78379,7 +78560,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1504,
+      "affinity_level": 4
     },
     {
       "id": 21900102,
@@ -78456,7 +78639,9 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1505,
+      "affinity_level": 4
     },
     {
       "id": 21900103,
@@ -78533,7 +78718,9 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1507,
+      "affinity_level": 4
     },
     {
       "id": 21900104,
@@ -78610,7 +78797,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1004,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900105,
@@ -78687,7 +78881,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1501,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900106,
@@ -78764,7 +78965,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1505,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900107,
@@ -78841,7 +79049,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1003,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900108,
@@ -78918,7 +79133,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1504,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900109,
@@ -78995,7 +79217,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1008,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900110,
@@ -79072,7 +79301,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1503,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900111,
@@ -79149,7 +79385,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1006,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900112,
@@ -79226,7 +79469,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1007,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900113,
@@ -79303,7 +79553,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1005,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900114,
@@ -79380,7 +79637,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1009,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900115,
@@ -79457,7 +79721,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1502,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900116,
@@ -79534,7 +79805,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1016,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900117,
@@ -79611,7 +79889,9 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1507,
+      "affinity_level": 2
     },
     {
       "id": 21900118,
@@ -79688,7 +79968,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1509,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900119,
@@ -79765,7 +80052,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1011,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900120,
@@ -79842,7 +80136,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1014,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900121,
@@ -79919,7 +80220,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1013,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 21900122,
@@ -79996,7 +80304,14 @@
       "hold_limit": 999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_character_id": 1010,
+      "affinity_level": 2,
+      "affinity_levels": [
+        2,
+        5,
+        8
+      ]
     },
     {
       "id": 22100001,
@@ -80214,7 +80529,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210002,
@@ -80314,7 +80630,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210003,
@@ -80414,7 +80731,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210004,
@@ -80514,7 +80832,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210005,
@@ -80614,7 +80933,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210006,
@@ -80714,7 +81034,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210007,
@@ -80814,7 +81135,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210008,
@@ -80914,7 +81236,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210009,
@@ -81014,7 +81337,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210010,
@@ -81114,7 +81438,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210011,
@@ -81214,7 +81539,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210012,
@@ -81314,7 +81640,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210013,
@@ -81414,7 +81741,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210014,
@@ -81514,7 +81842,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210015,
@@ -81614,7 +81943,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210016,
@@ -81714,7 +82044,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210017,
@@ -81814,7 +82145,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210018,
@@ -81914,7 +82246,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210019,
@@ -82014,7 +82347,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210020,
@@ -82114,7 +82448,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210021,
@@ -82214,7 +82549,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210022,
@@ -82314,7 +82650,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210023,
@@ -82414,7 +82751,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210024,
@@ -82514,7 +82852,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210025,
@@ -82614,7 +82953,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210026,
@@ -82693,7 +83033,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "show_strategy": 1
     },
     {
       "id": 22210027,
@@ -82793,7 +83134,8 @@
             "th": "คำสั่งนักสืบ"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210028,
@@ -82895,7 +83237,8 @@
             "th": "เก็บดาราสู่ราตรี"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22210029,
@@ -82997,7 +83340,8 @@
             "th": "เก็บดาราสู่ราตรี"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210030,
@@ -83097,7 +83441,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1502,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210031,
@@ -83197,7 +83544,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1004,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210032,
@@ -83297,7 +83647,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1501,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210033,
@@ -83397,7 +83750,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1003,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210034,
@@ -83497,7 +83853,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1505,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210035,
@@ -83597,7 +83956,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1006,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210036,
@@ -83697,7 +84059,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1007,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210037,
@@ -83797,7 +84162,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1503,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210038,
@@ -83897,7 +84265,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1005,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210039,
@@ -83997,7 +84368,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1504,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210040,
@@ -84097,7 +84471,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1009,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210041,
@@ -84197,7 +84574,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1016,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210042,
@@ -84297,7 +84677,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1008,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210043,
@@ -84397,7 +84780,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1011,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210044,
@@ -84497,7 +84883,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1010,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210045,
@@ -84597,7 +84986,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1509,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210046,
@@ -84697,7 +85089,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1013,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210047,
@@ -84797,7 +85192,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1014,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210048,
@@ -84897,7 +85295,10 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "affinity_character_id": 1507,
+      "affinity_level": 6,
+      "show_strategy": 1
     },
     {
       "id": 22210049,
@@ -84976,7 +85377,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "show_strategy": 1
     },
     {
       "id": 22210050,
@@ -85076,7 +85478,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210051,
@@ -85176,7 +85579,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210052,
@@ -85276,7 +85680,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210053,
@@ -85376,7 +85781,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210054,
@@ -85476,7 +85882,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210055,
@@ -85576,7 +85983,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210056,
@@ -85676,7 +86084,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210057,
@@ -85776,7 +86185,8 @@
             "th": "ปลดล็อกหลังได้รับตัวละคร"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22210058,
@@ -85876,7 +86286,8 @@
             "th": "ปลดล็อกหลังค่าความรู้ใจกับตัวละครเพิ่มขึ้น"
           }
         }
-      ]
+      ],
+      "show_strategy": 2
     },
     {
       "id": 22220001,
@@ -86696,7 +87107,8 @@
             "th": "กลเกมลับเถาวัลย์แดง"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22230002,
@@ -86796,7 +87208,8 @@
             "th": "การทดลองจำลอง"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22230003,
@@ -86875,7 +87288,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "show_strategy": 2
     },
     {
       "id": 22230004,
@@ -86954,7 +87368,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "show_strategy": 2
     },
     {
       "id": 22230005,
@@ -87033,7 +87448,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "show_strategy": 2
     },
     {
       "id": 22230006,
@@ -87112,7 +87528,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "show_strategy": 2
     },
     {
       "id": 22230007,
@@ -87191,7 +87608,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "show_strategy": 2
     },
     {
       "id": 22230008,
@@ -87270,7 +87688,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "show_strategy": 2
     },
     {
       "id": 22230009,
@@ -87349,7 +87768,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "show_strategy": 2
     },
     {
       "id": 22230010,
@@ -87451,7 +87871,8 @@
             "th": "เก็บดาราสู่ราตรี"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22230011,
@@ -87553,7 +87974,8 @@
             "th": "เก็บดาราสู่ราตรี"
           }
         }
-      ]
+      ],
+      "show_strategy": 1
     },
     {
       "id": 22230012,
@@ -87632,7 +88054,8 @@
       "hold_limit": 1,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "show_strategy": 2
     },
     {
       "id": 22240001,
@@ -92924,7 +93347,22 @@
       "hold_limit": 99999999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "hotel_layer_id": 101,
+      "hotel_layer_names": {
+        "zh": "辉煌岁月层级",
+        "en": "Tiers of Glory",
+        "ko": "찬란한 세월 단계",
+        "zhtw": "輝煌歲月層級",
+        "ja": "輝ける時代ランク",
+        "de": "Ränge des Ruhms",
+        "es": "Pisos de gloria",
+        "fr": "Degrés de gloire",
+        "id": "Tiers of Glory",
+        "pt": "Níveis de Glória",
+        "ru": "Ранги славы",
+        "th": "ชั้นห้วงเวลารุ่งโรจน์"
+      }
     },
     {
       "id": 31000003,
@@ -93313,7 +93751,22 @@
       "hold_limit": 99999999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "hotel_layer_id": 102,
+      "hotel_layer_names": {
+        "zh": "窃语与秘辛层级",
+        "en": "Tiers of Hardship",
+        "ko": "속삭임과 비화 단계",
+        "zhtw": "竊語與祕辛層級",
+        "ja": "秘密とささやきランク",
+        "de": "Ränge der Not",
+        "es": "Pisos de adversidad",
+        "fr": "Degrés d'adversité",
+        "id": "Tiers of Hardship",
+        "pt": "Níveis de Adversidade",
+        "ru": "Ранги невзгод",
+        "th": "ชั้นเสียงกระซิบและเรื่องลับ"
+      }
     },
     {
       "id": 31000008,
@@ -93390,7 +93843,22 @@
       "hold_limit": 99999999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "hotel_layer_id": 103,
+      "hotel_layer_names": {
+        "zh": "摩登时代层级",
+        "en": "Tiers of Modernity",
+        "ko": "모던 에이지 단계",
+        "zhtw": "摩登時代層級",
+        "ja": "モダンエイジランク",
+        "de": "Ränge der Moderne",
+        "es": "Pisos de modernidad",
+        "fr": "Degrés de modernité",
+        "id": "Tiers of Modernity",
+        "pt": "Níveis de Modernidade",
+        "ru": "Ранги современности",
+        "th": "ชั้นยุคโมเดิร์น"
+      }
     },
     {
       "id": 32000000,

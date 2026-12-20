@@ -1511,4 +1511,221 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+
+  /* ========================================================================
+     Hilbert Hotel — Privilege Cards (Blessings) List & Detail
+     ======================================================================== */
+  .bless-grid {
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  }
+
+  [data-view='compact'] .bless-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+
+  .bless-card {
+    align-items: flex-start;
+  }
+
+  .bless-cap {
+    position: relative;
+    overflow: visible;
+  }
+
+  .bless-cap > img {
+    border-radius: inherit;
+  }
+
+  .bless-sub-badge {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-strong);
+    display: grid;
+    place-items: center;
+    padding: 2px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .bless-sub-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  :root[data-theme='light'] .bless-sub-badge {
+    background: #23201c;
+    border-color: rgba(28, 26, 23, 0.35);
+  }
+
+  .bless-card__meta {
+    gap: 4px;
+  }
+
+  .bless-card__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .bless-qual-tag {
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .bless-qual-tag[data-qual='2'] { color: var(--r3); }
+  .bless-qual-tag[data-qual='3'] { color: var(--r4); }
+  .bless-qual-tag[data-qual='4'] { color: var(--r5); }
+
+  .bless-brief {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ink-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .bless-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .bless-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.3;
+    padding: 2px 6px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+
+  .bless-badge--fd {
+    border-color: var(--line-brass);
+    background: color-mix(in srgb, var(--accent-brass-soft) 55%, var(--bg-sunken));
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .bless-badge--fd {
+    color: var(--accent-brass);
+  }
+
+  .bless-badge--char {
+    border-color: color-mix(in srgb, var(--r5) 45%, var(--line-subtle));
+    color: var(--r5);
+  }
+
+  .bless-badge--talent {
+    border-color: color-mix(in srgb, var(--r4) 45%, var(--line-subtle));
+    color: var(--r4);
+  }
+
+  [data-view='compact'] .bless-brief,
+  [data-view='compact'] .bless-badges {
+    display: none;
+  }
+
+  [data-view='compact'] .bless-sub-badge {
+    width: 16px;
+    height: 16px;
+    right: -3px;
+    bottom: -3px;
+  }
+
+  .bless-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+
+  .bless-meta-cell {
+    padding: 12px 14px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .bless-meta-cell dt {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .bless-meta-cell dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .bless-meta-subicon {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+  }
+
+  :root[data-theme='light'] .bless-meta-subicon {
+    background: #23201c;
+    border-radius: 50%;
+    padding: 2px;
+  }
+
+  .bless-anomaly-box {
+    border: 1px solid var(--line-brass);
+    border-radius: var(--radius-s);
+    background: color-mix(in srgb, var(--accent-brass-soft) 35%, var(--bg-surface));
+    padding: 12px 16px;
+  }
+
+  .bless-anomaly-box summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .bless-anomaly-box summary {
+    color: var(--accent-brass);
+  }
+
+  .bless-anomaly-list {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+
+  @media (max-width: 640px) {
+    .bless-grid,
+    [data-view='compact'] .bless-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .bless-meta-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
 }

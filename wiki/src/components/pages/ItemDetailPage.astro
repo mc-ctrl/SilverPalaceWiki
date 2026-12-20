@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
+import ItemLink from '../ItemLink.astro';
 import { UI } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
@@ -10,6 +11,9 @@ import {
   itemVisibilityOf,
   itemName,
   itemTypeName,
+  equipmentItemGroupByCanonicalId,
+  formatItemTimeLimitDetail,
+  isStabilizerItem,
   textOf,
 } from '../../data/items';
 import { stripRichText } from '../../data/richText';
@@ -18,6 +22,8 @@ import {
   moduleHref,
   dungeonHref,
   assetUrl,
+  characterHref,
+  equipmentHref,
   subEquipmentHref,
   mainEquipmentHref,
   reactorHref,
@@ -29,6 +35,8 @@ import {
   mainEquipmentVariantById,
   legacyMainEquipmentTargetById,
   mainEquipmentGroupByKey,
+  suits,
+  suitName,
   slotName,
   equipName,
 } from '../../data/equipment';
@@ -44,6 +52,7 @@ import {
   reactorTypeName,
   legacyCatalystReplacement,
 } from '../../data/reactor';
+import { characters, characterName } from '../../data/characters';
 import { vaultBookByItemId, vaultFormatLabel } from '../../data/memoryVault';
 import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
 
@@ -59,6 +68,7 @@ const p = new PageI18nCollector();
 const item = itemById.get(id)!;
 const visibility = itemVisibilityOf(item);
 const isPublic = visibility.status === 'public';
+const isPreviewOnly = visibility.status === 'preview_only';
 const pubIdx = publicItemIndexById.get(id);
 const prev = pubIdx != null && pubIdx > 0 ? publicItems[pubIdx - 1] : null;
 const next = pubIdx != null && pubIdx < publicItems.length - 1 ? publicItems[pubIdx + 1] : null;
@@ -71,6 +81,8 @@ const descZh = textOf(item.descriptions, 'zh');
 const descBind = descZh ? p.th(item.descriptions) : null;
 const bgZh = textOf(item.background_descriptions, 'zh');
 const bgBind = bgZh ? p.th(item.background_descriptions) : null;
+
+const equipItemGroup = equipmentItemGroupByCanonicalId.get(item.id) ?? null;
 const subEquipMatch = subEquipmentVariantById.get(item.id) ?? null;
 const subEquipSlotBind = subEquipMatch
   ? p.tf((l) => slotName(subEquipMatch.group.canonical.Slot, l))
@@ -81,6 +93,73 @@ const legacyMainTarget = legacyMainEquipmentTargetById.get(item.id) ?? null;
 const legacyMainGroup =
   legacyMainTarget?.kind === 'main' ? (mainEquipmentGroupByKey.get(legacyMainTarget.key) ?? null) : null;
 const legacyMainNameBind = legacyMainGroup ? p.tf((l) => equipName(legacyMainGroup.canonical, l)) : null;
+
+// 96 active dungeon suit preview items (ShowType=30): link to /equipment/suit/{suitId}/ ONLY when suit exists (1-13)
+const previewSuitId = isPreviewOnly ? item.id % 100 : null;
+const previewSuit = previewSuitId != null ? (suits.find((s) => s.SuitID === previewSuitId) ?? null) : null;
+const previewSuitNameBind = previewSuit ? p.tf((l) => suitName(previewSuit, l)) : null;
+
+// Equipment item variant switcher payload (93 canonical groups: 64 sub + 29 main)
+const equipVariantsMap: Record<string, number> = {};
+if (equipItemGroup) {
+  for (const v of equipItemGroup.variants) {
+    const k = equipItemGroup.kind === 'sub' ? `${v.level}-${v.rarity}` : String(v.rarity);
+    equipVariantsMap[k] = v.id;
+  }
+}
+const equipVariantPayload = equipItemGroup
+  ? {
+      kind: equipItemGroup.kind,
+      groupKey: equipItemGroup.groupKey,
+      canonicalId: equipItemGroup.canonicalId,
+      defaultLevel: equipItemGroup.defaultLevel,
+      defaultRarity: equipItemGroup.defaultRarity,
+      levels: equipItemGroup.levels,
+      rarities: equipItemGroup.rarities,
+      equipHrefBase:
+        equipItemGroup.kind === 'sub'
+          ? equipmentHref('sub', equipItemGroup.groupKey)
+          : equipmentHref('main', equipItemGroup.groupKey),
+      variants: equipVariantsMap,
+    }
+  : null;
+const equipVariantPayloadStr = equipVariantPayload
+  ? JSON.stringify(equipVariantPayload).replace(/</g, '\\u003c')
+  : '';
+
+// Disambiguation metadata (affinity rewards, stabilizers, time-limited items, hotel layer tickets)
+const affinityChar =
+  typeof item.affinity_character_id === 'number'
+    ? (characters.find((c) => c.id === item.affinity_character_id) ?? null)
+    : null;
+const affinityCharBind = affinityChar ? p.tf((l) => characterName(affinityChar, l)) : null;
+const affinityLevelsText =
+  item.affinity_levels && item.affinity_levels.length > 0
+    ? item.affinity_levels.map((lv) => `Lv.${lv}`).join(' / ')
+    : item.affinity_level
+      ? `Lv.${item.affinity_level}`
+      : null;
+
+const isStabilizer = isStabilizerItem(item.id);
+const staminaValue =
+  isStabilizer && Array.isArray(item.params) && typeof item.params[0] === 'number'
+    ? item.params[0]
+    : null;
+const staminaNoteBind =
+  staminaValue != null && staminaValue !== 60
+    ? p.tf((l) => UI[l].itemStaminaTextNote.replace('{n}', String(staminaValue)))
+    : null;
+
+const showTimeLimit = Boolean(item.time_limit || isStabilizer);
+const timeLimitBind = showTimeLimit
+  ? p.tf((l) => formatItemTimeLimitDetail(item.time_limit, UI[l]))
+  : null;
+const exchangeItemPair =
+  item.time_limit?.exchange_item && item.time_limit.exchange_item.length >= 2
+    ? { id: item.time_limit.exchange_item[0], count: item.time_limit.exchange_item[1] }
+    : null;
+
+const hotelLayerBind = item.hotel_layer_names ? p.t(item.hotel_layer_names) : null;
 
 const reactorMatch = reactorCatalystById.get(item.id) ?? null;
 const reactorTypeBind = reactorMatch ? p.tf((l) => reactorTypeName(reactorMatch.gem_type, l)) : null;
@@ -119,18 +198,31 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
     { label: name.text, tKey: nameKey },
   ]}
 >
-  {!isPublic && (
+  {isPreviewOnly ? (
+    <p class="notice-callout notice-callout--info" style="margin-bottom: 16px" data-i18n="itemPreviewOnlyNotice">
+      {ui.itemPreviewOnlyNotice}
+    </p>
+  ) : !isPublic && (
     <p class="notice-callout notice-callout--info" style="margin-bottom: 16px" data-i18n="itemStatusIdOnlyNotice">
       {ui.itemStatusIdOnlyNotice}
     </p>
   )}
+
   <div class="item-hero arch-frame">
-    <ItemIcon icon={item.icon} name={name.text} nameKey={nameKey} rarity={item.rarity} size={112} />
+    <div data-item-hero-icon>
+      <ItemIcon icon={item.icon} name={name.text} nameKey={nameKey} rarity={item.rarity} size={112} />
+    </div>
     <div class="item-hero__body">
-      <span class="char-stage-folio">ITEM NO. {item.id}</span>
+      <span class="char-stage-folio">ITEM NO. <span data-item-hero-id>{item.id}</span></span>
       <h1 {...heading.attrs} set:html={heading.html} />
       <div class="tags">
         <span class="tag" {...typeBind.attrs}>{typeBind.text}</span>
+        {hotelLayerBind && (
+          <span class="tag" {...hotelLayerBind.attrs}>{hotelLayerBind.text}</span>
+        )}
+        {affinityCharBind && (
+          <span class="tag" {...affinityCharBind.attrs}>{affinityCharBind.text}</span>
+        )}
       </div>
     </div>
   </div>
@@ -138,10 +230,15 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
   {subEquipMatch && subEquipSlotBind && (
     <a
       class="eq-item-jump-card"
-      href={subEquipmentHref(subEquipMatch.group.key, {
-        lv: subEquipMatch.variant.level,
-        r: subEquipMatch.variant.rarity,
-      })}
+      data-item-eq-jump
+      href={
+        equipItemGroup
+          ? subEquipmentHref(subEquipMatch.group.key)
+          : subEquipmentHref(subEquipMatch.group.key, {
+              lv: subEquipMatch.variant.level,
+              r: subEquipMatch.variant.rarity,
+            })
+      }
     >
       <span class="eq-item-jump-card__main">
         <span class="eq-item-jump-card__title" data-i18n="viewEquipmentDetailLabel">
@@ -150,9 +247,10 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
         <span class="eq-item-jump-card__meta">
           <span {...subEquipSlotBind.attrs}>{subEquipSlotBind.text}</span>
           {' · '}
-          <span data-i18n="levelLabel">{ui.levelLabel}</span> {subEquipMatch.variant.level}
+          <span data-i18n="levelLabel">{ui.levelLabel}</span>{' '}
+          <span data-item-eq-jump-lv>{subEquipMatch.variant.level}</span>
           {' · '}
-          <span class={`r-${subEquipMatch.variant.rarity}`}>
+          <span class={`r-${subEquipMatch.variant.rarity}`} data-item-eq-jump-r>
             {'★'.repeat(subEquipMatch.variant.rarity)}
           </span>
           {' · '}
@@ -166,6 +264,7 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
   {mainEquipMatch && mainEquipLabelBind && (
     <a
       class="eq-item-jump-card"
+      data-item-eq-jump
       href={mainEquipmentHref(mainEquipMatch.group.key, {
         r: mainEquipMatch.variant.rarity,
         defaultRarity: mainEquipMatch.group.defaultVariant.rarity,
@@ -178,11 +277,29 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
         <span class="eq-item-jump-card__meta">
           <span {...mainEquipLabelBind.attrs}>{mainEquipLabelBind.text}</span>
           {' · '}
-          <span class={`r-${mainEquipMatch.variant.rarity}`}>
+          <span class={`r-${mainEquipMatch.variant.rarity}`} data-item-eq-jump-r>
             {'★'.repeat(mainEquipMatch.variant.rarity)}
           </span>
           {' · '}
           <span class="mono-num">#{mainEquipMatch.group.key}</span>
+        </span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {previewSuit && previewSuitNameBind && (
+    <a class="eq-item-jump-card" href={equipmentHref('suit', previewSuit.SuitID)}>
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" data-i18n="viewSuitDetailLabel">
+          {ui.viewSuitDetailLabel}
+        </span>
+        <span class="eq-item-jump-card__meta">
+          <span data-i18n="suitTab">{ui.suitTab}</span>
+          {' · '}
+          <span {...previewSuitNameBind.attrs}>{previewSuitNameBind.text}</span>
+          {' · '}
+          <span class="mono-num">#{previewSuit.SuitID}</span>
         </span>
       </span>
       <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
@@ -281,6 +398,128 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
     </section>
   )}
 
+  {equipItemGroup && equipVariantPayload && (
+    <section data-item-equip-variants>
+      <div class="section-title">
+        <h2 data-i18n="variantSelectorLabel">{ui.variantSelectorLabel}</h2>
+      </div>
+      <div class="card">
+        <div class="eq-variant-bar item-variant-bar">
+          {equipItemGroup.kind === 'sub' && equipItemGroup.levels.length > 0 && (
+            <div class="eq-variant-group">
+              <span class="eq-variant-label" data-i18n="levelLabel">{ui.levelLabel}</span>
+              <div class="pill-group" role="radiogroup" aria-label={ui.levelLabel} data-i18n-attr="aria-label:levelLabel">
+                {equipItemGroup.levels.map((lv) => (
+                  <button
+                    type="button"
+                    class:list={['filter-pill', lv === equipItemGroup.defaultLevel && 'is-active']}
+                    role="radio"
+                    aria-checked={lv === equipItemGroup.defaultLevel ? 'true' : 'false'}
+                    data-item-eq-lv={lv}
+                  >
+                    Lv.{lv}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div class="eq-variant-group">
+            <span class="eq-variant-label" data-i18n="rarityLabel">{ui.rarityLabel}</span>
+            <div class="pill-group" role="radiogroup" aria-label={ui.rarityLabel} data-i18n-attr="aria-label:rarityLabel">
+              {equipItemGroup.rarities.map((r) => (
+                <button
+                  type="button"
+                  class:list={['filter-pill', r === equipItemGroup.defaultRarity && 'is-active']}
+                  style={`--pill-accent: var(--r${r})`}
+                  role="radio"
+                  aria-checked={r === equipItemGroup.defaultRarity ? 'true' : 'false'}
+                  data-item-eq-r={r}
+                >
+                  {'★'.repeat(r)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <details class="item-variants-details">
+          <summary>
+            <span data-i18n="itemVariantsTitle">{ui.itemVariantsTitle}</span>
+            <span class="mono-num"> ({equipItemGroup.variants.length})</span>
+          </summary>
+          <div class="table-wrap item-variants-table-wrap">
+            <table class="eq-matrix-table">
+              <thead>
+                <tr>
+                  {equipItemGroup.kind === 'sub' && <th data-i18n="levelLabel">{ui.levelLabel}</th>}
+                  {equipItemGroup.rarities.map((r) => (
+                    <th class={`eq-matrix-head-r r-${r}`}>{'★'.repeat(r)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {equipItemGroup.kind === 'sub' ? (
+                  equipItemGroup.levels.map((lv) => (
+                    <tr>
+                      <th class="mono-num">Lv.{lv}</th>
+                      {equipItemGroup.rarities.map((r) => {
+                        const vid = equipVariantsMap[`${lv}-${r}`];
+                        const isDef = lv === equipItemGroup.defaultLevel && r === equipItemGroup.defaultRarity;
+                        return (
+                          <td>
+                            {vid ? (
+                              <button
+                                type="button"
+                                class:list={['eq-matrix-btn', 'mono-num', isDef && 'is-active']}
+                                data-item-eq-cell
+                                data-lv={lv}
+                                data-r={r}
+                                aria-pressed={isDef ? 'true' : 'false'}
+                              >
+                                {vid}
+                              </button>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    {equipItemGroup.rarities.map((r) => {
+                      const vid = equipVariantsMap[String(r)];
+                      const isDef = r === equipItemGroup.defaultRarity;
+                      return (
+                        <td>
+                          {vid ? (
+                            <button
+                              type="button"
+                              class:list={['eq-matrix-btn', 'mono-num', isDef && 'is-active']}
+                              data-item-eq-cell
+                              data-r={r}
+                              aria-pressed={isDef ? 'true' : 'false'}
+                            >
+                              {vid}
+                            </button>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+      <script is:inline id="item-equip-variants-data" type="application/json" set:html={equipVariantPayloadStr}></script>
+    </section>
+  )}
+
   <section>
     <div class="section-title">
       <h2 data-i18n="attributesLabel">{ui.attributesLabel}</h2>
@@ -291,13 +530,65 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
           <tr>
             <th data-i18n="idLabel">{ui.idLabel}</th>
             <td>
-              <code class="mono-num">{item.id}</code>
+              <code class="mono-num" data-item-table-id>{item.id}</code>
             </td>
           </tr>
           <tr>
             <th data-i18n="typeLabel">{ui.typeLabel}</th>
             <td {...typeBind.attrs}>{typeBind.text}</td>
           </tr>
+          {affinityChar && affinityCharBind && (
+            <tr>
+              <th data-i18n="itemAffinityCharLabel">{ui.itemAffinityCharLabel}</th>
+              <td>
+                <a class="item-affinity-link" href={characterHref(affinityChar.id)}>
+                  {affinityChar.icons?.head && (
+                    <img src={assetUrl(affinityChar.icons.head)!} alt="" loading="lazy" />
+                  )}
+                  <span {...affinityCharBind.attrs}>{affinityCharBind.text}</span>
+                </a>
+              </td>
+            </tr>
+          )}
+          {affinityLevelsText && (
+            <tr>
+              <th data-i18n="itemAffinityLevelLabel">{ui.itemAffinityLevelLabel}</th>
+              <td class="mono-num">{affinityLevelsText}</td>
+            </tr>
+          )}
+          {hotelLayerBind && (
+            <tr>
+              <th data-i18n="itemHotelLayerLabel">{ui.itemHotelLayerLabel}</th>
+              <td {...hotelLayerBind.attrs}>{hotelLayerBind.text}</td>
+            </tr>
+          )}
+          {staminaValue != null && (
+            <tr>
+              <th data-i18n="itemStaminaRestoreLabel">{ui.itemStaminaRestoreLabel}</th>
+              <td>
+                <span class="mono-num">+{staminaValue}</span>
+                {staminaNoteBind && (
+                  <span class="item-stamina-note" {...staminaNoteBind.attrs}>
+                    {' '}({staminaNoteBind.text})
+                  </span>
+                )}
+              </td>
+            </tr>
+          )}
+          {timeLimitBind && (
+            <tr>
+              <th data-i18n="itemTimeLimitLabel">{ui.itemTimeLimitLabel}</th>
+              <td {...timeLimitBind.attrs}>{timeLimitBind.text}</td>
+            </tr>
+          )}
+          {exchangeItemPair && (
+            <tr>
+              <th data-i18n="itemTimeLimitExchange">{ui.itemTimeLimitExchange}</th>
+              <td>
+                <ItemLink itemId={exchangeItemPair.id} count={exchangeItemPair.count} p={p} />
+              </td>
+            </tr>
+          )}
           {item.hold_limit != null && (
             <tr>
               <th data-i18n="holdLimit">{ui.holdLimit}</th>
@@ -459,24 +750,32 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
     )}
   </section>
 
-  <nav class="pager">
-    {prev && (() => {
-      const prevName = p.tf((l) => itemName(prev, l));
-      return (
-        <a href={itemHref(prev.id)}>
-          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
-          <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
-        </a>
-      );
-    })()}
-    {next && (() => {
-      const nextName = p.tf((l) => itemName(next, l));
-      return (
-        <a href={itemHref(next.id)} style="text-align: right">
-          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
-          <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
-        </a>
-      );
-    })()}
-  </nav>
+  {(prev || next) && (
+    <nav class="pager">
+      {prev && (() => {
+        const prevName = p.tf((l) => itemName(prev, l));
+        return (
+          <a href={itemHref(prev.id)}>
+            <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+            <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
+          </a>
+        );
+      })()}
+      {next && (() => {
+        const nextName = p.tf((l) => itemName(next, l));
+        return (
+          <a href={itemHref(next.id)} style="text-align: right">
+            <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+            <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
+          </a>
+        );
+      })()}
+    </nav>
+  )}
+
+  {equipItemGroup && (
+    <script>
+      import '../../scripts/item-equip-detail';
+    </script>
+  )}
 </Base>

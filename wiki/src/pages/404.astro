@@ -54,6 +54,40 @@ const itemBasePath = siteHref('/items');
         } else {
           location.replace(`${itemBasePath}${legacyId}/${location.hash || ''}`);
         }
+        return;
+      }
+
+      const itemSubMatch = location.pathname.match(/\/items\/71(\d{2})([1-5])(\d{3})\/?$/);
+      if (itemSubMatch) {
+        const lv = Number(itemSubMatch[1]);
+        const r = Number(itemSubMatch[2]);
+        const key = itemSubMatch[3];
+        if (!validSubKeys.includes(key)) return;
+        const canonicalId = `71705${key}`;
+        const qs = new URLSearchParams(location.search);
+        if (lv === 70 && r === 5) {
+          qs.delete('lv');
+          qs.delete('r');
+        } else {
+          qs.set('lv', String(lv));
+          qs.set('r', String(r));
+        }
+        const qStr = qs.toString();
+        location.replace(`${itemBasePath}${canonicalId}/${qStr ? `?${qStr}` : ''}${location.hash || ''}`);
+        return;
+      }
+
+      const itemMainMatch = location.pathname.match(/\/items\/72([1-5])00(\d{3})\/?$/);
+      if (itemMainMatch) {
+        const r = Number(itemMainMatch[1]);
+        const key = itemMainMatch[2];
+        if (!validMainKeys.includes(key)) return;
+        const canonicalId = `72500${key}`;
+        const qs = new URLSearchParams(location.search);
+        if (r === 5) qs.delete('r');
+        else qs.set('r', String(r));
+        const qStr = qs.toString();
+        location.replace(`${itemBasePath}${canonicalId}/${qStr ? `?${qStr}` : ''}${location.hash || ''}`);
       }
     })();
   </script>

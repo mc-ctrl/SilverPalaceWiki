@@ -91,6 +91,28 @@ export function itemHref(id: number): string {
   return siteHref(`/items/${id}`);
 }
 
+export function equipmentItemHref(
+  canonicalId: number,
+  opts?: {
+    lv?: number | null;
+    r?: number | null;
+    defaultLevel?: number | null;
+    defaultRarity?: number;
+  },
+): string {
+  const base = itemHref(canonicalId);
+  const defR = opts?.defaultRarity ?? 5;
+  const defLv = opts?.defaultLevel ?? null;
+  const isDefault =
+    (opts?.lv == null || opts.lv === defLv) && (opts?.r == null || opts.r === defR);
+  if (isDefault) return base;
+  const params = new URLSearchParams();
+  if (opts?.lv != null) params.set('lv', String(opts.lv));
+  if (opts?.r != null) params.set('r', String(opts.r));
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
+}
+
 export function equipmentHref(kind: 'sub' | 'main' | 'suit', id: number | string): string {
   return siteHref(`/equipment/${kind}/${id}`);
 }

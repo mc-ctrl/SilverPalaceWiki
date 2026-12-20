@@ -12,7 +12,20 @@ import { fileURLToPath } from 'node:url';
 import { renderRichText, stripRichText, renderDialogueRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
 import { MEMORY_VAULT_STRINGS } from '../src/data/memoryVaultStrings.ts';
+import { BLESSING_STRINGS } from '../src/data/hotelStrings.ts';
+import {
+  BLESSING_ARCHETYPE_ORDER,
+  BLESSING_ROLE_ORDER,
+  blessingQualityTier,
+  isTalentUnlockedBlessing,
+  summarizeBlessings,
+} from '../src/data/hotelBlessings.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
+import {
+  buildEquipmentItemGroups,
+  buildItemSubMeta,
+  buildItemVariantBadge,
+} from '../src/data/itemGroups.ts';
 import {
   groupSubEquipment,
   isLegacyV1SubEquipment,
@@ -86,11 +99,22 @@ pruneStale(publicI18nDir, keepI18n);
 // ---- 2. Shared raw datasets matching src/data/*.ts filters ----
 const rawItems = readJson('items.json');
 const sortedRawItems = [...rawItems.items].sort((a, b) => a.id - b.id);
-const itemVis = summarizeItemVisibility(sortedRawItems);
-const items = itemVis.publicItems;
-const itemRarityById = new Map(itemVis.routableItems.map((item) => [item.id, item.rarity]));
-
 const rawEquip = readJson('equipment.json');
+const equipItemGrouping = buildEquipmentItemGroups(sortedRawItems, rawEquip);
+const itemVis = summarizeItemVisibility(sortedRawItems, {
+  collapsedVariantIds: equipItemGrouping.collapsedEquipmentVariantIds,
+});
+const items = itemVis.publicItems;
+const nonExcludedRawItems = sortedRawItems.filter((item) => (item.names?.zh ?? '').trim() !== '作废');
+const itemRarityById = new Map(nonExcludedRawItems.map((item) => [item.id, item.rarity]));
+
+const rawChars = readJson('characters.json');
+const charNamesById = new Map((rawChars.characters ?? []).map((c) => [c.id, c.names]));
+const getCharName = (cid, lang) => {
+  const names = charNamesById.get(cid);
+  return names ? textOf(names, lang) || `#${cid}` : `#${cid}`;
+};
+
 const subEquip = [...rawEquip.SubEquipment].sort((a, b) => a.ID - b.ID);
 const { groups: subGroups } = groupSubEquipment(subEquip, (id) => itemRarityById.get(id) ?? 1);
 const mainEquip = [...rawEquip.MainEquipment].sort((a, b) => a.ID - b.ID);
@@ -131,6 +155,19 @@ function formatAttr(type, value, lang, extraDecimals = 0) {
 const rawGems = readJson('wpgem.json');
 const gems = [...rawGems.mode_groups.flatMap((g) => g.items)].sort((a, b) => a.id - b.id);
 
+const rawBlessings = readJson('wantedposterbless.json');
+const allBlessings = [...rawBlessings.categories.flatMap((c) => c.items)].sort((a, b) => a.id - b.id);
+const blessingVis = summarizeBlessings(allBlessings);
+const publicBlessings = blessingVis.publicBlessings;
+
+function fillParams(text, values) {
+  let result = text || '';
+  (values ?? []).forEach((value, index) => {
+    result = result.replace(new RegExp(`\\{${index}\\}`, 'g'), value);
+  });
+  return result;
+}
+
 const rawDungeons = readJson('dungeons_wiki_data.json');
 const rawAchievements = readJson('achievements.json');
 const rawMemoryVault = readJson('memory_vault.json');
@@ -145,7 +182,7 @@ const mvBooks = [...(rawMemoryVault.books ?? [])].sort(
   (a, b) => a.order - b.order || a.item_id - b.item_id,
 );
 const mvObservations = [...(rawMemoryVault.observations ?? [])].sort((a, b) => a.id - b.id);
-const itemByIdAll = new Map(itemVis.routableItems.map((item) => [item.id, item]));
+const itemByIdAll = new Map(nonExcludedRawItems.map((item) => [item.id, item]));
 const ACHIEVEMENT_RARITY_NAMES = {
   1: { zh: '铜', en: 'Bronze', ko: '동', zhtw: '銅', ja: '銅', de: 'Bronze', es: 'Bronce', fr: 'Bronze', id: 'Perunggu', pt: 'Bronze', ru: 'Бронза', th: 'ทองแดง' },
   2: { zh: '银', en: 'Silver', ko: '은', zhtw: '銀', ja: '銀', de: 'Silber', es: 'Plata', fr: 'Argent', id: 'Perak', pt: 'Prata', ru: 'Серебро', th: 'เงิน' },
@@ -156,6 +193,7 @@ const keepData = new Set();
 const itemsManifest = {};
 const equipManifest = {};
 const catalystsManifest = {};
+const blessingsManifest = {};
 const dungeonsManifest = {};
 const achievementsManifest = {};
 const memoryVaultBooksManifest = {};
@@ -183,15 +221,25 @@ const itemCategories = [...itemCategoriesMap.values()].sort((a, b) =>
 );
 
 for (const lang of LOCALES) {
-  // Items list dataset
-  const itemRows = items.map((item) => ({
-    id: item.id,
-    name: textOf(item.names, lang) || `Item ${item.id}`,
-    typeName: textOf(item.type?.names, lang) || String(item.type?.item_type ?? ''),
-    typeKey: item.type?.names?.zh?.trim() || `type-${item.type?.item_type ?? 0}`,
-    rarity: item.rarity,
-    icon: toWebpIcon(item.icon),
-  }));
+  const uiLang = UI[lang];
+  // Items list dataset (1,322 public items with 93 collapsed equipment canonical groups + disambiguation subMeta)
+  const itemRows = items.map((item) => {
+    const group = equipItemGrouping.equipmentItemGroupByCanonicalId.get(item.id);
+    const subMeta = buildItemSubMeta(item, lang, uiLang, getCharName, textOf);
+    const variantBadge = buildItemVariantBadge(group, uiLang);
+    const row = {
+      id: item.id,
+      name: textOf(item.names, lang) || `Item ${item.id}`,
+      typeName: textOf(item.type?.names, lang) || String(item.type?.item_type ?? ''),
+      typeKey: item.type?.names?.zh?.trim() || `type-${item.type?.item_type ?? 0}`,
+      rarity: item.rarity,
+      icon: toWebpIcon(item.icon),
+    };
+    if (subMeta) row.subMeta = subMeta;
+    if (variantBadge) row.variantBadge = variantBadge;
+    if (group && group.variantIds.length > 1) row.variantIds = group.variantIds;
+    return row;
+  });
   const itemCats = itemCategories.map((c) => ({
     key: c.key,
     label: `${textOf(c.names, lang) || c.key} · ${c.count}`,
@@ -351,8 +399,78 @@ for (const lang of LOCALES) {
   const catFile = writeHashed(publicDataDir, `catalysts-${lang}`, { items: catRows }, keepData);
   catalystsManifest[lang] = `/data/${catFile}`;
 
+  // Blessings (Privilege Cards) list dataset (126 public = 96 active_shop + 30 char_exclusive)
+  const bPack = BLESSING_STRINGS[lang];
+  const archCountMap = new Map();
+  const roleCountMap = new Map();
+  const charCountMap = new Map();
+  const blessRows = publicBlessings.map((b) => {
+    const quality = blessingQualityTier(b);
+    const qualityLabel = bPack.quality[quality] ?? b.quality_short;
+    const archKey = b.archetype_key || 'general_mech';
+    const archLabel = bPack.archetype[archKey] ?? archKey;
+    const roleKey = b.role_key || 'general';
+    const roleLabel = bPack.role[roleKey] ?? roleKey;
+    archCountMap.set(archKey, (archCountMap.get(archKey) ?? 0) + 1);
+    roleCountMap.set(roleKey, (roleCountMap.get(roleKey) ?? 0) + 1);
+
+    const charIds = b.team_limit_type === 2 ? (b.team_limit_param ?? []) : [];
+    const charNames = charIds.map((cid) => {
+      charCountMap.set(cid, (charCountMap.get(cid) ?? 0) + 1);
+      return getCharName(cid, lang);
+    });
+
+    const name = textOf(b.names, lang) || `Blessing ${b.id}`;
+    const fullDesc = fillParams(textOf(b.descriptions, lang), b.desc_values);
+    const rawBrief = b.brief_descriptions ? fillParams(textOf(b.brief_descriptions, lang), b.desc_values) : '';
+    const brief = rawBrief || fullDesc;
+    const lockTalentId = isTalentUnlockedBlessing(b) ? b.lock_info.lock_param : null;
+
+    return {
+      id: b.id,
+      name,
+      brief,
+      search: `${name} ${brief} ${fullDesc} ${charNames.join(' ')} ${b.id}`.toLowerCase(),
+      quality,
+      qualityLabel,
+      status: b.status || 'active_shop',
+      poolKind: b.status === 'char_exclusive' ? 'char_exclusive' : 'active_shop',
+      archetypeKey: archKey,
+      archetypeLabel: archLabel,
+      roleKey,
+      roleLabel,
+      shopCost: b.shop_cost ?? null,
+      finalDamageBp: b.final_damage_bp ?? 0,
+      lockTalentId,
+      exclusiveCharIds: charIds,
+      exclusiveCharNames: charNames,
+      icon: toWebpIcon(b.icon),
+      subIcon: toWebpIcon(b.sub_icon),
+    };
+  });
+  const blessArchetypes = BLESSING_ARCHETYPE_ORDER
+    .filter((k) => (archCountMap.get(k) ?? 0) > 0)
+    .map((k) => ({ key: k, label: bPack.archetype[k] ?? k, count: archCountMap.get(k) }));
+  const blessRoles = BLESSING_ROLE_ORDER
+    .filter((k) => (roleCountMap.get(k) ?? 0) > 0)
+    .map((k) => ({ key: k, label: bPack.role[k] ?? k, count: roleCountMap.get(k) }));
+  const blessChars = [...charCountMap.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([id, count]) => ({ id, name: getCharName(id, lang), count }));
+  const blessFile = writeHashed(
+    publicDataDir,
+    `blessings-${lang}`,
+    {
+      archetypes: blessArchetypes,
+      roles: blessRoles,
+      characters: blessChars,
+      items: blessRows,
+    },
+    keepData,
+  );
+  blessingsManifest[lang] = `/data/${blessFile}`;
+
   // Dungeons list localization & search bundle (offloads ~780 KiB from dungeons/index.html)
-  const uiLang = UI[lang];
   const fmtDuration = (sec) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -641,6 +759,7 @@ export type ListDataKind =
   | 'items'
   | 'equipment'
   | 'catalysts'
+  | 'blessings'
   | 'dungeons'
   | 'achievements'
   | 'memoryVaultBooks'
@@ -658,6 +777,7 @@ export const ASSET_MANIFEST: {
       items: itemsManifest,
       equipment: equipManifest,
       catalysts: catalystsManifest,
+      blessings: blessingsManifest,
       dungeons: dungeonsManifest,
       achievements: achievementsManifest,
       memoryVaultBooks: memoryVaultBooksManifest,
@@ -678,7 +798,10 @@ if (prevManifest !== manifestSrc) {
 }
 
 console.log(
-  `[build-static-data] items visibility: raw=${itemVis.summary.raw}, public=${itemVis.summary.public}, id_only=${itemVis.summary.idOnly}, needs_review=${itemVis.summary.needsReview}, excluded=${itemVis.summary.excluded} (${JSON.stringify(itemVis.summary.reasons)})`,
+  `[build-static-data] items visibility: raw=${itemVis.summary.raw}, public=${itemVis.summary.public}, merged_variant=${itemVis.summary.mergedVariant}, preview_only=${itemVis.summary.previewOnly}, id_only=${itemVis.summary.idOnly}, needs_review=${itemVis.summary.needsReview}, excluded=${itemVis.summary.excluded}, routable=${itemVis.summary.routable} (${JSON.stringify(itemVis.summary.reasons)})`,
+);
+console.log(
+  `[build-static-data] blessings visibility: total=${blessingVis.summary.total}, public=${blessingVis.summary.public} (shop=${blessingVis.summary.activeShop}, char=${blessingVis.summary.charExclusive}, talent=${blessingVis.summary.talentUnlocked}), archived=${blessingVis.summary.archived}`,
 );
 console.log(
   `[build-static-data] sub-equipment grouped: raw=${subEquip.length} -> groups=${subGroups.length}, legacy_301=${legacyRedirectPairs.length}`,

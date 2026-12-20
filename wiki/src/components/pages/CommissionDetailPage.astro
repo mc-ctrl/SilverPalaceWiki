@@ -21,7 +21,8 @@ import {
   type CommissionScenario,
 } from '../../data/commissions';
 import { renderDialogueRichText, stripRichText } from '../../data/richText';
-import { commissionHref, moduleHref, itemHref } from '../../data/paths';
+import { commissionHref, moduleHref } from '../../data/paths';
+import { canonicalItemHref } from '../../data/items';
 
 interface Props {
   path: string;
@@ -210,7 +211,7 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
                 <tr>
                   <td>
                     {rewardItemIcon(reward.id) && (
-                      <a class="item-link" href={itemHref(reward.id)}>
+                      <a class="item-link" href={canonicalItemHref(reward.id)}>
                         <ItemIcon
                           icon={rewardItemIcon(reward.id)}
                           name={rName.text}
@@ -222,7 +223,7 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
                     )}
                   </td>
                   <td class="reward-name-cell">
-                    <a class="cm-name" href={itemHref(reward.id)} {...rName.attrs}>
+                    <a class="cm-name" href={canonicalItemHref(reward.id)} {...rName.attrs}>
                       {rName.text}
                     </a>
                   </td>

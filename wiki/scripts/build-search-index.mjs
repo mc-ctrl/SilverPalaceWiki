@@ -8,7 +8,14 @@ import { fileURLToPath } from 'node:url';
 import { stripRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
 import { MEMORY_VAULT_STRINGS } from '../src/data/memoryVaultStrings.ts';
+import { BLESSING_STRINGS } from '../src/data/hotelStrings.ts';
+import { blessingQualityTier, summarizeBlessings } from '../src/data/hotelBlessings.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
+import {
+  buildEquipmentItemGroups,
+  buildItemSubMeta,
+  buildItemVariantBadge,
+} from '../src/data/itemGroups.ts';
 import { groupSubEquipment } from '../src/data/subEquipmentGroups.ts';
 import { groupMainEquipment } from '../src/data/mainEquipmentGroups.ts';
 
@@ -86,6 +93,11 @@ export function buildSearchIndexes() {
 
   // Load raw datasets once (matching src/data/*.ts filters)
   const rawChars = readJson('characters.json');
+  const charNamesById = new Map((rawChars.characters ?? []).map((c) => [c.id, c.names]));
+  const getCharName = (cid, lang) => {
+    const names = charNamesById.get(cid);
+    return names ? textOf(names, lang) || `#${cid}` : `#${cid}`;
+  };
   const characters = rawChars.characters
     .filter((c) => (c.skills ?? []).length > 0)
     .sort((a, b) => b.rarity - a.rarity || a.id - b.id);
@@ -99,11 +111,18 @@ export function buildSearchIndexes() {
 
   const rawItems = readJson('items.json');
   const sortedRawItems = [...rawItems.items].sort((a, b) => a.id - b.id);
-  const itemVis = summarizeItemVisibility(sortedRawItems);
-  const items = itemVis.publicItems;
-  const itemRarityById = new Map(itemVis.routableItems.map((item) => [item.id, item.rarity]));
-
   const rawEquip = readJson('equipment.json');
+  const equipItemGrouping = buildEquipmentItemGroups(sortedRawItems, rawEquip);
+  const itemVis = summarizeItemVisibility(sortedRawItems, {
+    collapsedVariantIds: equipItemGrouping.collapsedEquipmentVariantIds,
+  });
+  const items = itemVis.publicItems;
+  const itemRarityById = new Map(
+    sortedRawItems
+      .filter((item) => (item.names?.zh ?? '').trim() !== '作废')
+      .map((item) => [item.id, item.rarity]),
+  );
+
   const subEquip = [...rawEquip.SubEquipment].sort((a, b) => a.ID - b.ID);
   const { groups: subGroups } = groupSubEquipment(subEquip, (id) => itemRarityById.get(id) ?? 1);
   const mainEquip = [...rawEquip.MainEquipment].sort((a, b) => a.ID - b.ID);
@@ -135,7 +154,8 @@ export function buildSearchIndexes() {
   const rawGems = readJson('wpgem.json');
   const gems = [...rawGems.mode_groups.flatMap((g) => g.items)].sort((a, b) => a.id - b.id);
   const rawBlessings = readJson('wantedposterbless.json');
-  const blessings = [...rawBlessings.categories.flatMap((c) => c.items)].sort((a, b) => a.id - b.id);
+  const allBlessings = [...rawBlessings.categories.flatMap((c) => c.items)].sort((a, b) => a.id - b.id);
+  const blessings = summarizeBlessings(allBlessings).publicBlessings;
   const rawRelics = readJson('wantedposterrelic.json');
   const relics = [...(rawRelics.all_relics ?? [])].sort((a, b) => a.id - b.id);
 
@@ -269,12 +289,18 @@ export function buildSearchIndexes() {
       rows.push([reactorIdx, c.id, name, subParts.join(' · '), c.rarity, '', toShortIcon(c.icon)]);
     }
 
-    // items
+    // items (1,322 public items with 12-lang disambiguation subLabel)
     const itemsIdx = modIdxOf('items');
     for (const item of items) {
       const name = textOf(item.names, lang) || `Item ${item.id}`;
       const tName = textOf(item.type?.names, lang);
-      rows.push([itemsIdx, item.id, name, tName, item.rarity, '', toShortIcon(item.icon)]);
+      const subMeta = buildItemSubMeta(item, lang, ui, getCharName, textOf);
+      const variantBadge = buildItemVariantBadge(
+        equipItemGrouping.equipmentItemGroupByCanonicalId.get(item.id),
+        ui,
+      );
+      const subParts = [tName, subMeta, variantBadge].filter(Boolean);
+      rows.push([itemsIdx, item.id, name, subParts.join(' · '), item.rarity, '', toShortIcon(item.icon)]);
     }
 
     // enemies
@@ -320,9 +346,16 @@ export function buildSearchIndexes() {
       const subParts = [ui.gemSection, typeName].filter(Boolean);
       rows.push([hotelIdx, g.id, name, subParts.join(' · '), 0, 'gems', toShortIcon(g.icon)]);
     }
+    const bPack = BLESSING_STRINGS[lang];
     for (const b of blessings) {
       const name = textOf(b.names, lang) || `Blessing ${b.id}`;
-      const subParts = [ui.blessingSection, b.category].filter(Boolean);
+      const archLabel = b.archetype_key ? (bPack.archetype[b.archetype_key] ?? '') : '';
+      const qualLabel = bPack.quality[blessingQualityTier(b)] ?? '';
+      const charNames =
+        b.team_limit_type === 2
+          ? (b.team_limit_param ?? []).map((cid) => getCharName(cid, lang)).filter(Boolean)
+          : [];
+      const subParts = [ui.blessingSection, archLabel, qualLabel, ...charNames].filter(Boolean);
       rows.push([hotelIdx, b.id, name, subParts.join(' · '), 0, 'blessings', toShortIcon(b.icon)]);
     }
     for (const r of relics) {

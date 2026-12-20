@@ -127,6 +127,7 @@ const defaultSubValues = defaultRareData?.subByStudy[String(initialStudy)] ?? []
 
 const detailPayload = {
   key: group.key,
+  defaultItemId: defaultVariant.id,
   defaultRarity,
   rarities: group.rarities,
   studyLevels: studyLvNums,
