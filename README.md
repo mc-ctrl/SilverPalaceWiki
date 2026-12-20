@@ -30,7 +30,7 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 | **Challenges** | `/dungeons/` | 156 stages across 5 categories with verified enemy waves and split drop-rate tables |
 | **Hilbert's Hotel** | `/hotel/` | 54 Talent Tree nodes, 269 run-only Catalysts, 126 active Privilege Cards (96 shop + 30 character-exclusive with multi-dimensional filtering, shop cost & hidden final-damage stats; 55 legacy cards archived under `noindex`), 54 Mementos, **21 Character Hotel Profiles & Assist Skill Matrix**, and **19 Official Recommended Teams** |
 | **Achievements** | `/achievements/` | 265 achievements across 5 categories and 21 groups |
-| **Commissions** | `/commissions/` | 234 visible tasks, including 164 tasks with full 12-language branching story dialogue (1,750 scenarios, 13,230 lines, protagonist gender toggle) |
+| **Commissions** | `/commissions/` | 198 public tasks across 7 types (main-story-first) and 7 deduplicated logical sets (Prologue + merged Chapter 1 Act I–VI topological ordering, type pills / linked set / dialogue-only filters, quest-chain & related-stage navigation, and feature-unlock tags; 155 public / 164 total tasks with full 12-language branching story dialogue — 1,750 scenarios, 13,230 lines, protagonist gender toggle; 36 test/orphan/legacy-hunt/wrapper entries archived under `noindex`) |
 | **Memory Vault** | `/memory-vault/` | 175 12-language archival entries across 4 halls: 57 Classical Curations (5 format layouts & protagonist perspective toggle), 9 Words on the Street with district backdrops, 109 City Observations across 3 regions / 11 districts, and the Destined Epiphany portal |
 | **Mechanics Guides** | `/guides/` | Bilingual (CN / EN) Combat Mechanics & Data Monograph with SSR KaTeX formulas and lossless diagrams |
 
@@ -111,7 +111,7 @@ Note that `copy-icons.mjs`, `sync-guides.mjs`, and `build-cjk-fonts.mjs` automat
 
 ## Contributing
 
-Contributions are welcome for frontend improvements, accessibility, styling, multi-language UI translations (`wiki/src/data/i18n.ts` and `wiki/src/data/hotelStrings.ts`), and bug/mechanics corrections.
+Contributions are welcome for frontend improvements, accessibility, styling, multi-language UI translations (`wiki/src/data/i18n.ts`, `wiki/src/data/hotelStrings.ts`, and `wiki/src/data/commissionStrings.ts`), and bug/mechanics corrections.
 
 Before opening a pull request, please verify from inside `wiki/`:
 
