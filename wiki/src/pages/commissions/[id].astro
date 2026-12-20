@@ -1,9 +1,9 @@
 ---
 import CommissionDetailPage from '../../components/pages/CommissionDetailPage.astro';
-import { commissions } from '../../data/commissions';
+import { allCommissions } from '../../data/commissions';
 
 export function getStaticPaths() {
-  return commissions.map((task) => ({
+  return allCommissions.map((task) => ({
     params: { id: String(task.id) },
     props: { id: task.id },
   }));

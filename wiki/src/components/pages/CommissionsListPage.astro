@@ -1,16 +1,19 @@
 ---
 import Base from '../../layouts/Base.astro';
+import FilterPills, { type FilterPillOption } from '../FilterPills.astro';
 import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
-  commissions,
+  publicCommissions,
   displayTaskTypes,
-  usedTaskSets,
-  tasksOfType,
+  logicalTaskSets,
+  commissionListCategories,
   commissionName,
-  taskSetName,
+  logicalSetName,
+  buildCommissionSubtext,
+  cleanLocalizedValue,
+  COMMISSION_STRINGS,
   textOf,
-  type CommissionTask,
 } from '../../data/commissions';
 import { assetUrl, commissionHref, moduleIcon } from '../../data/paths';
 
@@ -18,37 +21,32 @@ interface Props {
   path: string;
 }
 
-interface CmGroup {
-  setId: number | null;
-  tasks: CommissionTask[];
-}
-
 const { path } = Astro.props;
 const ui = UI.zh;
+const cmStr = COMMISSION_STRINGS.zh;
 const p = new PageI18nCollector();
 const titleIcon = moduleIcon('commissions');
-const total = commissions.length;
+
+const total = publicCommissions.length;
 const typeCount = displayTaskTypes.length;
-const setCount = usedTaskSets.length;
-const defaultPerPage = 100;
-const firstTo = Math.min(defaultPerPage, total);
-const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
+const setCount = logicalTaskSets.length;
+const dialogueTotal = publicCommissions.filter((t) => Boolean(t.dialogue_stats)).length;
 const subtitleVars = { n: total, type: typeCount, set: setCount };
 
-const groupsOf = (typeId: number): CmGroup[] => {
-  const bySet = new Map<number | null, CommissionTask[]>();
-  for (const task of tasksOfType(typeId)) {
-    const key = task.set_id ?? null;
-    if (!bySet.has(key)) bySet.set(key, []);
-    bySet.get(key)!.push(task);
-  }
-  return [...bySet.entries()]
-    .sort((a, b) => (a[0] === null ? 1 : b[0] === null ? -1 : a[0]! - b[0]!))
-    .map(([setId, tasks]) => ({ setId, tasks }));
-};
+const typeOptions: FilterPillOption[] = commissionListCategories.map((cat) => {
+  const tKey = p.keyFn((l) => `${textOf(cat.type.names, l) || `Type ${cat.type.id}`} · ${cat.totalCount}`);
+  return {
+    value: String(cat.type.id),
+    label: `${textOf(cat.type.names, 'zh') || `Type ${cat.type.id}`} · ${cat.totalCount}`,
+    tKey,
+  };
+});
 
-const setTaskCount = (setId: number): number =>
-  commissions.filter((task) => task.set_id === setId).length;
+const dlgOnlyBind = p.tf((l) => `${COMMISSION_STRINGS[l].dialogueOnlyLabel} · ${dialogueTotal}`);
+const shownTplAttrs = p.bindAttrs({
+  'data-count-tpl': (l) => COMMISSION_STRINGS[l].shownCountTpl,
+});
+const milestoneBind = p.tf((l) => COMMISSION_STRINGS[l].milestoneBadge);
 ---
 <Base
   title={ui.commissionsTitle}
@@ -88,119 +86,210 @@ const setTaskCount = (setId: number): number =>
           autocomplete="off"
         />
       </div>
-      <div class="field arch-filter__select">
-        <label for="cm-type" data-i18n="taskTypeLabel">{ui.taskTypeLabel}</label>
-        <select id="cm-type" name="type">
-          <option value="" data-i18n="allTypes">{ui.allTypes}</option>
-          {displayTaskTypes.map((type) => {
-            const count = tasksOfType(type.id).length;
-            const ob = p.tf((l) => `${textOf(type.names, l) || `Type ${type.id}`} · ${count}`);
-            return <option value={type.id} {...ob.attrs}>{ob.text}</option>;
-          })}
-        </select>
-      </div>
-      <div class="field arch-filter__select">
+      <div class="field arch-filter__select" style="flex: 0 1 220px; min-width: 168px">
         <label for="cm-set" data-i18n="taskSetLabel">{ui.taskSetLabel}</label>
         <select id="cm-set" name="set">
           <option value="" data-i18n="allSets">{ui.allSets}</option>
-          <option value="none" data-i18n="noSetLabel">{ui.noSetLabel}</option>
-          {usedTaskSets.map((set) => {
-            const count = setTaskCount(set.id);
-            const ob = p.tf((l) => `${taskSetName(set.id, l)} · ${count}`);
-            return <option value={set.id} {...ob.attrs}>{ob.text}</option>;
+          {logicalTaskSets.map((set) => {
+            const ob = p.tf((l) => `${logicalSetName(set.key, l)} · ${set.taskIds.length}`);
+            return (
+              <option value={set.key} data-type={set.typeId} {...ob.attrs}>
+                {ob.text}
+              </option>
+            );
           })}
         </select>
       </div>
-      <div class="field arch-filter__select" style="flex: 0 1 110px; min-width: 96px">
-        <label for="cm-per-page" data-i18n="perPageLabel">{ui.perPageLabel}</label>
-        <select id="cm-per-page" name="perPage">
-          <option value="50">50</option>
-          <option value="100" selected>100</option>
-          <option value="200">200</option>
-          <option value="500">500</option>
-        </select>
+      <div class="cm-filter-toggle">
+        <button
+          id="cm-dlg-only"
+          type="button"
+          class="filter-pill"
+          aria-pressed="false"
+        >
+          <span {...dlgOnlyBind.attrs}>{dlgOnlyBind.text}</span>
+        </button>
       </div>
+    </div>
+
+    <div class="arch-filter__pills">
+      <FilterPills
+        name="type"
+        label={ui.taskTypeLabel}
+        labelI18n="taskTypeLabel"
+        allLabel={ui.allTypes}
+        allLabelI18n="allTypes"
+        options={typeOptions}
+      />
     </div>
   </form>
 
-  <div class="filter-summary">
-    <span id="cm-count" data-count-tpl={ui.resultCount}>
-      {fmt(ui.resultCount, { from: 1, to: firstTo, total })}
-    </span>
-    <span id="cm-page-label" class="page-label" data-page-tpl={ui.pageIndicator}>
-      {fmt(ui.pageIndicator, { page: 1, pages: firstPages })}
-    </span>
+  <div class="filter-toolbar">
+    <div class="filter-toolbar__meta">
+      <span id="cm-count" {...shownTplAttrs} data-total={total}>
+        {fmt(cmStr.shownCountTpl, { shown: total, total })}
+      </span>
+      <button type="button" id="cm-reset" class="filter-reset-btn" data-i18n="resetFiltersLabel" hidden>
+        {ui.resetFiltersLabel}
+      </button>
+    </div>
   </div>
 
   <div id="cm-empty" class="empty-state" data-i18n="noTasksResults" hidden>{ui.noTasksResults}</div>
 
   <div id="cm-categories">
-    {displayTaskTypes.map((type) => {
-      const typeNameBind = p.tf((l) => textOf(type.names, l) || `Type ${type.id}`);
-      const typeTasks = tasksOfType(type.id);
+    {commissionListCategories.map((cat) => {
+      const typeNameBind = p.tf((l) => textOf(cat.type.names, l) || `Type ${cat.type.id}`);
       return (
-        <section class="cm-category" data-category={type.id}>
+        <section class="cm-category" data-category={cat.type.id}>
           <div class="section-title cm-cat">
-            {type.tab_icon && (
+            {cat.type.tab_icon && (
               <span
                 class="tint-icon cm-cat-tint"
-                style={`--icon-src: url('${assetUrl(type.tab_icon)}')`}
+                style={`--icon-src: url('${assetUrl(cat.type.tab_icon)}')`}
                 aria-hidden="true"
               />
             )}
             <h2>
               <span {...typeNameBind.attrs}>{typeNameBind.text}</span>
-              <span class="cm-cat-count">{typeTasks.length}</span>
+              <span class="cm-cat-count" data-total={cat.totalCount}>{cat.totalCount}</span>
             </h2>
           </div>
-          {groupsOf(type.id).map((group) => {
-            const grpBind =
-              group.setId === null
-                ? null
-                : p.tf((l) => taskSetName(group.setId!, l));
+
+          {cat.groups.map((group) => {
+            const grpBind = group.setKey ? p.tf((l) => logicalSetName(group.setKey, l)) : null;
+            const showActs = group.setKey === 'ch1_cinderella';
+            let lastAct: number | null = null;
+
             return (
-              <div class="cm-group" data-set={group.setId === null ? '' : group.setId}>
-                <h3 class="cm-group-title">
-                  {grpBind ? (
+              <div
+                class={group.setKey ? 'cm-group' : 'cm-group cm-group--flat'}
+                data-set={group.setKey ?? ''}
+              >
+                {grpBind && (
+                  <h3 class="cm-group-title">
                     <span {...grpBind.attrs}>{grpBind.text}</span>
-                  ) : (
-                    <span data-i18n="noSetLabel">{ui.noSetLabel}</span>
-                  )}
-                  <span class="cm-group-count">{group.tasks.length}</span>
-                </h3>
+                    <span class="cm-group-count" data-total={group.placements.length}>
+                      {group.placements.length}
+                    </span>
+                  </h3>
+                )}
+
                 <ul class="cm-list">
-                  {group.tasks.map((task) => {
+                  {group.placements.map((pl) => {
+                    const task = pl.task;
+                    const emitAct = showActs && pl.act != null && pl.act > 0 && pl.act !== lastAct;
+                    if (emitAct) lastAct = pl.act;
+                    const actBind = emitAct
+                      ? p.tf((l) => COMMISSION_STRINGS[l].acts[pl.act!] || `Act ${pl.act}`)
+                      : null;
+
                     const nameBind = p.tf((l) => commissionName(task, l));
-                    const subheadBind = p.t(task.subheads);
-                    const areaBind = p.t(task.areas);
+                    const subtextBind = p.tf((l) =>
+                      buildCommissionSubtext(task, l, {
+                        role: pl.role,
+                        hasSameNameSibling: pl.hasSameNameSibling,
+                      }),
+                    );
+                    const subTitleAttrs = p.bindAttrs({
+                      title: (l) =>
+                        buildCommissionSubtext(task, l, {
+                          role: pl.role,
+                          hasSameNameSibling: pl.hasSameNameSibling,
+                        }),
+                    });
+                    const areaZh = cleanLocalizedValue(task.areas, 'zh');
+                    const areaBind = areaZh ? p.tf((l) => cleanLocalizedValue(task.areas, l)) : null;
+                    const areaTitleAttrs = areaZh
+                      ? p.bindAttrs({ title: (l) => cleanLocalizedValue(task.areas, l) })
+                      : {};
+
+                    const rowClasses = [
+                      'cm-row',
+                      pl.depth === 1 ? 'cm-row--sub' : '',
+                      pl.role === 'milestone' ? 'cm-row--milestone' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ');
+
                     return (
-                      <li
-                        class="cm-row"
-                        data-type={type.id}
-                        data-set={task.set_id == null ? '' : task.set_id}
-                        {...p.bindAttrs({
-                          'data-name': (l) =>
-                            `${commissionName(task, l)} ${textOf(task.subheads, l)} ${textOf(task.areas, l)} ${textOf(type.names, l) || `Type ${type.id}`}`.toLowerCase(),
-                        })}
-                      >
-                        <a class="cm-name" href={commissionHref(task.id)} {...nameBind.attrs}>
-                          {nameBind.text}
-                        </a>
-                        <span class="cm-subhead" {...subheadBind.attrs}>{subheadBind.text}</span>
-                        {task.dialogue_stats ? (
-                          <span
-                            class="cm-dlg-badge"
-                            data-i18n="taskDialogueBadge"
-                            data-i18n-vars={JSON.stringify({ lines: task.dialogue_stats.line_count })}
-                          >
-                            {fmt(ui.taskDialogueBadge, { lines: task.dialogue_stats.line_count })}
-                          </span>
-                        ) : (
-                          <span class="cm-dlg-empty" aria-hidden="true" />
+                      <>
+                        {actBind && (
+                          <li class="cm-act-divider" data-act={pl.act}>
+                            <span class="cm-act-label" {...actBind.attrs}>{actBind.text}</span>
+                          </li>
                         )}
-                        <span class="cm-area-tag" {...areaBind.attrs}>{areaBind.text}</span>
-                        <span class="cm-id">#{task.id}</span>
-                      </li>
+                        <li
+                          class={rowClasses}
+                          data-type={cat.type.id}
+                          data-set={group.setKey ?? ''}
+                          data-act={pl.act ?? ''}
+                          data-has-dlg={task.dialogue_stats ? '1' : '0'}
+                          {...p.bindAttrs({
+                            'data-search': (l) =>
+                              [
+                                commissionName(task, l),
+                                buildCommissionSubtext(task, l, {
+                                  role: pl.role,
+                                  hasSameNameSibling: pl.hasSameNameSibling,
+                                }),
+                                cleanLocalizedValue(task.areas, l),
+                                cleanLocalizedValue(task.hunt_names, l),
+                                group.setKey ? logicalSetName(group.setKey, l) : '',
+                                textOf(cat.type.names, l) || `Type ${cat.type.id}`,
+                                `#${task.id}`,
+                                String(task.id),
+                              ]
+                                .filter(Boolean)
+                                .join(' ')
+                                .toLowerCase(),
+                          })}
+                        >
+                          <div class="cm-col-name">
+                            {pl.depth === 1 && (
+                              <span class="cm-tree-branch" aria-hidden="true">└</span>
+                            )}
+                            <a class="cm-name" href={commissionHref(task.id)} {...nameBind.attrs}>
+                              {nameBind.text}
+                            </a>
+                            {pl.role === 'milestone' && (
+                              <span class="cm-milestone-tag" {...milestoneBind.attrs}>
+                                {milestoneBind.text}
+                              </span>
+                            )}
+                          </div>
+
+                          <span class="cm-subhead" {...subtextBind.attrs} {...subTitleAttrs}>
+                            {subtextBind.text}
+                          </span>
+
+                          <div class="cm-col-dlg">
+                            {task.dialogue_stats ? (
+                              <span
+                                class="cm-dlg-badge"
+                                data-i18n="taskDialogueBadge"
+                                data-i18n-vars={JSON.stringify({ lines: task.dialogue_stats.line_count })}
+                              >
+                                {fmt(ui.taskDialogueBadge, { lines: task.dialogue_stats.line_count })}
+                              </span>
+                            ) : (
+                              <span class="cm-dlg-empty" aria-hidden="true" />
+                            )}
+                          </div>
+
+                          <div class="cm-col-area">
+                            {areaBind ? (
+                              <span class="cm-area-tag" {...areaBind.attrs} {...areaTitleAttrs}>
+                                {areaBind.text}
+                              </span>
+                            ) : (
+                              <span class="cm-area-empty" aria-hidden="true" />
+                            )}
+                          </div>
+
+                          <span class="cm-id">#{task.id}</span>
+                        </li>
+                      </>
                     );
                   })}
                 </ul>
@@ -212,161 +301,183 @@ const setTaskCount = (setId: number): number =>
     })}
   </div>
 
-  <nav class="pager-pages" aria-label={ui.paginationLabel} data-i18n-attr="aria-label:paginationLabel">
-    <button id="cm-prev" class="btn" type="button" data-i18n="prevPage" disabled>{ui.prevPage}</button>
-    <div
-      id="cm-page-nums"
-      class="page-nums"
-      role="group"
-      aria-label={ui.paginationLabel}
-      data-i18n-attr="aria-label:paginationLabel"
-    ></div>
-    <button id="cm-next" class="btn" type="button" data-i18n="nextPage">{ui.nextPage}</button>
-  </nav>
-
   <script>
     const root = document.getElementById('cm-categories');
     const emptyEl = document.getElementById('cm-empty');
     const countLabel = document.getElementById('cm-count');
-    const pageLabel = document.getElementById('cm-page-label');
-    const prevBtn = document.getElementById('cm-prev') as HTMLButtonElement | null;
-    const nextBtn = document.getElementById('cm-next') as HTMLButtonElement | null;
-    const pageNums = document.getElementById('cm-page-nums');
+    const resetBtn = document.getElementById('cm-reset') as HTMLButtonElement | null;
     const q = document.getElementById('cm-q') as HTMLInputElement | null;
-    const typeSel = document.getElementById('cm-type') as HTMLSelectElement | null;
     const setSel = document.getElementById('cm-set') as HTMLSelectElement | null;
-    const perPageSel = document.getElementById('cm-per-page') as HTMLSelectElement | null;
+    const dlgOnlyBtn = document.getElementById('cm-dlg-only') as HTMLButtonElement | null;
+    const typeGroup = document.querySelector<HTMLElement>('[data-pill-group="type"]');
 
-    if (
-      root &&
-      emptyEl &&
-      countLabel &&
-      pageLabel &&
-      prevBtn &&
-      nextBtn &&
-      pageNums &&
-      q &&
-      typeSel &&
-      setSel &&
-      perPageSel
-    ) {
-      const fallbackCountTpl = countLabel.dataset.countTpl || '{from}–{to} / {total}';
-      const fallbackPageTpl = pageLabel.dataset.pageTpl || '{page} / {pages}';
+    if (root && emptyEl && countLabel && resetBtn && q && setSel && dlgOnlyBtn && typeGroup) {
       const allRows = Array.from(root.querySelectorAll<HTMLElement>('.cm-row'));
+      const totalCount = allRows.length;
+      const setOptions = Array.from(setSel.querySelectorAll<HTMLOptionElement>('option[data-type]'));
+      const typeButtons = Array.from(typeGroup.querySelectorAll<HTMLButtonElement>('.filter-pill'));
+
       const state = {
-        page: 1,
-        perPage: parseInt(perPageSel.value, 10) || 100,
+        type: '',
+        set: '',
+        q: '',
+        dlgOnly: false,
+      };
+
+      const syncSetDropdown = () => {
+        let matchingOptions = 0;
+        for (const opt of setOptions) {
+          const match = !state.type || opt.dataset.type === state.type;
+          opt.hidden = !match;
+          opt.disabled = !match;
+          if (match) matchingOptions += 1;
+        }
+        if (state.set) {
+          const activeOpt = setOptions.find((o) => o.value === state.set);
+          if (!activeOpt || activeOpt.disabled) {
+            state.set = '';
+            setSel.value = '';
+          }
+        }
+        setSel.disabled = matchingOptions === 0;
+      };
+
+      const syncControls = () => {
+        q.value = state.q;
+        for (const btn of typeButtons) {
+          const active = (btn.dataset.pillValue || '') === state.type;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+        typeGroup.dataset.value = state.type;
+        syncSetDropdown();
+        setSel.value = state.set;
+        dlgOnlyBtn.classList.toggle('is-active', state.dlgOnly);
+        dlgOnlyBtn.setAttribute('aria-pressed', state.dlgOnly ? 'true' : 'false');
+      };
+
+      const writeUrl = () => {
+        const params = new URLSearchParams();
+        if (state.type) params.set('type', state.type);
+        if (state.set) params.set('set', state.set);
+        if (state.q.trim()) params.set('q', state.q.trim());
+        if (state.dlgOnly) params.set('dlg', '1');
+        const nextUrl = params.toString()
+          ? `${window.location.pathname}?${params.toString()}`
+          : window.location.pathname;
+        window.history.replaceState(null, '', nextUrl);
+      };
+
+      const readUrl = () => {
+        const params = new URLSearchParams(window.location.search);
+        const typeParam = params.get('type') || '';
+        if (typeButtons.some((b) => (b.dataset.pillValue || '') === typeParam)) {
+          state.type = typeParam;
+        }
+        const setParam = params.get('set') || '';
+        if (setOptions.some((o) => o.value === setParam)) {
+          state.set = setParam;
+        }
+        state.q = params.get('q') || '';
+        state.dlgOnly = params.get('dlg') === '1';
       };
 
       const matchesFilter = (row: HTMLElement) => {
-        const query = (q.value || '').trim().toLowerCase();
-        const type = typeSel.value;
-        const set = setSel.value;
-        if (type && String(row.dataset.type) !== type) return false;
-        if (set === 'none') {
-          if (row.dataset.set !== '') return false;
-        } else if (set) {
-          if (String(row.dataset.set) !== set) return false;
-        }
-        if (query && !(row.dataset.name || '').includes(query)) return false;
+        if (state.type && String(row.dataset.type) !== state.type) return false;
+        if (state.set && String(row.dataset.set) !== state.set) return false;
+        if (state.dlgOnly && row.dataset.hasDlg !== '1') return false;
+        const query = state.q.trim().toLowerCase();
+        if (query && !(row.dataset.search || '').includes(query)) return false;
         return true;
       };
 
-      const apply = () => {
-        const filtered = allRows.filter(matchesFilter);
-        const pages = Math.max(1, Math.ceil(filtered.length / state.perPage));
-        if (state.page > pages) state.page = pages;
-        const start = (state.page - 1) * state.perPage;
-        const onPage = new Set(filtered.slice(start, start + state.perPage));
-        let visible = 0;
+      const apply = (pushUrl = true) => {
+        let shown = 0;
         for (const row of allRows) {
-          const show = onPage.has(row);
-          row.hidden = !show;
-          if (show) visible += 1;
+          const ok = matchesFilter(row);
+          row.hidden = !ok;
+          if (ok) shown += 1;
         }
+
         for (const group of root.querySelectorAll<HTMLElement>('.cm-group')) {
-          const anyVisible = [...group.querySelectorAll<HTMLElement>('.cm-row')].some(
-            (row) => !row.hidden,
-          );
-          group.hidden = !anyVisible;
-        }
-        for (const category of root.querySelectorAll<HTMLElement>('.cm-category')) {
-          const anyVisible = [...category.querySelectorAll<HTMLElement>('.cm-row')].some(
-            (row) => !row.hidden,
-          );
-          category.hidden = !anyVisible;
-        }
-        emptyEl.hidden = visible !== 0;
-        const from = visible ? (state.page - 1) * state.perPage + 1 : 0;
-        const to = Math.min(from - 1 + state.perPage, filtered.length);
-        const ui = window.__wikiI18n?.ui;
-        const countTpl = ui?.resultCount || fallbackCountTpl;
-        const pageTpl = ui?.pageIndicator || fallbackPageTpl;
-        countLabel.textContent = countTpl
-          .replace('{from}', String(from))
-          .replace('{to}', String(to))
-          .replace('{total}', String(filtered.length));
-        pageLabel.textContent = pageTpl
-          .replace('{page}', String(state.page))
-          .replace('{pages}', String(pages));
-
-        prevBtn.disabled = state.page <= 1;
-        nextBtn.disabled = state.page >= pages;
-        pageNums.textContent = '';
-        const wanted = [1, state.page - 1, state.page, state.page + 1, pages]
-          .filter((p) => p >= 1 && p <= pages)
-          .filter((p, i, arr) => arr.indexOf(p) === i);
-        let last = 0;
-        for (const page of wanted) {
-          if (page - last > 1) {
-            const ellipsis = document.createElement('span');
-            ellipsis.className = 'page-ellipsis';
-            ellipsis.textContent = '…';
-            pageNums.appendChild(ellipsis);
+          const rows = Array.from(group.querySelectorAll<HTMLElement>('.cm-row'));
+          const visByAct = new Set<string>();
+          let grpVisible = 0;
+          for (const row of rows) {
+            if (!row.hidden) {
+              grpVisible += 1;
+              if (row.dataset.act) visByAct.add(row.dataset.act);
+            }
           }
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'page-btn' + (page === state.page ? ' active' : '');
-          btn.textContent = String(page);
-          btn.addEventListener('click', () => {
-            state.page = page;
-            apply();
-          });
-          pageNums.appendChild(btn);
-          last = page;
+          for (const div of group.querySelectorAll<HTMLElement>('.cm-act-divider')) {
+            div.hidden = !visByAct.has(div.dataset.act || '');
+          }
+          group.hidden = grpVisible === 0;
+          const cntEl = group.querySelector<HTMLElement>('.cm-group-count');
+          if (cntEl) cntEl.textContent = String(grpVisible);
         }
+
+        for (const cat of root.querySelectorAll<HTMLElement>('.cm-category')) {
+          const catVisible = Array.from(cat.querySelectorAll<HTMLElement>('.cm-row')).filter(
+            (r) => !r.hidden,
+          ).length;
+          cat.hidden = catVisible === 0;
+          const cntEl = cat.querySelector<HTMLElement>('.cm-cat-count');
+          if (cntEl) cntEl.textContent = String(catVisible);
+        }
+
+        emptyEl.hidden = shown !== 0;
+        const tpl = countLabel.dataset.countTpl || '{shown} / {total}';
+        countLabel.textContent = tpl
+          .replace('{shown}', String(shown))
+          .replace('{total}', String(totalCount));
+
+        const hasFilter = Boolean(state.type || state.set || state.q.trim() || state.dlgOnly);
+        resetBtn.hidden = !hasFilter;
+        if (pushUrl) writeUrl();
       };
 
-      const refresh = () => {
-        state.page = 1;
-        apply();
-      };
+      typeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.type = btn.dataset.pillValue || '';
+          syncControls();
+          apply(true);
+        });
+      });
 
-      q.addEventListener('input', refresh);
-      typeSel.addEventListener('change', refresh);
-      setSel.addEventListener('change', refresh);
-      perPageSel.addEventListener('change', () => {
-        state.perPage = parseInt(perPageSel.value, 10) || 100;
-        refresh();
+      setSel.addEventListener('change', () => {
+        state.set = setSel.value;
+        apply(true);
       });
-      prevBtn.addEventListener('click', () => {
-        if (state.page > 1) {
-          state.page -= 1;
-          apply();
-        }
-      });
-      nextBtn.addEventListener('click', () => {
-        const filtered = allRows.filter(matchesFilter);
-        const pages = Math.max(1, Math.ceil(filtered.length / state.perPage));
-        if (state.page < pages) {
-          state.page += 1;
-          apply();
-        }
-      });
-      window.addEventListener('wiki:langchange', apply);
 
-      // Initial state: keep the server-rendered grouped layout, hide rows beyond page 1.
-      apply();
+      q.addEventListener('input', () => {
+        state.q = q.value;
+        apply(true);
+      });
+
+      dlgOnlyBtn.addEventListener('click', () => {
+        state.dlgOnly = !state.dlgOnly;
+        syncControls();
+        apply(true);
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.type = '';
+        state.set = '';
+        state.q = '';
+        state.dlgOnly = false;
+        syncControls();
+        apply(true);
+      });
+
+      window.addEventListener('wiki:langchange', () => {
+        // i18n-runtime updates data-search & data-count-tpl before firing wiki:langchange
+        apply(false);
+      });
+
+      readUrl();
+      syncControls();
+      apply(false);
     }
   </script>
 </Base>

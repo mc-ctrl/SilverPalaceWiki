@@ -20,6 +20,7 @@ import {
 } from '../src/data/reactorCatalog.ts';
 import { groupSubEquipment } from '../src/data/subEquipmentGroups.ts';
 import { groupMainEquipment } from '../src/data/mainEquipmentGroups.ts';
+import { summarizeCommissions } from '../src/data/commissionCatalog.ts';
 
 const distRoot = fileURLToPath(new URL('../dist', import.meta.url));
 const outputDir = fileURLToPath(new URL('../../WikiOutput', import.meta.url));
@@ -304,9 +305,12 @@ if (existsSync(path.join(outputDir, 'items.json'))) {
   const expectedVersion = existsSync(path.join(distRoot, 'version.json'))
     ? JSON.parse(readFileSync(path.join(distRoot, 'version.json'), 'utf-8')).version
     : null;
-  const expectedCommCount = existsSync(path.join(outputDir, 'commissions.json'))
-    ? (JSON.parse(readFileSync(path.join(outputDir, 'commissions.json'), 'utf-8')).tasks ?? []).length
-    : 0;
+  const commSummary = existsSync(path.join(outputDir, 'commissions.json'))
+    ? summarizeCommissions(
+        JSON.parse(readFileSync(path.join(outputDir, 'commissions.json'), 'utf-8')).tasks ?? [],
+      )
+    : null;
+  const expectedCommCount = commSummary ? commSummary.publicTasks.length : 0;
   for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
     const sFile = path.join(distRoot, url.replace(/^\//, ''));
     if (!existsSync(sFile)) continue;
@@ -352,6 +356,14 @@ if (existsSync(path.join(outputDir, 'items.json'))) {
       if (xml.includes(`/items/${id}/</loc>`)) {
         semanticErrors.push(`sitemap contains non-public item /items/${id}/`);
         break;
+      }
+    }
+    if (commSummary) {
+      for (const id of commSummary.archivedIds) {
+        if (xml.includes(`/commissions/${id}/</loc>`)) {
+          semanticErrors.push(`sitemap contains archived commission /commissions/${id}/`);
+          break;
+        }
       }
     }
   }
@@ -1023,8 +1035,72 @@ if (cm111001) {
 }
 
 const cm11035 = readDistHtml('commissions/11035/index.html');
-if (cm11035 && !cm11035.includes('href="/commissions/11028/"')) {
-  semanticErrors.push('commissions/11035 missing linked story commission link to /commissions/11028/');
+if (cm11035) {
+  if (!cm11035.includes('href="/commissions/11028/"')) {
+    semanticErrors.push('commissions/11035 missing linked story commission link to /commissions/11028/');
+  }
+  if (!cm11035.includes('content="noindex, follow"')) {
+    semanticErrors.push('commissions/11035 archived wrapper missing noindex meta tag');
+  }
+}
+
+const cm910006 = readDistHtml('commissions/910006/index.html');
+if (cm910006 && !cm910006.includes('content="noindex, follow"')) {
+  semanticErrors.push('commissions/910006 archived dev test task missing noindex meta tag');
+}
+
+const cm11002 = readDistHtml('commissions/11002/index.html');
+if (cm11002 && (!cm11002.includes('href="/commissions/11001/"') || !cm11002.includes('href="/commissions/91001/"'))) {
+  semanticErrors.push('commissions/11002 missing quest chain / related stage links');
+}
+
+const cm31100Unlock = readDistHtml('commissions/31100/index.html');
+if (cm31100Unlock && !cm31100Unlock.includes('声望等级上限')) {
+  semanticErrors.push('commissions/31100 missing unlock feature label (声望等级上限)');
+}
+
+const cmListHtml = readDistHtml('commissions/index.html');
+if (cmListHtml) {
+  const cinderellaGroupMatches = cmListHtml.match(/class="cm-group"[^>]*data-set="ch1_cinderella"/g) ?? [];
+  if (cinderellaGroupMatches.length !== 1) {
+    semanticErrors.push(
+      `commissions/index.html expected exactly 1 ch1_cinderella group, found ${cinderellaGroupMatches.length}`,
+    );
+  }
+  const cinderellaOptMatches = cmListHtml.match(/<option value="ch1_cinderella"/g) ?? [];
+  if (cinderellaOptMatches.length !== 1) {
+    semanticErrors.push(
+      `commissions/index.html expected exactly 1 ch1_cinderella dropdown option, found ${cinderellaOptMatches.length}`,
+    );
+  }
+  const groupTitles = [...cmListHtml.matchAll(/<h3 class="cm-group-title"[^>]*>([\s\S]*?)<\/h3>/g)].map((m) =>
+    m[1].replace(/<[^>]+>/g, '').trim(),
+  );
+  const cinderellaHeadingCount = groupTitles.filter((t) => t.includes('焚尽灰姑娘')).length;
+  if (cinderellaHeadingCount !== 1) {
+    semanticErrors.push(
+      `commissions/index.html expected exactly 1 '焚尽灰姑娘' group heading, found ${cinderellaHeadingCount}`,
+    );
+  }
+  for (const archivedId of [910006, 99990, 10002, 11035, 70114, 1010301]) {
+    if (cmListHtml.includes(`href="/commissions/${archivedId}/"`)) {
+      semanticErrors.push(`commissions/index.html leaked archived commission #${archivedId}`);
+    }
+  }
+  if (cmListHtml.includes('任务副标题/占位') || cmListHtml.includes('>None<')) {
+    semanticErrors.push('commissions/index.html leaked dirty placeholder or literal None subhead');
+  }
+  const orderIds = [10001, 11001, 11003, 11010, 11020, 11028, 11031];
+  const orderPos = orderIds.map((id) => cmListHtml.indexOf(`href="/commissions/${id}/"`));
+  for (let i = 0; i < orderPos.length; i++) {
+    if (orderPos[i] < 0) {
+      semanticErrors.push(`commissions/index.html missing main story link #${orderIds[i]}`);
+    } else if (i > 0 && orderPos[i] <= orderPos[i - 1]) {
+      semanticErrors.push(
+        `commissions/index.html main story out of order: #${orderIds[i - 1]} (${orderPos[i - 1]}) vs #${orderIds[i]} (${orderPos[i]})`,
+      );
+    }
+  }
 }
 
 // External links (Wiki Hub + GitHub repo) & Hilbert Hotel character matrix / detail regressions

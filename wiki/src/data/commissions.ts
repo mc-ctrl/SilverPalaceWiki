@@ -1,7 +1,27 @@
 import type { Locale } from './i18n';
 import { loadWikiJson, textOf, type LocalizedText } from './shared';
 import { itemById } from './items';
+import {
+  buildCommissionSubtext,
+  cleanLocalizedValue,
+  summarizeCommissions,
+  typeOrderRank,
+  type CommissionArchiveReason,
+  type CommissionPlacement,
+  type CommissionRowRole,
+  type LogicalCommissionSet,
+} from './commissionCatalog';
+import { COMMISSION_STRINGS } from './commissionStrings';
 
+export {
+  buildCommissionSubtext,
+  cleanLocalizedValue,
+  COMMISSION_STRINGS,
+  type CommissionArchiveReason,
+  type CommissionPlacement,
+  type CommissionRowRole,
+  type LogicalCommissionSet,
+};
 export { textOf };
 
 export interface CommissionReward {
@@ -17,6 +37,11 @@ export interface CommissionAction {
 export interface CommissionStep {
   id: number;
   actions: CommissionAction[];
+}
+
+export interface CommissionUnlockFeature {
+  id: number;
+  names: LocalizedText;
 }
 
 export interface CommissionTaskType {
@@ -52,6 +77,14 @@ export interface CommissionTask {
   areas: LocalizedText;
   rewards: CommissionReward[];
   steps: CommissionStep[];
+  unlock_feature_ids?: number[];
+  unlock_features?: CommissionUnlockFeature[];
+  hunt_id?: number | null;
+  hunt_names?: LocalizedText | null;
+  next_task_ids?: number[];
+  prev_task_ids?: number[];
+  parent_task_ids?: number[];
+  child_task_ids?: number[];
   dialogue_bucket?: string | null;
   dialogue_stats?: CommissionDialogueStats | null;
   linked_task_ids?: number[];
@@ -151,13 +184,29 @@ export interface CommissionsData {
 
 export const commissionsData = loadWikiJson<CommissionsData>('commissions.json');
 
-/** 任务类型按游戏内显示顺序排列（由导出器排序，勿重排） */
-export const taskTypes = commissionsData.task_types;
+/** 全部原始可见委托（234 条，供静态路由 [id].astro 保持全量直达防断链） */
+export const allCommissions = [...commissionsData.tasks].sort((a, b) => a.id - b.id);
+
+/** 经单源事实模块分流、集合合并与拓扑重排后的全站委托摘要 */
+export const commissionSummary = summarizeCommissions(allCommissions);
+
+/** 公开委托列表（198 条，已按主线优先与逻辑拓扑顺位排序） */
+export const publicCommissions = commissionSummary.publicTasks;
+
+/** 兼容既有导出名：默认指向全部可路由委托 */
+export const commissions = allCommissions;
+
+export const archivedCommissionIds = commissionSummary.archivedIds;
+export const logicalTaskSets = commissionSummary.logicalSets;
+
+const rawTaskTypes = commissionsData.task_types;
+export const taskTypes = [...rawTaskTypes].sort((a, b) => typeOrderRank(a.id) - typeOrderRank(b.id));
 export const taskSets = [...commissionsData.task_sets].sort((a, b) => a.id - b.id);
-export const commissions = [...commissionsData.tasks].sort((a, b) => a.id - b.id);
 
 const taskTypeByIdMap = new Map(taskTypes.map((entry) => [entry.id, entry]));
 const taskSetByIdMap = new Map(taskSets.map((entry) => [entry.id, entry]));
+const logicalSetByKeyMap = new Map(logicalTaskSets.map((entry) => [entry.key, entry]));
+const commissionByIdMap = new Map(allCommissions.map((task) => [task.id, task]));
 
 export function commissionName(task: CommissionTask, lang: Locale): string {
   return textOf(task.names, lang) || `Commission ${task.id}`;
@@ -177,6 +226,41 @@ export function taskSetName(id: number | null | undefined, lang: Locale): string
   return set ? textOf(set.names, lang) || `Set ${id}` : `Set ${id}`;
 }
 
+export function logicalSetName(setKey: string | null | undefined, lang: Locale): string {
+  if (!setKey) return '';
+  const entry = logicalSetByKeyMap.get(setKey);
+  const str = COMMISSION_STRINGS[lang];
+  if (!entry) return setKey;
+  if (entry.kind === 'prologue') return str.prologueTitle;
+  if (entry.kind === 'chapter1') {
+    const base = taskSetName(entry.canonicalSetId ?? 14, lang);
+    return str.chapter1Prefix.replace('{name}', base);
+  }
+  return entry.canonicalSetId != null ? taskSetName(entry.canonicalSetId, lang) : setKey;
+}
+
+export function commissionArchiveReason(id: number): CommissionArchiveReason | null {
+  return commissionSummary.archiveReasonById.get(id) ?? null;
+}
+
+export function isArchivedCommission(id: number): boolean {
+  return archivedCommissionIds.has(id);
+}
+
+export function commissionPlacement(id: number): CommissionPlacement<CommissionTask> | undefined {
+  return commissionSummary.placementById.get(id);
+}
+
+export function clusterMembersOf(id: number): CommissionTask[] {
+  const pl = commissionPlacement(id);
+  if (!pl) return [];
+  const ids = commissionSummary.clusterTaskIds.get(pl.clusterKey) ?? [];
+  if (ids.length <= 1) return [];
+  return ids
+    .map((tid) => commissionByIdMap.get(tid))
+    .filter((t): t is CommissionTask => Boolean(t));
+}
+
 export function rewardItemName(itemId: number, lang: Locale): string {
   const item = itemById.get(itemId);
   return textOf(item?.names, lang) || `Item ${itemId}`;
@@ -190,19 +274,50 @@ export function rewardItemRarity(itemId: number): number {
   return itemById.get(itemId)?.rarity ?? 1;
 }
 
-export function tasksOfType(typeId: number): CommissionTask[] {
-  return commissions.filter((task) => task.type_id === typeId);
+export function publicTasksOfType(typeId: number): CommissionTask[] {
+  return publicCommissions.filter((task) => task.type_id === typeId);
 }
 
-/** 有任务渲染的类型（按游戏显示顺序），突发事件(0 条)不含在内 */
-export const displayTaskTypes = taskTypes.filter((type) => tasksOfType(type.id).length > 0);
+/** 兼容旧调用：返回该大类的公开委托 */
+export function tasksOfType(typeId: number): CommissionTask[] {
+  return publicTasksOfType(typeId);
+}
 
-/** 实际被任务引用的集合（27 个中仅 14 个被使用） */
-export const usedTaskSets = taskSets.filter((set) =>
-  commissions.some((task) => task.set_id === set.id),
-);
+/** 有公开任务渲染的类型（按主线优先顺序） */
+export const displayTaskTypes = taskTypes.filter((type) => publicTasksOfType(type.id).length > 0);
 
-const commissionByIdMap = new Map(commissions.map((task) => [task.id, task]));
+/** 兼容旧导出：按去重后的逻辑集合列表导出 */
+export const usedTaskSets = logicalTaskSets;
+
+export interface CommissionListGroupView {
+  setKey: string | null;
+  placements: CommissionPlacement<CommissionTask>[];
+}
+
+export interface CommissionListCategoryView {
+  type: CommissionTaskType;
+  totalCount: number;
+  groups: CommissionListGroupView[];
+}
+
+export const commissionListCategories: CommissionListCategoryView[] = displayTaskTypes.map((type) => {
+  const typePlacements = commissionSummary.placements.filter((pl) => pl.typeId === type.id);
+  const groups: CommissionListGroupView[] = [];
+  const byKey = new Map<string | null, CommissionPlacement<CommissionTask>[]>();
+  for (const pl of typePlacements) {
+    if (!byKey.has(pl.logicalSetKey)) {
+      const arr: CommissionPlacement<CommissionTask>[] = [];
+      byKey.set(pl.logicalSetKey, arr);
+      groups.push({ setKey: pl.logicalSetKey, placements: arr });
+    }
+    byKey.get(pl.logicalSetKey)!.push(pl);
+  }
+  return {
+    type,
+    totalCount: typePlacements.length,
+    groups,
+  };
+});
 
 export function commissionById(id: number): CommissionTask | undefined {
   return commissionByIdMap.get(id);

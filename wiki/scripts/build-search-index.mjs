@@ -18,6 +18,10 @@ import {
 } from '../src/data/itemGroups.ts';
 import { groupSubEquipment } from '../src/data/subEquipmentGroups.ts';
 import { groupMainEquipment } from '../src/data/mainEquipmentGroups.ts';
+import {
+  buildCommissionSubtext,
+  summarizeCommissions,
+} from '../src/data/commissionCatalog.ts';
 
 const wikiRoot = fileURLToPath(new URL('..', import.meta.url));
 const projectRoot = path.join(wikiRoot, '..');
@@ -194,15 +198,14 @@ export function buildSearchIndexes() {
     ? JSON.parse(readFileSync(combatGuideManifestPath, 'utf-8'))
     : null;
 
-  let commissions = [];
+  let commissionPlacements = [];
   let taskTypeById = new Map();
   if (includeCommissions) {
     const rawCommissions = readJson('commissions.json');
     const types = rawCommissions.task_types ?? [];
     taskTypeById = new Map(types.map((t) => [t.id, t]));
-    commissions = (rawCommissions.tasks ?? [])
-      .filter((t) => (t.names?.zh || '').trim())
-      .sort((a, b) => a.id - b.id);
+    const visible = (rawCommissions.tasks ?? []).filter((t) => (t.names?.zh || '').trim());
+    commissionPlacements = summarizeCommissions(visible).placements;
   }
 
   mkdirSync(publicSearchDir, { recursive: true });
@@ -434,14 +437,19 @@ export function buildSearchIndexes() {
       }
     }
 
-    // 10 (optional): commissions when un-hidden
+    // 10 (optional): commissions when un-hidden (public commissions only, with disambiguated subtext)
     if (includeCommissions) {
       const commModIdx = modules.indexOf('commissions');
-      for (const task of commissions) {
+      for (const pl of commissionPlacements) {
+        const task = pl.task;
         const name = textOf(task.names, lang) || `Task ${task.id}`;
         const tName = textOf(taskTypeById.get(task.type_id)?.names, lang);
+        const subtext = buildCommissionSubtext(task, lang, {
+          role: pl.role,
+          hasSameNameSibling: pl.hasSameNameSibling,
+        });
         const area = textOf(task.areas, lang);
-        const subParts = [tName, area].filter(Boolean);
+        const subParts = [tName, subtext, area].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
         rows.push([commModIdx, task.id, name, subParts.join(' · '), 0, '', '']);
       }
     }

@@ -5,11 +5,19 @@ import DialogueBlocks from '../DialogueBlocks.astro';
 import { UI, fmt, type Strings } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
-  commissions,
+  publicCommissions,
   commissionById,
   commissionName,
+  commissionArchiveReason,
+  isArchivedCommission,
+  commissionPlacement,
+  clusterMembersOf,
+  logicalSetName,
+  buildCommissionSubtext,
+  cleanLocalizedValue,
   taskSetName,
   taskTypeName,
+  COMMISSION_STRINGS,
   textOf,
   rewardItemName,
   rewardItemIcon,
@@ -33,30 +41,93 @@ const { path, id } = Astro.props;
 const ui = UI.zh;
 const p = new PageI18nCollector();
 
-const index = commissions.findIndex((entry) => entry.id === id);
-const task = commissions[index];
-const prev = index > 0 ? commissions[index - 1] : null;
-const next = index < commissions.length - 1 ? commissions[index + 1] : null;
+const task = commissionById(id)!;
+const archiveReason = commissionArchiveReason(task.id);
+const archived = archiveReason !== null;
+const placement = commissionPlacement(task.id);
 
+const pubIndex = archived ? -1 : publicCommissions.findIndex((entry) => entry.id === id);
+const prev = pubIndex > 0 ? publicCommissions[pubIndex - 1] : null;
+const next = pubIndex >= 0 && pubIndex < publicCommissions.length - 1 ? publicCommissions[pubIndex + 1] : null;
+
+const nameZh = commissionName(task, 'zh');
 const name = p.tf((l) => commissionName(task, l));
 const nameKey = p.keyFn((l) => commissionName(task, l));
 const typeBind = p.tf((l) => taskTypeName(task.type_id, l));
-const setBind = task.set_id != null ? p.tf((l) => taskSetName(task.set_id, l)) : null;
-const areaZh = textOf(task.areas, 'zh');
-const areaBind = areaZh ? p.t(task.areas) : null;
-const subheadZh = textOf(task.subheads, 'zh');
-const subheadBind = subheadZh ? p.t(task.subheads) : null;
+
+const setBind = placement?.logicalSetKey
+  ? p.tf((l) => logicalSetName(placement.logicalSetKey, l))
+  : task.set_id != null
+    ? p.tf((l) => taskSetName(task.set_id, l))
+    : null;
+
+const actBind =
+  placement?.act != null && placement.act > 0
+    ? p.tf((l) => COMMISSION_STRINGS[l].acts[placement.act!] || `Act ${placement.act}`)
+    : null;
+
+const milestoneBind =
+  placement?.role === 'milestone' ? p.tf((l) => COMMISSION_STRINGS[l].milestoneBadge) : null;
+
+const huntNameZh = cleanLocalizedValue(task.hunt_names, 'zh');
+const showHuntTag = Boolean(huntNameZh && !/^[？?]+$/.test(huntNameZh));
+const huntTagBind = showHuntTag
+  ? p.tf((l) => `${COMMISSION_STRINGS[l].huntTargetLabel}: ${cleanLocalizedValue(task.hunt_names, l)}`)
+  : null;
+
+const areaZh = cleanLocalizedValue(task.areas, 'zh');
+const areaBind = areaZh ? p.tf((l) => cleanLocalizedValue(task.areas, l)) : null;
+
+const normArea = (s: string) => s.replace(/街区/g, '街').replace(/\s+/g, '');
+const subheadZh = cleanLocalizedValue(task.subheads, 'zh');
+const showSubhead = Boolean(
+  subheadZh && subheadZh !== nameZh && normArea(subheadZh) !== normArea(areaZh),
+);
+const subheadBind = showSubhead ? p.tf((l) => cleanLocalizedValue(task.subheads, l)) : null;
+
 const descZh = textOf(task.descs, 'zh');
 const descBind = descZh ? p.th(task.descs) : null;
 const rewards = task.rewards ?? [];
+const unlockFeatures = task.unlock_features ?? [];
+
+const archiveBadgeBind = archived ? p.tf((l) => COMMISSION_STRINGS[l].archiveBadge) : null;
+const archiveTitleBind = archived ? p.tf((l) => COMMISSION_STRINGS[l].archiveTitle) : null;
+const archiveDescBind =
+  archived && archiveReason ? p.tf((l) => COMMISSION_STRINGS[l].archiveReason[archiveReason]) : null;
 
 const taskDialogue = dialogueOfTask(task.id);
 const dlgStats = task.dialogue_stats ?? null;
 const protagZh = protagonistNames('zh');
 
+// 任务链（前置/后续）与同案/同链关联阶段
+const prevTasks = archived
+  ? []
+  : (task.prev_task_ids ?? [])
+      .map((tid) => commissionById(tid))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t && !isArchivedCommission(t.id)));
+
+const nextTasks = archived
+  ? []
+  : (task.next_task_ids ?? [])
+      .map((tid) => commissionById(tid))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t && !isArchivedCommission(t.id)));
+
+const clusterMembers = archived ? [] : clusterMembersOf(task.id);
+const clusterIdSet = new Set(clusterMembers.map((t) => t.id));
+const hasQuestChain = prevTasks.length > 0 || nextTasks.length > 0 || clusterMembers.length > 1;
+
 const linkedTasks = (task.linked_task_ids ?? [])
   .map((ltid) => commissionById(ltid))
-  .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  .filter((t): t is NonNullable<typeof t> => Boolean(t))
+  .filter((t) => archived || !clusterIdSet.has(t.id));
+
+const chainSectionBind = hasQuestChain ? p.tf((l) => COMMISSION_STRINGS[l].questChainSection) : null;
+const prevQuestsBind = prevTasks.length > 0 ? p.tf((l) => COMMISSION_STRINGS[l].prevQuestsLabel) : null;
+const nextQuestsBind = nextTasks.length > 0 ? p.tf((l) => COMMISSION_STRINGS[l].nextQuestsLabel) : null;
+const relatedStagesBind =
+  clusterMembers.length > 1 ? p.tf((l) => COMMISSION_STRINGS[l].relatedStagesLabel) : null;
+const currentStageBind =
+  clusterMembers.length > 1 ? p.tf((l) => COMMISSION_STRINGS[l].currentStageBadge) : null;
 
 // 汇总当前委托去重后的官方 SkipSynopsis 梗概
 const allSynopses: number[] = [];
@@ -112,6 +183,7 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
   path={path}
   activeNav="commissions"
   i18n={p}
+  noindex={archived}
   breadcrumbs={[
     { label: ui.commissionsTitle, i18n: 'commissionsTitle', href: moduleHref('commissions') },
     { label: name.text, tKey: nameKey },
@@ -122,9 +194,21 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
       <span class="char-stage-folio">COMMISSION NO. {task.id}</span>
       <h1 {...name.attrs}>{name.text}</h1>
       <div class="tags">
+        {archiveBadgeBind && (
+          <span class="tag tag--archive" {...archiveBadgeBind.attrs}>{archiveBadgeBind.text}</span>
+        )}
         <span class="tag" {...typeBind.attrs}>{typeBind.text}</span>
         {setBind && <span class="tag" {...setBind.attrs}>{setBind.text}</span>}
+        {actBind && <span class="tag" {...actBind.attrs}>{actBind.text}</span>}
+        {milestoneBind && <span class="tag" {...milestoneBind.attrs}>{milestoneBind.text}</span>}
+        {huntTagBind && <span class="tag" {...huntTagBind.attrs}>{huntTagBind.text}</span>}
         {areaBind && <span class="tag" {...areaBind.attrs}>{areaBind.text}</span>}
+        {unlockFeatures.map((feat) => {
+          const uBind = p.tf(
+            (l) => `${COMMISSION_STRINGS[l].unlockFeatureLabel}: ${textOf(feat.names, l)}`,
+          );
+          return <span class="tag tag--unlock" {...uBind.attrs}>{uBind.text}</span>;
+        })}
         {dlgStats && taskDialogue && (
           <a
             class="tag tag--accent"
@@ -138,6 +222,44 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
       </div>
     </div>
   </div>
+
+  {archived && archiveTitleBind && archiveDescBind && (
+    <aside class="cm-archive-banner" role="note">
+      <div class="cm-archive-banner__head" {...archiveTitleBind.attrs}>{archiveTitleBind.text}</div>
+      <p class="cm-archive-banner__body" {...archiveDescBind.attrs}>{archiveDescBind.text}</p>
+    </aside>
+  )}
+
+  {archived && linkedTasks.length > 0 && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="dlgLinkedMainTask">{ui.dlgLinkedMainTask}</h2>
+      </div>
+      <div class="card dlg-linked-card">
+        <p class="dlg-linked-hint" data-i18n="dlgLinkedMainTaskHint">{ui.dlgLinkedMainTaskHint}</p>
+        <div class="dlg-linked-list">
+          {linkedTasks.map((lt) => {
+            const ltName = p.tf((l) => commissionName(lt, l));
+            return (
+              <a class="dlg-linked-item" href={commissionHref(lt.id)}>
+                <span {...ltName.attrs}>{ltName.text}</span>
+                <span class="cm-id">#{lt.id}</span>
+                {lt.dialogue_stats && (
+                  <span
+                    class="cm-dlg-badge"
+                    data-i18n="taskDialogueBadge"
+                    data-i18n-vars={JSON.stringify({ lines: lt.dialogue_stats.line_count })}
+                  >
+                    {fmt(ui.taskDialogueBadge, { lines: lt.dialogue_stats.line_count })}
+                  </span>
+                )}
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )}
 
   {subheadBind && (
     <section>
@@ -157,6 +279,98 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
       </div>
       <div class="card">
         <p class="prose" {...descBind.attrs} set:html={descBind.html} />
+      </div>
+    </section>
+  )}
+
+  {hasQuestChain && chainSectionBind && (
+    <section>
+      <div class="section-title">
+        <h2 {...chainSectionBind.attrs}>{chainSectionBind.text}</h2>
+      </div>
+      <div class="card cm-chain-card">
+        {prevTasks.length > 0 && prevQuestsBind && (
+          <div class="cm-chain-block">
+            <span class="cm-chain-label" {...prevQuestsBind.attrs}>{prevQuestsBind.text}</span>
+            <div class="cm-chain-links">
+              {prevTasks.map((pt) => {
+                const ptName = p.tf((l) => commissionName(pt, l));
+                const ptPl = commissionPlacement(pt.id);
+                const ptSub = p.tf((l) =>
+                  buildCommissionSubtext(pt, l, {
+                    role: ptPl?.role,
+                    hasSameNameSibling: ptPl?.hasSameNameSibling,
+                  }),
+                );
+                return (
+                  <a class="cm-chain-pill" href={commissionHref(pt.id)}>
+                    <span {...ptName.attrs}>{ptName.text}</span>
+                    {ptSub.text && <span class="cm-chain-sub" {...ptSub.attrs}>{ptSub.text}</span>}
+                    <span class="cm-id">#{pt.id}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {nextTasks.length > 0 && nextQuestsBind && (
+          <div class="cm-chain-block">
+            <span class="cm-chain-label" {...nextQuestsBind.attrs}>{nextQuestsBind.text}</span>
+            <div class="cm-chain-links">
+              {nextTasks.map((nt) => {
+                const ntName = p.tf((l) => commissionName(nt, l));
+                const ntPl = commissionPlacement(nt.id);
+                const ntSub = p.tf((l) =>
+                  buildCommissionSubtext(nt, l, {
+                    role: ntPl?.role,
+                    hasSameNameSibling: ntPl?.hasSameNameSibling,
+                  }),
+                );
+                return (
+                  <a class="cm-chain-pill" href={commissionHref(nt.id)}>
+                    <span {...ntName.attrs}>{ntName.text}</span>
+                    {ntSub.text && <span class="cm-chain-sub" {...ntSub.attrs}>{ntSub.text}</span>}
+                    <span class="cm-id">#{nt.id}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {clusterMembers.length > 1 && relatedStagesBind && currentStageBind && (
+          <div class="cm-chain-block">
+            <span class="cm-chain-label" {...relatedStagesBind.attrs}>{relatedStagesBind.text}</span>
+            <div class="cm-chain-links">
+              {clusterMembers.map((mt) => {
+                const isCur = mt.id === task.id;
+                const mtName = p.tf((l) => commissionName(mt, l));
+                const mtPl = commissionPlacement(mt.id);
+                const mtSub = p.tf((l) =>
+                  buildCommissionSubtext(mt, l, {
+                    role: mtPl?.role,
+                    hasSameNameSibling: mtPl?.hasSameNameSibling,
+                  }),
+                );
+                return isCur ? (
+                  <span class="cm-chain-pill cm-chain-pill--current" aria-current="page">
+                    <span {...mtName.attrs}>{mtName.text}</span>
+                    {mtSub.text && <span class="cm-chain-sub" {...mtSub.attrs}>{mtSub.text}</span>}
+                    <span class="cm-chain-cur-badge" {...currentStageBind.attrs}>{currentStageBind.text}</span>
+                    <span class="cm-id">#{mt.id}</span>
+                  </span>
+                ) : (
+                  <a class="cm-chain-pill" href={commissionHref(mt.id)}>
+                    <span {...mtName.attrs}>{mtName.text}</span>
+                    {mtSub.text && <span class="cm-chain-sub" {...mtSub.attrs}>{mtSub.text}</span>}
+                    <span class="cm-id">#{mt.id}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   )}
@@ -238,7 +452,7 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
     </section>
   )}
 
-  {linkedTasks.length > 0 && (
+  {!archived && linkedTasks.length > 0 && (
     <section>
       <div class="section-title">
         <h2 data-i18n="dlgLinkedMainTask">{ui.dlgLinkedMainTask}</h2>
@@ -464,26 +678,28 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
     </section>
   )}
 
-  <nav class="pager">
-    {prev && (() => {
-      const prevName = p.tf((l) => commissionName(prev, l));
-      return (
-        <a href={commissionHref(prev.id)}>
-          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
-          <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
-        </a>
-      );
-    })()}
-    {next && (() => {
-      const nextName = p.tf((l) => commissionName(next, l));
-      return (
-        <a href={commissionHref(next.id)} style="text-align: right">
-          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
-          <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
-        </a>
-      );
-    })()}
-  </nav>
+  {!archived && (prev || next) && (
+    <nav class="pager">
+      {prev && (() => {
+        const prevName = p.tf((l) => commissionName(prev, l));
+        return (
+          <a href={commissionHref(prev.id)}>
+            <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+            <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
+          </a>
+        );
+      })()}
+      {next && (() => {
+        const nextName = p.tf((l) => commissionName(next, l));
+        return (
+          <a href={commissionHref(next.id)} style="text-align: right">
+            <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+            <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
+          </a>
+        );
+      })()}
+    </nav>
+  )}
 
   {taskDialogue && (
     <script>

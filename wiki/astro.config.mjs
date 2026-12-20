@@ -5,11 +5,13 @@ import sitemap from '@astrojs/sitemap';
 import { summarizeItemVisibility } from './src/data/itemVisibility';
 import { buildEquipmentItemGroups } from './src/data/itemGroups';
 import { summarizeBlessings } from './src/data/hotelBlessings';
+import { summarizeCommissions } from './src/data/commissionCatalog';
 
 const SITE = 'https://sp.csxylic.com';
 const itemsPath = fileURLToPath(new URL('../WikiOutput/items.json', import.meta.url));
 const equipPath = fileURLToPath(new URL('../WikiOutput/equipment.json', import.meta.url));
 const blessPath = fileURLToPath(new URL('../WikiOutput/wantedposterbless.json', import.meta.url));
+const commPath = fileURLToPath(new URL('../WikiOutput/commissions.json', import.meta.url));
 
 const rawItems = JSON.parse(readFileSync(itemsPath, 'utf-8'));
 const rawEquip = JSON.parse(readFileSync(equipPath, 'utf-8'));
@@ -22,9 +24,13 @@ const rawBless = JSON.parse(readFileSync(blessPath, 'utf-8'));
 const allBlessings = (rawBless.categories ?? []).flatMap((c) => c.items ?? []);
 const { archivedBlessingIds } = summarizeBlessings(allBlessings);
 
+const rawComm = JSON.parse(readFileSync(commPath, 'utf-8'));
+const { archivedIds: archivedCommissionIds } = summarizeCommissions(rawComm.tasks ?? []);
+
 const excludedSitemapUrls = new Set([
   ...[...nonPublicRoutableIds].map((id) => `${SITE}/items/${id}/`),
   ...[...archivedBlessingIds].map((id) => `${SITE}/hotel/blessings/${id}/`),
+  ...[...archivedCommissionIds].map((id) => `${SITE}/commissions/${id}/`),
 ]);
 
 // https://astro.build/config

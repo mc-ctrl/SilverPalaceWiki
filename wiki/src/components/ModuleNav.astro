@@ -8,7 +8,7 @@ import { enemies } from '../data/enemies';
 import { dungeonList } from '../data/dungeons';
 import { abyssList } from '../data/abyss';
 import { achievements } from '../data/achievements';
-import { commissions } from '../data/commissions';
+import { publicCommissions } from '../data/commissions';
 import { roomTypes, talentNodes, gems, publicBlessings, relics, hilbertCharacterProfiles } from '../data/hotel';
 import { reactorCatalysts } from '../data/reactor';
 import { memoryVaultTotal } from '../data/memoryVault';
@@ -58,7 +58,7 @@ const navGroups: Array<{
       { key: 'abyss', labelKey: 'navAbyss', count: abyssList.length },
       { key: 'hotel', labelKey: 'navHotel', count: hotelTotal },
       { key: 'achievements', labelKey: 'navAchievements', count: achievements.length },
-      { key: 'commissions', labelKey: 'navCommissions', count: commissions.length },
+      { key: 'commissions', labelKey: 'navCommissions', count: publicCommissions.length },
       { key: 'memory-vault', labelKey: 'navMemoryVault', count: memoryVaultTotal },
     ],
   },

@@ -11,7 +11,7 @@ import { enemies } from '../../data/enemies';
 import { dungeonData, dungeonList } from '../../data/dungeons';
 import { abyssList } from '../../data/abyss';
 import { achievements, achievementCategories, achievementGroups } from '../../data/achievements';
-import { commissions, displayTaskTypes, usedTaskSets } from '../../data/commissions';
+import { publicCommissions, displayTaskTypes, logicalTaskSets } from '../../data/commissions';
 import { roomTypes, talentNodes, gems, publicBlessings, relics, hilbertCharacterProfiles } from '../../data/hotel';
 import { reactorCatalysts, reactorSynergies } from '../../data/reactor';
 import { vaultBooks, vaultGossips, vaultObservations, memoryVaultTotal } from '../../data/memoryVault';
@@ -71,7 +71,7 @@ const totalEntries =
   abyssTotal +
   hotelTotal +
   achievementTotal +
-  commissions.length +
+  publicCommissions.length +
   memoryVaultTotal;
 
 const syncDate = LATEST_DATA_GENERATED_AT.slice(0, 10);
@@ -217,11 +217,11 @@ const archiveModules: ArchiveModule[] = [
     labelKey: 'navCommissions',
     descKey: 'commissionsModuleDesc',
     descVars: {
-      n: commissions.length,
+      n: publicCommissions.length,
       type: displayTaskTypes.length,
-      set: usedTaskSets.length,
+      set: logicalTaskSets.length,
     },
-    count: commissions.length,
+    count: publicCommissions.length,
   },
   {
     key: 'memory-vault',
