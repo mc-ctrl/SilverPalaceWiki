@@ -91,6 +91,7 @@ export interface EnchantEntry {
 
 export interface EnchantPool {
   PoolID: number;
+  PoolType?: number;
   TotalWeight: number;
   Entries: EnchantEntry[];
 }
@@ -98,9 +99,12 @@ export interface EnchantPool {
 export interface EnchantConfig {
   MaxSlots?: number;
   PityCount?: number;
+  NormalPoolIDs?: number[];
   CostItemID?: number;
   CostItemCount?: number;
+  CostMoneyType?: number;
   CostMoney?: number;
+  RecycleRate?: number;
   SubRefineMaxLevel?: number;
   MainRefineMaxLevel?: number;
 }
@@ -186,6 +190,118 @@ export function enchantPoolsOf(equip: MainEquipment): EnchantPool[] {
   return (equip.EnchantPoolIDs ?? [])
     .map((pid) => enchantPoolsMap[String(pid)])
     .filter((pool): pool is EnchantPool => Boolean(pool && pool.Entries?.length));
+}
+
+/** Shared normal addenda pool (PoolType === 1, currently Pool 101 containing all 22 ending effects). */
+export const normalEnchantPool: EnchantPool | null = (() => {
+  for (const pid of enchantConfig.NormalPoolIDs ?? []) {
+    const pool = enchantPoolsMap[String(pid)];
+    if (pool && pool.Entries?.length) return pool;
+  }
+  for (const pool of Object.values(enchantPoolsMap)) {
+    if (pool.PoolType === 1 && pool.Entries?.length) return pool;
+  }
+  const fallback = enchantPoolsMap['101'];
+  return fallback && fallback.Entries?.length ? fallback : null;
+})();
+
+export interface MergedEnchantRow {
+  enchantId: number;
+  entry: EnchantEntry;
+  inPityPool: boolean;
+  normalWeight: number;
+  normalProbability: number;
+  /** True when hitting this entry in the normal pool resets the pity counter (currently EnchantID 22). */
+  resetsPityInNormal: boolean;
+  pityWeight: number | null;
+  pityProbability: number | null;
+  /** 1-based in-game enhancement tier count (e.g. 5 tiers for stat affixes, 3 tiers for skill levels). */
+  maxStage: number;
+  /** Max-tier factor in per-myriad (50000 for 5x, 30000 for 3x). */
+  maxFactor: number;
+}
+
+export interface MergedEnchantSummary {
+  rows: MergedEnchantRow[];
+  totalCount: number;
+  pityCount: number;
+  nonPityCount: number;
+  normalPoolId: number | null;
+  pityPoolIds: number[];
+}
+
+/** Merge the shared normal pool (Pool 101) with an Epiphany's dedicated pity pool(s) into one table. */
+export function mergedEnchantRowsOf(equip: MainEquipment): MergedEnchantSummary {
+  const pityPools = enchantPoolsOf(equip);
+  const normalPool = normalEnchantPool;
+
+  const normalById = new Map<number, EnchantEntry>();
+  for (const entry of normalPool?.Entries ?? []) {
+    normalById.set(entry.EnchantID, entry);
+  }
+
+  const pityById = new Map<number, EnchantEntry>();
+  for (const pool of pityPools) {
+    for (const entry of pool.Entries ?? []) {
+      if (!pityById.has(entry.EnchantID)) {
+        pityById.set(entry.EnchantID, entry);
+      }
+    }
+  }
+
+  const allIds = new Set<number>([...normalById.keys(), ...pityById.keys()]);
+  const rows: MergedEnchantRow[] = [];
+
+  for (const enchantId of allIds) {
+    const normalEntry = normalById.get(enchantId) ?? null;
+    const pityEntry = pityById.get(enchantId) ?? null;
+    const entry = pityEntry ?? normalEntry;
+    if (!entry) continue;
+
+    const levels = entry.UpgradeLevels ?? [];
+    const lastLv = levels.length > 0 ? levels[levels.length - 1] : null;
+    const maxStage = lastLv ? lastLv.Level + 1 : 1;
+    const maxFactor = lastLv ? lastLv.Factor : 10000;
+
+    rows.push({
+      enchantId,
+      entry,
+      inPityPool: pityEntry !== null,
+      normalWeight: normalEntry?.Weight ?? 0,
+      normalProbability: normalEntry?.Probability ?? 0,
+      resetsPityInNormal: Boolean(normalEntry?.Effective),
+      pityWeight: pityEntry ? pityEntry.Weight : null,
+      pityProbability: pityEntry ? pityEntry.Probability : null,
+      maxStage,
+      maxFactor,
+    });
+  }
+
+  rows.sort((a, b) => {
+    if (a.inPityPool !== b.inPityPool) return a.inPityPool ? -1 : 1;
+    if (a.inPityPool && b.inPityPool) {
+      const pDiff = (b.pityProbability ?? 0) - (a.pityProbability ?? 0);
+      if (Math.abs(pDiff) > 1e-9) return pDiff;
+    }
+    const nDiff = b.normalProbability - a.normalProbability;
+    if (Math.abs(nDiff) > 1e-9) return nDiff;
+    return a.enchantId - b.enchantId;
+  });
+
+  const pityCount = rows.filter((r) => r.inPityPool).length;
+  return {
+    rows,
+    totalCount: rows.length,
+    pityCount,
+    nonPityCount: rows.length - pityCount,
+    normalPoolId: normalPool?.PoolID ?? null,
+    pityPoolIds: pityPools.map((pool) => pool.PoolID),
+  };
+}
+
+/** Map P_EquipmentConstConfig CostMoneyType to its display item ID (1 = Ounce / 盎司). */
+export function enchantCostMoneyItemId(moneyType: number | undefined): number {
+  return moneyType === 1 || moneyType == null ? 1 : moneyType;
 }
 
 /** Lookup any enchant entry by EnchantID (prefers universal Pool 101, then falls back across all pools). */

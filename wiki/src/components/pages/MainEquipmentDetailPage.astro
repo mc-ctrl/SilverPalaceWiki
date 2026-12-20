@@ -10,8 +10,9 @@ import {
   textOf,
   equipName,
   refineScales,
-  enchantPoolsOf,
+  mergedEnchantRowsOf,
   enchantConfig,
+  enchantCostMoneyItemId,
   enchantByIdMap,
   parseDecompose,
 } from '../../data/equipment';
@@ -49,9 +50,17 @@ const studyLvNums = studyLevels.length > 0 ? studyLevels.map((lv) => lv.Level) :
 const initialStudy = studyLvNums[0] ?? 0;
 const maxStudy = studyLvNums[studyLvNums.length - 1] ?? 0;
 
-const enchantPools = enchantPoolsOf(equip);
+const addendaSummary = mergedEnchantRowsOf(equip);
+const firstNonPityIdx = addendaSummary.rows.findIndex((row) => !row.inPityPool);
 const maxEnchantSlots = enchantConfig.MaxSlots ?? null;
 const enchantPity = enchantConfig.PityCount ?? null;
+const enchantCostItemId = enchantConfig.CostItemID ?? null;
+const enchantCostItemCount = enchantConfig.CostItemCount ?? null;
+const enchantCostMoney = enchantConfig.CostMoney ?? null;
+const enchantCostMoneyId =
+  enchantCostMoney != null ? enchantCostMoneyItemId(enchantConfig.CostMoneyType) : null;
+const enchantRecyclePct =
+  enchantConfig.RecycleRate != null ? Math.round(enchantConfig.RecycleRate / 100) : null;
 
 // Pre-resolve backstory supplements and their triggering enchant attribute/skill labels
 const backstorySupplements = (equip.BackstorySupplements ?? [])
@@ -440,14 +449,14 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
       </div>
     </section>
 
-    {enchantPools.length > 0 && (
+    {addendaSummary.rows.length > 0 && (
       <section>
         <div class="section-title">
           <h2 data-i18n="enchantPoolLabel">{ui.enchantPoolLabel}</h2>
         </div>
-        <div class="card">
-          {(maxEnchantSlots != null || enchantPity != null) && (
-            <div class="tags" style="margin-bottom: 14px">
+        <div class="card eq-addenda-card">
+          {(maxEnchantSlots != null || enchantPity != null || enchantRecyclePct != null) && (
+            <div class="tags eq-addenda-tags">
               {maxEnchantSlots != null && (
                 <span
                   class="tag"
@@ -466,92 +475,252 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                   {fmt(ui.enchantPityLabel, { n: enchantPity })}
                 </span>
               )}
+              {enchantRecyclePct != null && (
+                <span
+                  class="tag"
+                  data-i18n="enchantRecycleLabel"
+                  data-i18n-vars={JSON.stringify({ pct: enchantRecyclePct })}
+                >
+                  {fmt(ui.enchantRecycleLabel, { pct: enchantRecyclePct })}
+                </span>
+              )}
             </div>
           )}
-          {enchantPools.map((pool, poolIdx) => (
-            <div style={poolIdx > 0 ? 'margin-top: 18px' : undefined}>
-              {enchantPools.length > 1 && (
-                <p class="eyebrow" style="margin-bottom: 8px">POOL #{pool.PoolID}</p>
-              )}
-              <div class="table-scroll">
-                <table class="attr-table refine-table">
-                  <thead>
-                    <tr>
-                      <th data-i18n="attributesLabel">{ui.attributesLabel}</th>
-                      <th data-i18n="rarityLabel">{ui.rarityLabel}</th>
-                      <th data-i18n="enchantProbLabel">{ui.enchantProbLabel}</th>
-                      <th>Lv.0 → Max</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pool.Entries.map((entry) => {
-                      const maxFactor =
-                        entry.UpgradeLevels.length > 0
-                          ? entry.UpgradeLevels[entry.UpgradeLevels.length - 1].Factor
-                          : 10000;
-                      const maxLv =
-                        entry.UpgradeLevels.length > 0
-                          ? entry.UpgradeLevels[entry.UpgradeLevels.length - 1].Level
-                          : 0;
-                      return (
-                        <tr>
-                          <th>
-                            {entry.Attributes.map((attr) => (
-                              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
-                                <AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} />
-                                {entry.Effective && (
-                                  <span class="tag" style="font-size: 11px; padding: 1px 6px" data-i18n="enchantEffectiveLabel">
-                                    {ui.enchantEffectiveLabel}
-                                  </span>
-                                )}
-                              </div>
-                            ))}
-                            {(entry.SkillBonuses ?? []).map((sb) => {
-                              const sbName = p.t(sb.Name);
-                              return (
-                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
-                                  <span {...sbName.attrs}>{sbName.text}</span>
-                                  {entry.Effective && (
-                                    <span class="tag" style="font-size: 11px; padding: 1px 6px" data-i18n="enchantEffectiveLabel">
-                                      {ui.enchantEffectiveLabel}
-                                    </span>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </th>
-                          <td>
-                            <span class:list={['tag', `r-${entry.Rare}`]}>{entry.Rare}★</span>
-                          </td>
-                          <td class="mono-num">{(entry.Probability * 100).toFixed(2)}%</td>
-                          <td class="mono-num">
-                            {entry.Attributes.map((attr) => {
-                              const baseStr = formatAttributeValue(attr.Type, attr.Value, 'zh');
-                              const maxStr = formatAttributeValue(attr.Type, (attr.Value * maxFactor) / 10000, 'zh');
-                              return (
-                                <div>
-                                  {maxLv > 0 ? `${baseStr} → ${maxStr} (Lv.${maxLv})` : baseStr}
-                                </div>
-                              );
-                            })}
-                            {(entry.SkillBonuses ?? []).map((sb) => {
-                              const baseLv = sb.BaseLevel;
-                              const maxSkillLv = Math.round((sb.BaseLevel * maxFactor) / 10000);
-                              return (
-                                <div>
-                                  {maxLv > 0 ? `+${baseLv} → +${maxSkillLv} (Lv.${maxLv})` : `+${baseLv}`}
-                                </div>
-                              );
-                            })}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+
+          {(enchantCostItemId != null || enchantCostMoneyId != null) && (
+            <div class="eq-addenda-cost-row">
+              <span class="eq-addenda-cost-label" data-i18n="enchantCostLabel">
+                {ui.enchantCostLabel}
+              </span>
+              <div class="eq-addenda-cost-items">
+                {enchantCostItemId != null && enchantCostItemCount != null && (
+                  <ItemLink itemId={enchantCostItemId} p={p} count={enchantCostItemCount} />
+                )}
+                {enchantCostMoneyId != null && enchantCostMoney != null && (
+                  <ItemLink
+                    itemId={enchantCostMoneyId}
+                    p={p}
+                    count={enchantCostMoney.toLocaleString('en-US')}
+                  />
+                )}
               </div>
             </div>
-          ))}
+          )}
+
+          <p class="eq-addenda-rules-note" data-i18n="enchantBasicRulesSummary">
+            {ui.enchantBasicRulesSummary}
+          </p>
+
+          {enchantPity != null && (
+            <div class="eq-addenda-pity-box">
+              <p class="eq-addenda-pity-box__title" data-i18n="enchantHiddenPityTitle">
+                {ui.enchantHiddenPityTitle}
+              </p>
+              <p
+                class="eq-addenda-pity-box__desc"
+                data-i18n="enchantHiddenPityDesc"
+                data-i18n-vars={JSON.stringify({
+                  n: enchantPity,
+                  next: enchantPity + 1,
+                  total: addendaSummary.totalCount,
+                })}
+              >
+                {fmt(ui.enchantHiddenPityDesc, {
+                  n: enchantPity,
+                  next: enchantPity + 1,
+                  total: addendaSummary.totalCount,
+                })}
+              </p>
+            </div>
+          )}
+
+          {addendaSummary.pityCount > 0 && addendaSummary.nonPityCount > 0 && (
+            <div class="eq-addenda-filter-bar">
+              <div
+                class="pill-group"
+                role="radiogroup"
+                aria-label={ui.enchantPoolLabel}
+                data-i18n-attr="aria-label:enchantPoolLabel"
+              >
+                <button
+                  type="button"
+                  class="filter-pill is-active"
+                  role="radio"
+                  aria-checked="true"
+                  data-addenda-filter="all"
+                  data-i18n="enchantFilterAllLabel"
+                  data-i18n-vars={JSON.stringify({ n: addendaSummary.totalCount })}
+                >
+                  {fmt(ui.enchantFilterAllLabel, { n: addendaSummary.totalCount })}
+                </button>
+                <button
+                  type="button"
+                  class="filter-pill"
+                  role="radio"
+                  aria-checked="false"
+                  data-addenda-filter="pity"
+                  data-i18n="enchantFilterPityLabel"
+                  data-i18n-vars={JSON.stringify({ n: addendaSummary.pityCount })}
+                >
+                  {fmt(ui.enchantFilterPityLabel, { n: addendaSummary.pityCount })}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div class="table-scroll">
+            <table class="attr-table refine-table eq-addenda-table">
+              <thead>
+                <tr>
+                  <th data-i18n="enchantEffectColLabel">{ui.enchantEffectColLabel}</th>
+                  <th class="eq-addenda-num-col" data-i18n="enchantNormalProbLabel">
+                    {ui.enchantNormalProbLabel}
+                  </th>
+                  <th class="eq-addenda-num-col" data-i18n="enchantPityProbLabel">
+                    {ui.enchantPityProbLabel}
+                  </th>
+                  <th class="eq-addenda-range-col" data-i18n="enchantStageRangeColLabel">
+                    {ui.enchantStageRangeColLabel}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {addendaSummary.rows.map((row, rowIdx) => {
+                  const {
+                    entry,
+                    inPityPool,
+                    resetsPityInNormal,
+                    normalProbability,
+                    pityProbability,
+                    maxStage,
+                    maxFactor,
+                  } = row;
+                  const isNonPityStart = rowIdx === firstNonPityIdx && firstNonPityIdx > 0;
+                  return (
+                    <tr
+                      class:list={[
+                        inPityPool ? 'is-pity-row' : 'is-nonpity-row',
+                        isNonPityStart && 'is-nonpity-start',
+                      ]}
+                      data-addenda-row
+                      data-in-pity={inPityPool ? '1' : '0'}
+                      data-enchant-id={row.enchantId}
+                    >
+                      <th>
+                        {entry.Attributes.map((attr) => (
+                          <div class="eq-addenda-effect-cell">
+                            <AttrLabel
+                              icon={attr.Icon}
+                              label={textOf(attr.Name, 'zh')}
+                              tKey={p.key(attr.Name)}
+                            />
+                            {inPityPool && (
+                              <span
+                                class="tag eq-addenda-badge eq-addenda-badge--pity"
+                                data-i18n="enchantEffectiveLabel"
+                              >
+                                {ui.enchantEffectiveLabel}
+                              </span>
+                            )}
+                            {resetsPityInNormal && (
+                              <span
+                                class="tag eq-addenda-badge eq-addenda-badge--reset"
+                                data-i18n="enchantResetsPityBadge"
+                              >
+                                {ui.enchantResetsPityBadge}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                        {(entry.SkillBonuses ?? []).map((sb) => {
+                          const sbName = p.t(sb.Name);
+                          return (
+                            <div class="eq-addenda-effect-cell">
+                              <span {...sbName.attrs}>{sbName.text}</span>
+                              {inPityPool && (
+                                <span
+                                  class="tag eq-addenda-badge eq-addenda-badge--pity"
+                                  data-i18n="enchantEffectiveLabel"
+                                >
+                                  {ui.enchantEffectiveLabel}
+                                </span>
+                              )}
+                              {resetsPityInNormal && (
+                                <span
+                                  class="tag eq-addenda-badge eq-addenda-badge--reset"
+                                  data-i18n="enchantResetsPityBadge"
+                                >
+                                  {ui.enchantResetsPityBadge}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </th>
+                      <td class="mono-num eq-addenda-num-col">
+                        {(normalProbability * 100).toFixed(2)}%
+                      </td>
+                      <td
+                        class:list={[
+                          'mono-num',
+                          'eq-addenda-num-col',
+                          inPityPool ? 'eq-addenda-pity-prob' : 'eq-addenda-muted',
+                        ]}
+                      >
+                        {pityProbability != null ? `${(pityProbability * 100).toFixed(2)}%` : '—'}
+                      </td>
+                      <td class="mono-num eq-addenda-range-col">
+                        {entry.Attributes.map((attr) => {
+                          const baseStr = formatAttributeValue(attr.Type, attr.Value, 'zh');
+                          const maxStr = formatAttributeValue(
+                            attr.Type,
+                            (attr.Value * maxFactor) / 10000,
+                            'zh',
+                          );
+                          return (
+                            <div class="eq-addenda-val-line">
+                              <span>{maxStage > 1 ? `${baseStr} → ${maxStr}` : baseStr}</span>
+                              {maxStage > 1 && (
+                                <span
+                                  class="eq-addenda-stage"
+                                  data-i18n="enchantStageCapLabel"
+                                  data-i18n-vars={JSON.stringify({ n: maxStage })}
+                                >
+                                  {fmt(ui.enchantStageCapLabel, { n: maxStage })}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {(entry.SkillBonuses ?? []).map((sb) => {
+                          const baseLv = sb.BaseLevel;
+                          const maxSkillLv = Math.round((sb.BaseLevel * maxFactor) / 10000);
+                          return (
+                            <div class="eq-addenda-val-line">
+                              <span>{maxStage > 1 ? `+${baseLv} → +${maxSkillLv}` : `+${baseLv}`}</span>
+                              {maxStage > 1 && (
+                                <span
+                                  class="eq-addenda-stage"
+                                  data-i18n="enchantStageCapLabel"
+                                  data-i18n-vars={JSON.stringify({ n: maxStage })}
+                                >
+                                  {fmt(ui.enchantStageCapLabel, { n: maxStage })}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <p class="eq-addenda-footnote" data-i18n="enchantStageLinearNote">
+            {ui.enchantStageLinearNote}
+          </p>
         </div>
       </section>
     )}

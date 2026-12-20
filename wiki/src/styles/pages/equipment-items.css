@@ -463,6 +463,187 @@
     color: var(--ink-secondary);
   }
 
+  /* Epiphany Addenda Dual-Pool Section */
+  .eq-addenda-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .eq-addenda-tags {
+    margin: 0;
+  }
+
+  .eq-addenda-cost-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 10px 12px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+  }
+
+  .eq-addenda-cost-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+
+  .eq-addenda-cost-items {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+
+  .eq-addenda-cost-items .item-link {
+    gap: 8px;
+  }
+
+  .eq-addenda-cost-items .capsule {
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px;
+  }
+
+  .eq-addenda-rules-note {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.65;
+    color: var(--ink-secondary);
+  }
+
+  .eq-addenda-pity-box {
+    padding: 11px 14px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-brass);
+    background: var(--accent-brass-soft);
+  }
+
+  .eq-addenda-pity-box__title {
+    margin: 0 0 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .eq-addenda-pity-box__title {
+    color: var(--accent-brass);
+  }
+
+  .eq-addenda-pity-box__desc {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--ink-primary);
+  }
+
+  .eq-addenda-filter-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .eq-addenda-table .eq-addenda-num-col {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .eq-addenda-table .eq-addenda-range-col {
+    white-space: nowrap;
+  }
+
+  .eq-addenda-effect-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .eq-addenda-badge {
+    font-size: 11px;
+    line-height: 1.3;
+    padding: 1px 6px;
+  }
+
+  .eq-addenda-badge--pity {
+    border-color: var(--line-brass);
+    background: var(--accent-brass-soft);
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .eq-addenda-badge--pity {
+    color: var(--accent-brass);
+  }
+
+  .eq-addenda-badge--reset {
+    border-color: var(--line-crimson);
+    background: var(--accent-crimson-soft);
+    color: var(--accent-crimson-hi);
+  }
+
+  :root[data-theme='light'] .eq-addenda-badge--reset {
+    color: var(--accent-crimson);
+  }
+
+  .eq-addenda-table tbody tr.is-pity-row th {
+    box-shadow: inset 2px 0 0 var(--accent-brass);
+  }
+
+  .eq-addenda-table tbody tr.is-pity-row {
+    background: rgba(199, 162, 98, 0.045);
+  }
+
+  :root[data-theme='light'] .eq-addenda-table tbody tr.is-pity-row {
+    background: rgba(140, 102, 39, 0.055);
+  }
+
+  .eq-addenda-table tbody tr.is-nonpity-start > th,
+  .eq-addenda-table tbody tr.is-nonpity-start > td {
+    border-top: 2px solid var(--line-strong);
+  }
+
+  .eq-addenda-pity-prob {
+    font-weight: 600;
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .eq-addenda-pity-prob {
+    color: var(--accent-brass);
+  }
+
+  .eq-addenda-muted {
+    color: var(--ink-muted);
+  }
+
+  .eq-addenda-val-line {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .eq-addenda-stage {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    padding: 0 5px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+    color: var(--ink-secondary);
+  }
+
+  .eq-addenda-footnote {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
   /* Item Detail -> Sub-Equipment Jump Card */
   .eq-item-jump-card {
     display: flex;

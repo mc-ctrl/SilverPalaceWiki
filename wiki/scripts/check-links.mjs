@@ -506,6 +506,45 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
     if (m001.includes('效果数值待核实') || /\{\d+\}/.test(m001)) {
       semanticErrors.push('equipment/main/001 leaked unverified notice or raw placeholder');
     }
+    const m001AllRows = (m001.match(/<tr\b[^>]*\bdata-addenda-row\b/g) || []).length;
+    const m001PityRows = (m001.match(/data-in-pity="1"/g) || []).length;
+    const m001NonPityRows = (m001.match(/data-in-pity="0"/g) || []).length;
+    if (m001AllRows !== 22 || m001PityRows !== 8 || m001NonPityRows !== 14) {
+      semanticErrors.push(
+        `equipment/main/001 dual-pool addenda row counts mismatch: all=${m001AllRows}, pity=${m001PityRows}, nonPity=${m001NonPityRows} (expected 22 / 8 / 14)`,
+      );
+    }
+    if (
+      !m001.includes('附记结局效果池') ||
+      !m001.includes('普通攻击伤害加成') ||
+      !m001.includes('7.08%') ||
+      !m001.includes('2.36%') ||
+      !m001.includes('20.69%') ||
+      !m001.includes('重置保底') ||
+      !m001.includes('单次附记消耗') ||
+      !m001.includes('href="/items/13000005/"') ||
+      !m001.includes('href="/items/1/"') ||
+      !m001.includes('30%') ||
+      !m001.includes('data-addenda-filter="all"') ||
+      !m001.includes('data-addenda-filter="pity"')
+    ) {
+      semanticErrors.push('equipment/main/001 missing dual-pool addenda entries, rates, cost links, reset badge, or filter controls');
+    }
+    if (m001.includes('附魔词条池') || m001.includes('5 次内必出保底有效附魔')) {
+      semanticErrors.push('equipment/main/001 still contains legacy 附魔/pity wording');
+    }
+  }
+
+  const m003 = readDistHtml('equipment/main/003/index.html');
+  if (m003) {
+    const m003AllRows = (m003.match(/<tr\b[^>]*\bdata-addenda-row\b/g) || []).length;
+    const m003PityRows = (m003.match(/data-in-pity="1"/g) || []).length;
+    const m003NonPityRows = (m003.match(/data-in-pity="0"/g) || []).length;
+    if (m003AllRows !== 22 || m003PityRows !== 9 || m003NonPityRows !== 13) {
+      semanticErrors.push(
+        `equipment/main/003 dual-pool addenda row counts mismatch: all=${m003AllRows}, pity=${m003PityRows}, nonPity=${m003NonPityRows} (expected 22 / 9 / 13)`,
+      );
+    }
   }
 
   const suit1 = readDistHtml('equipment/suit/1/index.html');

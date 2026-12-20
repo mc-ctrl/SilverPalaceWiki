@@ -48,6 +48,28 @@ function initMainEquipmentDetail(): void {
   const subMatrixCells = Array.from(
     root.querySelectorAll<HTMLButtonElement>('[data-main-matrix-sub]'),
   );
+  const addendaFilterBtns = Array.from(
+    root.querySelectorAll<HTMLButtonElement>('[data-addenda-filter]'),
+  );
+  const addendaRows = Array.from(root.querySelectorAll<HTMLTableRowElement>('[data-addenda-row]'));
+
+  const applyAddendaFilter = (mode: string) => {
+    const pityOnly = mode === 'pity';
+    for (const btn of addendaFilterBtns) {
+      const on = btn.dataset.addendaFilter === mode;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-checked', String(on));
+    }
+    for (const row of addendaRows) {
+      row.hidden = pityOnly && row.dataset.inPity !== '1';
+    }
+  };
+
+  for (const btn of addendaFilterBtns) {
+    btn.addEventListener('click', () => {
+      applyAddendaFilter(btn.dataset.addendaFilter || 'all');
+    });
+  }
 
   const validRarities = new Set(payload.rarities);
   const validStudies = new Set(payload.studyLevels);

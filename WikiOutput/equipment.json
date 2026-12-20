@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "schema_version": "1.2",
-    "generated_at": "2026-12-19T22:30:48+0800",
-    "description": "Structured Equipment data for Release wiki consumption (12 languages, sub refine + enchant pools + backstory supplements)",
+    "schema_version": "1.3",
+    "generated_at": "2026-12-20T22:05:20+0800",
+    "description": "Structured Equipment data for Release wiki consumption (12 languages, sub refine + dual-pool addenda + recycle rate + backstory supplements)",
     "source_files": [
       "Data/TableData/Binary/Client/p/subequipmenttable.json (P_SubEquipmentTable)",
       "Data/TableData/Binary/Client/p/subequipmentattrgrouptable.json (P_SubEquipmentAttrGroupTable)",
@@ -12,6 +12,7 @@
       "Data/TableData/Binary/Client/c/mainequipmentbackstorytable.json (C_MainEquipmentBackstoryTable)",
       "Data/TableData/Binary/Client/p/mainequipmentrefinetable.json (P_MainEquipmentRefineTable)",
       "Data/TableData/Binary/Client/p/mainequipmentenchantpooltable.json (P_MainEquipmentEnchantPoolTable)",
+      "Data/TableData/Binary/Client/p/mainequipmentenchantrandtable.json (P_MainEquipmentEnchantRandTable)",
       "Data/TableData/Binary/Client/p/mainequipmentenchanttable.json (P_MainEquipmentEnchantTable)",
       "Data/TableData/Binary/Client/p/mainequipmentenchantlvtable.json (P_MainEquipmentEnchantLvTable)",
       "Data/TableData/Binary/Client/p/equipmentconstconfig.json (P_EquipmentConstConfig)",
@@ -338,6 +339,7 @@
   "EnchantPools": {
     "101": {
       "PoolID": 101,
+      "PoolType": 1,
       "TotalWeight": 212000,
       "Entries": [
         {
@@ -1434,6 +1436,7 @@
     },
     "201": {
       "PoolID": 201,
+      "PoolType": 2,
       "TotalWeight": 58000,
       "Entries": [
         {
@@ -1816,6 +1819,7 @@
     },
     "301": {
       "PoolID": 301,
+      "PoolType": 2,
       "TotalWeight": 58000,
       "Entries": [
         {
@@ -2198,6 +2202,7 @@
     },
     "401": {
       "PoolID": 401,
+      "PoolType": 2,
       "TotalWeight": 51000,
       "Entries": [
         {
@@ -2580,6 +2585,7 @@
     },
     "501": {
       "PoolID": 501,
+      "PoolType": 2,
       "TotalWeight": 72000,
       "Entries": [
         {
@@ -3015,9 +3021,14 @@
   "EnchantConfig": {
     "MaxSlots": 4,
     "PityCount": 5,
+    "NormalPoolIDs": [
+      101
+    ],
     "CostItemID": 13000005,
     "CostItemCount": 10,
+    "CostMoneyType": 1,
     "CostMoney": 10000,
+    "RecycleRate": 3000,
     "SubRefineMaxLevel": 5,
     "MainRefineMaxLevel": 5
   },
