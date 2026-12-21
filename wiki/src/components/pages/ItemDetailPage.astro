@@ -24,7 +24,9 @@ import {
   dungeonHref,
   assetUrl,
   characterHref,
-  characterSubHref,
+  acquaintanceHref,
+  acquaintanceGiftsHref,
+  sparrowMailHref,
   equipmentHref,
   subEquipmentHref,
   mainEquipmentHref,
@@ -57,6 +59,8 @@ import {
 import { characters, characterById, characterName, type Character } from '../../data/characters';
 import { vaultBookByItemId, vaultFormatLabel } from '../../data/memoryVault';
 import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
+import { sparrowMailBySpecialItemId, sparrowMailTitle } from '../../data/sparrowMail';
+import { SPARROW_MAIL_STRINGS } from '../../data/sparrowMailStrings';
 
 interface Props {
   path: string;
@@ -218,6 +222,14 @@ const vaultBookFmtBind = vaultBookMatch
   : null;
 const vaultBookMetaBind = vaultBookMatch
   ? p.tf((l) => MEMORY_VAULT_STRINGS[l].readInMemoryVaultMeta)
+  : null;
+
+const sparrowMailMatch = sparrowMailBySpecialItemId.get(item.id) ?? null;
+const sparrowMailJumpTitleBind = sparrowMailMatch
+  ? p.tf((l) => SPARROW_MAIL_STRINGS[l].itemMailJumpTitle)
+  : null;
+const sparrowMailTitleBind = sparrowMailMatch
+  ? p.tf((l) => sparrowMailTitle(sparrowMailMatch, l))
   : null;
 
 const sources = item.sources ?? [];
@@ -421,6 +433,24 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
     </a>
   )}
 
+  {sparrowMailMatch && sparrowMailJumpTitleBind && sparrowMailTitleBind && (
+    <a class="eq-item-jump-card" href={sparrowMailHref(sparrowMailMatch.id)}>
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" {...sparrowMailJumpTitleBind.attrs}>
+          {sparrowMailJumpTitleBind.text}
+        </span>
+        <span class="eq-item-jump-card__meta">
+          <span data-i18n="navSparrowMail">{ui.navSparrowMail}</span>
+          {' · '}
+          <span {...sparrowMailTitleBind.attrs}>{sparrowMailTitleBind.text}</span>
+          {' · '}
+          <span class="mono-num">#{sparrowMailMatch.id}</span>
+        </span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
   {(descBind || item.description_unverified) && (
     <section>
       <div class="section-title">
@@ -600,7 +630,7 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
             <tr>
               <th data-i18n="itemAffinityCharLabel">{ui.itemAffinityCharLabel}</th>
               <td>
-                <a class="item-affinity-link" href={characterHref(affinityChar.id)}>
+                <a class="item-affinity-link" href={affinityChar.bio ? acquaintanceHref(affinityChar.id) : characterHref(affinityChar.id)}>
                   {affinityChar.icons?.head && (
                     <img src={assetUrl(affinityChar.icons.head)!} alt="" loading="lazy" />
                   )}
@@ -651,7 +681,7 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
                   {giftLimitChars.map((c) => {
                     const cb = p.tf((l) => characterName(c, l));
                     return (
-                      <a class="item-affinity-link item-affinity-link--chip" href={`${characterSubHref(c.id, 'bio')}#bio-gifts`}>
+                      <a class="item-affinity-link item-affinity-link--chip" href={acquaintanceGiftsHref(c.id)}>
                         {c.icons?.head && <img src={assetUrl(c.icons.head)!} alt="" loading="lazy" />}
                         <span {...cb.attrs}>{cb.text}</span>
                       </a>
@@ -669,7 +699,7 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
                   {giftPreferChars.map((c) => {
                     const cb = p.tf((l) => characterName(c, l));
                     return (
-                      <a class="item-affinity-link item-affinity-link--chip" href={`${characterSubHref(c.id, 'bio')}#bio-gifts`}>
+                      <a class="item-affinity-link item-affinity-link--chip" href={acquaintanceGiftsHref(c.id)}>
                         {c.icons?.head && <img src={assetUrl(c.icons.head)!} alt="" loading="lazy" />}
                         <span {...cb.attrs}>{cb.text}</span>
                       </a>

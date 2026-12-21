@@ -901,6 +901,156 @@ if (existsSync(path.join(outputDir, 'wantedposterbless.json'))) {
   );
 }
 
+// 3a6. Verify Sparrow Mail module (36 live letters, 4-way cross-links, data traps)
+if (existsSync(path.join(outputDir, 'sparrow_mail.json'))) {
+  const rawSm = JSON.parse(readFileSync(path.join(outputDir, 'sparrow_mail.json'), 'utf-8'));
+  const expectedSmCount = (rawSm.letters ?? []).length;
+  const builtSmPages = htmlFiles.filter((f) =>
+    /^sparrow-mail\/\d+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtSmPages.length !== expectedSmCount) {
+    semanticErrors.push(
+      `sparrow-mail detail page count mismatch: built=${builtSmPages.length} vs expected=${expectedSmCount}`,
+    );
+  }
+  const zhSmDataUrl = ASSET_MANIFEST.data.sparrowMail?.zh;
+  if (!zhSmDataUrl) {
+    semanticErrors.push('ASSET_MANIFEST.data.sparrowMail.zh missing');
+  } else {
+    const zhSmFile = path.join(distRoot, zhSmDataUrl.replace(/^\//, ''));
+    if (existsSync(zhSmFile)) {
+      const parsed = JSON.parse(readFileSync(zhSmFile, 'utf-8'));
+      if ((parsed || []).length !== expectedSmCount) {
+        semanticErrors.push(`sparrow-mail list dataset length mismatch: ${(parsed || []).length} vs ${expectedSmCount}`);
+      }
+    }
+  }
+  for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
+    const sFile = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(sFile)) continue;
+    const parsed = JSON.parse(readFileSync(sFile, 'utf-8'));
+    const smModIdx = (parsed.m || []).indexOf('sparrow-mail');
+    if (smModIdx < 0) {
+      semanticErrors.push(`search index (${lang}) missing sparrow-mail module`);
+    } else {
+      const smRows = (parsed.r || []).filter((row) => row[0] === smModIdx);
+      if (smRows.length !== expectedSmCount) {
+        semanticErrors.push(`search index (${lang}) sparrow-mail count mismatch: ${smRows.length} vs ${expectedSmCount}`);
+      }
+    }
+  }
+
+  const sm31150024 = readDistHtml('sparrow-mail/31150024/index.html');
+  if (sm31150024) {
+    if (!sm31150024.includes('data-letter-opt="14001"') || !sm31150024.includes('data-letter-opt="14002"')) {
+      semanticErrors.push('sparrow-mail/31150024 (Bentham) missing dual reply options 14001/14002');
+    }
+    if (!sm31150024.includes('href="/acquaintances/1008/"') || !sm31150024.includes('href="/items/21900040/"')) {
+      semanticErrors.push('sparrow-mail/31150024 missing cross-links to /acquaintances/1008/ or /items/21900040/');
+    }
+  }
+  const sm31150015 = readDistHtml('sparrow-mail/31150015/index.html');
+  if (sm31150015) {
+    if (sm31150015.includes('href="/acquaintances/1004/"') || sm31150015.includes('href="/characters/1004/"')) {
+      semanticErrors.push('sparrow-mail/31150015 (Baiguo NPC) should not mislink to Alf (1004)');
+    }
+  }
+  const sm31150085 = readDistHtml('sparrow-mail/31150085/index.html');
+  if (sm31150085 && sm31150085.includes('收件人：')) {
+    semanticErrors.push('sparrow-mail/31150085 newspaper leaked erroneous 收件人： prefix');
+  }
+  const sm31150092 = readDistHtml('sparrow-mail/31150092/index.html');
+  if (sm31150092) {
+    if (!sm31150092.includes('href="/commissions/11010/"') || !sm31150092.includes('href="/commissions/21001/"')) {
+      semanticErrors.push('sparrow-mail/31150092 missing dual commission cross-links 11010 & 21001');
+    }
+    if (!sm31150092.includes('data-f="雾宁"') || !sm31150092.includes('data-m="海基"') || !sm31150092.includes('data-f="女士"') || !sm31150092.includes('data-m="先生"')) {
+      semanticErrors.push('sparrow-mail/31150092 missing dual-perspective protagonist gender spans (雾宁/海基 & 女士/先生)');
+    }
+  }
+  const sm31150008 = readDistHtml('sparrow-mail/31150008/index.html');
+  if (sm31150008 && !sm31150008.includes('href="/hotel/"')) {
+    semanticErrors.push('sparrow-mail/31150008 missing Hilbert Hotel cross-link /hotel/');
+  }
+  const cm11031ForMail = readDistHtml('commissions/11031/index.html');
+  if (cm11031ForMail && !cm11031ForMail.includes('href="/sparrow-mail/31150085/"')) {
+    semanticErrors.push('commissions/11031 missing reverse Sparrow Mail link /sparrow-mail/31150085/');
+  }
+  const item21900022 = readDistHtml('items/21900022/index.html');
+  if (item21900022 && !item21900022.includes('href="/sparrow-mail/31150017/"')) {
+    semanticErrors.push('items/21900022 missing reverse Sparrow Mail jump link /sparrow-mail/31150017/');
+  }
+  console.log(`[check-links] sparrow-mail: letters=${builtSmPages.length}`);
+}
+
+// 3a7. Verify Acquaintances module (19 non-protagonists, zero legacy /characters/*/bio/ routes/links)
+if (existsSync(path.join(outputDir, 'characters.json'))) {
+  const rawCharsForAcq = JSON.parse(readFileSync(path.join(outputDir, 'characters.json'), 'utf-8'));
+  const expectedAcqCount = (rawCharsForAcq.characters ?? []).filter((c) => Boolean(c.bio)).length;
+  const builtAcqPages = htmlFiles.filter((f) =>
+    /^acquaintances\/\d+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtAcqPages.length !== expectedAcqCount) {
+    semanticErrors.push(
+      `acquaintances detail page count mismatch: built=${builtAcqPages.length} vs expected=${expectedAcqCount}`,
+    );
+  }
+  const builtLegacyBioPages = htmlFiles.filter((f) =>
+    /^characters\/\d+\/bio\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtLegacyBioPages.length !== 0) {
+    semanticErrors.push(
+      `deprecated /characters/*/bio/ HTML routes still present: count=${builtLegacyBioPages.length}`,
+    );
+  }
+  for (const file of htmlFiles) {
+    const rel = path.relative(distRoot, file).replace(/\\/g, '/');
+    if (rel === '404.html') continue;
+    const html = readFileSync(file, 'utf-8');
+    if (/href="\/characters\/\d+\/bio(?:\/|"|#)/.test(html)) {
+      semanticErrors.push(`${rel} still contains deprecated /characters/*/bio link`);
+    }
+  }
+  for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
+    const sFile = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(sFile)) continue;
+    const parsed = JSON.parse(readFileSync(sFile, 'utf-8'));
+    const acqModIdx = (parsed.m || []).indexOf('acquaintances');
+    if (acqModIdx < 0) {
+      semanticErrors.push(`search index (${lang}) missing acquaintances module`);
+    } else {
+      const acqRows = (parsed.r || []).filter((row) => row[0] === acqModIdx);
+      if (acqRows.length !== expectedAcqCount) {
+        semanticErrors.push(`search index (${lang}) acquaintances count mismatch: ${acqRows.length} vs ${expectedAcqCount}`);
+      }
+    }
+  }
+  const acqIndexHtml = readDistHtml('acquaintances/index.html');
+  if (acqIndexHtml) {
+    for (const tab of ['roster', 'gifts', 'gallery', 'rules']) {
+      if (!acqIndexHtml.includes(`data-acq-panel="${tab}"`)) {
+        semanticErrors.push(`acquaintances/index.html missing tab panel ${tab}`);
+      }
+    }
+  }
+  const acq1501 = readDistHtml('acquaintances/1501/index.html');
+  if (acq1501) {
+    for (const anchor of ['bio-profile', 'bio-gifts', 'bio-affinity', 'bio-intel', 'bio-letter', 'bio-interactions', 'bio-memoir', 'bio-voices']) {
+      if (!acq1501.includes(`id="${anchor}"`)) {
+        semanticErrors.push(`acquaintances/1501 missing section anchor #${anchor}`);
+      }
+    }
+    if (!acq1501.includes('href="/sparrow-mail/31150021/"')) {
+      semanticErrors.push('acquaintances/1501 missing Sparrow Mail CTA link /sparrow-mail/31150021/');
+    }
+  }
+  const html404ForAcq = readDistHtml('404.html');
+  if (html404ForAcq && !html404ForAcq.includes('acquaintanceBasePath')) {
+    semanticErrors.push('404.html missing client-side fallback redirect for legacy /characters/*/bio/');
+  }
+  console.log(`[check-links] acquaintances: dossiers=${builtAcqPages.length}, legacy_bio_html=${builtLegacyBioPages.length}`);
+}
+
 // 3b. Semantic regressions on built HTML pages
 function readDistHtml(rel) {
   const full = path.join(distRoot, rel);
@@ -1246,6 +1396,8 @@ for (const [label, rel] of [
 for (const sampleRoute of [
   'index.html',
   'characters/1501/index.html',
+  'acquaintances/index.html',
+  'acquaintances/1501/index.html',
   'motives/12051001/index.html',
   'equipment/sub/011/index.html',
   'equipment/main/001/index.html',
@@ -1268,6 +1420,8 @@ for (const sampleRoute of [
   'memory-vault/books/21700007/index.html',
   'memory-vault/gossip/index.html',
   'memory-vault/observations/index.html',
+  'sparrow-mail/index.html',
+  'sparrow-mail/31150024/index.html',
   'guides/index.html',
   'guides/mechanics/index.html',
   'guides/mechanics/combat-guide/index.html',

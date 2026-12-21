@@ -189,6 +189,30 @@ export interface AffinityLocationDef {
   bg: string | null;
 }
 
+export interface AffinityDailyEvent {
+  id: number;
+  event_type: number;
+  event_key: string;
+  target: 'single' | 'team';
+  exp: number;
+  limit_type: 'none' | 'daily' | 'lifetime';
+  limit_value: number;
+  int_args?: number[];
+}
+
+export interface AffinityAssistantPosition {
+  id: number;
+  floor: number;
+  names: LocalizedText;
+}
+
+export interface AffinityOfficialGuide {
+  id: number;
+  key: string;
+  title: LocalizedText;
+  content: LocalizedText;
+}
+
 export interface BioSpecialLetterFollowUp {
   id: number;
   title: LocalizedText;
@@ -280,7 +304,9 @@ export interface CharacterBio {
   intel?: BioEntry[];
   voicelines?: BioEntry[];
   affinity_levels?: AffinityLevel[];
-  special_letter?: BioSpecialLetter | null;
+  special_letter_id?: number | null;
+  special_letter_unlock_level?: number | null;
+  character_task_id?: number | null;
   stroll_locations?: BioStrollLocation[];
   appointments?: BioAppointment[];
   animations?: BioAnimation[];
@@ -369,6 +395,9 @@ export interface CharactersData {
   affinity_rules?: AffinityRules;
   affinity_gifts?: AffinityGiftDef[];
   affinity_locations?: AffinityLocationDef[];
+  affinity_daily_events?: AffinityDailyEvent[];
+  affinity_assistant_positions?: AffinityAssistantPosition[];
+  affinity_official_guides?: AffinityOfficialGuide[];
   affinity_ui_terms?: Record<string, LocalizedText>;
   level_up_costs: Record<string, LevelUpCostRow[]>;
   exp_materials: ExpMaterial[];
@@ -392,6 +421,11 @@ export const affinityGifts: AffinityGiftDef[] = charactersData.affinity_gifts ??
 export const affinityGiftByItemId = new Map(affinityGifts.map((g) => [g.item_id, g]));
 export const affinityLocations: AffinityLocationDef[] = charactersData.affinity_locations ?? [];
 export const affinityLocationById = new Map(affinityLocations.map((l) => [l.id, l]));
+export const affinityDailyEvents: AffinityDailyEvent[] = charactersData.affinity_daily_events ?? [];
+export const affinityAssistantPositions: AffinityAssistantPosition[] =
+  charactersData.affinity_assistant_positions ?? [];
+export const affinityOfficialGuides: AffinityOfficialGuide[] =
+  charactersData.affinity_official_guides ?? [];
 export const affinityUiTerms: Record<string, LocalizedText> = charactersData.affinity_ui_terms ?? {};
 
 export function affinityTerm(key: string, lang: Locale, fallback = ''): string {

@@ -5,6 +5,7 @@ import { PageI18nCollector } from '../../data/pageI18n';
 import { publicItems } from '../../data/items';
 import { LATEST_DATA_GENERATED_AT } from '../../data/timestamps';
 import { characters, characterName, identityName } from '../../data/characters';
+import { acquaintances, affinityGifts, allMemoirGalleryItems } from '../../data/acquaintances';
 import { motives } from '../../data/motives';
 import { subEquipmentGroups, mainEquipmentGroups, suits } from '../../data/equipment';
 import { enemies } from '../../data/enemies';
@@ -15,6 +16,7 @@ import { publicCommissions, displayTaskTypes, logicalTaskSets } from '../../data
 import { roomTypes, talentNodes, gems, publicBlessings, relics, hilbertCharacterProfiles } from '../../data/hotel';
 import { reactorCatalysts, reactorSynergies } from '../../data/reactor';
 import { vaultBooks, vaultGossips, vaultObservations, memoryVaultTotal } from '../../data/memoryVault';
+import { sparrowMailData, sparrowMailLetters } from '../../data/sparrowMail';
 import { elementByIdNum } from '../../data/elements';
 import { LAUNCH_SPOTLIGHT, MECHANICS_ARCHIVE } from '../../data/spotlight';
 import { TOTAL_GUIDE_ARTICLES } from '../../data/guides';
@@ -62,6 +64,7 @@ const hotelTotal =
 
 const totalEntries =
   characters.length +
+  acquaintances.length +
   motives.length +
   equipmentTotal +
   reactorCatalysts.length +
@@ -72,7 +75,8 @@ const totalEntries =
   hotelTotal +
   achievementTotal +
   publicCommissions.length +
-  memoryVaultTotal;
+  memoryVaultTotal +
+  sparrowMailLetters.length;
 
 const syncDate = LATEST_DATA_GENERATED_AT.slice(0, 10);
 
@@ -168,6 +172,17 @@ interface ArchiveModule {
 
 const archiveModules: ArchiveModule[] = [
   {
+    key: 'acquaintances',
+    labelKey: 'navAcquaintances',
+    descKey: 'acquaintancesModuleDesc',
+    descVars: {
+      n: acquaintances.length,
+      gifts: affinityGifts.length,
+      memoirs: allMemoirGalleryItems.length,
+    },
+    count: acquaintances.length,
+  },
+  {
     key: 'reactor',
     labelKey: 'navReactor',
     descKey: 'reactorModuleDesc',
@@ -233,6 +248,16 @@ const archiveModules: ArchiveModule[] = [
       obs: vaultObservations.length,
     },
     count: memoryVaultTotal,
+  },
+  {
+    key: 'sparrow-mail',
+    labelKey: 'navSparrowMail',
+    descKey: 'sparrowMailModuleDesc',
+    descVars: {
+      n: sparrowMailLetters.length,
+      fup: sparrowMailData.stats.follow_up_count,
+    },
+    count: sparrowMailLetters.length,
   },
   {
     key: 'guides',

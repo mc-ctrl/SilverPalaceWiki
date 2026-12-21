@@ -36,6 +36,7 @@ import { reactorRecommendByCharId } from '../../data/reactor';
 import { numLocale } from '../../data/attributeRules';
 import { elementByIdNum } from '../../data/elements';
 import {
+  acquaintanceHref,
   assetUrl,
   characterHref,
   characterSubHref,
@@ -386,8 +387,8 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
       </a>
     )}
     {character.bio && (
-      <a class="char-anchor-pill char-anchor-pill--sub" href={characterSubHref(character.id, 'bio')}>
-        <span data-i18n="bioLabel">{ui.bioLabel}</span> →
+      <a class="char-anchor-pill char-anchor-pill--sub" href={acquaintanceHref(character.id)}>
+        <span data-i18n="navAcquaintances">{ui.navAcquaintances}</span> →
       </a>
     )}
   </nav>
@@ -538,8 +539,8 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
           </a>
         )}
         {character.bio && (
-          <a class="char-quick-link" href={characterSubHref(character.id, 'bio')}>
-            <span data-i18n="bioLabel">{ui.bioLabel}</span>
+          <a class="char-quick-link" href={acquaintanceHref(character.id)}>
+            <span data-i18n="navAcquaintances">{ui.navAcquaintances}</span>
             <span aria-hidden="true">→</span>
           </a>
         )}

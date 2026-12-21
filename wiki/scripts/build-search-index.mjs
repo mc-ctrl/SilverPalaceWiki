@@ -81,6 +81,7 @@ export function buildSearchIndexes() {
 
   const modules = [
     'characters',
+    'acquaintances',
     'motives',
     'equipment',
     'reactor',
@@ -91,6 +92,7 @@ export function buildSearchIndexes() {
     'hotel',
     'achievements',
     'memory-vault',
+    'sparrow-mail',
     'guides',
     ...(includeCommissions ? ['commissions'] : []),
   ];
@@ -105,6 +107,7 @@ export function buildSearchIndexes() {
   const characters = rawChars.characters
     .filter((c) => (c.skills ?? []).length > 0)
     .sort((a, b) => b.rarity - a.rarity || a.id - b.id);
+  const acquaintances = characters.filter((c) => Boolean(c.bio));
   const elemById = new Map((rawChars.elements ?? []).map((e) => [e.id, e]));
   const identById = new Map((rawChars.identities ?? []).map((i) => [i.id, i]));
 
@@ -198,12 +201,18 @@ export function buildSearchIndexes() {
     ? JSON.parse(readFileSync(combatGuideManifestPath, 'utf-8'))
     : null;
 
+  const rawSparrowMail = readJson('sparrow_mail.json');
+  const smCatById = new Map((rawSparrowMail.categories ?? []).map((c) => [c.id, c]));
+  const smLetters = [...(rawSparrowMail.letters ?? [])];
+
   let commissionPlacements = [];
   let taskTypeById = new Map();
+  let commById = new Map();
   if (includeCommissions) {
     const rawCommissions = readJson('commissions.json');
     const types = rawCommissions.task_types ?? [];
     taskTypeById = new Map(types.map((t) => [t.id, t]));
+    commById = new Map((rawCommissions.tasks ?? []).map((t) => [t.id, t]));
     const visible = (rawCommissions.tasks ?? []).filter((t) => (t.names?.zh || '').trim());
     commissionPlacements = summarizeCommissions(visible).placements;
   }
@@ -233,6 +242,18 @@ export function buildSearchIndexes() {
       const subParts = [elem, ident, `${c.rarity}★`, title, hilbertSkill].filter(Boolean);
       const icon = toShortIcon(c.icons?.head || c.icons?.card);
       rows.push([charIdx, c.id, name, subParts.join(' · '), c.rarity, '', icon]);
+    }
+
+    // acquaintances (19 non-protagonist affinity dossiers)
+    const acqIdx = modIdxOf('acquaintances');
+    for (const c of acquaintances) {
+      const name = textOf(c.names, lang) || `Character ${c.id}`;
+      const elem = textOf(elemById.get(c.element_id)?.names, lang);
+      const ident = textOf(identById.get(c.identity_id)?.names, lang);
+      const title = textOf(c.title, lang);
+      const subParts = [ui.navAcquaintances, elem, ident, title].filter(Boolean);
+      const icon = toShortIcon(c.icons?.head || c.icons?.card);
+      rows.push([acqIdx, c.id, name, subParts.join(' · '), c.rarity, '', icon]);
     }
 
     // motives
@@ -407,6 +428,21 @@ export function buildSearchIndexes() {
       const subRegName = textOf(vaultSubregionById.get(o.subregion_id)?.names, lang);
       const subParts = [mvObsHall, regName, subRegName].filter(Boolean);
       rows.push([mvIdx, o.id, title, subParts.join(' · '), 0, 'observations/#obs-', '']);
+    }
+
+    // sparrow-mail (36 live letters; titles & metadata only, no long bodies)
+    const smIdx = modIdxOf('sparrow-mail');
+    for (const l of smLetters) {
+      const title = textOf(l.title, lang) || `#${l.id}`;
+      const catName = textOf(smCatById.get(l.category)?.names, lang);
+      const sender =
+        textOf(l.sender, lang).replace(/\s+/g, ' ').trim() ||
+        textOf(l.reply_receiver, lang).replace(/\s+/g, ' ').trim();
+      const charName = l.character_id != null ? getCharName(l.character_id, lang) : '';
+      const commTask = l.commission_id != null ? commById.get(l.commission_id) : null;
+      const commName = commTask ? textOf(commTask.names, lang) : '';
+      const subParts = Array.from(new Set([catName, sender, charName, commName].filter(Boolean)));
+      rows.push([smIdx, l.id, title, subParts.join(' · '), l.is_wax_sealed ? 5 : 0, '', toShortIcon(l.sender_icon)]);
     }
 
     // 9: guides (mechanics research monographs)

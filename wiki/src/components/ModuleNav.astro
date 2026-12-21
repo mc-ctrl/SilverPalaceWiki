@@ -2,6 +2,7 @@
 import { UI, type Strings } from '../data/i18n';
 import { publicItems } from '../data/items';
 import { characters } from '../data/characters';
+import { acquaintances } from '../data/acquaintances';
 import { motives } from '../data/motives';
 import { subEquipmentGroups, mainEquipmentGroups, suits } from '../data/equipment';
 import { enemies } from '../data/enemies';
@@ -12,6 +13,7 @@ import { publicCommissions } from '../data/commissions';
 import { roomTypes, talentNodes, gems, publicBlessings, relics, hilbertCharacterProfiles } from '../data/hotel';
 import { reactorCatalysts } from '../data/reactor';
 import { memoryVaultTotal } from '../data/memoryVault';
+import { sparrowMailLetters } from '../data/sparrowMail';
 import { TOTAL_GUIDE_ARTICLES } from '../data/guides';
 import { moduleHref, moduleIcon } from '../data/paths';
 
@@ -39,6 +41,7 @@ const navGroups: Array<{
     labelKey: 'navGroupCompendium',
     items: [
       { key: 'characters', labelKey: 'navCharacters', count: characters.length },
+      { key: 'acquaintances', labelKey: 'navAcquaintances', count: acquaintances.length },
       { key: 'motives', labelKey: 'navMotives', count: motives.length },
     ],
   },
@@ -60,6 +63,7 @@ const navGroups: Array<{
       { key: 'achievements', labelKey: 'navAchievements', count: achievements.length },
       { key: 'commissions', labelKey: 'navCommissions', count: publicCommissions.length },
       { key: 'memory-vault', labelKey: 'navMemoryVault', count: memoryVaultTotal },
+      { key: 'sparrow-mail', labelKey: 'navSparrowMail', count: sparrowMailLetters.length },
     ],
   },
   {

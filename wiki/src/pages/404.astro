@@ -2,14 +2,18 @@
 import Base from '../layouts/Base.astro';
 import { UI } from '../data/i18n';
 import { subEquipmentGroups, mainEquipmentGroups } from '../data/equipment';
+import { acquaintances } from '../data/acquaintances';
 import { artUrl, brandUrl, siteHref } from '../data/paths';
 
 const ui = UI.zh;
 const validSubKeys = subEquipmentGroups.map((group) => group.key);
 const validMainKeys = mainEquipmentGroups.map((group) => group.key);
+const validAcquaintanceIds = acquaintances.map((c) => c.id);
 const subBasePath = siteHref('/equipment/sub');
 const mainBasePath = siteHref('/equipment/main');
 const itemBasePath = siteHref('/items');
+const acquaintanceBasePath = siteHref('/acquaintances');
+const charBasePath = siteHref('/characters');
 ---
 <Base
   title={ui.notFoundTitle}
@@ -17,8 +21,20 @@ const itemBasePath = siteHref('/items');
   path="/404"
   layoutMode="editorial"
 >
-  <script is:inline define:vars={{ validSubKeys, validMainKeys, subBasePath, mainBasePath, itemBasePath }}>
+  <script is:inline define:vars={{ validSubKeys, validMainKeys, validAcquaintanceIds, subBasePath, mainBasePath, itemBasePath, acquaintanceBasePath, charBasePath }}>
     (() => {
+      const charBioMatch = location.pathname.match(/\/characters\/(\d+)\/bio\/?$/);
+      if (charBioMatch) {
+        const cid = Number(charBioMatch[1]);
+        if (cid === 1001 || cid === 1002) {
+          location.replace(`${charBasePath}${cid}/`);
+          return;
+        }
+        if (validAcquaintanceIds.includes(cid)) {
+          location.replace(`${acquaintanceBasePath}${cid}/${location.hash || ''}`);
+          return;
+        }
+      }
       const subMatch = location.pathname.match(/\/equipment\/sub\/71(\d{2})(\d)(\d{3})\/?$/);
       if (subMatch) {
         const lv = Number(subMatch[1]);

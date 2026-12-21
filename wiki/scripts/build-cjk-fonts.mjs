@@ -167,6 +167,15 @@ if chars_doc:
         add_loc(core, e.get('names'))
     for i in chars_doc.get('identities', []):
         add_loc(core, i.get('names'))
+    for loc in chars_doc.get('affinity_locations', []):
+        add_loc(core, loc.get('name'))
+        add_loc(core, loc.get('district'))
+    for pos in chars_doc.get('affinity_assistant_positions', []):
+        add_loc(core, pos.get('names'))
+    for gd in chars_doc.get('affinity_official_guides', []):
+        add_loc(core, gd.get('title'))
+    for term in (chars_doc.get('affinity_ui_terms') or {}).values():
+        add_loc(core, term)
 
 motives_doc = load_json_opt('motives.json')
 if motives_doc:
@@ -221,6 +230,16 @@ if mv_doc:
         for sub in r.get('subregions') or []:
             add_loc(core, sub.get('names'))
 
+sm_doc = load_json_opt('sparrow_mail.json')
+if sm_doc:
+    add_loc(core, sm_doc.get('module_name'))
+    for cat in sm_doc.get('categories') or []:
+        add_loc(core, cat.get('names'))
+    for l in sm_doc.get('letters') or []:
+        add_loc(ext, l.get('title'))
+        add_loc(ext, l.get('sender'))
+        add_loc(ext, l.get('receiver'))
+
 # 4. All remaining entity titles across all JSONs -> ext
 def collect_titles(obj, target, key_hint=''):
     if isinstance(obj, dict):
@@ -240,7 +259,7 @@ def collect_titles(obj, target, key_hint=''):
             collect_titles(item, target, key_hint)
 
 for f in sorted(glob.glob(os.path.join(output_dir, '*.json'))):
-    if os.path.basename(f) == 'commissions_dialogues.json':
+    if os.path.basename(f) in ('commissions_dialogues.json', 'sparrow_mail.json'):
         continue
     with open(f, encoding='utf-8') as fp:
         collect_titles(json.load(fp), ext, '')

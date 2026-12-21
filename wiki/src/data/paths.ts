@@ -73,6 +73,7 @@ export function moduleHref(key: string): string {
 export function moduleIcon(key: string): string | null {
   const icons: Record<string, string> = {
     characters: '/icons/Title/icon_title_role.png',
+    acquaintances: '/icons/Title/icon_title_affinity.png',
     motives: '/icons/sprites/CommonSubModule/CharacterShow/Tab/icon_role_zhuanwu_01.png',
     equipment: '/icons/sprites/CommonSubModule/CharacterShow/Tab/icon_role_nengli_01.png',
     reactor: '/icons/Title/icon_title_gem.png',
@@ -84,6 +85,7 @@ export function moduleIcon(key: string): string | null {
     achievements: '/icons/Title/icon_title_achievement.png',
     commissions: '/icons/Title/icon_title_commision.png',
     'memory-vault': '/icons/Title/icon_title_MemoryPalace.png',
+    'sparrow-mail': '/icons/Title/icon_title_Carrier_Pigeon.png',
     guides: '/icons/Title/icon_title_tutorial.png',
   };
   return icons[key] ? assetUrl(icons[key])! : null;
@@ -210,7 +212,19 @@ export function commissionHref(id: number): string {
   return siteHref(`/commissions/${id}`);
 }
 
-export function characterSubHref(id: number, kind: 'talents' | 'bio'): string {
+export function acquaintanceHref(id: number): string {
+  return siteHref(`/acquaintances/${id}`);
+}
+
+export function acquaintanceGiftsHref(id: number): string {
+  return `${siteHref(`/acquaintances/${id}`)}#bio-gifts`;
+}
+
+export function sparrowMailHref(id: number): string {
+  return siteHref(`/sparrow-mail/${id}`);
+}
+
+export function characterSubHref(id: number, kind: 'talents'): string {
   return siteHref(`/characters/${id}/${kind}`);
 }
 

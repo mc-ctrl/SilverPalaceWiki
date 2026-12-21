@@ -15,6 +15,10 @@ function maxIso(values: string[]): string {
 
 export const MODULE_GENERATED_AT: Record<string, string> = {
   characters: readGeneratedAt('characters.json'),
+  acquaintances: maxIso([
+    readGeneratedAt('characters.json'),
+    readGeneratedAt('sparrow_mail.json'),
+  ]),
   motives: readGeneratedAt('motives.json'),
   equipment: readGeneratedAt('equipment.json'),
   reactor: readGeneratedAt('reactor.json'),
@@ -34,6 +38,7 @@ export const MODULE_GENERATED_AT: Record<string, string> = {
     readGeneratedAt('commissions_dialogues.json'),
   ]),
   'memory-vault': readGeneratedAt('memory_vault.json'),
+  'sparrow-mail': readGeneratedAt('sparrow_mail.json'),
 };
 
 export const LATEST_DATA_GENERATED_AT: string = maxIso(Object.values(MODULE_GENERATED_AT));

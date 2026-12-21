@@ -1,0 +1,259 @@
+---
+import Base from '../../layouts/Base.astro';
+import ViewToggle from '../ViewToggle.astro';
+import { UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  sparrowMailData,
+  sparrowMailCategories,
+  sparrowMailLetters,
+  sparrowMailTitle,
+  sparrowMailCategoryName,
+  sparrowMailSenderLabel,
+} from '../../data/sparrowMail';
+import { SPARROW_MAIL_STRINGS } from '../../data/sparrowMailStrings';
+import { characterById, characterName } from '../../data/characters';
+import { commissionById, commissionName } from '../../data/commissions';
+import { stripRichText } from '../../data/richText';
+import { assetUrl, moduleHref, moduleIcon, sparrowMailHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const mailIcon = moduleIcon('sparrow-mail');
+const waxIcon = assetUrl('/icons/sprites/CommonSubModule/LetterUI/T_LetterUI_Img_Sealing_Wax.png');
+
+const bindStr = (getter: (pack: (typeof SPARROW_MAIL_STRINGS)['zh']) => string) =>
+  p.tf((l) => getter(SPARROW_MAIL_STRINGS[l]));
+
+const subtitleBind = bindStr((s) => s.subtitle);
+const allCatBind = bindStr((s) => s.allCategories);
+const allSrcBind = bindStr((s) => s.allSources);
+const srcAffBind = bindStr((s) => s.sourceAffinity);
+const srcCommBind = bindStr((s) => s.sourceCommission);
+const srcRecBind = bindStr((s) => s.sourceRecords);
+const filterRepBind = bindStr((s) => s.filterRepliesOnly);
+const filterWaxBind = bindStr((s) => s.filterWaxOnly);
+const waxBadgeBind = bindStr((s) => s.waxSealedBadge);
+const emptyBind = bindStr((s) => s.emptyResults);
+const goAcqBind = bindStr((s) => s.goToAcquaintances);
+const statTotalBind = bindStr((s) => s.statTotalLetters);
+const statFupBind = bindStr((s) => s.statFollowUps);
+const statWaxBind = bindStr((s) => s.statWaxSealed);
+const singleRepBind = bindStr((s) => s.playerReplySingleBadge);
+
+const stats = sparrowMailData.stats;
+
+function snippetOf(text: string, maxLen = 74): string {
+  const clean = stripRichText(text)
+    .replace(/<Gender\b[^>]*F=\{?([^}|>]+)\}?[^>]*>/gi, '$1')
+    .replace(/<PlayerName\s*\/?>/gi, '雾宁')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
+}
+
+function sourceGroupOf(eventType: number): 'affinity' | 'commission' | 'records' {
+  if (eventType === 5) return 'affinity';
+  if (eventType === 3) return 'commission';
+  return 'records';
+}
+
+p.setTitle((l) => `${UI[l].sparrowMailTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={ui.sparrowMailTitle}
+  description={SPARROW_MAIL_STRINGS.zh.subtitle}
+  path={path}
+  activeNav="sparrow-mail"
+  dataGeneratedAt={sparrowMailData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.sparrowMailTitle, i18n: 'sparrowMailTitle' },
+  ]}
+>
+  <header class="sm-hero arch-frame">
+    <div class="sm-hero__main">
+      {mailIcon && (
+        <span class="sm-hero__emblem" aria-hidden="true">
+          <span class="tint-icon" style={`--icon-src: url('${mailIcon}')`} />
+        </span>
+      )}
+      <div>
+        <h1 class="sm-hero__title" data-i18n="sparrowMailTitle">{ui.sparrowMailTitle}</h1>
+        <p class="sm-hero__lead" {...subtitleBind.attrs}>{subtitleBind.text}</p>
+      </div>
+    </div>
+
+    <div class="sm-hero__aside">
+      <dl class="sm-hero__stats">
+        <div>
+          <dt {...statTotalBind.attrs}>{statTotalBind.text}</dt>
+          <dd class="mono-num">{stats.letter_count}</dd>
+        </div>
+        <div>
+          <dt {...statFupBind.attrs}>{statFupBind.text}</dt>
+          <dd class="mono-num">{stats.follow_up_count}</dd>
+        </div>
+        <div>
+          <dt {...statWaxBind.attrs}>{statWaxBind.text}</dt>
+          <dd class="mono-num">{stats.wax_sealed_count}</dd>
+        </div>
+      </dl>
+      <a class="char-quick-link" href={moduleHref('acquaintances')}>
+        <span {...goAcqBind.attrs}>{goAcqBind.text}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="sm-filter-bar">
+    <div class="sm-filter-row">
+      <input
+        type="search"
+        id="sm-search"
+        class="filter-input"
+        placeholder={SPARROW_MAIL_STRINGS.zh.searchPlaceholder}
+        {...p.bindAttrs({
+          placeholder: (l) => SPARROW_MAIL_STRINGS[l].searchPlaceholder,
+          'aria-label': (l) => SPARROW_MAIL_STRINGS[l].searchPlaceholder,
+        })}
+      />
+      <div class="mv-pill-row" role="group" aria-label={allCatBind.text}>
+        <button type="button" class="filter-pill is-active" data-sm-cat="" aria-pressed="true">
+          <span {...allCatBind.attrs}>{allCatBind.text}</span>
+          <span class="mv-pill-cnt">{sparrowMailLetters.length}</span>
+        </button>
+        {sparrowMailCategories.map((cat) => {
+          const cb = p.t(cat.names);
+          const cIcon = assetUrl(cat.icon);
+          return (
+            <button type="button" class="filter-pill" data-sm-cat={cat.key} aria-pressed="false">
+              {cIcon && <img class="sm-pill-icon" src={cIcon} alt="" loading="lazy" />}
+              <span {...cb.attrs}>{cb.text}</span>
+              <span class="mv-pill-cnt">{cat.count}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <div class="sm-filter-sub">
+      <div class="mv-pill-row" role="group" aria-label={allSrcBind.text}>
+        <button type="button" class="filter-pill is-active" data-sm-origin="" aria-pressed="true">
+          <span {...allSrcBind.attrs}>{allSrcBind.text}</span>
+        </button>
+        <button type="button" class="filter-pill" data-sm-origin="affinity" aria-pressed="false">
+          <span {...srcAffBind.attrs}>{srcAffBind.text}</span>
+          <span class="mv-pill-cnt">{stats.affinity_letter_count}</span>
+        </button>
+        <button type="button" class="filter-pill" data-sm-origin="commission" aria-pressed="false">
+          <span {...srcCommBind.attrs}>{srcCommBind.text}</span>
+          <span class="mv-pill-cnt">{stats.commission_letter_count}</span>
+        </button>
+        <button type="button" class="filter-pill" data-sm-origin="records" aria-pressed="false">
+          <span {...srcRecBind.attrs}>{srcRecBind.text}</span>
+          <span class="mv-pill-cnt">{stats.achievement_letter_count}</span>
+        </button>
+      </div>
+
+      <button type="button" id="sm-filter-replies" class="filter-pill" aria-pressed="false">
+        <span {...filterRepBind.attrs}>{filterRepBind.text}</span>
+      </button>
+      <button type="button" id="sm-filter-wax" class="filter-pill" aria-pressed="false">
+        <span {...filterWaxBind.attrs}>{filterWaxBind.text}</span>
+        <span class="mv-pill-cnt">{stats.wax_sealed_count}</span>
+      </button>
+
+      <span id="sm-count" class="filter-count">{sparrowMailLetters.length} / {sparrowMailLetters.length}</span>
+      <ViewToggle storageKey="sparrow-mail-view" targetId="sm-views" defaultView="gallery" />
+    </div>
+  </div>
+
+  <div id="sm-views" data-view="gallery">
+    <div id="sm-grid" class="sm-grid">
+      {sparrowMailLetters.map((letter) => {
+        const titleZh = sparrowMailTitle(letter, 'zh');
+        const catZh = sparrowMailCategoryName(letter.category, 'zh');
+        const senderZh = sparrowMailSenderLabel(letter, 'zh');
+        const snippetZh = snippetOf(letter.content.zh || '');
+        const avatarSrc = assetUrl(letter.sender_icon);
+        const char = letter.character_id != null ? (characterById.get(letter.character_id) ?? null) : null;
+        const comm = letter.commission_id != null ? (commissionById(letter.commission_id) ?? null) : null;
+        const relLabelZh = char
+          ? characterName(char, 'zh')
+          : comm
+            ? commissionName(comm, 'zh')
+            : '';
+        const srcKey = sourceGroupOf(letter.event_type);
+        const hasFollowUpBranches = letter.replies.some((r) => Boolean(r.follow_up));
+        const replyCount = letter.replies.length;
+        const replyBranchBind = hasFollowUpBranches
+          ? p.tf((l) => fmt(SPARROW_MAIL_STRINGS[l].replyBranchesBadge, { n: replyCount }))
+          : null;
+
+        return (
+          <a
+            class:list={['sm-card', letter.is_wax_sealed && 'sm-card--wax']}
+            href={sparrowMailHref(letter.id)}
+            data-sm-id={String(letter.id)}
+            data-cat={letter.category_key}
+            data-origin={srcKey}
+            data-has-replies={replyCount > 0 ? '1' : '0'}
+            data-wax={letter.is_wax_sealed ? '1' : '0'}
+            data-search={`${letter.id} ${titleZh} ${senderZh} ${relLabelZh} ${snippetZh}`.toLowerCase()}
+          >
+            <div class="sm-card__avatar">
+              {avatarSrc && <img src={avatarSrc} alt="" loading="lazy" decoding="async" />}
+            </div>
+            <div class="sm-card__body">
+              <div class="sm-card__meta">
+                <span class:list={['sm-cat-pill', `sm-cat-pill--${letter.category_key}`]} data-sm-cat-label>
+                  {catZh}
+                </span>
+                {letter.is_wax_sealed && (
+                  <span class="sm-wax-badge">
+                    {waxIcon && <img src={waxIcon} alt="" loading="lazy" />}
+                    <span {...waxBadgeBind.attrs}>{waxBadgeBind.text}</span>
+                  </span>
+                )}
+                <span class="mono-num" style="margin-left:auto;color:var(--ink-muted)">#{letter.id}</span>
+              </div>
+
+              <strong class="sm-card__title" data-sm-title>{titleZh}</strong>
+
+              <span class="sm-card__sender" data-sm-sender hidden={!senderZh}>
+                {senderZh}
+              </span>
+
+              <p class="sm-card__snippet" data-sm-snippet>{snippetZh}</p>
+
+              <div class="sm-card__foot">
+                {relLabelZh && (
+                  <span class="tag" data-sm-rel>{relLabelZh}</span>
+                )}
+                {replyBranchBind && (
+                  <span class="sm-reply-pill" {...replyBranchBind.attrs}>{replyBranchBind.text}</span>
+                )}
+                {!replyBranchBind && replyCount > 0 && (
+                  <span class="sm-reply-pill" {...singleRepBind.attrs}>{singleRepBind.text}</span>
+                )}
+              </div>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+    <p id="sm-empty" class="empty-state" {...emptyBind.attrs} hidden>{emptyBind.text}</p>
+  </div>
+
+  <script>
+    import { initSparrowMailList } from '../../scripts/sparrow-mail';
+    initSparrowMailList();
+  </script>
+</Base>

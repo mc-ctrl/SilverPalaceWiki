@@ -32,6 +32,14 @@
 /th/          /?lang=th          301
 /th/*         /:splat?lang=th    301
 
+# Legacy Character Bio Dossier -> Acquaintances (/acquaintances/[id]/)
+/characters/1001/bio   /characters/1001/      301
+/characters/1001/bio/  /characters/1001/      301
+/characters/1002/bio   /characters/1002/      301
+/characters/1002/bio/  /characters/1002/      301
+/characters/:id/bio    /acquaintances/:id/    301
+/characters/:id/bio/   /acquaintances/:id/    301
+
 # BEGIN AUTO-GENERATED: legacy-sub-equipment
 /equipment/sub/71201011/ /equipment/sub/011/?lv=20&r=1 301
 /equipment/sub/71201012/ /equipment/sub/012/?lv=20&r=1 301

@@ -27,6 +27,15 @@ export function textOf(
   return resolveInlineText(text[lang]?.trim() || text.zh?.trim() || text.en?.trim() || '');
 }
 
+/** 读取指定语言原始本地化文本（保留 <Gender>/<PlayerName> 供双视角对话渲染器解析）。 */
+export function rawTextOf(
+  text: Partial<LocalizedText> | null | undefined,
+  lang: Locale,
+): string {
+  if (!text) return '';
+  return text[lang]?.trim() || text.zh?.trim() || text.en?.trim() || '';
+}
+
 /** 将 UE 游戏内图标资产路径规范化为 /icons/...png 相对路径（已规范则幂等直通）。 */
 export function normalizeUeIcon(path: string | null | undefined): string | null {
   if (!path) return null;

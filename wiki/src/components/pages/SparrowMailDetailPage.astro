@@ -1,0 +1,404 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemIcon from '../ItemIcon.astro';
+import { UI, fmt, type Locale } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  sparrowMailData,
+  sparrowMailLetters,
+  sparrowMailById,
+  sparrowMailCategoryById,
+  sparrowMailTitle,
+  textOf,
+  type SparrowMailLetter,
+} from '../../data/sparrowMail';
+import { SPARROW_MAIL_STRINGS } from '../../data/sparrowMailStrings';
+import { characterById, characterName } from '../../data/characters';
+import { commissionById, commissionName, taskTypeName } from '../../data/commissions';
+import { itemById, itemName, canonicalItemHref } from '../../data/items';
+import { rawTextOf } from '../../data/shared';
+import { renderDialogueRichText, stripRichText } from '../../data/richText';
+import {
+  acquaintanceHref,
+  assetUrl,
+  commissionHref,
+  moduleHref,
+  sparrowMailHref,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const letter: SparrowMailLetter = sparrowMailById.get(id) ?? sparrowMailLetters[0];
+const sameCatLetters = sparrowMailLetters.filter((x) => x.category === letter.category);
+const catIdx = sameCatLetters.findIndex((x) => x.id === letter.id);
+const prevLetter = catIdx > 0 ? sameCatLetters[catIdx - 1] : null;
+const nextLetter = catIdx >= 0 && catIdx < sameCatLetters.length - 1 ? sameCatLetters[catIdx + 1] : null;
+
+const munin = characterById.get(1001);
+const hugin = characterById.get(1002);
+const protagonistFor = (l: Locale) => ({
+  f: munin ? characterName(munin, l) : '雾宁',
+  m: hugin ? characterName(hugin, l) : '海基',
+});
+const fNameBind = p.tf((l) => protagonistFor(l).f);
+const mNameBind = p.tf((l) => protagonistFor(l).m);
+
+const bindStr = (getter: (pack: (typeof SPARROW_MAIL_STRINGS)[Locale]) => string) =>
+  p.tf((l) => getter(SPARROW_MAIL_STRINGS[l]));
+const bindDialogueHtml = (loc: Record<string, string> | undefined | null) =>
+  p.rawHtmlFn((l) => renderDialogueRichText(rawTextOf(loc, l), protagonistFor(l)));
+
+const titleBind = p.tf((l) => sparrowMailTitle(letter, l));
+const titleKey = p.keyFn((l) => sparrowMailTitle(letter, l));
+const titleZh = sparrowMailTitle(letter, 'zh');
+const catDef = sparrowMailCategoryById.get(letter.category);
+const catBind = catDef ? p.t(catDef.names) : null;
+
+const receiverBind = textOf(letter.receiver, 'zh') ? bindDialogueHtml(letter.receiver) : null;
+const senderBind = textOf(letter.sender, 'zh') ? bindDialogueHtml(letter.sender) : null;
+const bodyBind = bindDialogueHtml(letter.content);
+
+const avatarSrc = assetUrl(letter.sender_icon);
+const waxIcon = assetUrl('/icons/sprites/CommonSubModule/LetterUI/T_LetterUI_Img_Sealing_Wax.png');
+const stampIcon = assetUrl('/icons/sprites/CommonSubModule/LetterUI/T_LetterUI_Stamp_01.png');
+
+const linkedChar = letter.character_id != null ? (characterById.get(letter.character_id) ?? null) : null;
+const linkedCharBind = linkedChar ? p.tf((l) => characterName(linkedChar, l)) : null;
+
+const primaryComm = letter.commission_id != null ? (commissionById(letter.commission_id) ?? null) : null;
+const extraComms = (letter.related_commission_ids ?? [])
+  .map((tid) => commissionById(tid))
+  .filter((t): t is NonNullable<typeof t> => Boolean(t));
+
+const linkedItem = letter.special_letter_item_id != null ? (itemById.get(letter.special_letter_item_id) ?? null) : null;
+const linkedItemBind = linkedItem ? p.tf((l) => itemName(linkedItem, l)) : null;
+
+// Trigger summary description
+const triggerDescBind =
+  letter.event_type === 5
+    ? p.tf((l) => fmt(SPARROW_MAIL_STRINGS[l].triggerAffinityText, { lv: letter.affinity_unlock_level ?? 3 }))
+    : letter.event_type === 3
+      ? bindStr((s) => s.triggerCommissionText)
+      : letter.event_type === 4
+        ? bindStr((s) => s.triggerAchieveText)
+        : p.tf((l) => fmt(SPARROW_MAIL_STRINGS[l].triggerWorldLevelText, { lv: letter.trigger_args[0] ?? 1 }));
+
+const waxBadgeBind = bindStr((s) => s.waxSealedBadge);
+const lblPerspective = bindStr((s) => s.perspectiveLabel);
+const lblPerspectiveHint = bindStr((s) => s.perspectiveHint);
+const lblReplyPrompt = bindStr((s) => s.replyPromptLabel);
+const lblPlayerReply = bindStr((s) => s.playerReplyTag);
+const lblCharReply = bindStr((s) => s.charReplyTag);
+const lblMismatch = bindStr((s) => s.replyMismatchNote);
+const lblNoReply = bindStr((s) => s.noReplyNote);
+const lblMetaTitle = bindStr((s) => s.metaSectionTitle);
+const lblTrigger = bindStr((s) => s.triggerLabel);
+const lblRelAcq = bindStr((s) => s.relatedAcquaintanceLabel);
+const lblRelComm = bindStr((s) => s.relatedCommissionLabel);
+const lblRelStepComm = bindStr((s) => s.relatedStepCommissionNote);
+const lblRelItem = bindStr((s) => s.relatedItemLabel);
+const lblRelHotel = bindStr((s) => s.relatedHotelLabel);
+const lblBackList = bindStr((s) => s.backToList);
+
+const replies = letter.replies ?? [];
+const hasMultiReplies = replies.length > 1;
+const hasCrossLinks = Boolean(linkedChar || primaryComm || extraComms.length > 0 || linkedItem || letter.related_module_href);
+
+const prevTitleBind = prevLetter ? p.tf((l) => sparrowMailTitle(prevLetter, l)) : null;
+const nextTitleBind = nextLetter ? p.tf((l) => sparrowMailTitle(nextLetter, l)) : null;
+
+const metaDesc = stripRichText(textOf(letter.content, 'zh')).slice(0, 140) || titleZh;
+p.setTitle((l) => `${sparrowMailTitle(letter, l)} · ${UI[l].sparrowMailTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${titleZh} · ${ui.sparrowMailTitle}`}
+  description={metaDesc}
+  path={path}
+  activeNav="sparrow-mail"
+  dataGeneratedAt={sparrowMailData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.sparrowMailTitle, i18n: 'sparrowMailTitle', href: moduleHref('sparrow-mail') },
+    { label: titleZh, tKey: titleKey },
+  ]}
+>
+  <div id="sparrow-mail-detail">
+    <header class="sm-detail-head arch-frame">
+      <div class="sm-detail-head__left">
+        {avatarSrc && (
+          linkedChar ? (
+            <a class="sm-detail-avatar" href={acquaintanceHref(linkedChar.id)}>
+              <img src={avatarSrc} alt={titleZh} loading="eager" />
+            </a>
+          ) : (
+            <div class="sm-detail-avatar">
+              <img src={avatarSrc} alt="" loading="eager" />
+            </div>
+          )
+        )}
+        <div style="min-width:0">
+          <span class="char-stage-folio">SPARROW MAIL · #{letter.id}</span>
+          <h1 class="sm-detail-title" {...titleBind.attrs}>{titleBind.text}</h1>
+          <div class="sm-detail-tags">
+            {catBind && (
+              <span class:list={['sm-cat-pill', `sm-cat-pill--${letter.category_key}`]} {...catBind.attrs}>
+                {catBind.text}
+              </span>
+            )}
+            {letter.is_wax_sealed && (
+              <span class="sm-wax-badge">
+                {waxIcon && <img src={waxIcon} alt="" loading="lazy" />}
+                <span {...waxBadgeBind.attrs}>{waxBadgeBind.text}</span>
+              </span>
+            )}
+            <span class="tag" {...triggerDescBind.attrs}>{triggerDescBind.text}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+        <a class="char-quick-link" href={moduleHref('sparrow-mail')}>
+          ← <span {...lblBackList.attrs}>{lblBackList.text}</span>
+        </a>
+        {letter.has_gender_tag && (
+          <div class="bio-gender-bar">
+            <div class="bio-gender-bar__info">
+              <span class="bio-gender-bar__label" {...lblPerspective.attrs}>{lblPerspective.text}</span>
+              <span class="bio-gender-bar__hint" {...lblPerspectiveHint.attrs}>{lblPerspectiveHint.text}</span>
+            </div>
+            <div class="bio-gender-toggle" role="group" aria-label={lblPerspective.text}>
+              <button type="button" class="filter-pill is-active" data-sm-gender="f" aria-pressed="true">
+                <span {...fNameBind.attrs}>{fNameBind.text}</span>
+              </button>
+              <button type="button" class="filter-pill" data-sm-gender="m" aria-pressed="false">
+                <span {...mNameBind.attrs}>{mNameBind.text}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </header>
+
+    <section class="dossier-card bio-letter-wrap sm-detail-sheet-wrap">
+      {stampIcon && (
+        <img class="sm-detail-stamp" src={stampIcon} alt="" aria-hidden="true" loading="eager" />
+      )}
+
+      <article class="bio-letter-sheet">
+        <header class="bio-letter-sheet__head">
+          <h2 class="bio-letter-sheet__title" {...titleBind.attrs}>{titleBind.text}</h2>
+          {letter.is_wax_sealed && waxIcon && (
+            <img class="sm-detail-wax-deco" src={waxIcon} alt="" aria-hidden="true" loading="eager" />
+          )}
+        </header>
+
+        {receiverBind && (
+          <div class="sm-letter-salutation" {...receiverBind.attrs} set:html={receiverBind.html} />
+        )}
+
+        <div class="sm-letter-body" {...bodyBind.attrs} set:html={bodyBind.html} />
+
+        {senderBind && (
+          <div class="sm-letter-sign" {...senderBind.attrs} set:html={senderBind.html} />
+        )}
+      </article>
+
+      {replies.length > 0 ? (
+        <div class="bio-letter-replies">
+          {hasMultiReplies && (
+            <div class="bio-letter-replies__bar">
+              <span class="eyebrow" {...lblReplyPrompt.attrs}>{lblReplyPrompt.text}</span>
+              <div class="bio-letter-tabs" role="tablist">
+                {replies.map((rep, idx) => {
+                  const rTitle = p.t(rep.title);
+                  return (
+                    <button
+                      type="button"
+                      role="tab"
+                      class:list={['filter-pill', idx === 0 && 'is-active']}
+                      aria-selected={idx === 0 ? 'true' : 'false'}
+                      data-letter-opt={String(rep.option_id)}
+                    >
+                      <span {...rTitle.attrs}>{rTitle.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {replies.map((rep, idx) => {
+            const rContent = bindDialogueHtml(rep.content);
+            const fup = rep.follow_up;
+            const fTitle = fup && textOf(fup.title, 'zh') ? p.t(fup.title) : null;
+            const fReceiver = fup && textOf(fup.receiver, 'zh') ? bindDialogueHtml(fup.receiver) : null;
+            const fSender = fup && textOf(fup.sender, 'zh') ? bindDialogueHtml(fup.sender) : null;
+            const fContent = fup ? bindDialogueHtml(fup.content) : null;
+            return (
+              <div
+                class="bio-letter-branch"
+                role={hasMultiReplies ? 'tabpanel' : undefined}
+                data-letter-panel={hasMultiReplies ? String(rep.option_id) : undefined}
+                hidden={hasMultiReplies && idx !== 0}
+              >
+                <div class="bio-letter-reply-box">
+                  <span class="bio-letter-reply-box__tag" {...lblPlayerReply.attrs}>{lblPlayerReply.text}</span>
+                  <div class="bio-letter-reply-box__body" {...rContent.attrs} set:html={rContent.html} />
+                </div>
+
+                {fup && fContent && (
+                  <div class="bio-letter-sheet bio-letter-sheet--followup">
+                    <div class="bio-letter-sheet__head">
+                      <span class="bio-letter-reply-box__tag bio-letter-reply-box__tag--char" {...lblCharReply.attrs}>
+                        {lblCharReply.text}
+                      </span>
+                      {fTitle && <span class="bio-letter-sheet__sub" {...fTitle.attrs}>{fTitle.text}</span>}
+                    </div>
+                    {fReceiver && (
+                      <div class="sm-letter-salutation" {...fReceiver.attrs} set:html={fReceiver.html} />
+                    )}
+                    <div class="sm-letter-body" {...fContent.attrs} set:html={fContent.html} />
+                    {fSender && (
+                      <div class="sm-letter-sign" {...fSender.attrs} set:html={fSender.html} />
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {letter.reply_temp_mismatch && (
+            <p class="bio-footnote" {...lblMismatch.attrs}>{lblMismatch.text}</p>
+          )}
+        </div>
+      ) : (
+        <p class="bio-footnote" {...lblNoReply.attrs}>{lblNoReply.text}</p>
+      )}
+    </section>
+
+    <section style="margin-top: 22px">
+      <div class="section-title">
+        <h2 {...lblMetaTitle.attrs}>{lblMetaTitle.text}</h2>
+      </div>
+      <div class="card">
+        <table class="attr-table" style="margin-bottom: 14px">
+          <tbody>
+            <tr>
+              <th {...lblTrigger.attrs}>{lblTrigger.text}</th>
+              <td {...triggerDescBind.attrs}>{triggerDescBind.text}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        {hasCrossLinks && (
+          <div class="sm-links-grid">
+            {linkedChar && linkedCharBind && (
+              <a class="sm-link-card" href={acquaintanceHref(linkedChar.id)}>
+                {linkedChar.icons?.head && (
+                  <span class="sm-link-card__icon">
+                    <img src={assetUrl(linkedChar.icons.head)!} alt="" loading="lazy" />
+                  </span>
+                )}
+                <span class="sm-link-card__info">
+                  <span class="sm-link-card__eyebrow" {...lblRelAcq.attrs}>{lblRelAcq.text}</span>
+                  <span class="sm-link-card__title" {...linkedCharBind.attrs}>{linkedCharBind.text}</span>
+                  {letter.affinity_unlock_level && (
+                    <span class="sm-link-card__sub mono-num">Lv.{letter.affinity_unlock_level}</span>
+                  )}
+                </span>
+                <span class="sm-link-card__arrow" aria-hidden="true">→</span>
+              </a>
+            )}
+
+            {primaryComm && (() => {
+              const cName = p.tf((l) => commissionName(primaryComm, l));
+              const cType = p.tf((l) => taskTypeName(primaryComm.type_id, l));
+              return (
+                <a class="sm-link-card" href={commissionHref(primaryComm.id)}>
+                  <span class="sm-link-card__info">
+                    <span class="sm-link-card__eyebrow" {...lblRelComm.attrs}>{lblRelComm.text}</span>
+                    <span class="sm-link-card__title" {...cName.attrs}>{cName.text}</span>
+                    <span class="sm-link-card__sub">
+                      <span {...cType.attrs}>{cType.text}</span>
+                      {' · '}
+                      <span class="mono-num">#{primaryComm.id}</span>
+                    </span>
+                  </span>
+                  <span class="sm-link-card__arrow" aria-hidden="true">→</span>
+                </a>
+              );
+            })()}
+
+            {extraComms.map((ec) => {
+              const cName = p.tf((l) => commissionName(ec, l));
+              return (
+                <a class="sm-link-card" href={commissionHref(ec.id)}>
+                  <span class="sm-link-card__info">
+                    <span class="sm-link-card__eyebrow" {...lblRelStepComm.attrs}>{lblRelStepComm.text}</span>
+                    <span class="sm-link-card__title" {...cName.attrs}>{cName.text}</span>
+                    <span class="sm-link-card__sub mono-num">#{ec.id}</span>
+                  </span>
+                  <span class="sm-link-card__arrow" aria-hidden="true">→</span>
+                </a>
+              );
+            })}
+
+            {linkedItem && linkedItemBind && (
+              <a class="sm-link-card" href={canonicalItemHref(linkedItem.id)}>
+                <ItemIcon icon={linkedItem.icon} name={linkedItemBind.text} rarity={linkedItem.rarity} size={42} />
+                <span class="sm-link-card__info">
+                  <span class="sm-link-card__eyebrow" {...lblRelItem.attrs}>{lblRelItem.text}</span>
+                  <span class="sm-link-card__title" {...linkedItemBind.attrs}>{linkedItemBind.text}</span>
+                  <span class="sm-link-card__sub mono-num">#{linkedItem.id}</span>
+                </span>
+                <span class="sm-link-card__arrow" aria-hidden="true">→</span>
+              </a>
+            )}
+
+            {letter.related_module_href === '/hotel/' && (
+              <a class="sm-link-card" href={moduleHref('hotel')}>
+                <span class="sm-link-card__info">
+                  <span class="sm-link-card__eyebrow" data-i18n="navHotel">{ui.navHotel}</span>
+                  <span class="sm-link-card__title" {...lblRelHotel.attrs}>{lblRelHotel.text}</span>
+                </span>
+                <span class="sm-link-card__arrow" aria-hidden="true">→</span>
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+
+    <nav class="pager">
+      {prevLetter && prevTitleBind ? (
+        <a href={sparrowMailHref(prevLetter.id)}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" {...prevTitleBind.attrs}>{prevTitleBind.text}</span>
+        </a>
+      ) : (
+        <a href={moduleHref('sparrow-mail')}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" {...lblBackList.attrs}>{lblBackList.text}</span>
+        </a>
+      )}
+      {nextLetter && nextTitleBind && (
+        <a href={sparrowMailHref(nextLetter.id)} style="text-align: right">
+          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+          <span class="pg-name" {...nextTitleBind.attrs}>{nextTitleBind.text}</span>
+        </a>
+      )}
+    </nav>
+  </div>
+
+  <script>
+    import { initSparrowMailDetail } from '../../scripts/sparrow-mail';
+    initSparrowMailDetail();
+  </script>
+</Base>

@@ -1,0 +1,14 @@
+---
+import SparrowMailDetailPage from '../../components/pages/SparrowMailDetailPage.astro';
+import { sparrowMailLetters } from '../../data/sparrowMail';
+
+export function getStaticPaths() {
+  return sparrowMailLetters.map((letter) => ({
+    params: { id: String(letter.id) },
+    props: { id: letter.id },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<SparrowMailDetailPage path={`/sparrow-mail/${id}`} id={id} />

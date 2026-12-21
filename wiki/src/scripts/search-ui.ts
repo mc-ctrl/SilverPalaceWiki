@@ -38,6 +38,7 @@ interface LoadedIndex {
 
 const MODULE_NAV_KEY: Record<string, keyof Strings> = {
   characters: 'navCharacters',
+  acquaintances: 'navAcquaintances',
   motives: 'navMotives',
   equipment: 'navEquipment',
   reactor: 'navReactor',
@@ -48,12 +49,14 @@ const MODULE_NAV_KEY: Record<string, keyof Strings> = {
   hotel: 'navHotel',
   achievements: 'navAchievements',
   'memory-vault': 'navMemoryVault',
+  'sparrow-mail': 'navSparrowMail',
   guides: 'navGuides',
   commissions: 'navCommissions',
 };
 
 const MODULE_ZH_FALLBACK: Record<string, string> = {
   characters: '角色',
+  acquaintances: '同谋',
   motives: '动机',
   equipment: '装备',
   reactor: '反应釜',
@@ -64,6 +67,7 @@ const MODULE_ZH_FALLBACK: Record<string, string> = {
   hotel: '希尔伯特旅馆',
   achievements: '成就',
   'memory-vault': '记忆宫殿',
+  'sparrow-mail': '雀鸟邮件',
   guides: '攻略',
   commissions: '委托',
 };
@@ -72,11 +76,13 @@ const MODULE_WEIGHT: Record<string, number> = {
   characters: 12,
   guides: 11,
   motives: 10,
+  acquaintances: 8,
   reactor: 7,
   equipment: 6,
   enemies: 5,
   dungeons: 4,
   abyss: 4,
+  'sparrow-mail': 4,
   hotel: 3,
   achievements: 2,
   'memory-vault': 2,

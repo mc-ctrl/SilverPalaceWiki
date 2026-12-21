@@ -1,0 +1,1442 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemIcon from '../ItemIcon.astro';
+import ItemLink from '../ItemLink.astro';
+import { UI, fmt, type Locale } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  characterById,
+  characterName,
+  elementName,
+  identityName,
+  identityIcon,
+  affinityRules,
+  affinityGiftByItemId,
+  affinityLocationById,
+  affinityTerm,
+  textOf,
+  type Character,
+  type AffinityGiftDef,
+  type AffinityLocationDef,
+  type BioAppointment,
+} from '../../data/characters';
+import { acquaintances, acquaintanceById } from '../../data/acquaintances';
+import { ACQUAINTANCE_STRINGS } from '../../data/acquaintanceStrings';
+import { CHARACTER_BIO_STRINGS } from '../../data/characterBioStrings';
+import {
+  sparrowMailSpecialOfCharacter,
+  sparrowMailByCharacterId,
+  sparrowMailByCommissionId,
+  sparrowMailTitle,
+  sparrowMailCategoryName,
+} from '../../data/sparrowMail';
+import { elementByIdNum } from '../../data/elements';
+import { itemById, canonicalItemHref } from '../../data/items';
+import { allCommissions, commissionById, commissionName } from '../../data/commissions';
+import { rawTextOf } from '../../data/shared';
+import { renderDialogueRichText, stripRichText } from '../../data/richText';
+import {
+  acquaintanceHref,
+  assetUrl,
+  characterHref,
+  commissionHref,
+  fullArtUrl,
+  moduleHref,
+  optArtUrl,
+  sparrowMailHref,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const index = acquaintances.findIndex((entry) => entry.id === id);
+const character: Character = acquaintances[index >= 0 ? index : 0];
+const prev = index > 0 ? acquaintances[index - 1] : null;
+const next = index >= 0 && index < acquaintances.length - 1 ? acquaintances[index + 1] : null;
+const bio = character.bio!;
+
+const nameKey = p.keyFn((l) => characterName(character, l));
+const name = characterName(character, 'zh');
+const nameAttrs = nameKey !== undefined ? { 'data-t': String(nameKey) } : {};
+const titleText = p.setTitle((l) => `${characterName(character, l)} · ${UI[l].acquaintancesTitle}`);
+const numFmt = new Intl.NumberFormat('en-US');
+
+const elementDef = elementByIdNum(character.element_id);
+const elementColor = elementDef?.color ?? '#c7a262';
+const elementIcon = elementDef?.element_icon_color ?? null;
+const identIcon = identityIcon(character.identity_id);
+const charTitleBind = character.title && textOf(character.title, 'zh') ? p.t(character.title) : null;
+const elemBind = p.tf((l) => elementName(character.element_id, l));
+const identBind = p.tf((l) => identityName(character.identity_id, l));
+const heroAvatar = assetUrl(character.icons?.head || character.icons?.card) ?? null;
+
+// Protagonist names for <Gender> / <PlayerName> / dual-perspective Memoir CGs
+const munin = characterById.get(1001);
+const hugin = characterById.get(1002);
+const protagonistFor = (l: Locale) => ({
+  f: munin ? characterName(munin, l) : '雾宁',
+  m: hugin ? characterName(hugin, l) : '海基',
+});
+const fNameBind = p.tf((l) => protagonistFor(l).f);
+const mNameBind = p.tf((l) => protagonistFor(l).m);
+
+const bindBioStr = (getter: (pack: (typeof CHARACTER_BIO_STRINGS)[Locale]) => string) =>
+  p.tf((l) => getter(CHARACTER_BIO_STRINGS[l]));
+const bindAcqStr = (getter: (pack: (typeof ACQUAINTANCE_STRINGS)[Locale]) => string) =>
+  p.tf((l) => getter(ACQUAINTANCE_STRINGS[l]));
+const bindTerm = (key: string, fallbackZh: string) =>
+  p.tf((l) => affinityTerm(key, l, fallbackZh));
+const bindDialogueHtml = (loc: Record<string, string> | undefined | null) =>
+  p.rawHtmlFn((l) => renderDialogueRichText(rawTextOf(loc, l), protagonistFor(l)));
+
+// Live commission IDs for safe Rendezvous & Character Task links
+const liveCommissionIds = new Set(allCommissions.map((t) => t.id));
+const firstLiveCommissionId = (taskIds: number[] | undefined): number | null =>
+  (taskIds ?? []).find((tid) => liveCommissionIds.has(tid)) ?? null;
+
+// Profile fields
+const identityBind = bio.identity ? p.th(bio.identity) : null;
+const birthdayBind = bio.birthday && textOf(bio.birthday, 'zh') ? p.t(bio.birthday) : null;
+const skillsBind = bio.skills && textOf(bio.skills, 'zh') ? p.t(bio.skills) : null;
+const likesBind = bio.likes && textOf(bio.likes, 'zh') ? p.t(bio.likes) : null;
+const dislikesBind = bio.dislikes && textOf(bio.dislikes, 'zh') ? p.t(bio.dislikes) : null;
+const greetingsIdle = (bio.greetings?.idle ?? []).filter((g) => textOf(g, 'zh'));
+const greetingsSummon = (bio.greetings?.summon ?? []).filter((g) => textOf(g, 'zh'));
+const hasGreetings = greetingsIdle.length > 0 || greetingsSummon.length > 0;
+
+// Gifts (exclusive + preferred + universal)
+interface GiftDisplayCard {
+  gift: AffinityGiftDef;
+  tier: 'exclusive' | 'preferred' | 'universal';
+  totalExp: number;
+  sources: Array<Record<string, string>>;
+}
+const giftCards: GiftDisplayCard[] = [];
+if (bio.gifts) {
+  for (const gid of bio.gifts.exclusive_ids ?? []) {
+    const g = affinityGiftByItemId.get(gid);
+    if (g) {
+      giftCards.push({
+        gift: g,
+        tier: 'exclusive',
+        totalExp: g.basic_exp + g.extra_exp,
+        sources: (itemById.get(gid)?.sources ?? []).map((s) => s.names),
+      });
+    }
+  }
+  for (const gid of bio.gifts.preferred_ids ?? []) {
+    const g = affinityGiftByItemId.get(gid);
+    if (g) {
+      giftCards.push({
+        gift: g,
+        tier: 'preferred',
+        totalExp: g.basic_exp + g.extra_exp,
+        sources: (itemById.get(gid)?.sources ?? []).map((s) => s.names),
+      });
+    }
+  }
+  for (const gid of bio.gifts.universal_ids ?? []) {
+    const g = affinityGiftByItemId.get(gid);
+    if (g) {
+      giftCards.push({
+        gift: g,
+        tier: 'universal',
+        totalExp: g.basic_exp,
+        sources: (itemById.get(gid)?.sources ?? []).map((s) => s.names),
+      });
+    }
+  }
+}
+const prefGiftCount = (bio.gifts?.preferred_ids?.length ?? 0) + (bio.gifts?.exclusive_ids?.length ?? 0);
+
+// Affinity levels & reward totals
+const affinityLevels = bio.affinity_levels ?? [];
+const maxCumulativeExp = affinityLevels.length > 0
+  ? (affinityLevels[affinityLevels.length - 1].cumulative_exp ?? 0)
+  : 0;
+
+const appointmentById = new Map<number, BioAppointment>((bio.appointments ?? []).map((a) => [a.id, a]));
+const currencyItem = itemById.get(1);
+const currencyBind = p.tf((l) => textOf(currencyItem?.names, l) || 'Ounce');
+const currencyIcon = assetUrl(currencyItem?.icon) ?? null;
+
+const standardTotalsMap = new Map<number, number>();
+for (const lv of affinityLevels) {
+  for (const rw of lv.rewards?.items ?? []) {
+    const it = itemById.get(rw.id);
+    const st = it?.type?.show_type;
+    if (st === 29 || st === 40) continue;
+    standardTotalsMap.set(rw.id, (standardTotalsMap.get(rw.id) ?? 0) + rw.count);
+  }
+}
+const standardTotals = Array.from(standardTotalsMap.entries())
+  .map(([itemId, count]) => ({ itemId, count, rarity: itemById.get(itemId)?.rarity ?? 0 }))
+  .sort((a, b) => {
+    const prio = (x: number) => (x === 770002 ? 0 : x === 1 ? 1 : x === 21100001 ? 2 : 3);
+    const pa = prio(a.itemId);
+    const pb = prio(b.itemId);
+    if (pa !== pb) return pa - pb;
+    if (b.rarity !== a.rarity) return b.rarity - a.rarity;
+    return a.itemId - b.itemId;
+  });
+
+// Pre-register item names for ItemLink
+for (const g of giftCards) p.key(itemById.get(g.gift.item_id)?.names, `Item ${g.gift.item_id}`);
+for (const lv of affinityLevels) {
+  for (const rw of lv.rewards?.items ?? []) {
+    p.key(itemById.get(rw.id)?.names, `Item ${rw.id}`);
+  }
+}
+for (const ap of bio.appointments ?? []) {
+  for (const rw of ap.rewards?.items ?? []) {
+    p.key(itemById.get(rw.id)?.names, `Item ${rw.id}`);
+  }
+}
+
+// Intel split into Social Relations (IntelType=2) vs Deepen Bond (IntelType=3)
+const allIntel = bio.intel ?? [];
+const socialIntel = allIntel.filter((entry) => entry.intel_type === 2);
+const deepIntel = allIntel.filter((entry) => entry.intel_type !== 2);
+
+// Special Letter (Single Source of Truth: sparrow_mail.json) & all character letters
+const specialLetter = sparrowMailSpecialOfCharacter(character.id);
+const specialLetterUnlockLv =
+  bio.special_letter_unlock_level ?? specialLetter?.affinity_unlock_level ?? 3;
+const allCharMails = sparrowMailByCharacterId.get(character.id) ?? [];
+
+// Character Story Commission (p/affinitycharactertask.json)
+const charStoryTask = bio.character_task_id ? (commissionById(bio.character_task_id) ?? null) : null;
+
+// Interactions, Memoirs, Voicelines
+const strollLocations = (bio.stroll_locations ?? [])
+  .map((sl) => ({ ...sl, loc: affinityLocationById.get(sl.location_id) ?? null }))
+  .filter((x): x is { location_id: number; unlock_level: number; loc: AffinityLocationDef } => Boolean(x.loc));
+const appointments = bio.appointments ?? [];
+const animations = bio.animations ?? [];
+const hasInteractions =
+  strollLocations.length > 0 || appointments.length > 0 || animations.length > 0 || Boolean(charStoryTask);
+const memoirs = bio.memoirs ?? [];
+const memoirEvents = bio.memoir_events ?? [];
+const hasMemoirSection = memoirs.length > 0 || memoirEvents.length > 0;
+const voicelines = bio.voicelines ?? [];
+
+const voiceLevelSet = new Set<number>();
+for (const v of voicelines) {
+  voiceLevelSet.add(v.affinity_level ?? 0);
+}
+const voiceLevels = Array.from(voiceLevelSet).sort((a, b) => a - b);
+
+const hasDualMemoirCg = memoirs.some((m) => m.has_gender_variant);
+const hasGenderText =
+  Boolean(specialLetter?.has_gender_tag) ||
+  voicelines.some((v) => /<Gender\b|\|gender\(|PlayerName/i.test(v.content?.zh ?? '')) ||
+  memoirEvents.some((ev) => /<Gender\b|\|gender\(|PlayerName/i.test(ev.content?.zh ?? ''));
+const showPerspectiveToggle = hasDualMemoirCg || hasGenderText;
+
+// Localized labels
+const termProfile = bindTerm('profile', '侧写');
+const termGiftingGuide = bindTerm('gifting_guide', '送礼指南');
+const termTrustLevel = bindTerm('trust_level', '默契等级');
+const termIntel = bindTerm('intel', '情报');
+const termSocialRelations = bindTerm('social_relations', '社会关系');
+const termDeepenBond = bindTerm('deepen_bond', '深入了解');
+const termQuotes = bindTerm('quotes', '语录');
+const termRamble = bindTerm('silvernia_ramble', '银城漫步');
+const termRendezvous = bindTerm('rendezvous', '密会');
+const termEmote = bindTerm('emote', '互动动作');
+const termMemoir = bindTerm('memoir', '回忆录');
+const termFirstReward = bindTerm('first_rendezvous_reward', '首次密会奖励');
+const termMaxLevel = bindTerm('max_level', '已满级');
+
+const lblSpecialLetter = bindBioStr((s) => s.specialLetterTitle);
+const lblInteractions = bindBioStr((s) => s.interactionsSectionTitle);
+const lblPerspective = bindBioStr((s) => s.perspectiveLabel);
+const lblPerspectiveHint = bindBioStr((s) => s.perspectiveHint);
+const lblBackHub = bindAcqStr((s) => s.detailBackToHub);
+const lblViewCombat = bindAcqStr((s) => s.detailViewCombat);
+const lblOpenInMail = bindAcqStr((s) => s.detailOpenInSparrowMail);
+const lblAllMailsTitle = bindAcqStr((s) => s.detailAllMailsTitle);
+const lblCharTaskTitle = bindAcqStr((s) => s.detailCharTaskTitle);
+const lblCharTaskHint = bindAcqStr((s) => s.detailCharTaskHint);
+const lblInviteMailCta = bindAcqStr((s) => s.galleryInviteMailCta);
+
+const lblColNextExp = bindBioStr((s) => s.colNextExp);
+const lblColCumExp = bindBioStr((s) => s.colCumulativeExp);
+const lblColRegReward = bindBioStr((s) => s.colRegularReward);
+const lblColSpecUnlock = bindBioStr((s) => s.colSpecialUnlock);
+const lblTotalRewards = bindBioStr((s) => s.totalRewardsLabel);
+const lblGiftRulesTitle = bindBioStr((s) => s.giftRulesTitle);
+const lblGiftBasic = bindBioStr((s) => s.giftBasicLabel);
+const lblGiftExtra = bindBioStr((s) => s.giftExtraLabel);
+const lblGiftTotal = bindBioStr((s) => s.giftTotalLabel);
+const lblGiftUnit = bindBioStr((s) => s.giftTrustExpUnit);
+const lblGiftRuleNonPref = bindBioStr((s) => s.giftRuleNonPreferred);
+const lblGiftRuleDaily = p.tf((l) =>
+  fmt(CHARACTER_BIO_STRINGS[l].giftRuleDailyLimit, {
+    perChar: affinityRules?.daily_gift_limit_per_char ?? 3,
+    all: affinityRules?.daily_gift_limit_all ?? 12,
+    dailyCap: affinityRules?.daily_event_cap ?? 200,
+    invite: affinityRules?.daily_invite_limit ?? 2,
+  }),
+);
+const lblGiftRuleEff = p.tf((l) =>
+  fmt(CHARACTER_BIO_STRINGS[l].giftRuleEfficiency, {
+    ret: numFmt.format(affinityRules?.return_gift_threshold ?? 2000),
+    eff: numFmt.format(affinityRules?.efficiency_threshold ?? 3500),
+    extraCnt: affinityRules?.efficiency_extra_count ?? 1,
+    rate: affinityRules?.efficiency_extra_rate_pct ?? 100,
+  }),
+);
+const lblGiftRuleMaxCalc = p.tf((l) =>
+  fmt(CHARACTER_BIO_STRINGS[l].giftRuleMaxLevelCalc, {
+    maxLv: affinityRules?.max_level ?? 10,
+    total: numFmt.format(maxCumulativeExp || 13600),
+  }),
+);
+
+const lblStatPrefGifts = bindBioStr((s) => s.statPrefGifts);
+const lblStatMaxExp = bindBioStr((s) => s.statMaxTrustExp);
+const lblStatQuotes = bindBioStr((s) => s.statQuotes);
+const lblStatMemoirs = bindBioStr((s) => s.statMemoirs);
+const lblGreetingsTitle = bindBioStr((s) => s.greetingsTitle);
+const lblGreetingIdle = bindBioStr((s) => s.greetingIdle);
+const lblGreetingSummon = bindBioStr((s) => s.greetingSummon);
+const lblReplyPrompt = bindBioStr((s) => s.letterReplyPrompt);
+const lblPlayerReply = bindBioStr((s) => s.letterPlayerReply);
+const lblCharReply = bindBioStr((s) => s.letterCharReply);
+const lblReplyMismatch = bindBioStr((s) => s.letterReplyMismatchNote);
+const lblReadDateCta = bindBioStr((s) => s.readDateDialogueCta);
+const lblMemoirDualTag = bindBioStr((s) => s.memoirDualPerspectiveTag);
+const lblMemoirEventsToggle = p.tf((l) =>
+  fmt(CHARACTER_BIO_STRINGS[l].memoirEventsToggle, { n: memoirEvents.length }),
+);
+const lblVoicesAll = bindBioStr((s) => s.voicesFilterAll);
+const lblVoicesDefault = bindBioStr((s) => s.voicesFilterDefault);
+const lblVoicesExpand = p.tf((l) =>
+  fmt(CHARACTER_BIO_STRINGS[l].voicesExpandRemaining, { n: voicelines.length }),
+);
+const lblVoicesCollapse = bindBioStr((s) => s.voicesCollapsePreview);
+const lblVoicesEmpty = bindBioStr((s) => s.voicesEmpty);
+const lblDefaultUnlock = bindBioStr((s) => s.defaultUnlockBadge);
+
+const bioMetaDesc = bio.identity ? stripRichText(textOf(bio.identity, 'zh')).slice(0, 140) : name;
+const prevNameBind = prev ? p.tf((l) => characterName(prev, l)) : null;
+const nextNameBind = next ? p.tf((l) => characterName(next, l)) : null;
+---
+<Base
+  title={titleText}
+  description={bioMetaDesc}
+  path={path}
+  activeNav="acquaintances"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.acquaintancesTitle, i18n: 'acquaintancesTitle', href: moduleHref('acquaintances') },
+    { label: name, tKey: nameKey },
+  ]}
+>
+  <div id="char-bio-page" class="bio-page" style={`--char-elem-color: ${elementColor};`}>
+    <nav
+      class="char-anchor-nav"
+      aria-label={ui.anchorJumpNavLabel}
+      data-i18n-attr="aria-label:anchorJumpNavLabel"
+    >
+      <a class="char-anchor-pill" href="#bio-profile">
+        <span {...termProfile.attrs}>{termProfile.text}</span>
+      </a>
+      {giftCards.length > 0 && (
+        <a class="char-anchor-pill" href="#bio-gifts">
+          <span {...termGiftingGuide.attrs}>{termGiftingGuide.text}</span>
+        </a>
+      )}
+      {affinityLevels.length > 0 && (
+        <a class="char-anchor-pill" href="#bio-affinity">
+          <span {...termTrustLevel.attrs}>{termTrustLevel.text}</span>
+        </a>
+      )}
+      {allIntel.length > 0 && (
+        <a class="char-anchor-pill" href="#bio-intel">
+          <span {...termIntel.attrs}>{termIntel.text}</span>
+        </a>
+      )}
+      {(specialLetter || allCharMails.length > 0) && (
+        <a class="char-anchor-pill" href="#bio-letter">
+          <span {...lblSpecialLetter.attrs}>{lblSpecialLetter.text}</span>
+        </a>
+      )}
+      {hasInteractions && (
+        <a class="char-anchor-pill" href="#bio-interactions">
+          <span {...termRamble.attrs}>{termRamble.text}</span>
+          {appointments.length > 0 && (
+            <>
+              {' · '}
+              <span {...termRendezvous.attrs}>{termRendezvous.text}</span>
+            </>
+          )}
+        </a>
+      )}
+      {hasMemoirSection && (
+        <a class="char-anchor-pill" href="#bio-memoir">
+          <span {...termMemoir.attrs}>{termMemoir.text}</span>
+        </a>
+      )}
+      {voicelines.length > 0 && (
+        <a class="char-anchor-pill" href="#bio-voices">
+          <span {...termQuotes.attrs}>{termQuotes.text}</span>
+          <span class="mono-num"> ({voicelines.length})</span>
+        </a>
+      )}
+      <a class="char-anchor-pill char-anchor-pill--sub" href={moduleHref('acquaintances')}>
+        ← <span {...lblBackHub.attrs}>{lblBackHub.text}</span>
+      </a>
+      <a class="char-anchor-pill char-anchor-pill--sub" href={characterHref(character.id)}>
+        <span {...lblViewCombat.attrs}>{lblViewCombat.text}</span> →
+      </a>
+    </nav>
+
+    <header class="bio-hero arch-frame">
+      <div class="bio-hero__identity">
+        {heroAvatar && (
+          <a class="bio-hero__avatar" href={characterHref(character.id)}>
+            <img src={heroAvatar} alt={name} loading="eager" />
+          </a>
+        )}
+        <div class="bio-hero__meta">
+          <span class="char-stage-folio">ACQUAINTANCE · #{character.id}</span>
+          <div class="bio-hero__title-row">
+            <h1 class="bio-hero__title">
+              <span {...nameAttrs}>{name}</span>
+              <span class="bio-hero__sep" aria-hidden="true"> · </span>
+              <span data-i18n="navAcquaintances">{ui.navAcquaintances}</span>
+            </h1>
+            <span
+              class:list={['char-stage-rarity', character.rarity < 5 && 'char-stage-rarity--4']}
+              aria-label={`Rarity: ${character.rarity} Stars`}
+            >
+              {'★'.repeat(character.rarity)}
+            </span>
+          </div>
+          {charTitleBind && (
+            <p class="bio-hero__subtitle" {...charTitleBind.attrs}>{charTitleBind.text}</p>
+          )}
+          <div class="char-stage-pills">
+            <span class="char-pill char-pill-elem">
+              {elementIcon && <img class="char-pill-icon" src={assetUrl(elementIcon)!} alt="" loading="lazy" />}
+              <span {...elemBind.attrs}>{elemBind.text}</span>
+            </span>
+            <span class="char-pill">
+              {identIcon && <img class="char-pill-icon" src={assetUrl(identIcon)!} alt="" loading="lazy" />}
+              <span {...identBind.attrs}>{identBind.text}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bio-hero__aside">
+        <dl class="bio-hero__stats">
+          <div>
+            <dt {...lblStatPrefGifts.attrs}>{lblStatPrefGifts.text}</dt>
+            <dd class="mono-num">{prefGiftCount}</dd>
+          </div>
+          <div>
+            <dt {...lblStatMaxExp.attrs}>{lblStatMaxExp.text}</dt>
+            <dd class="mono-num">{numFmt.format(maxCumulativeExp)}</dd>
+          </div>
+          <div>
+            <dt {...lblStatQuotes.attrs}>{lblStatQuotes.text}</dt>
+            <dd class="mono-num">{voicelines.length}</dd>
+          </div>
+          <div>
+            <dt {...lblStatMemoirs.attrs}>{lblStatMemoirs.text}</dt>
+            <dd class="mono-num">{memoirs.length}</dd>
+          </div>
+        </dl>
+
+        {showPerspectiveToggle && (
+          <div class="bio-gender-bar">
+            <div class="bio-gender-bar__info">
+              <span class="bio-gender-bar__label" {...lblPerspective.attrs}>{lblPerspective.text}</span>
+              <span class="bio-gender-bar__hint" {...lblPerspectiveHint.attrs}>{lblPerspectiveHint.text}</span>
+            </div>
+            <div class="bio-gender-toggle" role="group" aria-label={lblPerspective.text}>
+              <button type="button" class="filter-pill is-active" data-bio-gender="f" aria-pressed="true">
+                <span {...fNameBind.attrs}>{fNameBind.text}</span>
+              </button>
+              <button type="button" class="filter-pill" data-bio-gender="m" aria-pressed="false">
+                <span {...mNameBind.attrs}>{mNameBind.text}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </header>
+
+    {/* ① 侧写 */}
+    <section id="bio-profile" class="bio-section char-anchor-section">
+      <div class="section-title">
+        <h2 {...termProfile.attrs}>{termProfile.text}</h2>
+      </div>
+      <div class="dossier-card">
+        {identityBind && (
+          <blockquote class="quote" {...identityBind.attrs} set:html={identityBind.html} />
+        )}
+
+        <table class="attr-table bio-profile-table">
+          <tbody>
+            {birthdayBind && (
+              <tr>
+                <th data-i18n="bioBirthday">{ui.bioBirthday}</th>
+                <td {...birthdayBind.attrs}>{birthdayBind.text}</td>
+              </tr>
+            )}
+            {skillsBind && (
+              <tr>
+                <th data-i18n="bioSkills">{ui.bioSkills}</th>
+                <td {...skillsBind.attrs}>{skillsBind.text}</td>
+              </tr>
+            )}
+            {likesBind && (
+              <tr>
+                <th data-i18n="bioLikes">{ui.bioLikes}</th>
+                <td {...likesBind.attrs}>{likesBind.text}</td>
+              </tr>
+            )}
+            {dislikesBind && (
+              <tr>
+                <th data-i18n="bioDislikes">{ui.bioDislikes}</th>
+                <td {...dislikesBind.attrs}>{dislikesBind.text}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+
+        {bio.impressions && bio.impressions.length > 0 && (
+          <div class="bio-subsection">
+            <p class="eyebrow" data-i18n="bioImpressions">{ui.bioImpressions}</p>
+            <div class="bio-impressions-grid">
+              {bio.impressions.map((impression, idx) => {
+                const stageNum = idx + 1;
+                const stageLbl = p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].stageLabel, { n: stageNum }));
+                const rangeText = CHARACTER_BIO_STRINGS.zh.stageRange[idx] ?? '';
+                const impBind = p.t(impression);
+                return (
+                  <div class={`bio-impression-card bio-stage--${stageNum}`}>
+                    <div class="bio-impression-card__head">
+                      <span class="bio-stage-dot" aria-hidden="true"></span>
+                      <span class="bio-impression-card__stage" {...stageLbl.attrs}>{stageLbl.text}</span>
+                      {rangeText && <span class="bio-impression-card__range mono-num">{rangeText}</span>}
+                    </div>
+                    <p class="bio-impression-card__text" {...impBind.attrs}>{impBind.text}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {hasGreetings && (
+          <div class="bio-subsection">
+            <p class="eyebrow" {...lblGreetingsTitle.attrs}>{lblGreetingsTitle.text}</p>
+            <div class="bio-greetings-grid">
+              {greetingsIdle.length > 0 && (
+                <div class="bio-greeting-box">
+                  <span class="bio-greeting-box__label" {...lblGreetingIdle.attrs}>{lblGreetingIdle.text}</span>
+                  <div class="bio-greeting-box__lines">
+                    {greetingsIdle.map((line) => {
+                      const lb = p.t(line);
+                      return <p {...lb.attrs}>{lb.text}</p>;
+                    })}
+                  </div>
+                </div>
+              )}
+              {greetingsSummon.length > 0 && (
+                <div class="bio-greeting-box">
+                  <span class="bio-greeting-box__label" {...lblGreetingSummon.attrs}>{lblGreetingSummon.text}</span>
+                  <div class="bio-greeting-box__lines">
+                    {greetingsSummon.map((line) => {
+                      const lb = p.t(line);
+                      return <p {...lb.attrs}>{lb.text}</p>;
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+
+    {/* ② 送礼指南 */}
+    {giftCards.length > 0 && (
+      <section id="bio-gifts" class="bio-section char-anchor-section">
+        <div class="section-title">
+          <h2 {...termGiftingGuide.attrs}>{termGiftingGuide.text}</h2>
+        </div>
+        <div class="dossier-card">
+          <div class="bio-gift-grid">
+            {giftCards.map(({ gift, tier, totalExp, sources }) => {
+              const tierBind =
+                tier === 'exclusive'
+                  ? bindBioStr((s) => s.giftExclusiveTag)
+                  : tier === 'preferred'
+                    ? bindBioStr((s) => s.giftPreferredTag)
+                    : bindBioStr((s) => s.giftUniversalTag);
+              return (
+                <article class={`bio-gift-card bio-gift-card--${tier}`}>
+                  <div class="bio-gift-card__top">
+                    <span class={`bio-gift-badge bio-gift-badge--${tier}`} {...tierBind.attrs}>
+                      {tierBind.text}
+                    </span>
+                    <span class={`rarity-stars rarity-${gift.rarity}`} aria-label={`${gift.rarity}★`}>
+                      {'★'.repeat(gift.rarity)}
+                    </span>
+                  </div>
+
+                  <div class="bio-gift-card__item">
+                    <ItemLink itemId={gift.item_id} p={p} />
+                  </div>
+
+                  <div class="bio-gift-card__exp">
+                    <div class="bio-gift-exp-main">
+                      <span class="bio-gift-exp-val mono-num">+{numFmt.format(totalExp)}</span>
+                      <span class="bio-gift-exp-unit" {...lblGiftUnit.attrs}>{lblGiftUnit.text}</span>
+                    </div>
+                    {gift.extra_exp > 0 && (
+                      <div class="bio-gift-exp-breakdown mono-num">
+                        <span>
+                          <span {...lblGiftBasic.attrs}>{lblGiftBasic.text}</span> +{numFmt.format(gift.basic_exp)}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          <span {...lblGiftExtra.attrs}>{lblGiftExtra.text}</span> +{numFmt.format(gift.extra_exp)}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          <span {...lblGiftTotal.attrs}>{lblGiftTotal.text}</span> +{numFmt.format(totalExp)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {sources.length > 0 && (
+                    <div class="bio-gift-card__sources">
+                      {sources.map((srcNames) => {
+                        const sb = p.t(srcNames);
+                        return <span class="tag" {...sb.attrs}>{sb.text}</span>;
+                      })}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+
+          <div class="bio-gift-rules">
+            <p class="bio-gift-rules__title" {...lblGiftRulesTitle.attrs}>{lblGiftRulesTitle.text}</p>
+            <ul class="bio-gift-rules__list">
+              <li {...lblGiftRuleNonPref.attrs}>{lblGiftRuleNonPref.text}</li>
+              <li {...lblGiftRuleDaily.attrs}>{lblGiftRuleDaily.text}</li>
+              <li {...lblGiftRuleEff.attrs}>{lblGiftRuleEff.text}</li>
+              <li {...lblGiftRuleMaxCalc.attrs}>{lblGiftRuleMaxCalc.text}</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    )}
+
+    {/* ③ 默契等级与奖励 */}
+    {affinityLevels.length > 0 && (
+      <section id="bio-affinity" class="bio-section char-anchor-section">
+        <div class="section-title">
+          <h2 {...termTrustLevel.attrs}>{termTrustLevel.text}</h2>
+        </div>
+        <div class="dossier-card">
+          {standardTotals.length > 0 && (
+            <div class="bio-reward-summary">
+              <p class="eyebrow" {...lblTotalRewards.attrs}>{lblTotalRewards.text}</p>
+              <div class="bio-reward-summary__items">
+                {standardTotals.map((tot) => (
+                  <div class="bio-reward-summary__chip">
+                    <ItemLink itemId={tot.itemId} p={p} count={tot.count} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div class="table-scroll">
+            <table class="attr-table refine-table bio-affinity-table">
+              <thead>
+                <tr>
+                  <th class="bio-col-lv" data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
+                  <th class="bio-col-exp" {...lblColNextExp.attrs}>{lblColNextExp.text}</th>
+                  <th class="bio-col-exp" {...lblColCumExp.attrs}>{lblColCumExp.text}</th>
+                  <th class="bio-col-reg" {...lblColRegReward.attrs}>{lblColRegReward.text}</th>
+                  <th class="bio-col-cur" {...currencyBind.attrs}>{currencyBind.text}</th>
+                  <th class="bio-col-spec" {...lblColSpecUnlock.attrs}>{lblColSpecUnlock.text}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {affinityLevels.map((lv) => {
+                  const items = lv.rewards?.items ?? [];
+                  const ounceItem = items.find((x) => x.id === 1) ?? null;
+                  const specialItems = items.filter((x) => {
+                    const st = itemById.get(x.id)?.type?.show_type;
+                    return st === 29 || st === 40;
+                  });
+                  const regularItems = items.filter((x) => {
+                    if (x.id === 1) return false;
+                    const st = itemById.get(x.id)?.type?.show_type;
+                    return st !== 29 && st !== 40;
+                  });
+                  const lvLocs = (lv.unlock_location_id ?? [])
+                    .map((lid) => affinityLocationById.get(lid))
+                    .filter((x): x is AffinityLocationDef => Boolean(x));
+                  const lvAppts = (lv.unlock_appointment_ids ?? [])
+                    .map((apid) => appointmentById.get(apid))
+                    .filter((x): x is BioAppointment => Boolean(x));
+                  const isLetterLv = Boolean(specialLetter) && specialLetterUnlockLv === lv.level;
+                  const intelCnt = lv.unlock_intel?.length ?? 0;
+                  const voiceCnt = lv.unlock_voices?.length ?? 0;
+                  const intelCntBind = intelCnt > 0
+                    ? p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].intelCountBadge, { n: intelCnt }))
+                    : null;
+                  const voiceCntBind = voiceCnt > 0
+                    ? p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].voiceCountBadge, { n: voiceCnt }))
+                    : null;
+                  const isMaxLv = lv.exp <= 0;
+
+                  return (
+                    <tr class={`bio-stage-row--${lv.stage}`}>
+                      <th class="bio-col-lv">
+                        <span class="bio-lv-cell">
+                          <span class={`bio-stage-dot bio-stage--${lv.stage}`} aria-hidden="true"></span>
+                          <span>Lv.{lv.level}</span>
+                        </span>
+                      </th>
+                      <td class="bio-col-exp mono-num">
+                        {isMaxLv ? (
+                          <span class="bio-max-badge" {...termMaxLevel.attrs}>{termMaxLevel.text}</span>
+                        ) : (
+                          numFmt.format(lv.exp)
+                        )}
+                      </td>
+                      <td class="bio-col-exp mono-num">
+                        {numFmt.format(lv.cumulative_exp ?? 0)}
+                      </td>
+                      <td class="bio-col-reg">
+                        {regularItems.length > 0 ? (
+                          <div class="bio-cell-stack">
+                            {regularItems.map((it) => (
+                              <ItemLink itemId={it.id} p={p} count={it.count} />
+                            ))}
+                          </div>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td class="bio-col-cur">
+                        {ounceItem ? (
+                          <a class="bio-currency-link" href={canonicalItemHref(1)}>
+                            {currencyIcon && (
+                              <ItemIcon icon={currencyItem?.icon ?? null} name={currencyBind.text} rarity={currencyItem?.rarity ?? 3} size={32} />
+                            )}
+                            <span class="mono-num">{numFmt.format(ounceItem.count)}</span>
+                          </a>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td class="bio-col-spec">
+                        <div class="bio-spec-cell">
+                          {specialItems.length > 0 && (
+                            <div class="bio-cell-stack">
+                              {specialItems.map((it) => (
+                                <ItemLink itemId={it.id} p={p} count={it.count > 1 ? it.count : undefined} />
+                              ))}
+                            </div>
+                          )}
+
+                          {(lvLocs.length > 0 || isLetterLv || lvAppts.length > 0 || intelCnt > 0 || voiceCnt > 0) && (
+                            <div class="bio-unlock-chips">
+                              {lvLocs.map((loc) => {
+                                const locBind = p.tf((l) => `${textOf(loc.district, l)} · ${textOf(loc.name, l)}`);
+                                return (
+                                  <a class="bio-unlock-chip bio-unlock-chip--loc" href="#bio-interactions">
+                                    <span {...locBind.attrs}>{locBind.text}</span>
+                                  </a>
+                                );
+                              })}
+                              {isLetterLv && specialLetter && (() => {
+                                const ltBind = p.t(specialLetter.title);
+                                return (
+                                  <a class="bio-unlock-chip bio-unlock-chip--letter" href="#bio-letter">
+                                    「<span {...ltBind.attrs}>{ltBind.text}</span>」
+                                  </a>
+                                );
+                              })()}
+                              {lvAppts.map((ap) => {
+                                const apBind = p.t(ap.name);
+                                const liveTid = firstLiveCommissionId(ap.task_ids);
+                                return (
+                                  <a
+                                    class="bio-unlock-chip bio-unlock-chip--date"
+                                    href={liveTid ? commissionHref(liveTid) : '#bio-interactions'}
+                                  >
+                                    <span {...apBind.attrs}>{apBind.text}</span>
+                                    {liveTid && <span aria-hidden="true"> →</span>}
+                                  </a>
+                                );
+                              })}
+                              {intelCntBind && (
+                                <a class="bio-unlock-chip bio-unlock-chip--meta" href="#bio-intel">
+                                  <span {...intelCntBind.attrs}>{intelCntBind.text}</span>
+                                </a>
+                              )}
+                              {voiceCntBind && (
+                                <a class="bio-unlock-chip bio-unlock-chip--meta" href="#bio-voices">
+                                  <span {...voiceCntBind.attrs}>{voiceCntBind.text}</span>
+                                </a>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    )}
+
+    {/* ④ 情报（社会关系 + 深入了解） */}
+    {allIntel.length > 0 && (
+      <section id="bio-intel" class="bio-section char-anchor-section">
+        <div class="section-title">
+          <h2 {...termIntel.attrs}>{termIntel.text}</h2>
+        </div>
+        <div class="dossier-card">
+          {socialIntel.length > 0 && (
+            <div class="bio-subsection bio-subsection--first">
+              <p class="eyebrow" {...termSocialRelations.attrs}>{termSocialRelations.text}</p>
+              <div class="bio-relation-grid">
+                {socialIntel.map((entry) => {
+                  const eTitle = p.t(entry.title);
+                  const eBody = p.th(entry.content);
+                  const iconSrc = assetUrl(entry.icon) ?? null;
+                  const relId = entry.related_character_id ?? null;
+                  const isCharHead = Boolean(relId);
+                  const relHref = relId
+                    ? acquaintanceById.has(relId)
+                      ? acquaintanceHref(relId)
+                      : characterHref(relId)
+                    : null;
+                  const unlockBind = entry.affinity_level
+                    ? p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].unlockLevelBadge, { n: entry.affinity_level! }))
+                    : lblDefaultUnlock;
+                  return (
+                    <article class="bio-relation-card">
+                      {iconSrc && (
+                        relHref ? (
+                          <a class="bio-relation-card__avatar bio-relation-card__avatar--char" href={relHref}>
+                            <img src={iconSrc} alt={eTitle.text} loading="lazy" />
+                          </a>
+                        ) : (
+                          <span class="bio-relation-card__avatar">
+                            <img src={iconSrc} alt="" loading="lazy" />
+                          </span>
+                        )
+                      )}
+                      <div class="bio-relation-card__body">
+                        <div class="bio-entry-head">
+                          {relHref ? (
+                            <a class="dossier-entry__title bio-relation-link" href={relHref}>
+                              <span {...eTitle.attrs}>{eTitle.text}</span>
+                              <span aria-hidden="true"> →</span>
+                            </a>
+                          ) : (
+                            <span class="dossier-entry__title" {...eTitle.attrs}>{eTitle.text}</span>
+                          )}
+                          <span
+                            class:list={['bio-lv-pill', !entry.affinity_level && 'bio-lv-pill--default', isCharHead && 'bio-lv-pill--accent']}
+                            {...unlockBind.attrs}
+                          >
+                            {unlockBind.text}
+                          </span>
+                        </div>
+                        <div class="dossier-entry__body" {...eBody.attrs} set:html={eBody.html} />
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {deepIntel.length > 0 && (
+            <div class:list={['bio-subsection', socialIntel.length === 0 && 'bio-subsection--first']}>
+              <p class="eyebrow" {...termDeepenBond.attrs}>{termDeepenBond.text}</p>
+              <ul class="dossier-list">
+                {deepIntel.map((entry) => {
+                  const eTitle = p.t(entry.title);
+                  const eBody = p.th(entry.content);
+                  const unlockBind = entry.affinity_level
+                    ? p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].unlockLevelBadge, { n: entry.affinity_level! }))
+                    : lblDefaultUnlock;
+                  return (
+                    <li class="dossier-entry">
+                      <div class="bio-entry-head">
+                        <span class="dossier-entry__title" {...eTitle.attrs}>{eTitle.text}</span>
+                        <span
+                          class:list={['bio-lv-pill', !entry.affinity_level && 'bio-lv-pill--default']}
+                          {...unlockBind.attrs}
+                        >
+                          {unlockBind.text}
+                        </span>
+                      </div>
+                      <span class="dossier-entry__body" {...eBody.attrs} set:html={eBody.html} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+    )}
+
+    {/* ⑤ 特别来信与雀鸟邮件 */}
+    {(specialLetter || allCharMails.length > 0) && (() => {
+      const slTitle = specialLetter ? p.t(specialLetter.title) : null;
+      const slReceiver = specialLetter && textOf(specialLetter.receiver, 'zh')
+        ? bindDialogueHtml(specialLetter.receiver)
+        : null;
+      const slSender = specialLetter && textOf(specialLetter.sender, 'zh')
+        ? bindDialogueHtml(specialLetter.sender)
+        : null;
+      const slContent = specialLetter ? bindDialogueHtml(specialLetter.content) : null;
+      const slUnlock = p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].unlockLevelBadge, { n: specialLetterUnlockLv }));
+      const replies = specialLetter?.replies ?? [];
+      return (
+        <section id="bio-letter" class="bio-section char-anchor-section">
+          <div class="section-title">
+            <h2 {...lblSpecialLetter.attrs}>{lblSpecialLetter.text}</h2>
+          </div>
+          <div class="dossier-card bio-letter-wrap">
+            {specialLetter && slTitle && slContent && (
+              <>
+                <article class="bio-letter-sheet">
+                  <header class="bio-letter-sheet__head">
+                    <h3 class="bio-letter-sheet__title" {...slTitle.attrs}>{slTitle.text}</h3>
+                    <div class="acq-letter-head-actions">
+                      <span class="bio-lv-pill" {...slUnlock.attrs}>{slUnlock.text}</span>
+                      <a class="char-quick-link" href={sparrowMailHref(specialLetter.id)}>
+                        <span {...lblOpenInMail.attrs}>{lblOpenInMail.text}</span>
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </div>
+                  </header>
+                  {slReceiver && (
+                    <div class="bio-letter-sheet__salutation" {...slReceiver.attrs} set:html={slReceiver.html} />
+                  )}
+                  <div class="bio-letter-sheet__body" {...slContent.attrs} set:html={slContent.html} />
+                  {slSender && (
+                    <div class="bio-letter-sheet__sign" {...slSender.attrs} set:html={slSender.html} />
+                  )}
+                </article>
+
+                {replies.length > 0 && (
+                  <div class="bio-letter-replies">
+                    <div class="bio-letter-replies__bar">
+                      <span class="eyebrow" {...lblReplyPrompt.attrs}>{lblReplyPrompt.text}</span>
+                      <div class="bio-letter-tabs" role="tablist">
+                        {replies.map((rep, idx) => {
+                          const rTitle = p.t(rep.title);
+                          return (
+                            <button
+                              type="button"
+                              role="tab"
+                              class:list={['filter-pill', idx === 0 && 'is-active']}
+                              aria-selected={idx === 0 ? 'true' : 'false'}
+                              data-letter-opt={String(rep.option_id)}
+                            >
+                              <span {...rTitle.attrs}>{rTitle.text}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {replies.map((rep, idx) => {
+                      const rContent = bindDialogueHtml(rep.content);
+                      const fup = rep.follow_up;
+                      const fTitle = fup && textOf(fup.title, 'zh') ? p.t(fup.title) : null;
+                      const fReceiver = fup && textOf(fup.receiver, 'zh') ? bindDialogueHtml(fup.receiver) : null;
+                      const fSender = fup && textOf(fup.sender, 'zh') ? bindDialogueHtml(fup.sender) : null;
+                      const fContent = fup ? bindDialogueHtml(fup.content) : null;
+                      return (
+                        <div
+                          class="bio-letter-branch"
+                          role="tabpanel"
+                          data-letter-panel={String(rep.option_id)}
+                          hidden={idx !== 0}
+                        >
+                          <div class="bio-letter-reply-box">
+                            <span class="bio-letter-reply-box__tag" {...lblPlayerReply.attrs}>{lblPlayerReply.text}</span>
+                            <div class="bio-letter-reply-box__body" {...rContent.attrs} set:html={rContent.html} />
+                          </div>
+                          {fup && fContent && (
+                            <div class="bio-letter-sheet bio-letter-sheet--followup">
+                              <div class="bio-letter-sheet__head">
+                                <span class="bio-letter-reply-box__tag bio-letter-reply-box__tag--char" {...lblCharReply.attrs}>
+                                  {lblCharReply.text}
+                                </span>
+                                {fTitle && <span class="bio-letter-sheet__sub" {...fTitle.attrs}>{fTitle.text}</span>}
+                              </div>
+                              {fReceiver && (
+                                <div class="bio-letter-sheet__salutation" {...fReceiver.attrs} set:html={fReceiver.html} />
+                              )}
+                              <div class="bio-letter-sheet__body" {...fContent.attrs} set:html={fContent.html} />
+                              {fSender && (
+                                <div class="bio-letter-sheet__sign" {...fSender.attrs} set:html={fSender.html} />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {specialLetter.reply_temp_mismatch && (
+                      <p class="bio-footnote" {...lblReplyMismatch.attrs}>{lblReplyMismatch.text}</p>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+
+            {allCharMails.length > 1 && (
+              <div class="acq-all-mails-box">
+                <p class="eyebrow" style="margin-top: 0" {...lblAllMailsTitle.attrs}>{lblAllMailsTitle.text}</p>
+                <div class="sm-links-grid">
+                  {allCharMails.map((mail) => {
+                    const mTitle = p.tf((l) => sparrowMailTitle(mail, l));
+                    const mCat = p.tf((l) => sparrowMailCategoryName(mail.category, l));
+                    return (
+                      <a class="sm-link-card" href={sparrowMailHref(mail.id)}>
+                        <span class="sm-link-card__info">
+                          <span class="sm-link-card__eyebrow" {...mCat.attrs}>{mCat.text}</span>
+                          <span class="sm-link-card__title" {...mTitle.attrs}>{mTitle.text}</span>
+                          <span class="sm-link-card__sub mono-num">#{mail.id}</span>
+                        </span>
+                        <span class="sm-link-card__arrow" aria-hidden="true">→</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    })()}
+
+    {/* ⑥ 银城漫步、密会、双人互动与角色任务 */}
+    {hasInteractions && (
+      <section id="bio-interactions" class="bio-section char-anchor-section">
+        <div class="section-title">
+          <h2 {...lblInteractions.attrs}>{lblInteractions.text}</h2>
+        </div>
+        <div class="dossier-card">
+          {strollLocations.length > 0 && (
+            <div class="bio-subsection bio-subsection--first">
+              <p class="eyebrow" {...termRamble.attrs}>{termRamble.text}</p>
+              <div class="bio-stroll-grid">
+                {strollLocations.map(({ unlock_level, loc }) => {
+                  const locName = p.t(loc.name);
+                  const distName = p.t(loc.district);
+                  const lvBind = p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].unlockLevelBadge, { n: unlock_level }));
+                  const thumb = optArtUrl(loc.bg) ?? assetUrl(loc.bg) ?? null;
+                  const full = fullArtUrl(loc.bg) ?? thumb;
+                  const iconSrc = assetUrl(loc.icon) ?? null;
+                  return (
+                    <article class="bio-stroll-card">
+                      {thumb && (
+                        <button
+                          type="button"
+                          class="bio-stroll-card__media"
+                          data-lightbox-src={thumb}
+                          data-lightbox-original={full ?? thumb}
+                          data-lightbox-group={`bio-stroll-${character.id}`}
+                          {...p.bindAttrs({
+                            'data-lightbox-caption': (l) =>
+                              `${characterName(character, l)} · ${textOf(loc.district, l)} · ${textOf(loc.name, l)}`,
+                            'aria-label': (l) => `${textOf(loc.district, l)} · ${textOf(loc.name, l)}`,
+                          })}
+                        >
+                          <img src={thumb} alt={locName.text} loading="lazy" decoding="async" />
+                        </button>
+                      )}
+                      <div class="bio-stroll-card__body">
+                        <div class="bio-stroll-card__head">
+                          {iconSrc && <img class="bio-stroll-card__icon" src={iconSrc} alt="" loading="lazy" />}
+                          <div>
+                            <span class="bio-stroll-card__district" {...distName.attrs}>{distName.text}</span>
+                            <h3 class="bio-stroll-card__name" {...locName.attrs}>{locName.text}</h3>
+                          </div>
+                          <span class="bio-lv-pill" {...lvBind.attrs}>{lvBind.text}</span>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {appointments.length > 0 && (
+            <div class:list={['bio-subsection', strollLocations.length === 0 && 'bio-subsection--first']}>
+              <p class="eyebrow" {...termRendezvous.attrs}>{termRendezvous.text}</p>
+              <div class="bio-date-list">
+                {appointments.map((ap) => {
+                  const apName = p.t(ap.name);
+                  const apLoc = p.t(ap.location);
+                  const apDesc = p.th(ap.desc);
+                  const lvBind = ap.unlock_level
+                    ? p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].unlockLevelBadge, { n: ap.unlock_level! }))
+                    : null;
+                  const apImg = assetUrl(ap.icon) ?? null;
+                  const liveTid = firstLiveCommissionId(ap.task_ids);
+                  const rwItems = ap.rewards?.items ?? [];
+                  const inviteMail = ap.task_ids
+                    .flatMap((tid) => sparrowMailByCommissionId.get(tid) ?? [])[0] ?? null;
+                  return (
+                    <article class="bio-date-card">
+                      {apImg && (
+                        <button
+                          type="button"
+                          class="bio-date-card__media"
+                          data-lightbox-src={apImg}
+                          data-lightbox-original={apImg}
+                          data-lightbox-group={`bio-date-${character.id}`}
+                          {...p.bindAttrs({
+                            'data-lightbox-caption': (l) => `${characterName(character, l)} · ${textOf(ap.name, l)}`,
+                            'aria-label': (l) => textOf(ap.name, l),
+                          })}
+                        >
+                          <img src={apImg} alt={apName.text} loading="lazy" decoding="async" />
+                        </button>
+                      )}
+                      <div class="bio-date-card__body">
+                        <div class="bio-entry-head">
+                          <h3 class="bio-date-card__title" {...apName.attrs}>{apName.text}</h3>
+                          <div class="bio-date-card__tags">
+                            <span class="tag" {...apLoc.attrs}>{apLoc.text}</span>
+                            {lvBind && <span class="bio-lv-pill" {...lvBind.attrs}>{lvBind.text}</span>}
+                          </div>
+                        </div>
+                        <div class="bio-date-card__desc" {...apDesc.attrs} set:html={apDesc.html} />
+                        {rwItems.length > 0 && (
+                          <div class="bio-date-card__rewards">
+                            <span class="bio-date-card__rw-label" {...termFirstReward.attrs}>{termFirstReward.text}</span>
+                            <div class="star-reward-items">
+                              {rwItems.map((rw) => (
+                                <ItemLink itemId={rw.id} p={p} count={rw.count} />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {(liveTid || inviteMail) && (
+                          <div class="bio-date-card__actions" style="display: flex; flex-wrap: wrap; gap: 8px">
+                            {liveTid && (
+                              <a class="char-quick-link" href={commissionHref(liveTid)}>
+                                <span {...lblReadDateCta.attrs}>{lblReadDateCta.text}</span>
+                                <span aria-hidden="true">→</span>
+                              </a>
+                            )}
+                            {inviteMail && (
+                              <a class="char-quick-link" href={sparrowMailHref(inviteMail.id)}>
+                                <span {...lblInviteMailCta.attrs}>{lblInviteMailCta.text}</span>
+                                <span aria-hidden="true">→</span>
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {animations.length > 0 && (
+            <div class:list={['bio-subsection', strollLocations.length === 0 && appointments.length === 0 && 'bio-subsection--first']}>
+              <p class="eyebrow" {...termEmote.attrs}>{termEmote.text}</p>
+              <div class="bio-anim-grid">
+                {animations.map((anim) => {
+                  const aName = p.t(anim.name);
+                  const lvBind = p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].unlockLevelBadge, { n: anim.unlock_level }));
+                  const aIcon = assetUrl(anim.icon) ?? null;
+                  return (
+                    <div class="bio-anim-chip">
+                      {aIcon && (
+                        <span class="bio-anim-chip__icon">
+                          <img src={aIcon} alt="" loading="lazy" />
+                        </span>
+                      )}
+                      <div class="bio-anim-chip__meta">
+                        <span class="bio-anim-chip__name" {...aName.attrs}>{aName.text}</span>
+                        <span class="bio-anim-chip__lv" {...lvBind.attrs}>{lvBind.text}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {charStoryTask && (() => {
+            const tName = p.tf((l) => commissionName(charStoryTask, l));
+            return (
+              <div class="acq-char-task-box">
+                <p class="eyebrow" style="margin-top: 0" {...lblCharTaskTitle.attrs}>{lblCharTaskTitle.text}</p>
+                <div class="sm-links-grid">
+                  <a class="sm-link-card" href={commissionHref(charStoryTask.id)}>
+                    <span class="sm-link-card__info">
+                      <span class="sm-link-card__eyebrow" data-i18n="navCommissions">{ui.navCommissions}</span>
+                      <span class="sm-link-card__title" {...tName.attrs}>{tName.text}</span>
+                      <span class="sm-link-card__sub" {...lblCharTaskHint.attrs}>{lblCharTaskHint.text}</span>
+                    </span>
+                    <span class="sm-link-card__arrow" aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      </section>
+    )}
+
+    {/* ⑦ 同谋回忆录 */}
+    {hasMemoirSection && (
+      <section id="bio-memoir" class="bio-section char-anchor-section">
+        <div class="section-title">
+          <h2 {...termMemoir.attrs}>{termMemoir.text}</h2>
+        </div>
+        <div class="dossier-card">
+          {memoirs.length > 0 && (
+            <div class="bio-memoir-grid">
+              {memoirs.map((m) => {
+                const fSrc = optArtUrl(m.female_img) ?? assetUrl(m.female_img) ?? null;
+                const mSrc = optArtUrl(m.male_img) ?? assetUrl(m.male_img) ?? fSrc;
+                const fFull = fullArtUrl(m.female_img) ?? fSrc;
+                const mFull = fullArtUrl(m.male_img) ?? mSrc;
+                const srcName = p.t(m.source_name);
+                const srcKindBind =
+                  m.source_kind === 'appointment'
+                    ? bindBioStr((s) => s.memoirSourceAppointment)
+                    : m.source_kind === 'action'
+                      ? bindBioStr((s) => s.memoirSourceAction)
+                      : null;
+                const lvBind = m.unlock_level
+                  ? p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].unlockLevelBadge, { n: m.unlock_level! }))
+                  : null;
+                return (
+                  <figure class="bio-memoir-card">
+                    {fSrc && (
+                      <button
+                        type="button"
+                        class="bio-memoir-card__frame"
+                        data-lightbox-src={fSrc}
+                        data-lightbox-original={fFull ?? fSrc}
+                        data-lightbox-group={`bio-memoir-${character.id}`}
+                        {...p.bindAttrs({
+                          'data-lightbox-caption': (l) =>
+                            `${characterName(character, l)} · ${textOf(m.source_name, l) || `#${m.id}`}`,
+                          'aria-label': (l) => textOf(m.source_name, l) || `Memoir ${m.id}`,
+                        })}
+                      >
+                        <img
+                          src={fSrc}
+                          alt={srcName.text || name}
+                          loading="lazy"
+                          decoding="async"
+                          data-bio-memoir-img={m.has_gender_variant ? 'true' : undefined}
+                          data-f-src={m.has_gender_variant ? fSrc : undefined}
+                          data-m-src={m.has_gender_variant ? (mSrc ?? fSrc) : undefined}
+                          data-f-full={m.has_gender_variant ? (fFull ?? fSrc) : undefined}
+                          data-m-full={m.has_gender_variant ? (mFull ?? mSrc ?? fSrc) : undefined}
+                        />
+                      </button>
+                    )}
+                    <figcaption class="bio-memoir-card__cap">
+                      <div class="bio-memoir-card__title">
+                        {srcKindBind && (
+                          <span class="tag" {...srcKindBind.attrs}>{srcKindBind.text}</span>
+                        )}
+                        <span {...srcName.attrs}>{srcName.text}</span>
+                      </div>
+                      <div class="bio-memoir-card__badges">
+                        {m.has_gender_variant && (
+                          <span class="bio-dual-badge" {...lblMemoirDualTag.attrs}>{lblMemoirDualTag.text}</span>
+                        )}
+                        {lvBind && <span class="bio-lv-pill" {...lvBind.attrs}>{lvBind.text}</span>}
+                      </div>
+                    </figcaption>
+                  </figure>
+                );
+              })}
+            </div>
+          )}
+
+          {memoirEvents.length > 0 && (
+            <details class:list={['bio-events-drawer', memoirs.length > 0 && 'bio-events-drawer--spaced']}>
+              <summary>
+                <span {...lblMemoirEventsToggle.attrs}>{lblMemoirEventsToggle.text}</span>
+              </summary>
+              <ul class="dossier-list bio-events-list">
+                {memoirEvents.map((ev) => {
+                  const evTitle = p.t(ev.title);
+                  const evBody = bindDialogueHtml(ev.content);
+                  return (
+                    <li class="dossier-entry">
+                      <span class="dossier-entry__title" {...evTitle.attrs}>{evTitle.text}</span>
+                      <span class="dossier-entry__body" {...evBody.attrs} set:html={evBody.html} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          )}
+        </div>
+      </section>
+    )}
+
+    {/* ⑧ 语录 */}
+    {voicelines.length > 0 && (
+      <section id="bio-voices" class="bio-section char-anchor-section">
+        <div class="section-title">
+          <h2 {...termQuotes.attrs}>{termQuotes.text}</h2>
+        </div>
+        <div class="dossier-card">
+          <div class="bio-voice-controls">
+            <div class="bio-voice-filters" role="group" aria-label={termQuotes.text}>
+              <button type="button" class="filter-pill is-active" data-voice-filter="all" aria-pressed="true">
+                <span {...lblVoicesAll.attrs}>{lblVoicesAll.text}</span>
+              </button>
+              {voiceLevels.map((lv) => (
+                <button type="button" class="filter-pill" data-voice-filter={String(lv)} aria-pressed="false">
+                  {lv === 0 ? (
+                    <span {...lblVoicesDefault.attrs}>{lblVoicesDefault.text}</span>
+                  ) : (
+                    <span>Lv.{lv}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div class="bio-voice-search-row">
+              <input
+                type="search"
+                id="bio-voice-search"
+                class="bio-voice-search"
+                placeholder={CHARACTER_BIO_STRINGS.zh.voicesSearchPlaceholder}
+                {...p.bindAttrs({
+                  placeholder: (l) => CHARACTER_BIO_STRINGS[l].voicesSearchPlaceholder,
+                  'aria-label': (l) => CHARACTER_BIO_STRINGS[l].voicesSearchPlaceholder,
+                })}
+              />
+              <span id="bio-voice-count" class="bio-voice-count mono-num">
+                {voicelines.length} / {voicelines.length}
+              </span>
+            </div>
+          </div>
+
+          <ul class="dossier-list bio-voice-list">
+            {voicelines.map((entry, idx) => {
+              const vTitle = p.t(entry.title);
+              const vBody = bindDialogueHtml(entry.content);
+              const lvNum = entry.affinity_level ?? 0;
+              const lvBind = entry.affinity_level
+                ? p.tf((l) => fmt(CHARACTER_BIO_STRINGS[l].unlockLevelBadge, { n: entry.affinity_level! }))
+                : lblDefaultUnlock;
+              return (
+                <li
+                  class="dossier-entry"
+                  data-voice-item
+                  data-voice-lv={String(lvNum)}
+                  hidden={idx >= 8}
+                >
+                  <div class="bio-entry-head">
+                    <span class="dossier-entry__title" {...vTitle.attrs}>{vTitle.text}</span>
+                    <span
+                      class:list={['bio-lv-pill', lvNum === 0 && 'bio-lv-pill--default']}
+                      {...lvBind.attrs}
+                    >
+                      {lvBind.text}
+                    </span>
+                  </div>
+                  <span class="dossier-entry__body" {...vBody.attrs} set:html={vBody.html} />
+                </li>
+              );
+            })}
+          </ul>
+
+          <p id="bio-voice-empty" class="empty-state" hidden {...lblVoicesEmpty.attrs}>
+            {lblVoicesEmpty.text}
+          </p>
+
+          {voicelines.length > 8 && (
+            <div class="bio-voice-footer">
+              <button
+                type="button"
+                id="bio-voice-toggle"
+                class="btn"
+                aria-expanded="false"
+              >
+                <span data-voice-toggle-expand {...lblVoicesExpand.attrs}>{lblVoicesExpand.text}</span>
+                <span data-voice-toggle-collapse hidden {...lblVoicesCollapse.attrs}>{lblVoicesCollapse.text}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+    )}
+
+    <nav class="pager">
+      {prev && prevNameBind ? (
+        <a href={acquaintanceHref(prev.id)}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" {...prevNameBind.attrs}>{prevNameBind.text}</span>
+        </a>
+      ) : (
+        <a href={moduleHref('acquaintances')}>
+          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+          <span class="pg-name" data-i18n="acquaintancesTitle">{ui.acquaintancesTitle}</span>
+        </a>
+      )}
+      {next && nextNameBind ? (
+        <a href={acquaintanceHref(next.id)} style="text-align: right">
+          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+          <span class="pg-name" {...nextNameBind.attrs}>{nextNameBind.text}</span>
+        </a>
+      ) : (
+        <a href={characterHref(character.id)} style="text-align: right">
+          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+          <span class="pg-name" {...lblViewCombat.attrs}>{lblViewCombat.text}</span>
+        </a>
+      )}
+    </nav>
+  </div>
+
+  <script>
+    import { initCharacterBio } from '../../scripts/character-bio';
+    initCharacterBio();
+  </script>
+</Base>

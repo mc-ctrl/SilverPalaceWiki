@@ -171,6 +171,13 @@ function fillParams(text, values) {
 const rawDungeons = readJson('dungeons_wiki_data.json');
 const rawAchievements = readJson('achievements.json');
 const rawMemoryVault = readJson('memory_vault.json');
+const rawSparrowMail = readJson('sparrow_mail.json');
+const smCatById = new Map((rawSparrowMail.categories ?? []).map((c) => [c.id, c]));
+const smLetters = [...(rawSparrowMail.letters ?? [])];
+const rawCommForMail = existsSync(path.join(outputDir, 'commissions.json'))
+  ? readJson('commissions.json')
+  : { tasks: [] };
+const commNamesById = new Map((rawCommForMail.tasks ?? []).map((t) => [t.id, t.names]));
 const mvRegionsById = new Map((rawMemoryVault.regions ?? []).map((r) => [r.id, r]));
 const mvSubregionsById = new Map();
 for (const reg of rawMemoryVault.regions ?? []) {
@@ -198,6 +205,7 @@ const dungeonsManifest = {};
 const achievementsManifest = {};
 const memoryVaultBooksManifest = {};
 const memoryVaultObsManifest = {};
+const sparrowMailManifest = {};
 
 // Build item categories once
 const itemCategoriesMap = new Map();
@@ -596,6 +604,32 @@ for (const lang of LOCALES) {
   });
   const mvObsFile = writeHashed(publicDataDir, `memory-vault-obs-${lang}`, mvObsRows, keepData);
   memoryVaultObsManifest[lang] = `/data/${mvObsFile}`;
+
+  // Sparrow Mail list summaries (36 live letters)
+  const protagF = getCharName(1001, lang) || 'Munin';
+  const smRows = smLetters.map((letter) => {
+    const title = textOf(letter.title, lang) || `#${letter.id}`;
+    const cat = textOf(smCatById.get(letter.category)?.names, lang);
+    const sender =
+      textOf(letter.sender, lang).replace(/\s+/g, ' ').trim() ||
+      textOf(letter.reply_receiver, lang).replace(/\s+/g, ' ').trim();
+    const rawBody = letter.content?.[lang]?.trim() || letter.content?.zh?.trim() || '';
+    const cleanBody = stripRichText(rawBody)
+      .replace(/<Gender\b[^>]*F=\{?([^}|>]+)\}?[^>]*>/gi, '$1')
+      .replace(/<PlayerName\s*\/?>/gi, protagF)
+      .replace(/\s+/g, ' ')
+      .trim();
+    const snippet = cleanBody.length > 74 ? `${cleanBody.slice(0, 73)}…` : cleanBody;
+    const rel =
+      letter.character_id != null
+        ? getCharName(letter.character_id, lang)
+        : letter.commission_id != null
+          ? textOf(commNamesById.get(letter.commission_id), lang)
+          : '';
+    return { id: letter.id, title, cat, sender, snippet, rel };
+  });
+  const smFile = writeHashed(publicDataDir, `sparrow-mail-${lang}`, smRows, keepData);
+  sparrowMailManifest[lang] = `/data/${smFile}`;
 }
 
 // ---- 2b. Commission dialogue 11-language bucketed chunks (non-zh lazy hydration) ----
@@ -763,7 +797,8 @@ export type ListDataKind =
   | 'dungeons'
   | 'achievements'
   | 'memoryVaultBooks'
-  | 'memoryVaultObs';
+  | 'memoryVaultObs'
+  | 'sparrowMail';
 
 export const ASSET_MANIFEST: {
   i18n: Record<Locale, string>;
@@ -782,6 +817,7 @@ export const ASSET_MANIFEST: {
       achievements: achievementsManifest,
       memoryVaultBooks: memoryVaultBooksManifest,
       memoryVaultObs: memoryVaultObsManifest,
+      sparrowMail: sparrowMailManifest,
     },
     dialogues: dialoguesManifest,
     search: searchManifest,

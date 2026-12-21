@@ -1,0 +1,14 @@
+---
+import AcquaintanceDetailPage from '../../components/pages/AcquaintanceDetailPage.astro';
+import { acquaintances } from '../../data/acquaintances';
+
+export function getStaticPaths() {
+  return acquaintances.map((character) => ({
+    params: { id: String(character.id) },
+    props: { id: character.id },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<AcquaintanceDetailPage path={Astro.url.pathname} id={id} />

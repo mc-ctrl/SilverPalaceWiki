@@ -29,8 +29,14 @@ import {
   type CommissionScenario,
 } from '../../data/commissions';
 import { renderDialogueRichText, stripRichText } from '../../data/richText';
-import { commissionHref, moduleHref } from '../../data/paths';
+import { assetUrl, commissionHref, moduleHref, sparrowMailHref } from '../../data/paths';
 import { canonicalItemHref } from '../../data/items';
+import {
+  sparrowMailByCommissionId,
+  sparrowMailCategoryName,
+  sparrowMailTitle,
+} from '../../data/sparrowMail';
+import { SPARROW_MAIL_STRINGS } from '../../data/sparrowMailStrings';
 
 interface Props {
   path: string;
@@ -98,6 +104,15 @@ const archiveDescBind =
 const taskDialogue = dialogueOfTask(task.id);
 const dlgStats = task.dialogue_stats ?? null;
 const protagZh = protagonistNames('zh');
+const linkedMails = sparrowMailByCommissionId.get(task.id) ?? [];
+const mailSectionBind =
+  linkedMails.length > 0 ? p.tf((l) => SPARROW_MAIL_STRINGS[l].commissionMailSectionTitle) : null;
+const mailHintBind =
+  linkedMails.length > 0 ? p.tf((l) => SPARROW_MAIL_STRINGS[l].commissionMailHint) : null;
+const mailWaxBind =
+  linkedMails.some((m) => m.is_wax_sealed)
+    ? p.tf((l) => SPARROW_MAIL_STRINGS[l].waxSealedBadge)
+    : null;
 
 // 任务链（前置/后续）与同案/同链关联阶段
 const prevTasks = archived
@@ -279,6 +294,47 @@ p.setTitle((l) => `${commissionName(task, l)} · ${UI[l].commissionsTitle} · ${
       </div>
       <div class="card">
         <p class="prose" {...descBind.attrs} set:html={descBind.html} />
+      </div>
+    </section>
+  )}
+
+  {linkedMails.length > 0 && mailSectionBind && mailHintBind && (
+    <section>
+      <div class="section-title">
+        <h2 {...mailSectionBind.attrs}>{mailSectionBind.text}</h2>
+      </div>
+      <div class="card">
+        <p class="dlg-linked-hint" {...mailHintBind.attrs}>{mailHintBind.text}</p>
+        <div class="sm-links-grid">
+          {linkedMails.map((mail) => {
+            const mTitle = p.tf((l) => sparrowMailTitle(mail, l));
+            const mCat = p.tf((l) => sparrowMailCategoryName(mail.category, l));
+            const mAvatar = assetUrl(mail.sender_icon);
+            return (
+              <a class="sm-link-card" href={sparrowMailHref(mail.id)}>
+                {mAvatar && (
+                  <span class="sm-link-card__icon">
+                    <img src={mAvatar} alt="" loading="lazy" />
+                  </span>
+                )}
+                <span class="sm-link-card__info">
+                  <span class="sm-link-card__eyebrow">
+                    <span {...mCat.attrs}>{mCat.text}</span>
+                    {mail.is_wax_sealed && mailWaxBind && (
+                      <>
+                        {' · '}
+                        <span {...mailWaxBind.attrs}>{mailWaxBind.text}</span>
+                      </>
+                    )}
+                  </span>
+                  <span class="sm-link-card__title" {...mTitle.attrs}>{mTitle.text}</span>
+                  <span class="sm-link-card__sub mono-num">#{mail.id}</span>
+                </span>
+                <span class="sm-link-card__arrow" aria-hidden="true">→</span>
+              </a>
+            );
+          })}
+        </div>
       </div>
     </section>
   )}
