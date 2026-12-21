@@ -36,12 +36,22 @@ import {
 import { elementByIdNum } from '../../data/elements';
 import { LAUNCH_SPOTLIGHT, MECHANICS_ARCHIVE } from '../../data/spotlight';
 import { TOTAL_GUIDE_ARTICLES } from '../../data/guides';
+import {
+  MODULE_NAV_LABEL_KEY,
+  changelogVersions,
+  latestChangelogEntry,
+  recentChangelogEntries,
+} from '../../data/changelog';
+import { CHANGELOG_STRINGS, categoryLabelKey } from '../../data/changelogStrings';
 import { SITE_VERSION } from '../../data/version';
 import { numLocale } from '../../data/attributeRules';
 import {
   artUrl,
   assetUrl,
   brandUrl,
+  changelogEntryAnchorHref,
+  changelogHref,
+  changelogVersionAnchorHref,
   characterHref,
   guideColumnHref,
   moduleHref,
@@ -98,6 +108,8 @@ const totalEntries =
   cityAffairsUniqueEntries;
 
 const syncDate = LATEST_DATA_GENERATED_AT.slice(0, 10);
+const recentUpdates = recentChangelogEntries(5);
+const versionAnchorByVer = new Map(changelogVersions.map((v) => [v.version, v.anchor]));
 
 // Sort characters: 5★ first, then 4★, preserving canonical ID order
 const showcaseCharacters = [...characters].sort(
@@ -380,7 +392,14 @@ const archiveModules: ArchiveModule[] = [
       <div class="home-ledger__stats">
         <span class="ledger-stat">
           <span data-i18n="footerDataVersion">{ui.footerDataVersion}</span>
-          <strong class="ledger-stat__val">v{SITE_VERSION}</strong>
+          <a
+            class="ledger-stat__val ledger-stat__link"
+            href={changelogHref()}
+            title={ui.footerViewChangelogTitle}
+            data-i18n-attr="title:footerViewChangelogTitle"
+          >
+            v{SITE_VERSION}
+          </a>
         </span>
         <span class="ledger-sep" aria-hidden="true"></span>
         <span class="ledger-stat">
@@ -397,6 +416,21 @@ const archiveModules: ArchiveModule[] = [
           <strong class="ledger-stat__val" data-i18n="homeLedgerLanguages">{ui.homeLedgerLanguages}</strong>
         </span>
       </div>
+
+      {latestChangelogEntry && (
+        <a class="home-ledger__changelog" href={changelogHref()}>
+          <span class="home-ledger__dot" aria-hidden="true"></span>
+          <span class="home-ledger__date">{latestChangelogEntry.date}</span>
+          <span class="home-ledger__headline">
+            <span data-cl-edition="zh">{latestChangelogEntry.title.zh}</span>
+            <span data-cl-edition="en">{latestChangelogEntry.title.en}</span>
+          </span>
+          <span class="home-ledger__cta">
+            <span data-i18n="homeLedgerChangelogLabel">{ui.homeLedgerChangelogLabel}</span>
+            <span aria-hidden="true">→</span>
+          </span>
+        </a>
+      )}
     </div>
   </section>
 
@@ -639,6 +673,79 @@ const archiveModules: ArchiveModule[] = [
       </div>
     </div>
   </section>
+
+  <!-- 6. Recent Wiki Updates (auto-sourced from changelog.json) -->
+  {recentUpdates.length > 0 && (
+    <section class="home-section">
+      <div class="home-section__head">
+        <div class="home-section__titles">
+          <span class="eyebrow" data-i18n="homeRecentUpdatesEyebrow">{ui.homeRecentUpdatesEyebrow}</span>
+          <h2 data-i18n="homeRecentUpdatesTitle">{ui.homeRecentUpdatesTitle}</h2>
+        </div>
+        <div class="home-section__actions">
+          <a class="home-more-link" href={changelogHref()}>
+            <span data-i18n="homeRecentUpdatesViewAll">{ui.homeRecentUpdatesViewAll}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="home-changelog-panel arch-frame">
+        <ol class="home-changelog-list">
+          {recentUpdates.map((entry) => {
+            const catKey = categoryLabelKey(entry.type);
+            const catBind = p.tf((l) => CHANGELOG_STRINGS[l][catKey]);
+            const verAnchor = versionAnchorByVer.get(entry.gameVersion);
+            const entryMods = entry.modules.filter((m) => Boolean(MODULE_NAV_LABEL_KEY[m])).slice(0, 3);
+            return (
+              <li class="home-changelog-item">
+                <div class="home-changelog-item__meta">
+                  <time class="home-changelog-item__date" datetime={entry.date}>{entry.date}</time>
+                  {verAnchor ? (
+                    <a
+                      class="home-changelog-item__ver"
+                      href={changelogVersionAnchorHref(verAnchor)}
+                    >
+                      v{entry.gameVersion}
+                    </a>
+                  ) : (
+                    <span class="home-changelog-item__ver">v{entry.gameVersion}</span>
+                  )}
+                  <span class:list={['cl-badge', `cl-badge--${entry.type}`]} {...catBind.attrs}>
+                    {catBind.text}
+                  </span>
+                </div>
+
+                <div class="home-changelog-item__body">
+                  <a class="home-changelog-item__title" href={changelogEntryAnchorHref(entry.id)}>
+                    <span data-cl-edition="zh">{entry.title.zh}</span>
+                    <span data-cl-edition="en">{entry.title.en}</span>
+                  </a>
+                  <p class="home-changelog-item__summary">
+                    <span data-cl-edition="zh">{entry.summary.zh}</span>
+                    <span data-cl-edition="en">{entry.summary.en}</span>
+                  </p>
+                </div>
+
+                {entryMods.length > 0 && (
+                  <div class="home-changelog-item__mods">
+                    {entryMods.map((modKey) => {
+                      const labelKey = MODULE_NAV_LABEL_KEY[modKey];
+                      return (
+                        <a class="home-changelog-mod" href={moduleHref(modKey)}>
+                          <span data-i18n={labelKey}>{ui[labelKey]}</span>
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  )}
 
   <script>
     const track = document.getElementById('home-roster-track');

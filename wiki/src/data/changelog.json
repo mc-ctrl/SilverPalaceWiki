@@ -1,0 +1,1017 @@
+{
+  "schemaVersion": 1,
+  "repoUrl": "https://github.com/mc-ctrl/SilverPalaceWiki",
+  "versions": [
+    {
+      "version": "1.0.0.36",
+      "anchor": "v-1-0-0-36",
+      "dateFrom": "2026-12-21",
+      "dateTo": "2026-12-21",
+      "headline": {
+        "zh": "同步公测 1.0.0.36 数据，陆续上线城中动向（含 37 个关卡详情页）、雀鸟邮件、独立同谋大厅与希尔伯特旅馆 8 大馆区全面升级。",
+        "en": "Synced Release 1.0.0.36 data and rolled out City Affairs (with 37 stage pages), Sparrow Mail, the standalone Acquaintances hub, and the 8-wing Hilbert's Hotel overhaul."
+      }
+    },
+    {
+      "version": "1.0.0.31",
+      "anchor": "v-1-0-0-31",
+      "dateFrom": "2026-12-17",
+      "dateTo": "2026-12-20",
+      "headline": {
+        "zh": "同步 1.0.0.31 数据并正式上线委托（含 12 语分支剧情）、反应釜与记忆宫殿，完成行装/启示/物品/礼宾卡/委托全线去重与结构重构。",
+        "en": "Synced 1.0.0.31 data, launched Commissions (with 12-language story scripts), Reactor, and Memory Vault, and consolidated Implements, Epiphanies, Items, Privilege Cards, and Commissions."
+      }
+    },
+    {
+      "version": "1.0.0.28",
+      "anchor": "v-1-0-0-28",
+      "dateFrom": "2026-12-16",
+      "dateTo": "2026-12-16",
+      "headline": {
+        "zh": "同步 1.0.0.28 补丁数据变更并修订中英双语数据机制导论。",
+        "en": "Synced 1.0.0.28 patch data adjustments and revised the bilingual Combat Mechanics & Data Guide."
+      }
+    },
+    {
+      "version": "1.0.0.26",
+      "anchor": "v-1-0-0-26",
+      "dateFrom": "2026-12-16",
+      "dateTo": "2026-12-16",
+      "headline": {
+        "zh": "《白银之城》数据机制导论升级至 v4.0（公测 1.0.0.26 口径），全套 34 张图解重绘升级。",
+        "en": "Upgraded the bilingual Combat Mechanics & Data Guide to v4.0 (Release 1.0.0.26 baseline) with 34 redrawn lossless diagrams."
+      }
+    },
+    {
+      "version": "1.0.0.25",
+      "anchor": "v-1-0-0-25",
+      "dateFrom": "2026-12-14",
+      "dateTo": "2026-12-14",
+      "headline": {
+        "zh": "同步 1.0.0.25 全站数据，上线攻略与机制研究专栏并补强技能异常参数兜底。",
+        "en": "Synced 1.0.0.25 sitewide data, launched the Guides & Mechanics Research column, and added anomaly safeguards for hidden attack parameters."
+      }
+    },
+    {
+      "version": "1.0.0.17",
+      "anchor": "v-1-0-0-17",
+      "dateFrom": "2026-12-11",
+      "dateTo": "2026-12-13",
+      "headline": {
+        "zh": "《白银之城》正式服 1.0 全 12 语纯静态 Wiki 首发上线，覆盖核心图鉴、角色时装与动机皮肤，并完成首轮全站审阅修订。",
+        "en": "Initial launch of the 12-language static Silver Palace Release 1.0 Wiki with core compendiums, character outfits, Motive flip-card skins, and first-round quality remediation."
+      }
+    }
+  ],
+  "entries": [
+    {
+      "id": "2026-12-21-hilbert-hotel-8-wings",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-21",
+      "type": "feature",
+      "modules": [
+        "hotel",
+        "equipment",
+        "enemies",
+        "items",
+        "achievements",
+        "sparrow-mail",
+        "commissions"
+      ],
+      "title": {
+        "zh": "希尔伯特旅馆升级为 8 大攻略馆区，新增 40 个旅馆事件与 1.0 口径治理",
+        "en": "Hilbert's Hotel Expanded to 8 Workflow Wings with 40 Branching Events & 1.0 Curation"
+      },
+      "summary": {
+        "zh": "重构希尔伯特旅馆总览并新增「层级与掉落」「旅馆事件」「奖励与规则」三大子区，同步治理纪念品与催化剂 1.0 实装口径并打通 5 模块双向互链。",
+        "en": "Rebuilt the Hilbert's Hotel hub with Tiers & Drops, 40 Hotel Events, and Rewards & Rules, curated Mementos and Catalysts to live 1.0 availability, and linked 5 modules bidirectionally."
+      },
+      "highlights": [
+        {
+          "zh": "新增「层级与掉落」专区：整合 3 大主题层级、16 档难度参数、21 件启示 7 选 2 速查矩阵、8/12/13 步路线图及敌方逐关属性成长曲线。",
+          "en": "Added Tiers & Drops covering all 3 themed tiers, 16 difficulty presets, a 21-Epiphany Choose-2 lookup matrix, 8/12/13-step routes, and an enemy scaling curve."
+        },
+        {
+          "zh": "新增「旅馆事件」专区与 40 个独立详情页：支持雾宁/海基双主角视角切换、交互推演与全分支剧本双视图、非中文 11 语按需加载及战斗分支敌方波次追溯。",
+          "en": "Added Hotel Events with 40 detail pages supporting dual-protagonist perspective switching, interactive playthrough and full-script views, lazy 11-language loading, and combat wave links."
+        },
+        {
+          "zh": "新增「奖励与规则」专区：收录 30 级赛季战令、双档每周报酬、带世界等级上限预警的刷本场次速算器、局内经济参数与 5 篇官方说明。",
+          "en": "Added Rewards & Rules featuring the 30-level seasonal Battle Pass, 2-tier weekly credits, an interactive Run Calculator with World Level cap alerts, economy rules, and 5 official guides."
+        },
+        {
+          "zh": "对齐 1.0 实装口径：公开 28 件实装纪念品（含 3 件事件负面）与 78 枚主池催化剂（39 基础 + 39 进化链），历史测试条目归档保留直达，下线孤立房型空壳页并自动跳转。",
+          "en": "Curated live 1.0 pools (28 active Mementos including 3 event negatives, 78 active Catalysts with evolution chains), archived legacy test entries, and retired obsolete room stub pages with redirects."
+        }
+      ],
+      "links": [
+        { "href": "/hotel/", "moduleKey": "hotel" },
+        { "href": "/hotel/tiers/", "label": { "zh": "层级与掉落", "en": "Tiers & Drops" } },
+        { "href": "/hotel/events/", "label": { "zh": "旅馆事件", "en": "Hotel Events" } },
+        { "href": "/hotel/rewards/", "label": { "zh": "奖励与规则", "en": "Rewards & Rules" } }
+      ],
+      "commits": [
+        {
+          "hash": "d9d45674b7a42015055af440125b23fedcc10d3d",
+          "short": "d9d4567",
+          "committedAt": "2026-12-21T20:25:17+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-city-affairs-stages",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-21",
+      "type": "feature",
+      "modules": ["city-affairs", "characters", "enemies", "achievements"],
+      "title": {
+        "zh": "城中动向「万能事务」新增 37 个关卡详情页与侦破高危升级",
+        "en": "City Affairs Adds 37 Stage Detail Pages & Perilous Personage Upgrade"
+      },
+      "summary": {
+        "zh": "为红藤秘弈、咖啡工坊与皇家骑术补齐 37 个独立关卡详情页，升级侦破高危人员街区与弹幕词库，并修复 3 项数据勘误。",
+        "en": "Added 37 dedicated stage pages across Scarlet Gambit, Coffeehouse, and Royal Equestrian, upgraded Uncover the Perilous Personage, and fixed 3 data discrepancies."
+      },
+      "highlights": [
+        {
+          "zh": "红藤秘弈新增 6 套角色牌组共 23 个关卡详情页，含目标分曲线、484 回合明细、桌边服务宿命概率及同难度跨牌组切换。",
+          "en": "Added 23 Scarlet Gambit stage pages across 6 character decks with target score curves, 484 round breakdowns, Tableside Shop Fate odds, and cross-deck switchers."
+        },
+        {
+          "zh": "咖啡工坊新增 8 个关卡详情页（含逐单时间轴、得分公式与峰值营业 50 档速算器），皇家骑术新增 6 条赛道详情页（含 SVG 赛道机关分布与 AI 节奏曲线）。",
+          "en": "Added 8 Coffeehouse stage pages (spawn timelines, scoring math, 50-tier Peak Hours calculator) and 6 Royal Equestrian track pages (interactive SVG hazard maps & AI pacing curves)."
+        },
+        {
+          "zh": "侦破高危人员补齐权威街区归属、可展开敌方波次、宝箱收益与 157 条可筛选观察弹幕词库，并修正皇家骑术 1st/2nd/3rd 官方名次奖励口径。",
+          "en": "Upgraded Uncover the Perilous Personage with district routes, expandable enemy waves, chest yields, and 157 filterable observation barrages, and corrected official 1st/2nd/3rd Equestrian rewards."
+        }
+      ],
+      "links": [
+        { "href": "/city-affairs/scarlet-gambit/", "label": { "zh": "红藤秘弈", "en": "Scarlet Gambit" } },
+        { "href": "/city-affairs/coffeehouse/", "label": { "zh": "咖啡工坊", "en": "Coffeehouse" } },
+        { "href": "/city-affairs/equestrian/", "label": { "zh": "皇家骑术", "en": "Royal Equestrian" } },
+        { "href": "/city-affairs/perilous/", "label": { "zh": "侦破高危人员", "en": "Perilous Personage" } }
+      ],
+      "commits": [
+        {
+          "hash": "fae0795a47e1d5a32591eb9d89a7f8d08b3357de",
+          "short": "fae0795",
+          "committedAt": "2026-12-21T19:01:21+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-city-affairs-launch",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-21",
+      "type": "feature",
+      "modules": [
+        "city-affairs",
+        "items",
+        "characters",
+        "acquaintances",
+        "motives",
+        "sparrow-mail",
+        "enemies",
+        "achievements"
+      ],
+      "title": {
+        "zh": "新增「城中动向」模块（7 大分区 + 3 项交互工具 + 7 模块联动）",
+        "en": "Launched City Affairs Module (7 Hubs, 3 Interactive Tools & 7-Module Links)"
+      },
+      "summary": {
+        "zh": "正式上线城中动向总览大厅与 6 大玩法分区，内置交换预算清单、沙龙产出测算器与红藤牌型滑块，接入 12 语检索与官方牌型示例图。",
+        "en": "Launched the City Affairs hub and 6 gameplay subsections featuring interactive calculators, official Scarlet Gambit hand diagrams, 12-language search, and 7-module cross-links."
+      },
+      "highlights": [
+        {
+          "zh": "覆盖知名度 Lv.1–10 进度奖励与空闲行程规则，以及内幕交换（全 71 商品）、流动沙龙（4 处地标与 15 名角色技能）、红藤秘弈、咖啡工坊、皇家骑术与侦破高危人员。",
+          "en": "Covers Popularity Lv.1–10 rewards & Free Time rules alongside Curio Exchange (71 items), Intel Zone (4 salons & 15 character skills), Scarlet Gambit, Coffeehouse, Royal Equestrian, and Perilous Personage."
+        },
+        {
+          "zh": "内置 3 项实用交互工具：内幕交换预算清单（支持链接分享）、流动沙龙日产与房产证券测算器、红藤秘弈 9 种牌型 Lv.1–20 实时倍率滑块。",
+          "en": "Ships 3 built-in tools: a shareable Curio Exchange budget checklist, an Intel Zone output & security estimator, and a Lv.1–20 Scarlet Gambit poker-hand slider."
+        },
+        {
+          "zh": "与物品、角色、同谋、动机、雀鸟邮件、敌人、成就共 7 个既有模块建立双向闭环跳转。",
+          "en": "Established bidirectional cross-links across Items, Characters, Acquaintances, Motives, Sparrow Mail, Enemies, and Achievements."
+        }
+      ],
+      "links": [
+        { "href": "/city-affairs/", "moduleKey": "city-affairs" },
+        { "href": "/city-affairs/exchange/", "label": { "zh": "内幕交换", "en": "Curio Exchange" } },
+        { "href": "/city-affairs/salons/", "label": { "zh": "流动沙龙", "en": "Intel Zone" } }
+      ],
+      "commits": [
+        {
+          "hash": "2fe3489fc2b01b5d477120ff4b33696eb71c12da",
+          "short": "2fe3489",
+          "committedAt": "2026-12-21T15:09:38+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-sparrow-mail-acquaintances",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-21",
+      "type": "feature",
+      "modules": ["sparrow-mail", "acquaintances", "characters", "items", "commissions"],
+      "title": {
+        "zh": "新增「雀鸟邮件」模块并拆分「同谋」独立总览大厅",
+        "en": "Launched Sparrow Mail & Split Standalone Acquaintances Hub"
+      },
+      "summary": {
+        "zh": "上线 36 封全 12 语实装雀鸟书信与回信分支，并将同谋档案独立拆出为含礼物速查矩阵与回忆录画廊的专属模块。",
+        "en": "Launched 36 live 12-language Sparrow Mail letters with reply branches and promoted Acquaintances into a standalone hub with a gift matrix and memoir gallery."
+      },
+      "highlights": [
+        {
+          "zh": "「雀鸟邮件」收录 36 封实装书信（私人书信 25 / 事务归档 8 / 成就记录 3），含 47 条玩家回信、40 封角色回信分支、3 封火漆密信与双主角称谓实时切换。",
+          "en": "Sparrow Mail indexes 36 live letters (25 Personal, 8 Archive, 3 Records) with 47 player replies, 40 follow-ups, 3 wax-sealed dispatches, and dual-protagonist perspective switching."
+        },
+        {
+          "zh": "「同谋」大厅提供名录筛选、27 件礼物 × 19 人双向速查矩阵、银城漫步/密会/双主角回忆录 CG 画廊与日常默契规则说明，并补齐 19 份同谋个人档案。",
+          "en": "Acquaintances hub adds roster filters, a 27-gift × 19-character lookup matrix, Ramble/Rendezvous/Memoir CG galleries, daily Trust EXP rules, and 19 individual dossiers."
+        },
+        {
+          "zh": "打通同谋、雀鸟邮件、委托与特别来信物品四向互链，旧角色档案路径自动重定向兼容。",
+          "en": "Connected Acquaintances, Sparrow Mail, Commissions, and letter Items four ways while preserving automatic redirects from legacy bio routes."
+        }
+      ],
+      "links": [
+        { "href": "/sparrow-mail/", "moduleKey": "sparrow-mail" },
+        { "href": "/acquaintances/", "moduleKey": "acquaintances" }
+      ],
+      "commits": [
+        {
+          "hash": "6a62600dd2796b63ad29b014c3c1acf794fa2379",
+          "short": "6a62600",
+          "committedAt": "2026-12-21T13:42:35+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-character-bio-gifts",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-21",
+      "type": "refactor",
+      "modules": ["acquaintances", "characters", "items"],
+      "title": {
+        "zh": "重构角色档案与送礼指南系统，补齐 27 件礼物物品页反链",
+        "en": "Refactored Character Dossiers & Gift Guide with 27-Gift Backlinks"
+      },
+      "summary": {
+        "zh": "优化角色默契档案排版与礼物喜好指南，修复默契等级表列对齐与表头问题，并在 27 件礼物物品详情页补齐对应角色反链。",
+        "en": "Rebuilt character Trust dossiers and gift preference guides, fixed Trust tier table alignment and headers, and added reciprocal backlinks to all 27 gift item pages."
+      },
+      "highlights": [
+        {
+          "zh": "修正默契等级回报 6 列表格对齐与多语言表头展示，阅读体验更清晰。",
+          "en": "Fixed column alignment and localized headers across the 6-column Trust reward tables."
+        },
+        {
+          "zh": "全部 27 件礼物物品页新增「适用同谋与好感加成」双向反链，方便双向速查。",
+          "en": "Added reciprocal recipient and Trust bonus backlinks to all 27 gift item pages."
+        }
+      ],
+      "links": [
+        { "href": "/acquaintances/", "moduleKey": "acquaintances" },
+        { "href": "/items/", "moduleKey": "items" }
+      ],
+      "commits": [
+        {
+          "hash": "3a0389dacf1984f409a3a08ccfc1121bbe0dd2b7",
+          "short": "3a0389d",
+          "committedAt": "2026-12-21T12:41:45+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-data-1-0-0-36",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-21",
+      "type": "data",
+      "modules": ["items", "motives", "characters"],
+      "title": {
+        "zh": "同步全站数据至公测 1.0.0.36，新增动机逐级回收经验展示",
+        "en": "Synced Wiki Data to Release 1.0.0.36 & Added Motive Recovery EXP"
+      },
+      "summary": {
+        "zh": "更新至游戏版本 1.0.0.36：同步新增自选礼包与行程计划表数值变动，为动机详情页补齐 1–80 级逐级回收经验展示。",
+        "en": "Updated all datasets to game version 1.0.0.36, syncing selector gift boxes and Itinerary Planner values while adding per-level Motive recovery EXP from Lv.1 to Lv.80."
+      },
+      "highlights": [
+        {
+          "zh": "新增「闲常谜题集·4星」等自选礼包与对应可选动机/角色直达链接，更新「行程计划表」空闲行程数值（100 → 60）。",
+          "en": "Added the 4★ Motive selector box with direct item/Motive links and updated the Itinerary Planner Free Time yield (100 → 60)."
+        },
+        {
+          "zh": "同步 3/4/5★ 动机基础回收经验上调（1,600 / 12,000 / 30,000），在动机成长滑块与表格中实时展示各等级回收经验。",
+          "en": "Synced updated 3★/4★/5★ Motive base recovery EXP (1,600 / 12,000 / 30,000) and exposed per-level recovery EXP in Motive scaling sliders and tables."
+        },
+        {
+          "zh": "全量同步角色与纪念品的多语言复数格式修正。",
+          "en": "Synced localized pluralization fixes across characters and Hotel Mementos."
+        }
+      ],
+      "links": [
+        { "href": "/motives/", "moduleKey": "motives" },
+        { "href": "/items/", "moduleKey": "items" }
+      ],
+      "commits": [
+        {
+          "hash": "48807e7292aa605673dbeab24ba4a67ace2f5102",
+          "short": "48807e7",
+          "committedAt": "2026-12-21T11:48:52+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-20-epiphany-addenda",
+      "gameVersion": "1.0.0.31",
+      "date": "2026-12-20",
+      "type": "refactor",
+      "modules": ["equipment"],
+      "title": {
+        "zh": "重构启示「附记」双池与保底规则展示，全站 12 语对齐官方术语",
+        "en": "Refactored Epiphany Dual-Pool Addenda & Aligned 12-Language Official Terms"
+      },
+      "summary": {
+        "zh": "清晰拆分装备模块「启示」的附记双池概率与保底规则展示，并将全站 12 语界面术语统一对齐官方「附记 / 结局效果 / 结局升华」。",
+        "en": "Redesigned Epiphany dual-pool Addenda probabilities and pity rules, aligning UI terminology across all 12 languages to official Addenda / Ending Effect / Ending Sublimation labels."
+      },
+      "highlights": [
+        {
+          "zh": "按双池结构完整呈现附记结局效果、权重概率、保底机制与结局升华收益。",
+          "en": "Structured Addenda display around dual pools, exact odds, pity mechanics, and Ending Sublimation upgrades."
+        },
+        {
+          "zh": "统一校准全站 12 种语言的装备附记相关术语，消除旧测试期残留译名。",
+          "en": "Standardized Epiphany Addenda terminology across all 12 locales, removing outdated beta wording."
+        }
+      ],
+      "links": [
+        { "href": "/equipment/", "moduleKey": "equipment" }
+      ],
+      "commits": [
+        {
+          "hash": "5d31bc57c99cfd7940c5b1f613f5c28e96e8ebf1",
+          "short": "5d31bc5",
+          "committedAt": "2026-12-20T22:18:36+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-20-commissions-refactor",
+      "gameVersion": "1.0.0.31",
+      "date": "2026-12-20",
+      "type": "refactor",
+      "modules": ["commissions"],
+      "title": {
+        "zh": "重构委托模块分组排序与任务链导航（198 公开 / 36 归档）",
+        "en": "Refactored Commissions Grouping, Ordering & Quest-Chain Navigation"
+      },
+      "summary": {
+        "zh": "重排委托列表分类与重案追踪拓扑顺序，将 36 条非公开/测试外壳条目归档分离，并在详情页补强前后置任务链与系统解锁提示。",
+        "en": "Reordered Commission categories and Case Investigation topological chapters, archived 36 non-public/wrapper entries, and enriched detail pages with prerequisite chains and unlock badges."
+      },
+      "highlights": [
+        {
+          "zh": "公开列表收敛至 198 条现行委托（7 大类型主线优先、7 组去重逻辑集合），重案追踪合并为序幕与第一章六幕拓扑顺序。",
+          "en": "Streamlined the public list to 198 live commissions across 7 main-story-first types and 7 deduplicated sets with topological chapter ordering."
+        },
+        {
+          "zh": "支持按类型胶囊、联动集合与「仅看含剧情」筛选；详情页新增前后置任务链、同案阶段跳转与解锁功能标签。",
+          "en": "Added type pills, linked-set, and dialogue-only filters plus prerequisite chains, stage navigation, and feature-unlock tags on detail pages."
+        }
+      ],
+      "links": [
+        { "href": "/commissions/", "moduleKey": "commissions" }
+      ],
+      "commits": [
+        {
+          "hash": "34eb55dfec2a476448ee2f246a33fa7e7466fcbe",
+          "short": "34eb55d",
+          "committedAt": "2026-12-20T20:50:00+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-20-blessings-items-cleanup",
+      "gameVersion": "1.0.0.31",
+      "date": "2026-12-20",
+      "type": "refactor",
+      "modules": ["hotel", "items", "equipment"],
+      "title": {
+        "zh": "重构旅馆礼宾卡实装筛选与物品装备镜像聚合（精简 1,332 冗余页）",
+        "en": "Curated Hotel Privilege Cards & Collapsed 1,332 Duplicate Equipment Item Pages"
+      },
+      "summary": {
+        "zh": "将希尔伯特旅馆礼宾卡对齐 1.0 实装口径（126 公开），并聚合「物品」模块中的多档位装备镜像条目，彻底消除同名冗余。",
+        "en": "Aligned Hilbert's Hotel Privilege Cards to 126 active 1.0 cards and collapsed duplicate equipment item mirrors in Items, eliminating 1,332 redundant pages and name collisions."
+      },
+      "highlights": [
+        {
+          "zh": "礼宾卡公开 126 张现行实装卡（支持 12 语品质/流派/角标/卡池/角色多维筛选及售价/终伤明细），55 张历史条目归档分离。",
+          "en": "Published 126 active Privilege Cards with 12-language rarity, archetype, pool, and character filters plus shop prices, while archiving 55 legacy cards."
+        },
+        {
+          "zh": "将 93 组行装/启示装备镜像聚合为带规格切换器的规范物品页，公开物品从 3,037 精炼至 1,322 条，并补充同名物品消歧副标题，旧物品链接自动跳转。",
+          "en": "Consolidated 93 equipment item groups into canonical pages with tier/rarity switchers (3,037 → 1,322 public items), added disambiguation subtitles, and kept legacy item URLs redirecting cleanly."
+        }
+      ],
+      "links": [
+        { "href": "/hotel/blessings/", "label": { "zh": "礼宾卡", "en": "Privilege Cards" } },
+        { "href": "/items/", "moduleKey": "items" }
+      ],
+      "commits": [
+        {
+          "hash": "660845027f3b4af1dc85f001a5171761bb0de1f6",
+          "short": "6608450",
+          "committedAt": "2026-12-20T20:03:15+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-19-reactor-memory-vault",
+      "gameVersion": "1.0.0.31",
+      "date": "2026-12-19",
+      "type": "feature",
+      "modules": ["reactor", "memory-vault", "characters", "items"],
+      "title": {
+        "zh": "新增「反应釜（催化剂）」与「记忆宫殿」两大模块",
+        "en": "Launched Reactor (Catalysts) & Memory Vault Modules"
+      },
+      "summary": {
+        "zh": "上线 21 枚常规配队反应釜催化剂与交互式 4 人功率模拟器，同步推出记忆宫殿 4 大展厅共 175 条全 12 语馆藏档案。",
+        "en": "Launched 21 active squad Reactor catalysts with an interactive 4-character power simulator, alongside Memory Vault with 175 12-language lore archives across 4 halls."
+      },
+      "highlights": [
+        {
+          "zh": "「反应釜」涵盖 21 枚现行催化剂、1+2+4 累加功率与危情等级扩容规则、5 套联动体系、全量获取来源、角色推荐互链及可分享的 4 人配队功率模拟器。",
+          "en": "Reactor covers 21 active catalysts, 1+2+4 additive power & Crisis Level rules, 5 synergy archetypes, complete acquisition sources, character links, and a shareable 4-character simulator."
+        },
+        {
+          "zh": "「记忆宫殿」涵盖 57 篇典籍馆藏（5 类载体排版与双主角视角适配）、9 条街谈巷议（含街区底图）与 109 条按大区/街区筛选的城区观察志。",
+          "en": "Memory Vault includes 57 Classical Curations (5 format layouts & protagonist toggle), 9 Words on the Street with district backdrops, and 109 filterable City Observations."
+        },
+        {
+          "zh": "清理旧版测试期催化剂残留并将全部新模块接入 12 语全站检索。",
+          "en": "Cleared legacy beta catalyst artifacts and indexed both new modules into 12-language search."
+        }
+      ],
+      "links": [
+        { "href": "/reactor/", "moduleKey": "reactor" },
+        { "href": "/memory-vault/", "moduleKey": "memory-vault" }
+      ],
+      "commits": [
+        {
+          "hash": "3b712b74e1534e54d77b046880afaec5739a80ff",
+          "short": "3b712b7",
+          "committedAt": "2026-12-19T22:41:24+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-19-main-equipment-merge",
+      "gameVersion": "1.0.0.31",
+      "date": "2026-12-19",
+      "type": "refactor",
+      "modules": ["equipment"],
+      "title": {
+        "zh": "合并装备模块「启示」多星级冗余页（175 → 29 页）",
+        "en": "Consolidated Epiphany Multi-Rarity Pages (175 → 29 Pages)"
+      },
+      "summary": {
+        "zh": "将按星级分散的启示页面合并为 29 个统一详情页，新增星级切换器、全星级研读对照矩阵与附记续篇结局展示。",
+        "en": "Merged per-rarity Epiphany pages into 29 unified detail pages featuring live rarity switchers, a full rarity × study comparison matrix, and Addenda epilogues."
+      },
+      "highlights": [
+        {
+          "zh": "支持同页切换 1–5★ 星级与 0–5 级研读滑块，直观对照各星级主属性成长。",
+          "en": "Added instant 1–5★ rarity tabs and 0–5 study sliders to compare main stat scaling on a single page."
+        },
+        {
+          "zh": "清理旧版残留条目并为历史启示链接保留自动跳转兼容。",
+          "en": "Removed legacy Epiphany remnants while maintaining automatic redirects from legacy URLs."
+        }
+      ],
+      "links": [
+        { "href": "/equipment/", "moduleKey": "equipment" }
+      ],
+      "commits": [
+        {
+          "hash": "3fa270b21614e9e9654c82945337ce74cac11ef0",
+          "short": "3fa270b",
+          "committedAt": "2026-12-19T21:25:10+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-19-sub-equipment-merge",
+      "gameVersion": "1.0.0.31",
+      "date": "2026-12-19",
+      "type": "refactor",
+      "modules": ["equipment"],
+      "title": {
+        "zh": "合并装备模块「行装」多档位冗余页（1,280 → 64 页）",
+        "en": "Consolidated Implement Multi-Tier Pages (1,280 → 64 Pages)"
+      },
+      "summary": {
+        "zh": "将 Lv.20–70 × 1–5★ 共 1,280 个行装散页收敛为 64 个规范行装页，新增实时档位切换器与全规格数值对照矩阵。",
+        "en": "Collapsed 1,280 scattered Lv.20–70 × 1–5★ Implement pages into 64 unified pages with live tier/rarity switchers and full comparison matrices."
+      },
+      "highlights": [
+        {
+          "zh": "单页内无缝切换等级档位、星级与 0–5 级副属性精炼滑块，大幅提升检索与配装对比效率。",
+          "en": "Switch level tiers, rarities, and Lv.0–5 refinement sliders in place for faster build comparison."
+        },
+        {
+          "zh": "旧行装直链自动 301 重定向至对应规范页并定位原规格参数。",
+          "en": "Legacy Implement links 301-redirect automatically to the unified page with matching tier and rarity parameters."
+        }
+      ],
+      "links": [
+        { "href": "/equipment/", "moduleKey": "equipment" }
+      ],
+      "commits": [
+        {
+          "hash": "d4f937ca7c6146e9cd6d87f6d923dda4f55c0f0d",
+          "short": "d4f937c",
+          "committedAt": "2026-12-19T20:21:02+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-18-hilbert-characters-oss",
+      "gameVersion": "1.0.0.31",
+      "date": "2026-12-18",
+      "type": "feature",
+      "modules": ["hotel", "characters"],
+      "title": {
+        "zh": "新增希尔伯特旅馆角色档案与协战技系统，接入维基枢纽与开源仓库外链",
+        "en": "Added Hilbert's Hotel Character Profiles, Assist Skills & Open-Source Links"
+      },
+      "summary": {
+        "zh": "上线旅馆「角色与协战」矩阵及 19 套官方推荐配队，角色详情页同步接入旅馆协战技倍率，并在顶栏与页脚接入维基枢纽和开源仓库链接。",
+        "en": "Launched the Hotel Characters matrix and 19 recommended teams, integrated Assist skill scaling into character pages, and added Wiki Hub & GitHub links sitewide."
+      },
+      "highlights": [
+        {
+          "zh": "收录全 21 名角色旅馆标签、主控补正、1–20 级协战奇袭技倍率/隐藏攻击参数及 19 套官方推荐配队。",
+          "en": "Added Hotel tags, lead modifiers, Lv.1–20 Assist skill multipliers & hidden hit data for all 21 characters, plus 19 official recommended teams."
+        },
+        {
+          "zh": "角色详情页新增「希尔伯特旅馆」专属分区，与旅馆角色矩阵双向互链。",
+          "en": "Added a dedicated Hilbert's Hotel section to every character page, bidirectionally linked with the Hotel roster."
+        },
+        {
+          "zh": "公开项目开源协议（GPL-3.0）与中英文档，顶栏、移动抽屉与页脚接入维基枢纽与 GitHub 仓库入口。",
+          "en": "Published GPL-3.0 license and bilingual documentation, wiring Wiki Hub and GitHub repository links into the header, mobile drawer, and footer."
+        }
+      ],
+      "links": [
+        { "href": "/hotel/characters/", "label": { "zh": "旅馆角色与配队", "en": "Hotel Characters & Teams" } },
+        { "href": "/characters/", "moduleKey": "characters" }
+      ],
+      "commits": [
+        {
+          "hash": "14e9719ea9f2da41a66cb096bbb113bedd35a924",
+          "short": "14e9719",
+          "committedAt": "2026-12-18T10:33:48+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-data-1-0-0-31-commissions",
+      "gameVersion": "1.0.0.31",
+      "date": "2026-12-17",
+      "type": "data",
+      "modules": ["commissions", "items", "hotel"],
+      "title": {
+        "zh": "升级数据至 1.0.0.31 并正式上线「委托」模块（含 12 语剧情对话）",
+        "en": "Synced Data to 1.0.0.31 & Launched Commissions with 12-Language Story Scripts"
+      },
+      "summary": {
+        "zh": "同步全站数据至公测 1.0.0.31，正式开放委托模块并完整收录 12 语分支剧情对话与双主角视角切换。",
+        "en": "Updated all datasets to Release 1.0.0.31 and officially launched Commissions with full 12-language branching dialogue scripts and protagonist perspective toggles."
+      },
+      "highlights": [
+        {
+          "zh": "完整收录 1,750 个剧情场景、13,230 句台词与 457 条官方剧情梗概，支持场景类型筛选、说话人筛选与页内关键词检索。",
+          "en": "Indexed 1,750 story scenarios, 13,230 dialogue lines, and 457 official synopses with scenario-type, speaker, and in-page keyword filters."
+        },
+        {
+          "zh": "支持「雾宁(女) / 海基(男)」双主角视角持久化切换，非中文 11 语剧情剧本按分片按需懒加载。",
+          "en": "Supports persistent protagonist gender perspective switching and on-demand chunked hydration for all 11 non-Chinese dialogue locales."
+        }
+      ],
+      "links": [
+        { "href": "/commissions/", "moduleKey": "commissions" }
+      ],
+      "commits": [
+        {
+          "hash": "08077406a9fd318aa2b65e1e600bf5e387af1575",
+          "short": "0807740",
+          "committedAt": "2026-12-17T12:54:15+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16-data-1-0-0-28",
+      "gameVersion": "1.0.0.28",
+      "date": "2026-12-16",
+      "type": "data",
+      "modules": ["items", "commissions", "guides"],
+      "title": {
+        "zh": "更新全站数据至 1.0.0.28 并修订《数据机制导论》",
+        "en": "Synced Data to 1.0.0.28 & Revised Combat Mechanics Guide"
+      },
+      "summary": {
+        "zh": "基于 1.0.0.28 更新同步全站图鉴数据、修正道具名称对调并同步修订《白银之城》数据机制导论正文与图解。",
+        "en": "Updated sitewide datasets to 1.0.0.28, corrected swapped item names/descriptions, and revised the bilingual Combat Mechanics Guide text and diagrams."
+      },
+      "highlights": [
+        {
+          "zh": "修正「咯噔队长」与「古科」两件道具的名称/描述对调，并同步主线委托步骤调整。",
+          "en": "Fixed swapped names and descriptions between two quest items and synced main-story commission step updates."
+        },
+        {
+          "zh": "修订中英双语机制导论中关于当前版本敌人晕眩伤害加深（默认 0%）的说明及四层增伤图解。",
+          "en": "Clarified current-version enemy Stun DMG vulnerability (default 0%) with updated comparison examples and four-tier damage diagram."
+        }
+      ],
+      "links": [
+        { "href": "/items/", "moduleKey": "items" },
+        { "href": "/guides/mechanics/combat-guide/", "moduleKey": "guides" }
+      ],
+      "commits": [
+        {
+          "hash": "6ca983051971736b5bbf9689283ff04d67332ad0",
+          "short": "6ca9830",
+          "committedAt": "2026-12-16T20:15:00+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16-combat-guide-v4",
+      "gameVersion": "1.0.0.26",
+      "date": "2026-12-16",
+      "type": "feature",
+      "modules": ["guides"],
+      "title": {
+        "zh": "《白银之城》数据机制导论升级至 v4.0（公测 1.0.0.26）",
+        "en": "Combat Mechanics & Data Guide Upgraded to v4.0 (Release 1.0.0.26)"
+      },
+      "summary": {
+        "zh": "全面同步 v4.0 版中英双语战斗机制专著，重绘 17 组（34 张）无损图解，并新增进阶折叠栏与避坑提示框排版。",
+        "en": "Published v4.0 of the bilingual Combat Mechanics & Data Guide with 17 pairs (34 total) of redrawn lossless diagrams plus Deep Dive collapsibles and Pitfall callouts."
+      },
+      "highlights": [
+        {
+          "zh": "同步序言与 PART 01–08 全文至公测 1.0.0.26 实测口径，更新 34 张中英双语高清无损图解。",
+          "en": "Updated Preface and PART 01–08 to the Release 1.0.0.26 verified baseline with 34 refreshed CN/EN lossless diagrams."
+        },
+        {
+          "zh": "正文阅读器新增「补充说明（进阶）」折叠栏、「避坑提示」警示框，强化多行数学公式与表格换行渲染。",
+          "en": "Added Deep Dive collapsible blocks, Pitfall Note callouts, and improved multi-line KaTeX formula and table rendering."
+        }
+      ],
+      "links": [
+        { "href": "/guides/mechanics/combat-guide/", "moduleKey": "guides" }
+      ],
+      "commits": [
+        {
+          "hash": "4163060083ee1cc3adcccebc59eb22c8602e6876",
+          "short": "4163060",
+          "committedAt": "2026-12-16T17:43:03+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-14-combat-guide-revision",
+      "gameVersion": "1.0.0.25",
+      "date": "2026-12-14",
+      "type": "fix",
+      "modules": ["guides"],
+      "title": {
+        "zh": "勘误并更新《白银之城》数据机制导论正文与核心图解",
+        "en": "Revised Combat Mechanics Guide Chapters & Core Diagrams"
+      },
+      "summary": {
+        "zh": "对《数据机制导论》第 2–5、7 章节正文进行勘误润色，并同步更新 5 组中英双语核心机制图解。",
+        "en": "Corrected and refined PART 02–05 and 07 of the bilingual Combat Mechanics Guide along with 5 updated CN/EN diagram pairs."
+      },
+      "highlights": [
+        {
+          "zh": "更新七类伤害管线、直接伤害四层增伤、元素谐振累积效率、七种谐振效果与破韧动势周期 5 组中英图解。",
+          "en": "Updated 5 diagram pairs covering the seven damage pipelines, four-tier direct damage, Resonance efficiency, seven Resonance profiles, and Break Momentum lifecycle."
+        }
+      ],
+      "links": [
+        { "href": "/guides/mechanics/combat-guide/", "moduleKey": "guides" }
+      ],
+      "commits": [
+        {
+          "hash": "ce1b8ea80ffeccc72d32af0c18ba289d2114951e",
+          "short": "ce1b8ea",
+          "committedAt": "2026-12-14T16:09:13+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-14-guides-module-launch",
+      "gameVersion": "1.0.0.25",
+      "date": "2026-12-14",
+      "type": "feature",
+      "modules": ["guides"],
+      "title": {
+        "zh": "新增「攻略」模块并上架《白银之城》数据机制导论专栏",
+        "en": "Launched Guides Module & Bilingual Combat Mechanics Column"
+      },
+      "summary": {
+        "zh": "上线全新攻略与机制研究专栏，完整上架中英双语《白银之城》数据机制导论（序言 + 8 大章节），内置数学公式渲染与灯箱图集。",
+        "en": "Launched the Guides module and Mechanics Research column hosting the complete bilingual Combat Mechanics & Data Guide (Preface + 8 parts) with SSR KaTeX formulas and diagram lightbox."
+      },
+      "highlights": [
+        {
+          "zh": "完整拆分为序言与 PART 01–08 独立阅读页，提供右侧章节目录、阅读时长估算与上下章无缝切换。",
+          "en": "Split into Preface and PART 01–08 reader pages with sticky section TOCs, reading time estimates, and next/previous chapter navigation."
+        },
+        {
+          "zh": "支持简体/繁体中文阅读中文版、其余 10 语阅读英文版，零刷新即时切换并配备全套无损机制图解。",
+          "en": "Displays the Chinese edition for zh/zhtw and the English edition for all other 10 locales with instant zero-reload switching and lossless diagrams."
+        }
+      ],
+      "links": [
+        { "href": "/guides/", "moduleKey": "guides" },
+        { "href": "/guides/mechanics/combat-guide/", "label": { "zh": "数据机制导论", "en": "Combat Mechanics Guide" } }
+      ],
+      "commits": [
+        {
+          "hash": "0e8fa2be10e43c3e8dba11682d9c53aefc0be108",
+          "short": "0e8fa2b",
+          "committedAt": "2026-12-14T11:45:44+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-14-attack-anomaly-guard",
+      "gameVersion": "1.0.0.25",
+      "date": "2026-12-14",
+      "type": "fix",
+      "modules": ["characters"],
+      "title": {
+        "zh": "为角色技能隐藏攻击参数增加异常数值兜底与说明提示",
+        "en": "Added Anomaly Safeguards for Character Hidden Attack Parameters"
+      },
+      "summary": {
+        "zh": "针对个别角色源数据中的越界/负值异常攻击参数增加统一边界校验与降级展示，避免误导性异常数值透出。",
+        "en": "Added range validation and graceful fallback handling for anomalous source values in hidden skill attack parameters so invalid numbers never surface in tables."
+      },
+      "highlights": [
+        {
+          "zh": "对异常攻击倍率与元素累积值统一降级展示为「—」（如边沁个别异常项），并附 12 语悬浮提示与页面说明横幅。",
+          "en": "Degrades anomalous damage-scale or buildup values (such as specific Bentham edge cases) to \"—\" with 12-language tooltips and explanatory banners."
+        },
+        {
+          "zh": "构建期自动扫描全部角色详情页攻击参数单元格，杜绝负数、科学计数法或 NaN 残留。",
+          "en": "Added automated build-time scans across all character skill tables to prevent negative, scientific-notation, or NaN leaks."
+        }
+      ],
+      "links": [
+        { "href": "/characters/", "moduleKey": "characters" }
+      ],
+      "commits": [
+        {
+          "hash": "20c413179d37d2c2211c1a1ae37974e996311490",
+          "short": "20c4131",
+          "committedAt": "2026-12-14T10:31:09+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-14-data-1-0-0-25",
+      "gameVersion": "1.0.0.25",
+      "date": "2026-12-14",
+      "type": "data",
+      "modules": ["characters", "motives", "equipment", "items", "dungeons", "hotel"],
+      "title": {
+        "zh": "更新全站 Wiki 数据与静态图标资源至游戏版本 1.0.0.25",
+        "en": "Synced Wiki Datasets & Visual Assets to Release 1.0.0.25"
+      },
+      "summary": {
+        "zh": "基于 1.0.0.25 游戏版本全量刷新 14 个核心模块数据、WebP 图标资产与多语标题字体子集。",
+        "en": "Rebuilt all 14 core module datasets, WebP visual assets, and CJK display font subsets for game version 1.0.0.25."
+      },
+      "highlights": [
+        {
+          "zh": "全量同步角色、动机、装备、物品、敌人、历练、假想实验、希尔伯特旅馆与成就数据至 1.0.0.25。",
+          "en": "Refreshed Characters, Motives, Equipment, Items, Enemies, Challenges, Thought Experiment, Hilbert's Hotel, and Achievements to 1.0.0.25."
+        }
+      ],
+      "links": [
+        { "href": "/characters/", "moduleKey": "characters" },
+        { "href": "/items/", "moduleKey": "items" }
+      ],
+      "commits": [
+        {
+          "hash": "c1705e61692424ffac05f6effdd3953faefcfd51",
+          "short": "c1705e6",
+          "committedAt": "2026-12-14T10:17:46+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-13-review-remediation",
+      "gameVersion": "1.0.0.17",
+      "date": "2026-12-13",
+      "type": "fix",
+      "modules": ["dungeons", "equipment", "items", "characters", "achievements"],
+      "title": {
+        "zh": "按全站审阅报告全面修订历练掉落、多语言、窄屏布局与性能",
+        "en": "Sitewide Audit Fixes: Drop Rate Breakdowns, i18n, Mobile Layout & Performance"
+      },
+      "summary": {
+        "zh": "拆分历练掉落概率明细、修复多语言渲染与 360px 窄屏溢出、提升色彩对比度并优化字体缓存与首屏性能。",
+        "en": "Split Challenge drop-rate mechanics, eliminated i18n edge bugs and 360px mobile overflow, improved color contrast, and optimized font caching and load performance."
+      },
+      "highlights": [
+        {
+          "zh": "历练掉落清晰拆分为预览 / 必得 / 概率 / 权重 / 零概率与冲突提示，统一副本页与物品来源页展示口径。",
+          "en": "Split Challenge drops into preview, guaranteed, probability, weighted, and zero-chance buckets consistently across stage and item-source views."
+        },
+        {
+          "zh": "修复多语言文本边界、搜索键盘导航、语言切换竞态、360px 窄屏横向溢出与按钮/标签对比度（≥4.5:1）。",
+          "en": "Fixed i18n rendering bounds, search keyboard controls, locale-switch races, 360px narrow-screen overflow, and WCAG ≥4.5:1 contrast."
+        },
+        {
+          "zh": "启用内容哈希 CJK 标题字体子集、首页角色立绘延迟加载与历练/成就列表多语包拆分，显著降低首屏流量。",
+          "en": "Adopted content-hashed CJK heading subsets, deferred off-screen roster art, and split localized list payloads for faster initial loads."
+        }
+      ],
+      "links": [
+        { "href": "/dungeons/", "moduleKey": "dungeons" },
+        { "href": "/equipment/", "moduleKey": "equipment" },
+        { "href": "/items/", "moduleKey": "items" }
+      ],
+      "commits": [
+        {
+          "hash": "9ef7de349a0d75937edf0ae3ca0f6182d0db0c36",
+          "short": "9ef7de3",
+          "committedAt": "2026-12-13T20:58:20+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-talent-tree-fix",
+      "gameVersion": "1.0.0.17",
+      "date": "2026-12-12",
+      "type": "fix",
+      "modules": ["characters"],
+      "title": {
+        "zh": "修正角色天赋树布局、前置连线关系与技能升级消耗",
+        "en": "Fixed Character Talent Tree Layout, Prerequisite Links & Skill Upgrade Costs"
+      },
+      "summary": {
+        "zh": "修正角色天赋树节点排列和前置解锁路径，同步校准各等级技能升级所需材料消耗明细。",
+        "en": "Corrected character Talent Tree node positioning and prerequisite connections alongside accurate skill upgrade material cost breakdowns."
+      },
+      "highlights": [
+        {
+          "zh": "调整天赋树节点坐标与前置连线渲染，清晰呈现各分支解锁依赖。",
+          "en": "Refined Talent Tree node layout and dependency paths for clearer branch progression."
+        },
+        {
+          "zh": "校准角色技能升级材料与货币消耗计算显示。",
+          "en": "Corrected skill upgrade material and currency cost calculations on character pages."
+        }
+      ],
+      "links": [
+        { "href": "/characters/", "moduleKey": "characters" }
+      ],
+      "commits": [
+        {
+          "hash": "6ff7c47c64db3dc9891ae428c756728de62f97a5",
+          "short": "6ff7c47",
+          "committedAt": "2026-12-12T18:09:14+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-outfits-motive-skins",
+      "gameVersion": "1.0.0.17",
+      "date": "2026-12-12",
+      "type": "feature",
+      "modules": ["characters", "motives", "items"],
+      "title": {
+        "zh": "上线角色时装展示、动机 7 阶「心谜揭示」背面皮肤与技能详情增强",
+        "en": "Added Character Outfits, Motive Breakthrough-7 Flip Skins & Skill Hit Details"
+      },
+      "summary": {
+        "zh": "新增角色时装展台与多皮肤灯箱切换、动机 7 阶突破双面卡面与背面记述，并补强角色技能攻击详情及全站富文本解析。",
+        "en": "Added character outfit showcases, Breakthrough-7 Motive dual-side card artwork and back-side lore, richer skill attack details, and enhanced sitewide rich-text parsing."
+      },
+      "highlights": [
+        {
+          "zh": "全 21 名角色接入时装展示系统（含厄什栗多套时装切换、专属演出标记与解锁道具直链）。",
+          "en": "Added the outfit showcase across all 21 characters, including multi-skin switching for Ashley, special-animation badges, and unlock item links."
+        },
+        {
+          "zh": "动机页面接入 7 阶突破「心谜揭示」背面卡面与 5★ 动机背面记述，支持展台正反面切换与高清灯箱浏览。",
+          "en": "Added Breakthrough-7 flip-card artwork and 5★ back-side lore narratives to Motive pages with interactive front/back toggling and high-res lightbox views."
+        },
+        {
+          "zh": "扩展角色技能多段攻击帧/元素参数展示并强化富文本颜色与排版标签解析。",
+          "en": "Expanded multi-hit skill parameter breakdowns and upgraded rich-text color and formatting tag parsing sitewide."
+        }
+      ],
+      "links": [
+        { "href": "/characters/", "moduleKey": "characters" },
+        { "href": "/motives/", "moduleKey": "motives" }
+      ],
+      "commits": [
+        {
+          "hash": "0c8f94a8897051d29e98db0712c59c5a36c79cd6",
+          "short": "0c8f94a",
+          "committedAt": "2026-12-12T17:59:03+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-11-initial-release",
+      "gameVersion": "1.0.0.17",
+      "date": "2026-12-11",
+      "type": "feature",
+      "modules": [
+        "characters",
+        "motives",
+        "equipment",
+        "items",
+        "enemies",
+        "dungeons",
+        "abyss",
+        "hotel",
+        "achievements"
+      ],
+      "title": {
+        "zh": "《白银之城》正式服 1.0 全 12 语纯静态 Wiki 首发上线",
+        "en": "Silver Palace Release 1.0 12-Language Static Wiki Initial Launch"
+      },
+      "summary": {
+        "zh": "基于正式服 1.0.0.17 推出全新单 HTML + 12 语零刷新切换玩家百科，首批覆盖角色、动机、装备、物品、敌人、历练、假想实验、希尔伯特旅馆与成就 9 大模块。",
+        "en": "Launched the single-HTML, 12-language zero-reload Silver Palace Release 1.0 Wiki (v1.0.0.17 baseline) covering 9 core modules at launch."
+      },
+      "highlights": [
+        {
+          "zh": "全站支持 12 种游戏语言无刷新即时切换与自研轻量 12 语站内检索（Ctrl+K），统一采用 WebP 高清图标与暗/亮双主题。",
+          "en": "Supports instant zero-reload switching across all 12 game languages, lightweight Ctrl+K client search, unified WebP icons, and dark/light themes."
+        },
+        {
+          "zh": "首发收录 21 名实装角色（Lv.1–80 成长与技能滑块）、72 件动机、行装 0–5 级精炼与启示词条池、156 个历练副本、假想实验、希尔伯特旅馆与 265 项成就。",
+          "en": "Launched with 21 playable characters (Lv.1–80 scaling & skill sliders), 72 Motives, Lv.0–5 Implement refinement & Epiphany pools, 156 Challenges, Thought Experiment, Hilbert's Hotel, and 265 Achievements."
+        },
+        {
+          "zh": "针对正式服敌人基础战斗属性改为服务端按场次动态同步的机制，敌人页面提供优雅降级展示与 12 语透明说明。",
+          "en": "Added graceful degradation and clear 12-language notices on Enemy pages explaining that base combat stats are synced dynamically by the server per battle."
+        }
+      ],
+      "links": [
+        { "href": "/characters/", "moduleKey": "characters" },
+        { "href": "/motives/", "moduleKey": "motives" },
+        { "href": "/equipment/", "moduleKey": "equipment" },
+        { "href": "/dungeons/", "moduleKey": "dungeons" },
+        { "href": "/hotel/", "moduleKey": "hotel" }
+      ],
+      "commits": [
+        {
+          "hash": "602352dbe58de8ab6d2e5446a14f7e4b4c9da02d",
+          "short": "602352d",
+          "committedAt": "2026-12-11T14:06:18+08:00"
+        },
+        {
+          "hash": "e44fd2ec05eda5723d61eb021e1e70815b0c6a9f",
+          "short": "e44fd2e",
+          "committedAt": "2026-12-11T14:30:24+08:00"
+        }
+      ]
+    }
+  ],
+  "ignoredCommits": [
+    {
+      "hash": "9d1925e730c7d6dce83e6f3c5979b881326a8761",
+      "short": "9d1925e",
+      "reason": "Repository README documentation sync only"
+    },
+    {
+      "hash": "4f408a702f961bf929c5e19dddb93bb299e08e67",
+      "short": "4f408a7",
+      "reason": "Repository README documentation sync only"
+    },
+    {
+      "hash": "a1c07ec7f31d3e042446ba64610a285aab376a96",
+      "short": "a1c07ec",
+      "reason": "Local workspace gitignore and font subset maintenance"
+    }
+  ]
+}

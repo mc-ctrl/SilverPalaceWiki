@@ -1808,6 +1808,119 @@ for (const sampleRoute of [
   }
 }
 
+// 3p) Changelog module integrity, desanitization & 12-locale search parity checks
+{
+  const clJsonPath = fileURLToPath(new URL('../src/data/changelog.json', import.meta.url));
+  const clHtml = readDistHtml('changelog/index.html');
+  const homeHtml = readDistHtml('index.html');
+  if (!existsSync(clJsonPath)) {
+    semanticErrors.push('missing src/data/changelog.json');
+  } else {
+    const clDoc = JSON.parse(readFileSync(clJsonPath, 'utf-8'));
+    const versions = Array.isArray(clDoc.versions) ? clDoc.versions : [];
+    const entries = Array.isArray(clDoc.entries) ? clDoc.entries : [];
+    const ignored = Array.isArray(clDoc.ignoredCommits) ? clDoc.ignoredCommits : [];
+    const validVersions = new Set(versions.map((v) => v.version));
+    const validTypes = new Set(['feature', 'data', 'refactor', 'fix']);
+    const seenEntryIds = new Set();
+    const seenCommits = new Set();
+
+    if (versions.length < 1 || entries.length < 1) {
+      semanticErrors.push(`changelog.json must contain non-empty versions (${versions.length}) and entries (${entries.length})`);
+    }
+    for (const ig of ignored) {
+      if (ig.hash) seenCommits.add(String(ig.hash).toLowerCase());
+    }
+
+    for (const entry of entries) {
+      if (!entry.id || seenEntryIds.has(entry.id)) {
+        semanticErrors.push(`changelog.json duplicate or empty entry id: "${entry.id}"`);
+      }
+      seenEntryIds.add(entry.id);
+      if (entry.draft === true) {
+        semanticErrors.push(`changelog.json entry "${entry.id}" still marked draft: true`);
+      }
+      if (!validVersions.has(entry.gameVersion)) {
+        semanticErrors.push(`changelog.json entry "${entry.id}" references unknown gameVersion "${entry.gameVersion}"`);
+      }
+      if (!validTypes.has(entry.type)) {
+        semanticErrors.push(`changelog.json entry "${entry.id}" has invalid type "${entry.type}"`);
+      }
+      if (!entry.title?.zh?.trim() || !entry.title?.en?.trim() || /\[TODO:/i.test(entry.title.en)) {
+        semanticErrors.push(`changelog.json entry "${entry.id}" missing polished zh/en title`);
+      }
+      if (!entry.summary?.zh?.trim() || !entry.summary?.en?.trim() || /\[TODO:/i.test(entry.summary.en)) {
+        semanticErrors.push(`changelog.json entry "${entry.id}" missing polished zh/en summary`);
+      }
+      for (const hl of entry.highlights ?? []) {
+        if (!hl?.zh?.trim() || !hl?.en?.trim() || /\[TODO:/i.test(hl.en)) {
+          semanticErrors.push(`changelog.json entry "${entry.id}" has unpolished highlight`);
+        }
+      }
+      for (const c of entry.commits ?? []) {
+        const low = String(c.hash || '').toLowerCase();
+        if (!low || seenCommits.has(low)) {
+          semanticErrors.push(`changelog.json duplicate/conflicting commit hash "${c.hash}" in "${entry.id}"`);
+        }
+        seenCommits.add(low);
+      }
+    }
+
+    // Strict desanitization check across changelog.json & rendered HTML (no internal tables/scripts)
+    const clLeakRe =
+      /\b(?:(?:C|P|S|DT)_[A-Z][A-Za-z0-9_]+|AffixBlackboard|StoreJump|MaxWorldLevel|SplineDataTable|ReplyTemp|MonsterFightAttribute[A-Za-z]*|Lev_DamageScales|BloodDamageElement|Pyscripts|TheoryCrafting|WikiOutput|test_pipeline\.py|TextMask)\b/;
+    const rawClJson = readFileSync(clJsonPath, 'utf-8');
+    const jsonLeak = rawClJson.match(clLeakRe);
+    if (jsonLeak) {
+      semanticErrors.push(`src/data/changelog.json leaked internal identifier: "${jsonLeak[0]}"`);
+    }
+
+    if (!clHtml) {
+      semanticErrors.push('missing dist/changelog/index.html');
+    } else {
+      const visibleCl = clHtml.replace(/<script[\s\S]*?<\/script>/gi, '');
+      const htmlLeak = visibleCl.match(clLeakRe);
+      if (htmlLeak) {
+        semanticErrors.push(`changelog/index.html leaked internal identifier: "${htmlLeak[0]}"`);
+      }
+      if (!clHtml.includes('id="top"')) {
+        semanticErrors.push('changelog/index.html missing id="top" hub anchor');
+      }
+      for (const ver of versions) {
+        if (!clHtml.includes(`id="${ver.anchor}"`)) {
+          semanticErrors.push(`changelog/index.html missing version anchor id="${ver.anchor}"`);
+        }
+      }
+      for (const entry of entries) {
+        if (!clHtml.includes(`id="entry-${entry.id}"`)) {
+          semanticErrors.push(`changelog/index.html missing entry anchor id="entry-${entry.id}"`);
+        }
+      }
+    }
+
+    if (!homeHtml || !homeHtml.includes('href="/changelog/"') || !homeHtml.includes('home-changelog-panel')) {
+      semanticErrors.push('index.html missing /changelog/ ledger link or home-changelog-panel section');
+    }
+
+    // Check 12-locale search index parity for changelog (hub + versions)
+    const expectedClSearch = 1 + versions.length;
+    for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
+      const full = path.join(distRoot, url.replace(/^\//, ''));
+      if (!existsSync(full)) continue;
+      const parsed = JSON.parse(readFileSync(full, 'utf-8'));
+      const modIdx = (parsed.m || []).indexOf('changelog');
+      if (modIdx < 0) {
+        semanticErrors.push(`search index (${lang}) missing changelog module`);
+        continue;
+      }
+      const cnt = (parsed.r || []).filter((r) => r[0] === modIdx).length;
+      if (cnt !== expectedClSearch) {
+        semanticErrors.push(`search index (${lang}) changelog count ${cnt} != expected ${expectedClSearch}`);
+      }
+    }
+  }
+}
+
 // 4. Deployment compliance gates (total files & max single file size)
 let totalBytes = 0;
 let maxBytes = 0;

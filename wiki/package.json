@@ -13,6 +13,7 @@
     "build:data": "node scripts/build-static-data.mjs",
     "copy-icons": "node scripts/copy-icons.mjs",
     "sync-guides": "node scripts/sync-guides.mjs",
+    "sync:changelog": "node scripts/sync-changelog.mjs",
     "build:fonts": "node scripts/build-cjk-fonts.mjs",
     "check:links": "node scripts/check-links.mjs",
     "index:search": "node scripts/build-search-index.mjs"

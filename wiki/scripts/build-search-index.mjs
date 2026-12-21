@@ -99,6 +99,7 @@ export function buildSearchIndexes() {
     'city-affairs',
     'guides',
     ...(includeCommissions ? ['commissions'] : []),
+    'changelog',
   ];
 
   // Load raw datasets once (matching src/data/*.ts filters)
@@ -615,6 +616,39 @@ export function buildSearchIndexes() {
         const area = textOf(task.areas, lang);
         const subParts = [tName, subtext, area].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
         rows.push([commModIdx, task.id, name, subParts.join(' · '), 0, '', '']);
+      }
+    }
+
+    // 11: changelog (lightweight hub + 6 version milestones, low weight)
+    const changelogModIdx = modules.indexOf('changelog');
+    const changelogPath = path.join(wikiRoot, 'src', 'data', 'changelog.json');
+    if (changelogModIdx >= 0 && existsSync(changelogPath)) {
+      const clDoc = JSON.parse(readFileSync(changelogPath, 'utf-8'));
+      const edition = lang === 'zh' || lang === 'zhtw' ? 'zh' : 'en';
+      const versions = clDoc.versions ?? [];
+      const entries = clDoc.entries ?? [];
+      const latestVer = versions[0]?.version || versionInfo.version;
+      const latestDate = entries[0]?.date || '';
+      rows.push([
+        changelogModIdx,
+        'top',
+        ui.navChangelog,
+        `v${latestVer}${latestDate ? ` · ${latestDate}` : ''} · ${ui.changelogSubtitle}`,
+        0,
+        '#',
+        '',
+      ]);
+      for (const ver of versions) {
+        const verHeadline = ver.headline?.[edition] || ver.headline?.zh || '';
+        rows.push([
+          changelogModIdx,
+          ver.anchor,
+          `v${ver.version} · ${ui.navChangelog}`,
+          `${ver.dateTo} · ${verHeadline}`,
+          0,
+          '#',
+          '',
+        ]);
       }
     }
 

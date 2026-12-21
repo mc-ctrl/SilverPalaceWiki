@@ -565,6 +565,15 @@ export interface Strings {
   itemSubMetaCountdownD: string;
   itemSubMetaStamina: string;
   itemSubMetaCurrencyTier: string;
+  navGroupSite: string;
+  navChangelog: string;
+  changelogTitle: string;
+  changelogSubtitle: string;
+  footerViewChangelogTitle: string;
+  homeLedgerChangelogLabel: string;
+  homeRecentUpdatesEyebrow: string;
+  homeRecentUpdatesTitle: string;
+  homeRecentUpdatesViewAll: string;
 }
 
 export const UI: Record<Locale, Strings> = {
@@ -1088,6 +1097,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d}天限时',
     itemSubMetaStamina: '+{n}精力',
     itemSubMetaCurrencyTier: '货币 #{id}',
+    navGroupSite: '站点动态',
+    navChangelog: '更新日志',
+    changelogTitle: '更新日志',
+    changelogSubtitle: '记录银城档案室随公测版本演进的新模块上线、数据同步、结构重构与勘误修复。',
+    footerViewChangelogTitle: '查看站点更新日志',
+    homeLedgerChangelogLabel: '更新日志',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: '最近更新',
+    homeRecentUpdatesViewAll: '查看完整更新日志',
   },
   en: {
     siteTitle: 'Silver Palace Wiki',
@@ -1609,6 +1627,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d}d timer',
     itemSubMetaStamina: '+{n} Stamina',
     itemSubMetaCurrencyTier: 'Currency #{id}',
+    navGroupSite: 'Site Updates',
+    navChangelog: 'Changelog',
+    changelogTitle: 'Changelog',
+    changelogSubtitle: 'Archive of new wiki modules, game-version data syncs, structural overhauls, and data fixes.',
+    footerViewChangelogTitle: 'View site changelog',
+    homeLedgerChangelogLabel: 'Changelog',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: 'Recent Updates',
+    homeRecentUpdatesViewAll: 'Full Changelog',
   },
   ko: {
     siteTitle: '실버 팰리스 Wiki',
@@ -2130,6 +2157,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d}일 한정',
     itemSubMetaStamina: '+{n} 스태미나',
     itemSubMetaCurrencyTier: '화폐 #{id}',
+    navGroupSite: '사이트 소식',
+    navChangelog: '업데이트 내역',
+    changelogTitle: '업데이트 내역',
+    changelogSubtitle: '버전별 신규 모듈 추가, 게임 데이터 동기화, 구조 개편 및 오류 수정 기록을 확인합니다.',
+    footerViewChangelogTitle: '사이트 업데이트 내역 보기',
+    homeLedgerChangelogLabel: '업데이트 내역',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: '최근 업데이트',
+    homeRecentUpdatesViewAll: '전체 업데이트 내역',
   },
   zhtw: {
     siteTitle: '白銀之城 Wiki',
@@ -2651,6 +2687,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d}天限時',
     itemSubMetaStamina: '+{n}精力',
     itemSubMetaCurrencyTier: '貨幣 #{id}',
+    navGroupSite: '站點動態',
+    navChangelog: '更新日誌',
+    changelogTitle: '更新日誌',
+    changelogSubtitle: '記錄銀城檔案室隨公測版本演進的新模組上線、資料同步、結構重構與勘誤修復。',
+    footerViewChangelogTitle: '檢視站點更新日誌',
+    homeLedgerChangelogLabel: '更新日誌',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: '最近更新',
+    homeRecentUpdatesViewAll: '檢視完整更新日誌',
   },
   ja: {
     siteTitle: 'シルバーパレス Wiki',
@@ -3172,6 +3217,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d}日間限定',
     itemSubMetaStamina: '精力+{n}',
     itemSubMetaCurrencyTier: '通貨 #{id}',
+    navGroupSite: 'サイト情報',
+    navChangelog: '更新履歴',
+    changelogTitle: '更新履歴',
+    changelogSubtitle: '各ゲームバージョンに対応した新規モジュール追加、データ同期、改修および修正の記録です。',
+    footerViewChangelogTitle: 'サイト更新履歴を見る',
+    homeLedgerChangelogLabel: '更新履歴',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: '最近の更新',
+    homeRecentUpdatesViewAll: '更新履歴をすべて見る',
   },
   de: {
     siteTitle: 'Silver Palace Wiki',
@@ -3693,6 +3747,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d} Tage',
     itemSubMetaStamina: '+{n} Ausdauer',
     itemSubMetaCurrencyTier: 'Währung #{id}',
+    navGroupSite: 'Website-Updates',
+    navChangelog: 'Änderungsprotokoll',
+    changelogTitle: 'Änderungsprotokoll',
+    changelogSubtitle: 'Chronik neuer Wiki-Module, Datensynchronisierungen, Überarbeitungen und Datenkorrekturen.',
+    footerViewChangelogTitle: 'Änderungsprotokoll öffnen',
+    homeLedgerChangelogLabel: 'Changelog',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: 'Aktuelle Änderungen',
+    homeRecentUpdatesViewAll: 'Gesamtes Protokoll',
   },
   es: {
     siteTitle: 'Palacio Argenta Wiki',
@@ -4214,6 +4277,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d} d',
     itemSubMetaStamina: '+{n} energía',
     itemSubMetaCurrencyTier: 'Moneda #{id}',
+    navGroupSite: 'Sitio',
+    navChangelog: 'Registro de cambios',
+    changelogTitle: 'Registro de cambios',
+    changelogSubtitle: 'Historial de nuevos módulos, sincronizaciones de versión, rediseños y correcciones de datos.',
+    footerViewChangelogTitle: 'Ver registro de cambios',
+    homeLedgerChangelogLabel: 'Cambios',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: 'Actualizaciones recientes',
+    homeRecentUpdatesViewAll: 'Ver registro completo',
   },
   fr: {
     siteTitle: 'Silver Palace Wiki',
@@ -4735,6 +4807,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d} j',
     itemSubMetaStamina: '+{n} endur.',
     itemSubMetaCurrencyTier: 'Devise #{id}',
+    navGroupSite: 'Actualités du site',
+    navChangelog: 'Journal des mises à jour',
+    changelogTitle: 'Journal des mises à jour',
+    changelogSubtitle: 'Historique des nouveaux modules, synchronisations de données, refontes et correctifs.',
+    footerViewChangelogTitle: 'Voir le journal des mises à jour',
+    homeLedgerChangelogLabel: 'Journal',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: 'Mises à jour récentes',
+    homeRecentUpdatesViewAll: 'Journal complet',
   },
   id: {
     siteTitle: 'Silver Palace Wiki',
@@ -5256,6 +5337,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d} hari',
     itemSubMetaStamina: '+{n} Stamina',
     itemSubMetaCurrencyTier: 'Mata uang #{id}',
+    navGroupSite: 'Info Situs',
+    navChangelog: 'Catatan Pembaruan',
+    changelogTitle: 'Catatan Pembaruan',
+    changelogSubtitle: 'Arsip modul wiki baru, sinkronisasi versi gim, perombakan struktur, dan perbaikan data.',
+    footerViewChangelogTitle: 'Lihat catatan pembaruan situs',
+    homeLedgerChangelogLabel: 'Pembaruan',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: 'Pembaruan Terbaru',
+    homeRecentUpdatesViewAll: 'Semua Pembaruan',
   },
   pt: {
     siteTitle: 'Palácio de Prata Wiki',
@@ -5777,6 +5867,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d} d',
     itemSubMetaStamina: '+{n} energia',
     itemSubMetaCurrencyTier: 'Moeda #{id}',
+    navGroupSite: 'Atualizações do site',
+    navChangelog: 'Registro de alterações',
+    changelogTitle: 'Registro de alterações',
+    changelogSubtitle: 'Histórico de novos módulos, sincronizações de versão, reformas estruturais e correções.',
+    footerViewChangelogTitle: 'Ver registro de alterações',
+    homeLedgerChangelogLabel: 'Alterações',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: 'Atualizações recentes',
+    homeRecentUpdatesViewAll: 'Registro completo',
   },
   ru: {
     siteTitle: 'Серебряный дворец Wiki',
@@ -6298,6 +6397,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d} дн.',
     itemSubMetaStamina: '+{n} энерг.',
     itemSubMetaCurrencyTier: 'Валюта #{id}',
+    navGroupSite: 'О сайте',
+    navChangelog: 'История обновлений',
+    changelogTitle: 'История обновлений',
+    changelogSubtitle: 'Хроника новых разделов вики, синхронизаций данных, переработок и исправлений.',
+    footerViewChangelogTitle: 'Открыть историю обновлений',
+    homeLedgerChangelogLabel: 'Обновления',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: 'Последние обновления',
+    homeRecentUpdatesViewAll: 'Вся история',
   },
   th: {
     siteTitle: 'Silver Palace Wiki',
@@ -6819,6 +6927,15 @@ export const UI: Record<Locale, Strings> = {
     itemSubMetaCountdownD: '{d} วัน',
     itemSubMetaStamina: '+{n} พลังงาน',
     itemSubMetaCurrencyTier: 'สกุลเงิน #{id}',
+    navGroupSite: 'ข้อมูลเว็บไซต์',
+    navChangelog: 'บันทึกการอัปเดต',
+    changelogTitle: 'บันทึกการอัปเดต',
+    changelogSubtitle: 'บันทึกการเพิ่มโมดูลใหม่ การซิงก์ข้อมูลเวอร์ชันเกม การปรับปรุงโครงสร้าง และการแก้ไขข้อมูล',
+    footerViewChangelogTitle: 'ดูบันทึกการอัปเดตเว็บไซต์',
+    homeLedgerChangelogLabel: 'อัปเดต',
+    homeRecentUpdatesEyebrow: 'SITE CHANGELOG',
+    homeRecentUpdatesTitle: 'อัปเดตล่าสุด',
+    homeRecentUpdatesViewAll: 'ดูบันทึกทั้งหมด',
   },
 };
 

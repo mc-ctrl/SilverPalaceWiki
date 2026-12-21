@@ -53,6 +53,7 @@ const MODULE_NAV_KEY: Record<string, keyof Strings> = {
   'city-affairs': 'navCityAffairs',
   guides: 'navGuides',
   commissions: 'navCommissions',
+  changelog: 'navChangelog',
 };
 
 const MODULE_ZH_FALLBACK: Record<string, string> = {
@@ -72,6 +73,7 @@ const MODULE_ZH_FALLBACK: Record<string, string> = {
   'city-affairs': '城中动向',
   guides: '攻略',
   commissions: '委托',
+  changelog: '更新日志',
 };
 
 const MODULE_WEIGHT: Record<string, number> = {
@@ -91,6 +93,7 @@ const MODULE_WEIGHT: Record<string, number> = {
   'memory-vault': 2,
   commissions: 1,
   items: 0,
+  changelog: 0,
 };
 
 const PAGE_LIMIT = 30;

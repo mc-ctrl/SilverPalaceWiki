@@ -4,7 +4,7 @@ import '../styles/main.css';
 import { UI, type Strings } from '../data/i18n';
 import { moduleGeneratedAt } from '../data/timestamps';
 import { SITE_VERSION } from '../data/version';
-import { artUrl, brandUrl, siteHref, withBase } from '../data/paths';
+import { artUrl, brandUrl, changelogHref, siteHref, withBase } from '../data/paths';
 import { PageI18nCollector } from '../data/pageI18n';
 import LangSwitcher from '../components/LangSwitcher.astro';
 import ModuleNav from '../components/ModuleNav.astro';
@@ -249,7 +249,16 @@ const serializedI18n = collector.serialize();
             </a>
           </nav>
           <span class="ver">
-            <span data-i18n="footerDataVersion">{ui.footerDataVersion}</span> v{SITE_VERSION} · <span data-i18n={dataDateLabelKey}>{ui[dataDateLabelKey]}</span> {generatedAt}
+            <span data-i18n="footerDataVersion">{ui.footerDataVersion}</span>{' '}
+            <a
+              class="site-footer__ver-link"
+              href={changelogHref()}
+              title={ui.footerViewChangelogTitle}
+              data-i18n-attr="title:footerViewChangelogTitle"
+            >
+              v{SITE_VERSION}
+            </a>{' '}
+            · <span data-i18n={dataDateLabelKey}>{ui[dataDateLabelKey]}</span> {generatedAt}
           </span>
         </div>
       </div>
@@ -293,7 +302,14 @@ const serializedI18n = collector.serialize();
         </a>
       </div>
       <div class="nav-drawer__foot">
-        <span class="folio-num">v{SITE_VERSION}</span>
+        <a
+          class="folio-num nav-drawer__ver-link"
+          href={changelogHref()}
+          title={ui.footerViewChangelogTitle}
+          data-i18n-attr="title:footerViewChangelogTitle"
+        >
+          v{SITE_VERSION}
+        </a>
         <span class="folio-num">{generatedAt.slice(0, 10)}</span>
       </div>
     </dialog>

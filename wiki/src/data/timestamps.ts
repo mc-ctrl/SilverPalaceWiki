@@ -1,4 +1,5 @@
 import { loadWikiJson } from './shared';
+import { latestChangelogEntry } from './changelog';
 
 interface MetaDoc {
   _meta?: { generated_at?: string };
@@ -40,6 +41,7 @@ export const MODULE_GENERATED_AT: Record<string, string> = {
   'memory-vault': readGeneratedAt('memory_vault.json'),
   'sparrow-mail': readGeneratedAt('sparrow_mail.json'),
   'city-affairs': readGeneratedAt('city_affairs.json'),
+  changelog: latestChangelogEntry?.date ?? '',
 };
 
 export const LATEST_DATA_GENERATED_AT: string = maxIso(Object.values(MODULE_GENERATED_AT));

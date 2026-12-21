@@ -36,12 +36,13 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 | **Sparrow Mail** | `/sparrow-mail/` | 36 live 12-language letters (Personal 25 / Archive 8 / Records 3, with 47 player replies, 40 character follow-up branches, 3 wax-sealed dispatches, and live protagonist perspective switching), cross-linked with Acquaintances, 14 Commissions, 19 special-letter Items, Hilbert's Hotel, and City Affairs |
 | **City Affairs** | `/city-affairs/` | 44 dedicated pages (7 hubs + 37 stage detail pages) covering Popularity Lv.1–10 rewards & Free Time rules, **Curio Exchange** (Shop 302 · 71 items + interactive **Budget Checklist**), **Intel Zone** (4 salons, 15 character skills + **Output & Security Estimator**), **Scarlet Gambit** (72 Informants w/ 5-edition price toggle, 18 Tarots, 9 Lagers, 8 Buffs, 9 Poker Hands w/ Lv.1–20 slider, 20 Sojourn levels, and **23 stage detail pages** w/ SVG score curves, 484 round breakdowns, Tableside Shop Fate odds & cross-deck switchers), **Coffeehouse** (**8 stage detail pages** w/ exact spawn timelines, scoring formula, 50-tier Peak Hours calculator & 132 searchable orders), **Royal Equestrian Tournament** (**6 track detail pages** w/ interactive SVG layouts, 1st/2nd/3rd placement rewards, 4-view map galleries & AI rubber-banding curves), and **Uncover the Perilous Personage** (authoritative districts, expandable battle waves, chest coin yields & 157 observation barrages); bidirectionally cross-linked across 7 existing modules |
 | **Mechanics Guides** | `/guides/` | Bilingual (CN / EN) Combat Mechanics & Data Monograph with SSR KaTeX formulas and lossless diagrams |
+| **Changelog** | `/changelog/` | Game-version milestone timeline (`v1.0.0.17` → `v1.0.0.36`) with bilingual summaries, category/module/keyword filters, GitHub commit references, and an automated homepage digest |
 
 ---
 
 ## Architecture Highlights
 
-- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (3,942 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
+- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (3,943 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
   1. Content-hashed global UI dictionaries (`/i18n/{lang}.<hash>.json`),
   2. Minimal per-page differential translation payloads (`<script id="page-i18n" type="application/json">`),
   3. On-demand hashed list/dialogue payloads (`/data/*-{lang}.<hash>.json`), including 48 City Affairs lazy bundles and 220 bucketed commission-dialogue chunks.
@@ -101,6 +102,7 @@ npm run check         # Build payloads + run rich-text unit tests + astro check
 npm run build         # Full production build (prebuild + astro build + check-links + unit tests)
 npm run preview       # Preview the built static site locally
 npm run check:links   # Run standalone link, i18n-bounds, semantic & CF Pages gate checks
+npm run sync:changelog # Inspect local git log and append draft changelog skeletons (--write / --ignore)
 ```
 
 ### Cloudflare Pages Deployment Settings
@@ -116,7 +118,7 @@ Note that `copy-icons.mjs`, `sync-guides.mjs`, and `build-cjk-fonts.mjs` automat
 
 ## Contributing
 
-Contributions are welcome for frontend improvements, accessibility, styling, multi-language UI translations (`wiki/src/data/i18n.ts`, `wiki/src/data/hotelStrings.ts`, `wiki/src/data/commissionStrings.ts`, and `wiki/src/data/cityAffairsStrings.ts`), and bug/mechanics corrections.
+Contributions are welcome for frontend improvements, accessibility, styling, multi-language UI translations (`wiki/src/data/i18n.ts`, `wiki/src/data/hotelStrings.ts`, `wiki/src/data/commissionStrings.ts`, `wiki/src/data/cityAffairsStrings.ts`, and `wiki/src/data/changelogStrings.ts`), and bug/mechanics corrections.
 
 Before opening a pull request, please verify from inside `wiki/`:
 

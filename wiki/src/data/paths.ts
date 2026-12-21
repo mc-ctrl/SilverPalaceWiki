@@ -307,3 +307,15 @@ export function guideSeriesHref(column: string, series: string): string {
 export function guidePartHref(column: string, series: string, part: string): string {
   return siteHref(`/guides/${column}/${series}/${part}`);
 }
+
+export function changelogHref(): string {
+  return siteHref('/changelog');
+}
+
+export function changelogVersionAnchorHref(anchor: string): string {
+  return `${siteHref('/changelog')}#${anchor}`;
+}
+
+export function changelogEntryAnchorHref(id: string): string {
+  return `${siteHref('/changelog')}#entry-${id}`;
+}

@@ -36,12 +36,13 @@
 | **雀鸟邮件** | `/sparrow-mail/` | 36 封全 12 语实装书信（私人书信 25 / 事务归档 8 / 成就记录 3，含 47 条玩家回信与 40 封角色回信分支、3 封火漆密信与双主角称谓/名讳实时切换），并与同谋档案、14 条委托剧情、19 件特别来信物品、希尔伯特旅馆及城中动向闭环互链 |
 | **城中动向** | `/city-affairs/` | 共 44 页（7 分区 + **37 个万能事务关卡详情页**），完整覆盖知名度 Lv.1–10 进度奖励与空闲行程规则、**内幕交换**（Shop 302 全 71 商品 + 交互式**兑换预算清单与链接分享**）、**流动沙龙**（4 处地标、15 名角色派遣技能 + **日产与房产证券消耗测算器**）、**红藤秘弈**（72 知情者含 5 版本价目切换、18 秘术、9 拉格、8 强化、9 牌型 Lv.1–20 实时滑块、20 级红藤漫游与 **23 个角色牌组关卡详情页**，含构建期 SVG 目标分曲线、484 回合明细、宿命概率与同难度跨牌组切换）、**咖啡工坊**（**8 个关卡详情页**，含逐单时间轴、理论得分公式、峰值营业 50 档速算器与 132 条可检索订单）、**皇家骑术竞技赛**（**4+2 共 6 个赛道详情页**，含交互式 SVG 赛道机关分布图、1st/2nd/3rd 官方名次奖励、4 视图图集与 AI 橡皮筋曲线）及**侦破高危人员**（权威街区、可展开敌方波次、宝箱收益与 157 条观察弹幕词库），与物品/角色/同谋/动机/雀鸟邮件/敌人/成就 7 个既有模块双向联动 |
 | **机制研究专栏** | `/guides/` | 中英双语《白银之城战斗与数值机制导论》，含构建期 SSR KaTeX 公式与无损图集 |
+| **更新日志** | `/changelog/` | 按公测版本里程碑（`v1.0.0.17` → `v1.0.0.36`）归档的站内双语更新日志时间线，支持按变更类型、关联模块与关键词筛选，并附 GitHub Commit 溯源与首页最近更新摘要 |
 
 ---
 
 ## 架构亮点
 
-- **单份 HTML + 12 语零倍增静态架构**：全站每个路由仅生成 **1 份简体中文 SSR HTML**（共 3,942 页），避免因多语前缀导致文件数膨胀 12 倍。全部 **12 种游戏语言**（`zh / en / ko / zhtw / ja / de / es / fr / id / pt / ru / th`）通过三轨机制在客户端零刷新切换：
+- **单份 HTML + 12 语零倍增静态架构**：全站每个路由仅生成 **1 份简体中文 SSR HTML**（共 3,943 页），避免因多语前缀导致文件数膨胀 12 倍。全部 **12 种游戏语言**（`zh / en / ko / zhtw / ja / de / es / fr / id / pt / ru / th`）通过三轨机制在客户端零刷新切换：
   1. 带内容哈希的全局 UI 词典（`/i18n/{lang}.<hash>.json`）；
   2. 每页仅含该页差量译文的轻量内嵌包（`<script id="page-i18n" type="application/json">`）；
   3. 按需懒加载的列表与分桶剧情 JSON（`/data/*-{lang}.<hash>.json`，含 48 份城中动向按需多语包与 220 份委托剧情 11 语分片）。
@@ -101,6 +102,7 @@ npm run check         # 生成数据 + 运行富文本单元测试 + astro check
 npm run build         # 完整生产构建 (prebuild + astro build + check-links 门禁 + 单元测试)
 npm run preview       # 本地预览构建产物
 npm run check:links   # 单独运行断链、翻译越界、语义回归与 CF Pages 规模门禁校验
+npm run sync:changelog # 扫描本地 git 提交并按需生成更新日志草稿骨架（--write / --ignore）
 ```
 
 ### Cloudflare Pages 部署配置
@@ -116,7 +118,7 @@ npm run check:links   # 单独运行断链、翻译越界、语义回归与 CF P
 
 ## 参与贡献
 
-欢迎通过 Issue 或 Pull Request 参与改进前端交互、样式适配、12 语界面翻译（`wiki/src/data/i18n.ts`、`wiki/src/data/hotelStrings.ts`、`wiki/src/data/commissionStrings.ts` 与 `wiki/src/data/cityAffairsStrings.ts`）以及机制/数据勘误。
+欢迎通过 Issue 或 Pull Request 参与改进前端交互、样式适配、12 语界面翻译（`wiki/src/data/i18n.ts`、`wiki/src/data/hotelStrings.ts`、`wiki/src/data/commissionStrings.ts`、`wiki/src/data/cityAffairsStrings.ts` 与 `wiki/src/data/changelogStrings.ts`）以及机制/数据勘误。
 
 提交 PR 前请在 `wiki/` 目录下确保以下命令全部通过：
 

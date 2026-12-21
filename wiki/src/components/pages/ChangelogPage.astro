@@ -1,0 +1,450 @@
+---
+import Base from '../../layouts/Base.astro';
+import { LOCALES, UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  CHANGELOG_CATEGORY_ORDER,
+  MODULE_NAV_LABEL_KEY,
+  changelogCategoryCounts,
+  changelogEntries,
+  changelogUsedModules,
+  changelogVersionGroups,
+  changelogVersions,
+  commitGithubUrl,
+  latestChangelogEntry,
+  type ChangelogLink,
+} from '../../data/changelog';
+import { CHANGELOG_STRINGS, categoryLabelKey } from '../../data/changelogStrings';
+import { SITE_VERSION } from '../../data/version';
+import { moduleHref, moduleIcon, withBase } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const cs = CHANGELOG_STRINGS.zh;
+const p = new PageI18nCollector();
+
+const statCurrentVersionBind = p.tf((l) => CHANGELOG_STRINGS[l].statCurrentVersion);
+const statMilestonesBind = p.tf((l) => CHANGELOG_STRINGS[l].statMilestones);
+const statEntriesBind = p.tf((l) => CHANGELOG_STRINGS[l].statEntries);
+const statLatestSyncBind = p.tf((l) => CHANGELOG_STRINGS[l].statLatestSync);
+const noticeEnBind = p.tf((l) => CHANGELOG_STRINGS[l].editionNoticeEn);
+const noticeZhtwBind = p.tf((l) => CHANGELOG_STRINGS[l].editionNoticeZhtw);
+const filterAllTypesBind = p.tf((l) => CHANGELOG_STRINGS[l].filterAllTypes);
+const filterModuleLabelBind = p.tf((l) => CHANGELOG_STRINGS[l].filterModuleLabel);
+const filterAllModulesBind = p.tf((l) => CHANGELOG_STRINGS[l].filterAllModules);
+const clearFiltersBind = p.tf((l) => CHANGELOG_STRINGS[l].clearFilters);
+const emptyTitleBind = p.tf((l) => CHANGELOG_STRINGS[l].emptyTitle);
+const emptyHintBind = p.tf((l) => CHANGELOG_STRINGS[l].emptyHint);
+const tocTitleBind = p.tf((l) => CHANGELOG_STRINGS[l].tocTitle);
+const tocMobileLabelBind = p.tf((l) => CHANGELOG_STRINGS[l].tocMobileLabel);
+const linksLabelBind = p.tf((l) => CHANGELOG_STRINGS[l].linksLabel);
+const anchorCopyAttrs = p.bindAttrs({
+  title: (l) => CHANGELOG_STRINGS[l].anchorCopyLabel,
+  'aria-label': (l) => CHANGELOG_STRINGS[l].anchorCopyLabel,
+});
+const searchInputAttrs = p.bindAttrs({
+  placeholder: (l) => CHANGELOG_STRINGS[l].searchPlaceholder,
+  'aria-label': (l) => CHANGELOG_STRINGS[l].searchPlaceholder,
+});
+
+const totalEntries = changelogEntries.length;
+const latestDate = latestChangelogEntry?.date ?? '';
+
+const runtimeTemplates = Object.fromEntries(
+  LOCALES.map((l) => [
+    l,
+    {
+      resultCount: CHANGELOG_STRINGS[l].resultCount,
+      versionEntryCount: CHANGELOG_STRINGS[l].versionEntryCount,
+    },
+  ]),
+);
+
+function resolveEntryLinks(entryLinks: ChangelogLink[] | undefined, modules: string[]): ChangelogLink[] {
+  if (entryLinks && entryLinks.length > 0) return entryLinks;
+  return modules
+    .filter((m) => Boolean(MODULE_NAV_LABEL_KEY[m]))
+    .slice(0, 5)
+    .map((m) => ({ href: moduleHref(m), moduleKey: m }));
+}
+---
+<Base
+  title={ui.changelogTitle}
+  titleI18n="changelogTitle"
+  description={ui.changelogSubtitle}
+  path={path}
+  activeNav="changelog"
+  breadcrumbs={[{ label: ui.changelogTitle, i18n: 'changelogTitle' }]}
+  i18n={p}
+>
+  <div id="top" class="cl-page">
+    <div class="page-heading">
+      <div class="page-heading__row">
+        <span class="page-heading__svg" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        <h1 data-i18n="changelogTitle">{ui.changelogTitle}</h1>
+      </div>
+      <p class="lead" data-i18n="changelogSubtitle">{ui.changelogSubtitle}</p>
+
+      <div class="cl-stats">
+        <div class="cl-stat-card">
+          <span class="cl-stat-card__label" {...statCurrentVersionBind.attrs}>{statCurrentVersionBind.text}</span>
+          <strong class="cl-stat-card__val mono-num">v{SITE_VERSION}</strong>
+        </div>
+        <div class="cl-stat-card">
+          <span class="cl-stat-card__label" {...statMilestonesBind.attrs}>{statMilestonesBind.text}</span>
+          <strong class="cl-stat-card__val mono-num">{changelogVersions.length}</strong>
+        </div>
+        <div class="cl-stat-card">
+          <span class="cl-stat-card__label" {...statEntriesBind.attrs}>{statEntriesBind.text}</span>
+          <strong class="cl-stat-card__val mono-num">{totalEntries}</strong>
+        </div>
+        <div class="cl-stat-card">
+          <span class="cl-stat-card__label" {...statLatestSyncBind.attrs}>{statLatestSyncBind.text}</span>
+          <strong class="cl-stat-card__val mono-num">{latestDate}</strong>
+        </div>
+      </div>
+
+      <p class="cl-lang-notice cl-lang-notice--en" role="note">
+        <span class="cl-lang-notice__dot" aria-hidden="true"></span>
+        <span {...noticeEnBind.attrs}>{noticeEnBind.text}</span>
+      </p>
+      <p class="cl-lang-notice cl-lang-notice--zhtw" role="note">
+        <span class="cl-lang-notice__dot" aria-hidden="true"></span>
+        <span {...noticeZhtwBind.attrs}>{noticeZhtwBind.text}</span>
+      </p>
+    </div>
+
+    <!-- Filter & Search Controls -->
+    <section class="cl-controls arch-frame" aria-label={ui.changelogTitle} data-i18n-attr="aria-label:changelogTitle">
+      <div class="cl-type-pills" role="group" aria-label={cs.filterAllTypes}>
+        <button
+          type="button"
+          class="cl-pill is-active"
+          data-cl-type=""
+          aria-pressed="true"
+        >
+          <span {...filterAllTypesBind.attrs}>{filterAllTypesBind.text}</span>
+          <span class="cl-pill__count mono-num">{totalEntries}</span>
+        </button>
+        {CHANGELOG_CATEGORY_ORDER.map((cat) => {
+          const catBind = p.tf((l) => CHANGELOG_STRINGS[l][categoryLabelKey(cat)]);
+          return (
+            <button
+              type="button"
+              class:list={['cl-pill', `cl-pill--${cat}`]}
+              data-cl-type={cat}
+              aria-pressed="false"
+            >
+              <span class="cl-pill__dot" aria-hidden="true"></span>
+              <span {...catBind.attrs}>{catBind.text}</span>
+              <span class="cl-pill__count mono-num">{changelogCategoryCounts[cat]}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div class="cl-filter-row">
+        <label class="cl-module-filter">
+          <span class="cl-module-filter__label" {...filterModuleLabelBind.attrs}>
+            {filterModuleLabelBind.text}
+          </span>
+          <select id="cl-module-select" class="cl-select">
+            <option value="" {...filterAllModulesBind.attrs}>{filterAllModulesBind.text}</option>
+            {changelogUsedModules.map((modKey) => {
+              const labelKey = MODULE_NAV_LABEL_KEY[modKey];
+              return (
+                <option value={modKey} data-i18n={labelKey}>
+                  {ui[labelKey]}
+                </option>
+              );
+            })}
+          </select>
+        </label>
+
+        <div class="cl-search-wrap">
+          <svg class="cl-search-wrap__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            id="cl-search-input"
+            class="cl-search-input"
+            type="search"
+            autocomplete="off"
+            {...searchInputAttrs}
+          />
+        </div>
+
+        <div class="cl-filter-status">
+          <span id="cl-result-count" class="cl-result-count mono-num">
+            {fmt(cs.resultCount, { shown: totalEntries, total: totalEntries })}
+          </span>
+          <button type="button" id="cl-clear-btn" class="cl-clear-btn" hidden>
+            <span {...clearFiltersBind.attrs}>{clearFiltersBind.text}</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mobile Collapsible Version Milestone TOC -->
+    <details class="cl-mobile-toc">
+      <summary>
+        <span {...tocMobileLabelBind.attrs}>{tocMobileLabelBind.text}</span>
+        <svg class="cl-mobile-toc__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </summary>
+      <ol class="cl-toc-list cl-toc-list--mobile">
+        {changelogVersionGroups.map((group) => (
+          <li data-cl-toc-item={group.meta.version}>
+            <a class="cl-toc-link" href={`#${group.meta.anchor}`}>
+              <span class="cl-toc-link__ver mono-num">v{group.meta.version}</span>
+              <span class="cl-toc-link__date mono-num">
+                {group.meta.dateFrom === group.meta.dateTo
+                  ? group.meta.dateTo
+                  : `${group.meta.dateFrom.slice(5)}–${group.meta.dateTo.slice(5)}`}
+              </span>
+              <span class="cl-toc-link__count mono-num" data-cl-toc-count={group.meta.version}>
+                {group.entries.length}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </details>
+
+    <!-- Main Two-Column Editorial Layout -->
+    <div class="cl-layout">
+      <div class="cl-timeline-col">
+        <div id="cl-empty" class="cl-empty arch-frame" hidden>
+          <p class="cl-empty__title" {...emptyTitleBind.attrs}>{emptyTitleBind.text}</p>
+          <p class="cl-empty__hint" {...emptyHintBind.attrs}>{emptyHintBind.text}</p>
+          <button type="button" id="cl-empty-reset" class="cl-clear-btn">
+            <span {...clearFiltersBind.attrs}>{clearFiltersBind.text}</span>
+          </button>
+        </div>
+
+        {changelogVersionGroups.map((group) => {
+          const { meta, entries } = group;
+          const dateSpan =
+            meta.dateFrom === meta.dateTo
+              ? meta.dateTo
+              : `${meta.dateFrom} — ${meta.dateTo}`;
+          const verCountBind = p.tf((l) =>
+            fmt(CHANGELOG_STRINGS[l].versionEntryCount, { n: entries.length }),
+          );
+          return (
+            <section
+              id={meta.anchor}
+              class="cl-version-group"
+              data-cl-version={meta.version}
+              data-cl-version-total={entries.length}
+            >
+              <header class="cl-version-head">
+                <div class="cl-version-head__top">
+                  <h2 class="cl-version-head__ver mono-num">v{meta.version}</h2>
+                  <span class="cl-version-head__dates mono-num">{dateSpan}</span>
+                  <span
+                    class="cl-version-head__count"
+                    data-cl-ver-count={meta.version}
+                    {...verCountBind.attrs}
+                  >
+                    {verCountBind.text}
+                  </span>
+                </div>
+                <p class="cl-version-head__headline">
+                  <span data-cl-edition="zh">{meta.headline.zh}</span>
+                  <span data-cl-edition="en">{meta.headline.en}</span>
+                </p>
+              </header>
+
+              <ol class="cl-entry-list">
+                {entries.map((entry) => {
+                  const catKey = categoryLabelKey(entry.type);
+                  const catBind = p.tf((l) => CHANGELOG_STRINGS[l][catKey]);
+                  const resolvedLinks = resolveEntryLinks(entry.links, entry.modules);
+                  const searchBlob = [
+                    entry.gameVersion,
+                    entry.date,
+                    entry.title.zh,
+                    entry.title.en,
+                    entry.summary.zh,
+                    entry.summary.en,
+                    ...entry.highlights.flatMap((h) => [h.zh, h.en]),
+                    ...entry.modules,
+                    ...entry.modules.map((m) => {
+                      const k = MODULE_NAV_LABEL_KEY[m];
+                      return k ? `${UI.zh[k]} ${UI.en[k]}` : '';
+                    }),
+                    ...entry.commits.map((c) => c.short),
+                  ]
+                    .join(' ')
+                    .toLowerCase();
+
+                  return (
+                    <li
+                      class="cl-entry-wrap"
+                      data-cl-entry
+                      data-cl-type={entry.type}
+                      data-cl-modules={entry.modules.join(',')}
+                      data-cl-search={searchBlob}
+                    >
+                      <span class:list={['cl-node', `cl-node--${entry.type}`]} aria-hidden="true"></span>
+                      <article id={`entry-${entry.id}`} class="cl-entry arch-frame">
+                        <div class="cl-entry__meta">
+                          <div class="cl-entry__meta-left">
+                            <time class="cl-entry__date mono-num" datetime={entry.date}>
+                              {entry.date}
+                            </time>
+                            <span class:list={['cl-badge', `cl-badge--${entry.type}`]} {...catBind.attrs}>
+                              {catBind.text}
+                            </span>
+                            <a
+                              class="cl-entry__anchor"
+                              href={`#entry-${entry.id}`}
+                              {...anchorCopyAttrs}
+                            >
+                              #
+                            </a>
+                          </div>
+
+                          <div class="cl-entry__commits">
+                            {entry.commits.map((c) => {
+                              const commitTitleAttrs = p.bindAttrs({
+                                title: (l) =>
+                                  fmt(CHANGELOG_STRINGS[l].viewCommitTitle, { short: c.short }),
+                              });
+                              return (
+                                <a
+                                  class="cl-commit-chip mono-num"
+                                  href={commitGithubUrl(c.hash)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  {...commitTitleAttrs}
+                                >
+                                  <span>{c.short}</span>
+                                  <span class="cl-commit-chip__arrow" aria-hidden="true">↗</span>
+                                </a>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <h3 class="cl-entry__title">
+                          <span data-cl-edition="zh">{entry.title.zh}</span>
+                          <span data-cl-edition="en">{entry.title.en}</span>
+                        </h3>
+
+                        <p class="cl-entry__summary">
+                          <span data-cl-edition="zh">{entry.summary.zh}</span>
+                          <span data-cl-edition="en">{entry.summary.en}</span>
+                        </p>
+
+                        {entry.highlights.length > 0 && (
+                          <ul class="cl-entry__highlights">
+                            {entry.highlights.map((hl) => (
+                              <li>
+                                <span data-cl-edition="zh">{hl.zh}</span>
+                                <span data-cl-edition="en">{hl.en}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+
+                        {resolvedLinks.length > 0 && (
+                          <div class="cl-entry__links">
+                            <span class="cl-entry__links-label" {...linksLabelBind.attrs}>
+                              {linksLabelBind.text}
+                            </span>
+                            <div class="cl-entry__chips">
+                              {resolvedLinks.map((lk) => {
+                                const icon = lk.moduleKey ? moduleIcon(lk.moduleKey) : null;
+                                const labelKey = lk.moduleKey ? MODULE_NAV_LABEL_KEY[lk.moduleKey] : undefined;
+                                return (
+                                  <a class="cl-mod-chip" href={withBase(lk.href)}>
+                                    {icon && (
+                                      <span
+                                        class="tint-icon"
+                                        style={`--icon-src: url('${icon}')`}
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                    {lk.label ? (
+                                      <>
+                                        <span data-cl-edition="zh">{lk.label.zh}</span>
+                                        <span data-cl-edition="en">{lk.label.en}</span>
+                                      </>
+                                    ) : labelKey ? (
+                                      <span data-i18n={labelKey}>{ui[labelKey]}</span>
+                                    ) : (
+                                      <span>{lk.href}</span>
+                                    )}
+                                  </a>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </article>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          );
+        })}
+      </div>
+
+      <!-- Desktop Sticky Version Milestone Rail -->
+      <aside class="cl-rail" aria-label={cs.tocTitle}>
+        <div class="cl-rail-box arch-frame">
+          <p class="cl-rail-box__title" {...tocTitleBind.attrs}>{tocTitleBind.text}</p>
+          <ol class="cl-toc-list">
+            {changelogVersionGroups.map((group, idx) => (
+              <li data-cl-toc-item={group.meta.version}>
+                <a
+                  class:list={['cl-toc-link', idx === 0 && 'is-active']}
+                  href={`#${group.meta.anchor}`}
+                  data-cl-toc-link={group.meta.anchor}
+                >
+                  <span class="cl-toc-link__main">
+                    <span class="cl-toc-link__ver mono-num">v{group.meta.version}</span>
+                    <span class="cl-toc-link__date mono-num">
+                      {group.meta.dateFrom === group.meta.dateTo
+                        ? group.meta.dateTo
+                        : `${group.meta.dateFrom.slice(5)}–${group.meta.dateTo.slice(5)}`}
+                    </span>
+                  </span>
+                  <span class="cl-toc-link__count mono-num" data-cl-toc-count={group.meta.version}>
+                    {group.entries.length}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script
+    is:inline
+    id="cl-i18n-tpl"
+    type="application/json"
+    set:html={JSON.stringify(runtimeTemplates)}
+  />
+
+  <script>
+    import '../../scripts/changelog';
+  </script>
+</Base>
