@@ -1,0 +1,638 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import CityAffairsReplayBadge from '../CityAffairsReplayBadge.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  cityAffairsData,
+  scarletGambit,
+  balatroJokerById,
+  balatroHandById,
+} from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { renderRichText, stripRichText } from '../../data/richText';
+import { textOf } from '../../data/shared';
+import { characterById, characterName } from '../../data/characters';
+import { sparrowMailById } from '../../data/sparrowMail';
+import { achievements, achievementName } from '../../data/achievements';
+import {
+  achievementHref,
+  assetUrl,
+  characterCityAffairsHref,
+  cityAffairsExchangeTabHref,
+  cityAffairsJokerAnchorHref,
+  moduleHref,
+  sparrowMailHref,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
+
+const achById = new Map(achievements.map((a) => [a.id, a]));
+const relatedMail = sparrowMailById.get(scarletGambit.related_mail_id);
+const relatedAchs = scarletGambit.related_achievement_ids
+  .map((id) => achById.get(id))
+  .filter((a): a is NonNullable<typeof a> => Boolean(a));
+
+const titleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgTitle);
+const leadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgLead);
+const backBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].backToCityAffairs);
+
+const tabJokersBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgTabJokers);
+const tabConsBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgTabConsumables);
+const tabDecksBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgTabDecks);
+const tabSojournBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgTabSojourn);
+
+const editionLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgEditionLabel);
+const qAllBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgQualityAll);
+const unlockAllBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgUnlockAll);
+const unlockDefBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgUnlockDefault);
+const unlockSojBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgUnlockSojourn);
+const unlockExBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgUnlockExchange);
+const searchAttrs = p.bindAttrs({
+  placeholder: (l) => CITY_AFFAIRS_STRINGS[l].sgSearchPlaceholder,
+});
+
+const buyBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgBuyPrice);
+const sellBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgSellPrice);
+
+const handsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgHandsTitle);
+const handLvLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgHandLevelLabel);
+const chipsColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgChipsCol);
+const multColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgMultCol);
+const growthColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgGrowthCol);
+const handColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgHandCol);
+const exampleColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgExampleCol);
+const stageColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgStageCol);
+const firstClearColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgFirstClearCol);
+const levelColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].levelCol);
+const sojournExpColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgSojournExpCol);
+const rewardsColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].rewardsCol);
+const sojournUnlocksColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgSojournUnlocksCol);
+const editionsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgEditionsTitle);
+const buffsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgBuffsTitle);
+const tarotsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgTarotsTitle);
+const planetsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgPlanetsTitle);
+const packsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgPacksTitle);
+const sojournTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgSojournTitle);
+const milestoneBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgSojournMilestone);
+const bpLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgBestPointLabel);
+const hellLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgHellRoundLabel);
+const relMailLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRelatedMailLabel);
+const relAchLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRelatedAchLabel);
+const stoneNoIconBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgStoneCardNoIcon);
+const ruleSummaryBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].officialRuleSummary);
+const guideBodyBind = p.th(cityAffairsData.config.official_guides.scarlet_gambit.body);
+
+const qualityCounts = [1, 2, 3, 4].map((q) => ({
+  q,
+  count: scarletGambit.jokers.filter((j) => j.quality === q).length,
+  bind: p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgQualityFmt.replace('{n}', String(q))),
+}));
+
+const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].sgTitle} · ${UI[l].cityAffairsTitle}`);
+---
+<Base
+  title={`${pageTitle} · ${ui.siteTitle}`}
+  description={CITY_AFFAIRS_STRINGS.zh.sgLead}
+  path={path}
+  activeNav="city-affairs"
+  dataGeneratedAt={cityAffairsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.cityAffairsTitle, i18n: 'cityAffairsTitle', href: moduleHref('city-affairs') },
+    { label: titleBind.text, tKey: p.keyFn((l) => CITY_AFFAIRS_STRINGS[l].sgTitle) },
+  ]}
+>
+  <div class="ca-back-row">
+    <a class="ca-back-link" href={moduleHref('city-affairs')}>
+      <span {...backBind.attrs}>{backBind.text}</span>
+    </a>
+    <div class="ca-char-chips">
+      {relatedMail && (
+        <a class="ca-chip-link" href={sparrowMailHref(relatedMail.id)}>
+          <span {...relMailLabelBind.attrs}>{relMailLabelBind.text}</span>:
+          <span {...p.t(relatedMail.title).attrs}>{textOf(relatedMail.title, 'zh')}</span>
+        </a>
+      )}
+      {relatedAchs.map((ach) => {
+        const ab = p.tf((l) => achievementName(ach, l));
+        return (
+          <a class="ca-chip-link" href={achievementHref(ach.id)}>
+            <span {...relAchLabelBind.attrs}>{relAchLabelBind.text}</span>:
+            <span {...ab.attrs}>{ab.text}</span>
+          </a>
+        );
+      })}
+    </div>
+  </div>
+
+  <div class="page-heading">
+    <h1 {...titleBind.attrs}>{titleBind.text}</h1>
+    <p class="lead" {...leadBind.attrs}>{leadBind.text}</p>
+  </div>
+
+  <div class="ca-replay-bar--standalone">
+    <CityAffairsReplayBadge
+      cost={scarletGambit.const.repeat_cost}
+      coins={scarletGambit.const.repeat_coins}
+      p={p}
+    />
+  </div>
+
+  <div id="ca-sg-root">
+    <!-- 4 Hash Tabs -->
+    <div class="ca-tabs" role="tablist">
+      <button type="button" class="ca-tab-btn is-active" data-sg-tab-btn="jokers" role="tab">
+        <span {...tabJokersBind.attrs}>{tabJokersBind.text}</span>
+      </button>
+      <button type="button" class="ca-tab-btn" data-sg-tab-btn="consumables" role="tab">
+        <span {...tabConsBind.attrs}>{tabConsBind.text}</span>
+      </button>
+      <button type="button" class="ca-tab-btn" data-sg-tab-btn="decks" role="tab">
+        <span {...tabDecksBind.attrs}>{tabDecksBind.text}</span>
+      </button>
+      <button type="button" class="ca-tab-btn" data-sg-tab-btn="sojourn" role="tab">
+        <span {...tabSojournBind.attrs}>{tabSojournBind.text}</span>
+      </button>
+    </div>
+
+    <!-- PANEL 1: 72 Informants (Jokers) -->
+    <section data-sg-panel="jokers">
+      <div class="ca-toolbar">
+        <div class="ca-toolbar__row">
+          <span class="ca-badge ca-badge--brass" {...editionLabelBind.attrs}>{editionLabelBind.text}</span>
+          <div class="ca-pill-group">
+            {scarletGambit.editions.map((ed) => (
+              <button
+                type="button"
+                class:list={['ca-pill', ed.index === 0 && 'is-active']}
+                data-sg-edition-btn={String(ed.index)}
+              >
+                {textOf(ed.names, 'zh')}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="ca-toolbar__row">
+          <div class="ca-pill-group">
+            <button type="button" class="ca-pill is-active" data-sg-quality="">
+              <span {...qAllBind.attrs}>{qAllBind.text}</span>
+              <span class="mono-num">({scarletGambit.jokers.length})</span>
+            </button>
+            {qualityCounts.map((qc) => (
+              <button type="button" class="ca-pill" data-sg-quality={String(qc.q)}>
+                <span {...qc.bind.attrs}>{qc.bind.text}</span>
+                <span class="mono-num">({qc.count})</span>
+              </button>
+            ))}
+          </div>
+          <select id="ca-sg-unlock" class="ca-select" aria-label="Unlock source">
+            <option value="" {...unlockAllBind.attrs}>{unlockAllBind.text}</option>
+            <option value="default" {...unlockDefBind.attrs}>{unlockDefBind.text}</option>
+            <option value="sojourn" {...unlockSojBind.attrs}>{unlockSojBind.text}</option>
+            <option value="exchange" {...unlockExBind.attrs}>{unlockExBind.text}</option>
+          </select>
+          <input type="search" id="ca-sg-q" class="ca-input" {...searchAttrs} />
+          <span class="ca-count-label" id="ca-sg-count">
+            {scarletGambit.jokers.length} / {scarletGambit.jokers.length}
+          </span>
+        </div>
+      </div>
+
+      <div class="ca-joker-grid">
+        {scarletGambit.jokers.map((joker) => {
+          const nameZh = textOf(joker.names, 'zh');
+          const descZhRaw = textOf(joker.descriptions, 'zh');
+          const descZhHtml = renderRichText(descZhRaw);
+          const descZhPlain = stripRichText(descZhRaw);
+          const iconUrl = assetUrl(joker.icon);
+          const qBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgQualityFmt.replace('{n}', String(joker.quality)));
+          return (
+            <article
+              id={`joker-${joker.id}`}
+              class={`ca-card-item ca-card-item--q${joker.quality}`}
+              data-sg-joker={String(joker.id)}
+              data-quality={String(joker.quality)}
+              data-unlock={joker.unlock_source.kind}
+              data-buy-prices={joker.buy_prices.join(',')}
+              data-sell-prices={joker.sell_prices.join(',')}
+              data-search={`${joker.id} ${nameZh} ${descZhPlain}`.toLowerCase()}
+            >
+              <div class="ca-card-item__top">
+                <div class="ca-card-item__art ca-card-item__art--joker">
+                  {iconUrl && <img src={iconUrl} alt="" loading="lazy" />}
+                </div>
+                <div class="ca-card-item__head">
+                  <h3 class="ca-card-item__name" data-sg-name>{nameZh}</h3>
+                  <div class="ca-ex-card__badges">
+                    <span class="ca-badge" {...qBind.attrs}>{qBind.text}</span>
+                    {joker.unlock_source.kind === 'sojourn' && (
+                      <a class="ca-chip-link" href={`#sojourn-${joker.unlock_source.sojourn_level ?? 1}`}>
+                        <span {...unlockSojBind.attrs}>{unlockSojBind.text}</span>
+                        <span class="mono-num">Lv.{joker.unlock_source.sojourn_level}</span>
+                      </a>
+                    )}
+                    {joker.unlock_source.kind === 'exchange' && (
+                      <a class="ca-chip-link" href={cityAffairsExchangeTabHref('scarlet_gambit')}>
+                        <span {...unlockExBind.attrs}>{unlockExBind.text}</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <p class="ca-card-item__desc" data-sg-desc set:html={descZhHtml} />
+              <div class="ca-card-item__foot">
+                <span class="mono-num">#{joker.id}</span>
+                <span class="mono-num">
+                  <span {...buyBind.attrs}>{buyBind.text}</span> <strong data-sg-buy>{joker.buy_prices[0]}</strong> ·{' '}
+                  <span {...sellBind.attrs}>{sellBind.text}</span> <strong data-sg-sell>{joker.sell_prices[0]}</strong>
+                </span>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <div class="empty-state" id="ca-sg-empty" hidden>
+        <span data-i18n="noResults">{ui.noResults}</span>
+      </div>
+    </section>
+
+    <!-- PANEL 2: Consumables (Hands + Editions + Buffs + Tarots + Planets + Packs) -->
+    <section data-sg-panel="consumables" hidden>
+      <!-- 9 Hands + Lv.1-20 Slider -->
+      <div class="ca-section" style="margin-top: 0;">
+        <div class="ca-section__head">
+          <h2 class="ca-section__title" {...handsTitleBind.attrs}>{handsTitleBind.text}</h2>
+        </div>
+        <div class="ca-hand-slider-bar">
+          <label for="ca-sg-hand-lv" {...handLvLabelBind.attrs}>{handLvLabelBind.text}</label>
+          <input type="range" id="ca-sg-hand-lv" min="1" max="20" value="1" />
+          <strong class="mono-num" id="ca-sg-hand-lv-val">Lv.1</strong>
+        </div>
+        <div class="ca-table-wrap">
+          <table class="ca-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th {...handColBind.attrs}>{handColBind.text}</th>
+                <th {...exampleColBind.attrs}>{exampleColBind.text}</th>
+                <th {...chipsColBind.attrs}>{chipsColBind.text}</th>
+                <th {...multColBind.attrs}>{multColBind.text}</th>
+                <th {...growthColBind.attrs}>{growthColBind.text}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scarletGambit.hands.map((hand, idx) => {
+                const handIconUrl = assetUrl(hand.icon);
+                const handLbAttrs = p.bindAttrs({ 'data-lightbox-caption': hand.names });
+                return (
+                  <tr
+                    id={`hand-${hand.id}`}
+                    data-sg-hand={String(hand.id)}
+                    data-base-score={String(hand.base_score)}
+                    data-base-rate={String(hand.base_rate)}
+                    data-growth-score={String(hand.growth_score)}
+                    data-growth-rate={String(hand.growth_rate)}
+                  >
+                    <td class="mono-num">{idx + 1}</td>
+                    <td>
+                      <strong data-sg-name>{textOf(hand.names, 'zh')}</strong>
+                      <div class="ca-ex-card__sub" data-sg-desc set:html={renderRichText(textOf(hand.descriptions, 'zh'))} />
+                    </td>
+                    <td>
+                      {handIconUrl ? (
+                        <img
+                          class="ca-hand-example"
+                          src={handIconUrl}
+                          alt={textOf(hand.names, 'zh')}
+                          loading="lazy"
+                          data-lightbox-src={handIconUrl}
+                          data-lightbox-group="ca-sg-hands"
+                          {...handLbAttrs}
+                        />
+                      ) : (
+                        <span>—</span>
+                      )}
+                    </td>
+                    <td class="mono-num"><strong data-hand-chips>{hand.base_score}</strong></td>
+                    <td class="mono-num">×<strong data-hand-mult>{hand.base_rate}</strong></td>
+                    <td class="mono-num">+{hand.growth_score} / +{hand.growth_rate}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4 Special Editions -->
+      <div class="ca-section">
+        <div class="ca-section__head">
+          <h2 class="ca-section__title" {...editionsTitleBind.attrs}>{editionsTitleBind.text}</h2>
+        </div>
+        <div class="ca-joker-grid">
+          {scarletGambit.editions
+            .filter((ed) => ed.index > 0)
+            .map((ed) => (
+              <article class="ca-card-item" data-sg-edition={String(ed.index)}>
+                <h3 class="ca-card-item__name" data-sg-name>{textOf(ed.names, 'zh')}</h3>
+                <p class="ca-card-item__desc" data-sg-desc set:html={renderRichText(textOf(ed.descriptions, 'zh'))} />
+              </article>
+            ))}
+        </div>
+      </div>
+
+      <!-- 8 Buffs -->
+      <div class="ca-section">
+        <div class="ca-section__head">
+          <h2 class="ca-section__title" {...buffsTitleBind.attrs}>{buffsTitleBind.text}</h2>
+        </div>
+        <div class="ca-joker-grid">
+          {scarletGambit.buffs.map((bf) => {
+            const iconUrl = assetUrl(bf.icon);
+            return (
+              <article id={`buff-${bf.id}`} class="ca-card-item" data-sg-buff={String(bf.id)}>
+                <div class="ca-card-item__top">
+                  <div class="ca-card-item__art ca-card-item__art--portrait">
+                    {iconUrl ? (
+                      <img src={iconUrl} alt="" loading="lazy" />
+                    ) : (
+                      <span class="ca-card-item__fallback" {...stoneNoIconBind.attrs}>{stoneNoIconBind.text}</span>
+                    )}
+                  </div>
+                  <div class="ca-card-item__head">
+                    <h3 class="ca-card-item__name" data-sg-name>{textOf(bf.names, 'zh')}</h3>
+                    <span class="mono-num" style="font-size: 0.74rem; color: var(--ink-muted);">Buff #{bf.id}</span>
+                  </div>
+                </div>
+                <p class="ca-card-item__desc" data-sg-desc set:html={renderRichText(textOf(bf.descriptions, 'zh'))} />
+              </article>
+            );
+          })}
+        </div>
+      </div>
+
+      <!-- 18 Tarots -->
+      <div class="ca-section">
+        <div class="ca-section__head">
+          <h2 class="ca-section__title" {...tarotsTitleBind.attrs}>{tarotsTitleBind.text}</h2>
+        </div>
+        <div class="ca-joker-grid">
+          {scarletGambit.tarots.map((t) => {
+            const iconUrl = assetUrl(t.icon);
+            const tLb = p.bindAttrs({ 'data-lightbox-caption': t.names });
+            return (
+              <article id={`tarot-${t.id}`} class="ca-card-item" data-sg-tarot={String(t.id)}>
+                <div class="ca-card-item__top">
+                  <div class="ca-card-item__art ca-card-item__art--portrait ca-card-item__art--zoom">
+                    {iconUrl && (
+                      <img
+                        src={iconUrl}
+                        alt=""
+                        loading="lazy"
+                        data-lightbox-src={iconUrl}
+                        data-lightbox-group="ca-sg-tarots"
+                        {...tLb}
+                      />
+                    )}
+                  </div>
+                  <div class="ca-card-item__head">
+                    <h3 class="ca-card-item__name" data-sg-name>{textOf(t.names, 'zh')}</h3>
+                    <span class="mono-num" style="font-size: 0.75rem; color: var(--ink-muted);">
+                      #{t.id} · {t.buy_price}/{t.sell_price}
+                    </span>
+                  </div>
+                </div>
+                <p class="ca-card-item__desc" data-sg-desc set:html={renderRichText(textOf(t.descriptions, 'zh'))} />
+              </article>
+            );
+          })}
+        </div>
+      </div>
+
+      <!-- 9 Planets (Lagers) -->
+      <div class="ca-section">
+        <div class="ca-section__head">
+          <h2 class="ca-section__title" {...planetsTitleBind.attrs}>{planetsTitleBind.text}</h2>
+        </div>
+        <div class="ca-joker-grid">
+          {scarletGambit.planets.map((pl) => {
+            const iconUrl = assetUrl(pl.icon);
+            const pLb = p.bindAttrs({ 'data-lightbox-caption': pl.names });
+            const targetHand = pl.target_hand_id != null ? balatroHandById.get(pl.target_hand_id) : null;
+            const targetHandBind = targetHand ? p.t(targetHand.names) : null;
+            return (
+              <article id={`planet-${pl.id}`} class="ca-card-item" data-sg-planet={String(pl.id)}>
+                <div class="ca-card-item__top">
+                  <div class="ca-card-item__art ca-card-item__art--portrait ca-card-item__art--zoom">
+                    {iconUrl && (
+                      <img
+                        src={iconUrl}
+                        alt=""
+                        loading="lazy"
+                        data-lightbox-src={iconUrl}
+                        data-lightbox-group="ca-sg-planets"
+                        {...pLb}
+                      />
+                    )}
+                  </div>
+                  <div class="ca-card-item__head">
+                    <h3 class="ca-card-item__name" data-sg-name>{textOf(pl.names, 'zh')}</h3>
+                    {targetHand && targetHandBind && (
+                      <a class="ca-badge ca-badge--brass" href={`#hand-${targetHand.id}`}>
+                        <span {...targetHandBind.attrs}>{targetHandBind.text}</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <p class="ca-card-item__desc" data-sg-desc set:html={renderRichText(textOf(pl.descriptions, 'zh'))} />
+              </article>
+            );
+          })}
+        </div>
+      </div>
+
+      <!-- 3 Card Packs -->
+      <div class="ca-section">
+        <div class="ca-section__head">
+          <h2 class="ca-section__title" {...packsTitleBind.attrs}>{packsTitleBind.text}</h2>
+        </div>
+        <div class="ca-joker-grid">
+          {scarletGambit.packs.map((pk) => {
+            const pkBind = p.tf((l) =>
+              CITY_AFFAIRS_STRINGS[l].sgPackSummaryFmt
+                .replace('{draw}', String(pk.draw_count))
+                .replace('{pick}', String(pk.pick_count))
+                .replace('{price}', String(pk.price)),
+            );
+            return (
+              <div class="ca-card-item">
+                <strong class="mono-num">Pack #{pk.id}</strong>
+                <span {...pkBind.attrs}>{pkBind.text}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: 6 Character Decks & 23 PVE Stages -->
+    <section data-sg-panel="decks" hidden>
+      <div class="ca-deck-grid">
+        {scarletGambit.decks.map((deck) => {
+          const ch = characterById.get(deck.character_id);
+          const chBind = ch ? p.tf((l) => characterName(ch, l)) : null;
+          const headUrl = assetUrl(ch?.icons?.head);
+          const backUrl = assetUrl(deck.back_icon);
+          const dkName = p.t(deck.names);
+          const dkDesc = p.th(deck.descriptions);
+          const dkUnl = p.t(deck.unlock_descriptions);
+          const countBind = p.tf((l) =>
+            CITY_AFFAIRS_STRINGS[l].sgDeckLevelsCountFmt.replace('{n}', String(deck.levels.length)),
+          );
+          const dkLb = p.bindAttrs({ 'data-lightbox-caption': deck.names });
+          return (
+            <article id={`deck-${deck.id}`} class="ca-deck-card arch-frame">
+              <div class="ca-deck-card__head">
+                {backUrl && (
+                  <img
+                    class="ca-deck-card__back"
+                    src={backUrl}
+                    alt={dkName.text}
+                    loading="lazy"
+                    data-lightbox-src={backUrl}
+                    data-lightbox-group="ca-sg-decks"
+                    {...dkLb}
+                  />
+                )}
+                <div class="ca-deck-card__info">
+                  <h2 class="ca-salon-card__title" {...dkName.attrs}>{dkName.text}</h2>
+                  <div class="ca-char-chips">
+                    <a class="ca-chip-link" href={characterCityAffairsHref(deck.character_id)}>
+                      {headUrl && <img src={headUrl} alt="" loading="lazy" />}
+                      <span {...(chBind?.attrs ?? {})}>{chBind?.text ?? `#${deck.character_id}`}</span>
+                    </a>
+                    <span class="ca-badge ca-badge--brass" {...countBind.attrs}>{countBind.text}</span>
+                    {deck.require_popularity_level != null && (
+                      <span class="ca-badge">Lv.{deck.require_popularity_level}</span>
+                    )}
+                  </div>
+                  <p class="ca-card-item__desc" {...dkDesc.attrs} set:html={dkDesc.html} />
+                  {dkUnl.text && <div class="ca-ex-card__sub" {...dkUnl.attrs}>{dkUnl.text}</div>}
+                </div>
+              </div>
+
+              <div class="ca-table-wrap">
+                <table class="ca-table">
+                  <thead>
+                    <tr>
+                      <th {...stageColBind.attrs}>{stageColBind.text}</th>
+                      <th {...bpLabelBind.attrs}>{bpLabelBind.text}</th>
+                      <th {...hellLabelBind.attrs}>{hellLabelBind.text}</th>
+                      <th {...firstClearColBind.attrs}>{firstClearColBind.text}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {deck.levels.map((lv) => {
+                      const lvName = p.t(lv.names);
+                      return (
+                        <tr>
+                          <td class="ca-stage-name-cell"><span {...lvName.attrs}>{lvName.text}</span></td>
+                          <td class="mono-num">{fmtNum(lv.best_point)}</td>
+                          <td class="mono-num">{lv.hell_start_round > 0 ? `R${lv.hell_start_round}` : '—'}</td>
+                          <td>
+                            <div class="ca-reward-list">
+                              {lv.rewards.map((rw) => <ItemLink itemId={rw.item_id} count={rw.count} p={p} />)}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- PANEL 4: Scarlet Sojourn (20 Levels) -->
+    <section data-sg-panel="sojourn" hidden>
+      <div class="ca-section" style="margin-top: 0;">
+        <div class="ca-section__head">
+          <h2 class="ca-section__title" {...sojournTitleBind.attrs}>{sojournTitleBind.text}</h2>
+        </div>
+        <div class="ca-table-wrap">
+          <table class="ca-table">
+            <thead>
+              <tr>
+                <th {...levelColBind.attrs}>{levelColBind.text}</th>
+                <th {...sojournExpColBind.attrs}>{sojournExpColBind.text}</th>
+                <th {...rewardsColBind.attrs}>{rewardsColBind.text}</th>
+                <th {...sojournUnlocksColBind.attrs}>{sojournUnlocksColBind.text}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scarletGambit.sojourn.map((row) => (
+                <tr id={`sojourn-${row.level}`}>
+                  <td class="mono-num">
+                    <strong>Lv.{row.level}</strong>
+                    {row.is_milestone && (
+                      <span class="ca-badge ca-badge--brass" style="margin-left: 6px;" {...milestoneBind.attrs}>
+                        {milestoneBind.text}
+                      </span>
+                    )}
+                  </td>
+                  <td class="mono-num">{fmtNum(row.exp_need)}</td>
+                  <td>
+                    <div class="ca-reward-list">
+                      {row.rewards.map((rw) => <ItemLink itemId={rw.item_id} count={rw.count} p={p} />)}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="ca-reward-list">
+                      {row.unlocks_joker_ids.length > 0 ? (
+                        row.unlocks_joker_ids.map((jid) => {
+                          const jk = balatroJokerById.get(jid);
+                          const jBind = jk ? p.t(jk.names) : null;
+                          return (
+                            <a class="ca-chip-link" href={cityAffairsJokerAnchorHref(jid)}>
+                              <span {...(jBind?.attrs ?? {})}>{jBind?.text ?? `#${jid}`}</span>
+                            </a>
+                          );
+                        })
+                      ) : (
+                        <span>—</span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Official Guide -->
+  <details class="ca-guide-accordion">
+    <summary><span {...ruleSummaryBind.attrs}>{ruleSummaryBind.text}</span></summary>
+    <div class="ca-guide-accordion__body" {...guideBodyBind.attrs} set:html={guideBodyBind.html} />
+  </details>
+</Base>
+
+<script>
+  import { initScarletGambit } from '../../scripts/city-affairs-games';
+  initScarletGambit();
+</script>

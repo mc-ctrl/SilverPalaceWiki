@@ -93,3 +93,18 @@ test('剧情富文本：样式标签包裹主角名且严防 XSS 注入', () => 
   );
   assert.doesNotMatch(renderDlg('<Gender M={<b>X</b>} F={"Y"}>', PROTAG_EN), /<b>/);
 });
+
+test('红藤秘弈全套花色/印记/版本/超链接富文本无裸标签泄漏', () => {
+  const sample =
+    '<Snow>雪花</><Flower>蔷薇</><Moon>月牙</><Wind>羽毛</>' +
+    '<Colorful>愉悦</>：<H_Red_30_A>x1.5</><H_Blue_30_A>+50</>' +
+    '<Lucky>契机</><EnhancementColor><hyperlink id="300">印记传闻</></><PlanetColor><hyperlink id="311">拉格汽水</></>';
+  const html = render(sample);
+  assert.doesNotMatch(html, /&lt;(Snow|Flower|Moon|Wind|Colorful|Lucky|H_|Enhancement|Planet|hyperlink)/i);
+  assert.match(html, /rt-purple.*雪花/);
+  assert.match(html, /rt-red.*蔷薇/);
+  assert.match(html, /rt-yellow.*月牙/);
+  assert.match(html, /rt-green.*羽毛/);
+  assert.match(html, /data-term-id="300"/);
+  assert.match(html, /data-term-id="311"/);
+});

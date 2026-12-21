@@ -21,10 +21,12 @@ import { renderDialogueRichText, stripRichText } from '../../data/richText';
 import {
   acquaintanceHref,
   assetUrl,
+  cityAffairsSubHref,
   commissionHref,
   moduleHref,
   sparrowMailHref,
 } from '../../data/paths';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 
 interface Props {
   path: string;
@@ -106,6 +108,18 @@ const lblRelStepComm = bindStr((s) => s.relatedStepCommissionNote);
 const lblRelItem = bindStr((s) => s.relatedItemLabel);
 const lblRelHotel = bindStr((s) => s.relatedHotelLabel);
 const lblBackList = bindStr((s) => s.backToList);
+const isCoffeeMail = letter.related_module_href === '/city-affairs/coffeehouse/';
+const isGambitMail = letter.related_module_href === '/city-affairs/scarlet-gambit/';
+const caMailTitleBind = isCoffeeMail
+  ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossMailCoffeeTitle)
+  : isGambitMail
+    ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossMailGambitTitle)
+    : null;
+const caMailDescBind = isCoffeeMail
+  ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossMailCoffeeDesc)
+  : isGambitMail
+    ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossMailGambitDesc)
+    : null;
 
 const replies = letter.replies ?? [];
 const hasMultiReplies = replies.length > 1;
@@ -367,6 +381,20 @@ p.setTitle((l) => `${sparrowMailTitle(letter, l)} · ${UI[l].sparrowMailTitle} �
                 <span class="sm-link-card__info">
                   <span class="sm-link-card__eyebrow" data-i18n="navHotel">{ui.navHotel}</span>
                   <span class="sm-link-card__title" {...lblRelHotel.attrs}>{lblRelHotel.text}</span>
+                </span>
+                <span class="sm-link-card__arrow" aria-hidden="true">→</span>
+              </a>
+            )}
+
+            {(isCoffeeMail || isGambitMail) && caMailTitleBind && caMailDescBind && (
+              <a
+                class="sm-link-card"
+                href={isCoffeeMail ? cityAffairsSubHref('coffeehouse') : cityAffairsSubHref('scarlet-gambit')}
+              >
+                <span class="sm-link-card__info">
+                  <span class="sm-link-card__eyebrow" data-i18n="navCityAffairs">{ui.navCityAffairs}</span>
+                  <span class="sm-link-card__title" {...caMailTitleBind.attrs}>{caMailTitleBind.text}</span>
+                  <span class="sm-link-card__sub" {...caMailDescBind.attrs}>{caMailDescBind.text}</span>
                 </span>
                 <span class="sm-link-card__arrow" aria-hidden="true">→</span>
               </a>

@@ -86,6 +86,7 @@ export function moduleIcon(key: string): string | null {
     commissions: '/icons/Title/icon_title_commision.png',
     'memory-vault': '/icons/Title/icon_title_MemoryPalace.png',
     'sparrow-mail': '/icons/Title/icon_title_Carrier_Pigeon.png',
+    'city-affairs': '/icons/Title/icon_title_IntelligenceCenter.png',
     guides: '/icons/Title/icon_title_tutorial.png',
   };
   return icons[key] ? assetUrl(icons[key])! : null;
@@ -186,6 +187,47 @@ export function characterHilbertHref(id: number): string {
 
 export function characterReactorHref(id: number): string {
   return `${siteHref(`/characters/${id}`)}#char-reactor`;
+}
+
+export function characterCityAffairsHref(id: number): string {
+  return `${siteHref(`/characters/${id}`)}#char-city-affairs`;
+}
+
+export type CityAffairsSubSection =
+  | 'exchange'
+  | 'salons'
+  | 'scarlet-gambit'
+  | 'coffeehouse'
+  | 'equestrian'
+  | 'perilous';
+
+export function cityAffairsSubHref(sub: CityAffairsSubSection): string {
+  return siteHref(`/city-affairs/${sub}`);
+}
+
+export function cityAffairsExchangeTabHref(tab?: 'materials' | 'gifts' | 'scarlet_gambit' | 'furniture'): string {
+  const base = siteHref('/city-affairs/exchange');
+  return tab ? `${base}#tab-${tab}` : base;
+}
+
+export function cityAffairsSalonAnchorHref(houseId: number): string {
+  return `${siteHref('/city-affairs/salons')}#salon-${houseId}`;
+}
+
+export function cityAffairsJokerAnchorHref(jokerId: number): string {
+  return `${siteHref('/city-affairs/scarlet-gambit')}#joker-${jokerId}`;
+}
+
+export function cityAffairsDeckAnchorHref(deckId: number): string {
+  return `${siteHref('/city-affairs/scarlet-gambit')}#deck-${deckId}`;
+}
+
+export function cityAffairsTrackAnchorHref(trackId: number): string {
+  return `${siteHref('/city-affairs/equestrian')}#track-${trackId}`;
+}
+
+export function cityAffairsTargetAnchorHref(targetKey: string): string {
+  return `${siteHref('/city-affairs/perilous')}#target-${targetKey}`;
 }
 
 export function reactorHref(id: number): string {

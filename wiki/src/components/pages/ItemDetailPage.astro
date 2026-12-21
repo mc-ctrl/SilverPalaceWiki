@@ -32,6 +32,10 @@ import {
   mainEquipmentHref,
   reactorHref,
   memoryVaultBookHref,
+  cityAffairsSubHref,
+  cityAffairsExchangeTabHref,
+  cityAffairsSalonAnchorHref,
+  cityAffairsJokerAnchorHref,
 } from '../../data/paths';
 import {
   equipmentData,
@@ -61,6 +65,14 @@ import { vaultBookByItemId, vaultFormatLabel } from '../../data/memoryVault';
 import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
 import { sparrowMailBySpecialItemId, sparrowMailTitle } from '../../data/sparrowMail';
 import { SPARROW_MAIL_STRINGS } from '../../data/sparrowMailStrings';
+import {
+  cityAffairsData,
+  exchangeByItemId,
+  salonByPassItemId,
+  balatroJokerByUnlockItemId,
+  popularityDecorItemMap,
+} from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 
 interface Props {
   path: string;
@@ -230,6 +242,54 @@ const sparrowMailJumpTitleBind = sparrowMailMatch
   : null;
 const sparrowMailTitleBind = sparrowMailMatch
   ? p.tf((l) => sparrowMailTitle(sparrowMailMatch, l))
+  : null;
+
+// City Affairs cross-links (Curio Exchange, Core currencies, Salon passes, Scarlet Gambit cards, Milestone decors)
+const caExchangeEntries = exchangeByItemId.get(item.id) ?? [];
+const caCoreCurrencyIds = new Set([
+  cityAffairsData.config.currency_item_id,
+  cityAffairsData.config.free_time_item_id,
+  cityAffairsData.config.restore_item_id,
+]);
+const caIsCoreCurrency = caCoreCurrencyIds.has(item.id);
+const caSalonPass = salonByPassItemId.get(item.id) ?? null;
+const caJokerUnlock = balatroJokerByUnlockItemId.get(item.id) ?? null;
+const caDecorInfo = popularityDecorItemMap.get(item.id) ?? null;
+
+const caExTitleBind =
+  caExchangeEntries.length > 0 ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossItemExchangeTitle) : null;
+const caCurrencyTitleBind = caIsCoreCurrency
+  ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossItemCurrencyTitle)
+  : null;
+const caCurrencyDescBind = caIsCoreCurrency
+  ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossItemCurrencyDesc)
+  : null;
+const caPassTitleBind = caSalonPass ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossItemPassTitle) : null;
+const caPassMetaBind = caSalonPass
+  ? p.tf((l) =>
+      CITY_AFFAIRS_STRINGS[l].crossItemPassMetaFmt
+        .replace('{n}', String(caSalonPass.pass_required))
+        .replace('{salon}', textOf(caSalonPass.names, l)),
+    )
+  : null;
+const caJokerTitleBind = caJokerUnlock ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossItemJokerTitle) : null;
+const caJokerMetaBind = caJokerUnlock
+  ? p.tf((l) =>
+      CITY_AFFAIRS_STRINGS[l].crossItemJokerMetaFmt.replace('{joker}', textOf(caJokerUnlock.names, l)),
+    )
+  : null;
+const caDecorTitleBind = caDecorInfo ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossItemDecorTitle) : null;
+const caDecorMetaBind = caDecorInfo
+  ? p.tf((l) =>
+      CITY_AFFAIRS_STRINGS[l].crossItemDecorMetaFmt
+        .replace(
+          '{source}',
+          caDecorInfo.kind === 'sojourn'
+            ? textOf(cityAffairsData.terms.sojourn, l)
+            : textOf(cityAffairsData.terms.popularity, l),
+        )
+        .replace('{lv}', String(caDecorInfo.level)),
+    )
   : null;
 
 const sources = item.sources ?? [];
@@ -450,6 +510,80 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
       <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
     </a>
   )}
+
+  {caIsCoreCurrency && caCurrencyTitleBind && caCurrencyDescBind && (
+    <a class="eq-item-jump-card" href={moduleHref('city-affairs')}>
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" {...caCurrencyTitleBind.attrs}>{caCurrencyTitleBind.text}</span>
+        <span class="eq-item-jump-card__meta" {...caCurrencyDescBind.attrs}>{caCurrencyDescBind.text}</span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {caSalonPass && caPassTitleBind && caPassMetaBind && (
+    <a class="eq-item-jump-card" href={cityAffairsSalonAnchorHref(caSalonPass.house_id)}>
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" {...caPassTitleBind.attrs}>{caPassTitleBind.text}</span>
+        <span class="eq-item-jump-card__meta" {...caPassMetaBind.attrs}>{caPassMetaBind.text}</span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {caJokerUnlock && caJokerTitleBind && caJokerMetaBind && (
+    <a class="eq-item-jump-card" href={cityAffairsJokerAnchorHref(caJokerUnlock.id)}>
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" {...caJokerTitleBind.attrs}>{caJokerTitleBind.text}</span>
+        <span class="eq-item-jump-card__meta" {...caJokerMetaBind.attrs}>{caJokerMetaBind.text}</span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {caDecorInfo && caDecorTitleBind && caDecorMetaBind && (
+    <a
+      class="eq-item-jump-card"
+      href={
+        caDecorInfo.kind === 'sojourn'
+          ? `${cityAffairsSubHref('scarlet-gambit')}#sojourn-${caDecorInfo.level}`
+          : `${moduleHref('city-affairs')}#pop-lv-${caDecorInfo.level}`
+      }
+    >
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" {...caDecorTitleBind.attrs}>{caDecorTitleBind.text}</span>
+        <span class="eq-item-jump-card__meta" {...caDecorMetaBind.attrs}>{caDecorMetaBind.text}</span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {caExchangeEntries.length > 0 && caExTitleBind && caExchangeEntries.map((gd) => {
+    const metaBind = p.tf((l) => {
+      const s = CITY_AFFAIRS_STRINGS[l];
+      const limitStr =
+        gd.limit_type === 'forever'
+          ? s.limitForeverFmt.replace('{n}', String(gd.limit_num))
+          : s.limitUnlimitedLabel;
+      const popStr =
+        gd.require_popularity_level != null
+          ? ` · ${s.reqPopLvFmt.replace('{n}', String(gd.require_popularity_level))}`
+          : '';
+      return s.crossItemExchangeMetaFmt
+        .replace('{cost}', new Intl.NumberFormat('en-US').format(gd.cost_num))
+        .replace('{limit}', limitStr)
+        .replace('{pop}', popStr);
+    });
+    return (
+      <a class="eq-item-jump-card" href={cityAffairsExchangeTabHref(gd.tab_key)}>
+        <span class="eq-item-jump-card__main">
+          <span class="eq-item-jump-card__title" {...caExTitleBind.attrs}>{caExTitleBind.text}</span>
+          <span class="eq-item-jump-card__meta" {...metaBind.attrs}>{metaBind.text}</span>
+        </span>
+        <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+      </a>
+    );
+  })}
 
   {(descBind || item.description_unverified) && (
     <section>
@@ -887,9 +1021,21 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
         <ul class="source-list">
           {sources.map((source) => {
             const srcName = p.th(source.names);
+            const jumpHref =
+              source.id === 13404
+                ? cityAffairsSubHref('exchange')
+                : source.id === 13402
+                  ? moduleHref('city-affairs')
+                  : null;
             return (
               <li>
-                <span {...srcName.attrs} set:html={srcName.html} />
+                {jumpHref ? (
+                  <a href={jumpHref} style="color: var(--accent-brass-hi); text-decoration: none;">
+                    <span {...srcName.attrs} set:html={srcName.html} /> →
+                  </a>
+                ) : (
+                  <span {...srcName.attrs} set:html={srcName.html} />
+                )}
                 <span class="src-id">#{source.id}</span>
               </li>
             );

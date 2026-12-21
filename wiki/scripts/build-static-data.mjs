@@ -172,6 +172,10 @@ const rawDungeons = readJson('dungeons_wiki_data.json');
 const rawAchievements = readJson('achievements.json');
 const rawMemoryVault = readJson('memory_vault.json');
 const rawSparrowMail = readJson('sparrow_mail.json');
+const rawCityAffairs = readJson('city_affairs.json');
+const caJokersById = new Map(
+  (rawCityAffairs.pursuits?.scarlet_gambit?.jokers ?? []).map((j) => [j.id, j]),
+);
 const smCatById = new Map((rawSparrowMail.categories ?? []).map((c) => [c.id, c]));
 const smLetters = [...(rawSparrowMail.letters ?? [])];
 const rawCommForMail = existsSync(path.join(outputDir, 'commissions.json'))
@@ -206,6 +210,9 @@ const achievementsManifest = {};
 const memoryVaultBooksManifest = {};
 const memoryVaultObsManifest = {};
 const sparrowMailManifest = {};
+const cityAffairsExchangeManifest = {};
+const cityAffairsBalatroManifest = {};
+const cityAffairsCoffeeManifest = {};
 
 // Build item categories once
 const itemCategoriesMap = new Map();
@@ -630,6 +637,133 @@ for (const lang of LOCALES) {
   });
   const smFile = writeHashed(publicDataDir, `sparrow-mail-${lang}`, smRows, keepData);
   sparrowMailManifest[lang] = `/data/${smFile}`;
+
+  // City Affairs: Curio Exchange (Shop 302, 71 goods)
+  const caExTabs = {};
+  for (const tab of rawCityAffairs.exchange?.tabs ?? []) {
+    caExTabs[tab.key] = textOf(tab.names, lang) || tab.key;
+  }
+  const caExGoods = (rawCityAffairs.exchange?.goods ?? []).map((g) => {
+    const it = itemByIdAll.get(g.item_id);
+    const name = textOf(it?.names, lang) || `Item ${g.item_id}`;
+    const typeName = textOf(it?.type?.names, lang) || '';
+    const jk = g.unlocks_joker_id != null ? caJokersById.get(g.unlocks_joker_id) : null;
+    const jokerName = jk ? textOf(jk.names, lang) : '';
+    const row = {
+      id: g.id,
+      name,
+      typeName,
+      search: `${name} ${typeName} ${jokerName} ${g.item_id} ${g.id}`.toLowerCase(),
+    };
+    if (jokerName) row.jokerName = jokerName;
+    return row;
+  });
+  const caExFile = writeHashed(
+    publicDataDir,
+    `city-affairs-exchange-${lang}`,
+    { tabs: caExTabs, goods: caExGoods },
+    keepData,
+  );
+  cityAffairsExchangeManifest[lang] = `/data/${caExFile}`;
+
+  // City Affairs: Scarlet Gambit (72 jokers + 18 tarots + 9 planets + 8 buffs + 9 hands + 5 editions)
+  const sgRaw = rawCityAffairs.pursuits?.scarlet_gambit ?? {};
+  const sgJokers = {};
+  for (const j of sgRaw.jokers ?? []) {
+    const rawDesc = j.descriptions?.[lang]?.trim() || j.descriptions?.zh?.trim() || '';
+    sgJokers[String(j.id)] = {
+      name: textOf(j.names, lang) || `#${j.id}`,
+      html: renderRichText(rawDesc),
+      plain: stripRichText(rawDesc),
+    };
+  }
+  const sgTarots = {};
+  for (const t of sgRaw.tarots ?? []) {
+    const rawDesc = t.descriptions?.[lang]?.trim() || t.descriptions?.zh?.trim() || '';
+    sgTarots[String(t.id)] = {
+      name: textOf(t.names, lang) || `#${t.id}`,
+      html: renderRichText(rawDesc),
+      plain: stripRichText(rawDesc),
+    };
+  }
+  const sgPlanets = {};
+  for (const pl of sgRaw.planets ?? []) {
+    const rawDesc = pl.descriptions?.[lang]?.trim() || pl.descriptions?.zh?.trim() || '';
+    sgPlanets[String(pl.id)] = {
+      name: textOf(pl.names, lang) || `#${pl.id}`,
+      html: renderRichText(rawDesc),
+      plain: stripRichText(rawDesc),
+    };
+  }
+  const sgBuffs = {};
+  for (const bf of sgRaw.buffs ?? []) {
+    const rawDesc = bf.descriptions?.[lang]?.trim() || bf.descriptions?.zh?.trim() || '';
+    sgBuffs[String(bf.id)] = {
+      name: textOf(bf.names, lang) || `#${bf.id}`,
+      html: renderRichText(rawDesc),
+      plain: stripRichText(rawDesc),
+    };
+  }
+  const sgHands = {};
+  for (const h of sgRaw.hands ?? []) {
+    const rawDesc = h.descriptions?.[lang]?.trim() || h.descriptions?.zh?.trim() || '';
+    sgHands[String(h.id)] = {
+      name: textOf(h.names, lang) || `#${h.id}`,
+      html: renderRichText(rawDesc),
+    };
+  }
+  const sgEditions = {};
+  for (const ed of sgRaw.editions ?? []) {
+    const rawDesc = ed.descriptions?.[lang]?.trim() || ed.descriptions?.zh?.trim() || '';
+    sgEditions[String(ed.index)] = {
+      name: textOf(ed.names, lang) || ed.key,
+      html: renderRichText(rawDesc),
+    };
+  }
+  const caBalatroFile = writeHashed(
+    publicDataDir,
+    `city-affairs-balatro-${lang}`,
+    {
+      jokers: sgJokers,
+      tarots: sgTarots,
+      planets: sgPlanets,
+      buffs: sgBuffs,
+      hands: sgHands,
+      editions: sgEditions,
+    },
+    keepData,
+  );
+  cityAffairsBalatroManifest[lang] = `/data/${caBalatroFile}`;
+
+  // City Affairs: Coffeehouse 132 orders + bean/addin names
+  const cfRaw = rawCityAffairs.pursuits?.coffeehouse ?? {};
+  const cfBeans = {};
+  for (const b of cfRaw.beans ?? []) {
+    cfBeans[String(b.id)] = textOf(b.names, lang) || `#${b.id}`;
+  }
+  const cfAddins = {};
+  for (const a of cfRaw.addins ?? []) {
+    cfAddins[String(a.id)] = textOf(a.names, lang) || `#${a.id}`;
+  }
+  const cfOrders = (cfRaw.orders ?? []).map((o) => {
+    const rawDesc = o.descriptions?.[lang]?.trim() || o.descriptions?.zh?.trim() || '';
+    const plain = stripRichText(rawDesc);
+    const beanNm = o.bean_id != null ? cfBeans[String(o.bean_id)] || '' : '';
+    const addinNms = (o.addin_ids ?? []).map((aid) => cfAddins[String(aid)] || '').join(' ');
+    return {
+      id: o.id,
+      html: renderRichText(rawDesc),
+      plain,
+      search: `${o.id} ${plain} ${beanNm} ${addinNms}`.toLowerCase(),
+    };
+  });
+  const caCoffeeFile = writeHashed(
+    publicDataDir,
+    `city-affairs-coffee-${lang}`,
+    { beans: cfBeans, addins: cfAddins, orders: cfOrders },
+    keepData,
+  );
+  cityAffairsCoffeeManifest[lang] = `/data/${caCoffeeFile}`;
 }
 
 // ---- 2b. Commission dialogue 11-language bucketed chunks (non-zh lazy hydration) ----
@@ -798,7 +932,10 @@ export type ListDataKind =
   | 'achievements'
   | 'memoryVaultBooks'
   | 'memoryVaultObs'
-  | 'sparrowMail';
+  | 'sparrowMail'
+  | 'cityAffairsExchange'
+  | 'cityAffairsBalatro'
+  | 'cityAffairsCoffee';
 
 export const ASSET_MANIFEST: {
   i18n: Record<Locale, string>;
@@ -818,6 +955,9 @@ export const ASSET_MANIFEST: {
       memoryVaultBooks: memoryVaultBooksManifest,
       memoryVaultObs: memoryVaultObsManifest,
       sparrowMail: sparrowMailManifest,
+      cityAffairsExchange: cityAffairsExchangeManifest,
+      cityAffairsBalatro: cityAffairsBalatroManifest,
+      cityAffairsCoffee: cityAffairsCoffeeManifest,
     },
     dialogues: dialoguesManifest,
     search: searchManifest,

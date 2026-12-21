@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { stripRichText } from '../src/data/richText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
 import { MEMORY_VAULT_STRINGS } from '../src/data/memoryVaultStrings.ts';
+import { CITY_AFFAIRS_STRINGS } from '../src/data/cityAffairsStrings.ts';
 import { BLESSING_STRINGS } from '../src/data/hotelStrings.ts';
 import { blessingQualityTier, summarizeBlessings } from '../src/data/hotelBlessings.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
@@ -93,6 +94,7 @@ export function buildSearchIndexes() {
     'achievements',
     'memory-vault',
     'sparrow-mail',
+    'city-affairs',
     'guides',
     ...(includeCommissions ? ['commissions'] : []),
   ];
@@ -204,6 +206,8 @@ export function buildSearchIndexes() {
   const rawSparrowMail = readJson('sparrow_mail.json');
   const smCatById = new Map((rawSparrowMail.categories ?? []).map((c) => [c.id, c]));
   const smLetters = [...(rawSparrowMail.letters ?? [])];
+
+  const rawCityAffairs = readJson('city_affairs.json');
 
   let commissionPlacements = [];
   let taskTypeById = new Map();
@@ -443,6 +447,85 @@ export function buildSearchIndexes() {
       const commName = commTask ? textOf(commTask.names, lang) : '';
       const subParts = Array.from(new Set([catName, sender, charName, commName].filter(Boolean)));
       rows.push([smIdx, l.id, title, subParts.join(' · '), l.is_wax_sealed ? 5 : 0, '', toShortIcon(l.sender_icon)]);
+    }
+
+    // city-affairs (138 high-value anchor & hub entries; excludes 68 Shop 302 items & 132 coffee orders)
+    const caIdx = modIdxOf('city-affairs');
+    const caPack = CITY_AFFAIRS_STRINGS[lang];
+    const caModLabel = ui.navCityAffairs;
+    const caTerms = rawCityAffairs.terms ?? {};
+    const caPursuits = rawCityAffairs.pursuits ?? {};
+    const caSg = caPursuits.scarlet_gambit ?? {};
+    const caCoffee = caPursuits.coffeehouse ?? {};
+    const caEq = caPursuits.equestrian ?? {};
+    const caPeril = caPursuits.perilous ?? {};
+    const caPursuitBySlug = new Map((caPursuits.entries ?? []).map((e) => [e.slug, e]));
+
+    // 6 subpage hubs
+    rows.push([caIdx, 'exchange', textOf(caTerms.exchange, lang) || caPack.exchangeTitle, caModLabel, 0, '', '']);
+    rows.push([caIdx, 'salons', textOf(caTerms.salons, lang) || caPack.salonsTitle, caModLabel, 0, '', '']);
+    for (const slug of ['scarlet-gambit', 'coffeehouse', 'equestrian', 'perilous']) {
+      const ent = caPursuitBySlug.get(slug);
+      const tName = textOf(ent?.titles, lang) || slug;
+      rows.push([caIdx, slug, tName, `${caModLabel} · ${textOf(caTerms.pursuits, lang)}`, 0, '', toShortIcon(ent?.banner)]);
+    }
+
+    // 4 Intel Zone salons
+    const salonsSub = textOf(caTerms.salons, lang) || caPack.salonsTitle;
+    for (const s of rawCityAffairs.salons?.estates ?? []) {
+      const sName = textOf(s.names, lang) || `#${s.house_id}`;
+      const regName = textOf(s.region_names, lang);
+      const subName = textOf(s.subregion_names, lang);
+      const subParts = [salonsSub, regName, subName].filter(Boolean);
+      rows.push([caIdx, s.house_id, sName, subParts.join(' · '), 0, 'salons/#salon-', toShortIcon(s.image)]);
+    }
+
+    // Scarlet Gambit: 72 jokers + 18 tarots + 9 planets + 8 buffs + 6 decks
+    const sgLabel = textOf(caPursuitBySlug.get('scarlet-gambit')?.titles, lang) || caPack.sgTitle;
+    for (const j of caSg.jokers ?? []) {
+      const jName = textOf(j.names, lang) || `#${j.id}`;
+      const subParts = [sgLabel, caPack.sgTabJokers].filter(Boolean);
+      rows.push([caIdx, j.id, jName, subParts.join(' · '), j.quality + 1, 'scarlet-gambit/#joker-', toShortIcon(j.icon)]);
+    }
+    for (const t of caSg.tarots ?? []) {
+      const tName = textOf(t.names, lang) || `#${t.id}`;
+      rows.push([caIdx, t.id, tName, `${sgLabel} · ${caPack.sgTarotsTitle}`, 0, 'scarlet-gambit/#tarot-', toShortIcon(t.icon)]);
+    }
+    for (const pl of caSg.planets ?? []) {
+      const pName = textOf(pl.names, lang) || `#${pl.id}`;
+      rows.push([caIdx, pl.id, pName, `${sgLabel} · ${caPack.sgPlanetsTitle}`, 0, 'scarlet-gambit/#planet-', toShortIcon(pl.icon)]);
+    }
+    for (const bf of caSg.buffs ?? []) {
+      const bName = textOf(bf.names, lang) || `#${bf.id}`;
+      rows.push([caIdx, bf.id, bName, `${sgLabel} · ${caPack.sgBuffsTitle}`, 0, 'scarlet-gambit/#buff-', toShortIcon(bf.icon)]);
+    }
+    for (const dk of caSg.decks ?? []) {
+      const dName = textOf(dk.names, lang) || `#${dk.id}`;
+      const cName = getCharName(dk.character_id, lang);
+      rows.push([caIdx, dk.id, dName, `${sgLabel} · ${cName}`, 5, 'scarlet-gambit/#deck-', toShortIcon(dk.back_icon)]);
+    }
+
+    // Coffeehouse: 8 stages
+    const cfLabel = textOf(caPursuitBySlug.get('coffeehouse')?.titles, lang) || caPack.coffeeTitle;
+    for (const st of caCoffee.stages ?? []) {
+      const stName = textOf(st.names, lang) || `#${st.id}`;
+      rows.push([caIdx, st.id, stName, cfLabel, 0, 'coffeehouse/#stage-', '']);
+    }
+
+    // Equestrian: 4 standard tracks
+    const eqLabel = textOf(caPursuitBySlug.get('equestrian')?.titles, lang) || caPack.eqTitle;
+    for (const tr of (caEq.tracks ?? []).filter((x) => !x.is_quest_track)) {
+      const trName = textOf(tr.names, lang) || `#${tr.id}`;
+      rows.push([caIdx, tr.id, trName, eqLabel, 0, 'equestrian/#track-', toShortIcon(tr.map_image)]);
+    }
+
+    // Perilous: 3 target types
+    const prLabel = textOf(caPursuitBySlug.get('perilous')?.titles, lang) || caPack.perilousTitle;
+    for (const tg of caPeril.targets ?? []) {
+      const tgName = textOf(tg.names, lang) || tg.key;
+      const orgName = textOf(tg.organization_names, lang);
+      const subParts = [prLabel, orgName].filter(Boolean);
+      rows.push([caIdx, tg.key, tgName, subParts.join(' · '), 0, 'perilous/#target-', toShortIcon(tg.icon)]);
     }
 
     // 9: guides (mechanics research monographs)

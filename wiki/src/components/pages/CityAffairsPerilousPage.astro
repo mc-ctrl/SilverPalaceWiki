@@ -1,0 +1,298 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import { cityAffairsData, perilous } from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { enemies, enemyName } from '../../data/enemies';
+import { assetUrl, enemyHref, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const enemyById = new Map(enemies.map((e) => [e.id, e]));
+const personalityById = new Map(perilous.personalities.map((pr) => [pr.id, pr]));
+const targetByKey = new Map(perilous.targets.map((t) => [t.key, t]));
+
+const regionsMap = new Map<number, (typeof perilous.spots)[number]['region_names']>();
+for (const sp of perilous.spots) {
+  if (sp.region_id != null && !regionsMap.has(sp.region_id)) {
+    regionsMap.set(sp.region_id, sp.region_names);
+  }
+}
+const regionEntries = [...regionsMap.entries()].sort((a, b) => a[0] - b[0]);
+
+const titleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousTitle);
+const leadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousLead);
+const backBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].backToCityAffairs);
+const targetsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousTargetsTitle);
+const spotsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousSpotsTitle);
+const profilesTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousProfilesTitle);
+const personalitiesTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousPersonalitiesTitle);
+const linkedEnemiesBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousLinkedEnemies);
+const filterAllBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].filterAll);
+const targetColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousTargetCol);
+const regionColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousRegionCol);
+const coordsColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousCoordsCol);
+const rangeColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousRangeCol);
+const personalitiesColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousPersonalitiesCol);
+const rewardsColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousRewardsCol);
+
+const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} · ${UI[l].cityAffairsTitle}`);
+---
+<Base
+  title={`${pageTitle} · ${ui.siteTitle}`}
+  description={CITY_AFFAIRS_STRINGS.zh.perilousLead}
+  path={path}
+  activeNav="city-affairs"
+  dataGeneratedAt={cityAffairsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.cityAffairsTitle, i18n: 'cityAffairsTitle', href: moduleHref('city-affairs') },
+    { label: titleBind.text, tKey: p.keyFn((l) => CITY_AFFAIRS_STRINGS[l].perilousTitle) },
+  ]}
+>
+  <div class="ca-back-row">
+    <a class="ca-back-link" href={moduleHref('city-affairs')}>
+      <span {...backBind.attrs}>{backBind.text}</span>
+    </a>
+  </div>
+
+  <div class="page-heading">
+    <h1 {...titleBind.attrs}>{titleBind.text}</h1>
+    <p class="lead" {...leadBind.attrs}>{leadBind.text}</p>
+  </div>
+
+  <div id="ca-perilous-root">
+    <!-- 3 Perilous Targets -->
+    <section class="ca-section" style="margin-top: 0;">
+      <div class="ca-section__head">
+        <h2 class="ca-section__title" {...targetsTitleBind.attrs}>{targetsTitleBind.text}</h2>
+      </div>
+      <div class="ca-target-grid">
+        {perilous.targets.map((target) => {
+          const nmBind = p.t(target.names);
+          const descBind = p.t(target.descriptions);
+          const orgBind = p.t(target.organization_names);
+          const countBind = p.tf((l) =>
+            CITY_AFFAIRS_STRINGS[l].perilousSpotsCountFmt.replace('{n}', String(target.spot_count)),
+          );
+          const iconUrl = assetUrl(target.icon);
+          return (
+            <article id={`target-${target.key}`} class="ca-target-card arch-frame">
+              <div class="ca-target-card__head">
+                {iconUrl && <img class="ca-target-card__icon" src={iconUrl} alt="" loading="lazy" />}
+                <div>
+                  <h3 class="ca-salon-card__title" {...nmBind.attrs}>{nmBind.text}</h3>
+                  <div class="ca-ex-card__badges" style="margin-top: 4px;">
+                    {orgBind.text && <span class="ca-badge ca-badge--crimson" {...orgBind.attrs}>{orgBind.text}</span>}
+                    <span class="ca-badge ca-badge--brass" {...countBind.attrs}>{countBind.text}</span>
+                  </div>
+                </div>
+              </div>
+              {descBind.text && <p class="ca-salon-card__desc" {...descBind.attrs}>{descBind.text}</p>}
+              <div>
+                <div class="ca-salon-stat__lbl" style="margin-bottom: 6px;" {...linkedEnemiesBind.attrs}>
+                  {linkedEnemiesBind.text}
+                </div>
+                <div class="ca-char-chips">
+                  {target.enemy_ids.map((eid) => {
+                    const en = enemyById.get(eid);
+                    if (!en) return null;
+                    const eb = p.tf((l) => enemyName(en, l));
+                    const eIcon = assetUrl(en.icon);
+                    return (
+                      <a class="ca-chip-link" href={enemyHref(eid)}>
+                        {eIcon && <img src={eIcon} alt="" loading="lazy" />}
+                        <span {...eb.attrs}>{eb.text}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- Shared Filter Bar for Spots & Profiles -->
+    <div class="ca-toolbar" style="margin-top: 22px;">
+      <div class="ca-toolbar__row">
+        <div class="ca-pill-group">
+          <button type="button" class="ca-pill is-active" data-perilous-target="">
+            <span {...filterAllBind.attrs}>{filterAllBind.text}</span>
+          </button>
+          {perilous.targets.map((t) => {
+            const tb = p.t(t.names);
+            return (
+              <button type="button" class="ca-pill" data-perilous-target={t.key}>
+                <span {...tb.attrs}>{tb.text}</span>
+              </button>
+            );
+          })}
+        </div>
+        <select id="ca-perilous-region" class="ca-select" aria-label="Region filter">
+          <option value="" {...filterAllBind.attrs}>{filterAllBind.text}</option>
+          {regionEntries.map(([rid, names]) => {
+            const rb = p.t(names);
+            return <option value={String(rid)} {...rb.attrs}>{rb.text}</option>;
+          })}
+        </select>
+        <span class="ca-count-label" id="ca-perilous-spot-count">
+          {perilous.spots.length} / {perilous.spots.length}
+        </span>
+      </div>
+    </div>
+
+    <!-- 16 Patrol Spots -->
+    <section class="ca-section" style="margin-top: 12px;">
+      <div class="ca-section__head">
+        <h2 class="ca-section__title" {...spotsTitleBind.attrs}>{spotsTitleBind.text}</h2>
+      </div>
+      <div class="ca-table-wrap">
+        <table class="ca-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th {...targetColBind.attrs}>{targetColBind.text}</th>
+              <th {...regionColBind.attrs}>{regionColBind.text}</th>
+              <th {...coordsColBind.attrs}>{coordsColBind.text}</th>
+              <th {...rangeColBind.attrs}>{rangeColBind.text}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {perilous.spots.map((sp) => {
+              const target = targetByKey.get(sp.target_key);
+              const tBind = p.t(target?.names, sp.target_key);
+              const rBind = p.t(sp.region_names);
+              const sBind = p.t(sp.subregion_names);
+              return (
+                <tr
+                  data-spot-row
+                  data-target={sp.target_key}
+                  data-region={sp.region_id != null ? String(sp.region_id) : ''}
+                >
+                  <td class="mono-num">#{sp.id}</td>
+                  <td><strong {...tBind.attrs}>{tBind.text}</strong></td>
+                  <td>
+                    <span {...rBind.attrs}>{rBind.text}</span>
+                    {sBind.text && (
+                      <>
+                        {' · '}
+                        <span {...sBind.attrs}>{sBind.text}</span>
+                      </>
+                    )}
+                  </td>
+                  <td class="mono-num">
+                    {sp.coords ? sp.coords.map((v) => Math.round(v)).join(', ') : '—'}
+                  </td>
+                  <td class="mono-num">{sp.range}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6 Personalities -->
+    <section class="ca-section">
+      <div class="ca-section__head">
+        <h2 class="ca-section__title" {...personalitiesTitleBind.attrs}>{personalitiesTitleBind.text}</h2>
+      </div>
+      <div class="ca-char-chips">
+        {perilous.personalities.map((pr) => {
+          const pb = p.t(pr.names);
+          return (
+            <span class="ca-badge">
+              <span {...pb.attrs}>{pb.text}</span>
+              <span class="mono-num">· Tier {pr.risk_tier}</span>
+            </span>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- 34 Profiles -->
+    <section class="ca-section">
+      <div class="ca-section__head">
+        <h2 class="ca-section__title" {...profilesTitleBind.attrs}>{profilesTitleBind.text}</h2>
+      </div>
+      <div class="ca-table-wrap">
+        <table class="ca-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th {...targetColBind.attrs}>{targetColBind.text}</th>
+              <th {...personalitiesColBind.attrs}>{personalitiesColBind.text}</th>
+              <th {...linkedEnemiesBind.attrs}>{linkedEnemiesBind.text}</th>
+              <th {...rewardsColBind.attrs}>{rewardsColBind.text}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {perilous.profiles.map((pf) => {
+              const target = targetByKey.get(pf.target_key);
+              const tBind = p.t(target?.names, pf.target_key);
+              const dBind = p.tf((l) =>
+                CITY_AFFAIRS_STRINGS[l].perilousDangerFmt.replace('{n}', String(pf.danger_degree)),
+              );
+              return (
+                <tr data-profile-row data-target={pf.target_key}>
+                  <td class="mono-num">#{pf.id}</td>
+                  <td>
+                    <strong {...tBind.attrs}>{tBind.text}</strong>{' '}
+                    <span class="ca-badge ca-badge--crimson" {...dBind.attrs}>{dBind.text}</span>
+                  </td>
+                  <td>
+                    <div class="ca-char-chips">
+                      {pf.personality_ids.map((pid) => {
+                        const pr = personalityById.get(pid);
+                        const pb = pr ? p.t(pr.names) : null;
+                        return (
+                          <span class="ca-badge" {...(pb?.attrs ?? {})}>
+                            {pb?.text ?? `#${pid}`}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="ca-char-chips">
+                      {pf.enemy_ids.map((eid) => {
+                        const en = enemyById.get(eid);
+                        if (!en) return null;
+                        const eb = p.tf((l) => enemyName(en, l));
+                        return (
+                          <a class="ca-chip-link" href={enemyHref(eid)}>
+                            <span {...eb.attrs}>{eb.text}</span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="ca-reward-list">
+                      {pf.rewards.map((rw) => <ItemLink itemId={rw.item_id} count={rw.count} p={p} />)}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { initPerilous } from '../../scripts/city-affairs-games';
+  initPerilous();
+</script>

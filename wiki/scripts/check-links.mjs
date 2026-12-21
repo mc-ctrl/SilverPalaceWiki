@@ -183,6 +183,10 @@ const manifestUrls = [
   ...(ASSET_MANIFEST.data.achievements ? Object.values(ASSET_MANIFEST.data.achievements) : []),
   ...(ASSET_MANIFEST.data.memoryVaultBooks ? Object.values(ASSET_MANIFEST.data.memoryVaultBooks) : []),
   ...(ASSET_MANIFEST.data.memoryVaultObs ? Object.values(ASSET_MANIFEST.data.memoryVaultObs) : []),
+  ...(ASSET_MANIFEST.data.sparrowMail ? Object.values(ASSET_MANIFEST.data.sparrowMail) : []),
+  ...(ASSET_MANIFEST.data.cityAffairsExchange ? Object.values(ASSET_MANIFEST.data.cityAffairsExchange) : []),
+  ...(ASSET_MANIFEST.data.cityAffairsBalatro ? Object.values(ASSET_MANIFEST.data.cityAffairsBalatro) : []),
+  ...(ASSET_MANIFEST.data.cityAffairsCoffee ? Object.values(ASSET_MANIFEST.data.cityAffairsCoffee) : []),
   ...(ASSET_MANIFEST.dialogues
     ? Object.values(ASSET_MANIFEST.dialogues).flatMap((byLang) => Object.values(byLang))
     : []),
@@ -1422,6 +1426,13 @@ for (const sampleRoute of [
   'memory-vault/observations/index.html',
   'sparrow-mail/index.html',
   'sparrow-mail/31150024/index.html',
+  'city-affairs/index.html',
+  'city-affairs/exchange/index.html',
+  'city-affairs/salons/index.html',
+  'city-affairs/scarlet-gambit/index.html',
+  'city-affairs/coffeehouse/index.html',
+  'city-affairs/equestrian/index.html',
+  'city-affairs/perilous/index.html',
   'guides/index.html',
   'guides/mechanics/index.html',
   'guides/mechanics/combat-guide/index.html',
@@ -1431,6 +1442,78 @@ for (const sampleRoute of [
 ]) {
   if (!exactDistFiles.has(sampleRoute)) {
     semanticErrors.push(`missing published sample route: /${sampleRoute}`);
+  }
+}
+
+// 3k. City Affairs consistency & cross-module backlink checks
+{
+  const rawBalatroTagRe = /<(?:Snow|Flower|Moon|Wind|H_Red_30_A|H_Blue_30_A|H_Yellow_30_A|TarotColor|EnhancementColor|PlanetColor|Colorful|Lucky|hyperlink)\b/i;
+  for (const caRoute of [
+    'city-affairs/index.html',
+    'city-affairs/exchange/index.html',
+    'city-affairs/salons/index.html',
+    'city-affairs/scarlet-gambit/index.html',
+    'city-affairs/coffeehouse/index.html',
+    'city-affairs/equestrian/index.html',
+    'city-affairs/perilous/index.html',
+  ]) {
+    const html = readDistHtml(caRoute);
+    if (!html) continue;
+    if (rawBalatroTagRe.test(html)) {
+      const m = html.match(rawBalatroTagRe);
+      semanticErrors.push(`${caRoute} leaked unparsed rich-text tag: ${m?.[0]}`);
+    }
+  }
+  // Check Balatro lazy JSONs across all 12 locales for unparsed tags
+  for (const [lang, url] of Object.entries(ASSET_MANIFEST.data.cityAffairsBalatro ?? {})) {
+    const full = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(full)) continue;
+    const raw = readFileSync(full, 'utf-8');
+    if (rawBalatroTagRe.test(raw)) {
+      const m = raw.match(rawBalatroTagRe);
+      semanticErrors.push(`cityAffairsBalatro (${lang}) leaked unparsed rich-text tag: ${m?.[0]}`);
+    }
+  }
+  // Check 12-locale search index parity for city-affairs
+  let caSearchExpected = null;
+  for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
+    const full = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(full)) continue;
+    const parsed = JSON.parse(readFileSync(full, 'utf-8'));
+    const modIdx = (parsed.m || []).indexOf('city-affairs');
+    if (modIdx < 0) {
+      semanticErrors.push(`search index (${lang}) missing city-affairs module`);
+      continue;
+    }
+    const cnt = (parsed.r || []).filter((r) => r[0] === modIdx).length;
+    if (caSearchExpected === null) caSearchExpected = cnt;
+    else if (cnt !== caSearchExpected) {
+      semanticErrors.push(`search index (${lang}) city-affairs count ${cnt} != zh count ${caSearchExpected}`);
+    }
+  }
+  if (caSearchExpected !== 138) {
+    semanticErrors.push(`search index city-affairs count ${caSearchExpected} != expected 138`);
+  }
+  // Spot-check all 7 bidirectional cross-links in built HTML
+  const backlinkChecks = [
+    ['items/21100008/index.html', '/city-affairs/'],
+    ['items/12053002/index.html', '/city-affairs/exchange/#tab-materials'],
+    ['items/32000002/index.html', '/city-affairs/scarlet-gambit/#joker-'],
+    ['characters/1504/index.html', 'id="char-city-affairs"'],
+    ['acquaintances/index.html', '/city-affairs/exchange/#tab-gifts'],
+    ['acquaintances/index.html', '/city-affairs/salons/'],
+    ['motives/12053002/index.html', '/city-affairs/exchange/#tab-materials'],
+    ['sparrow-mail/31150015/index.html', '/city-affairs/coffeehouse/'],
+    ['sparrow-mail/31150016/index.html', '/city-affairs/scarlet-gambit/'],
+    ['enemies/36001/index.html', '/city-affairs/perilous/#target-werewolf'],
+    ['achievements/30401/index.html', '/city-affairs/scarlet-gambit/'],
+    ['achievements/20105/index.html', '/city-affairs/equestrian/'],
+  ];
+  for (const [rel, needle] of backlinkChecks) {
+    const html = readDistHtml(rel);
+    if (!html || !html.includes(needle)) {
+      semanticErrors.push(`City Affairs backlink missing in ${rel}: expected "${needle}"`);
+    }
   }
 }
 

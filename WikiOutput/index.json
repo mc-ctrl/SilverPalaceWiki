@@ -97,5 +97,27 @@
     "generated_at": "2026-12-21T11:41:28+0800"
   },
   "SparrowMailCount": 36,
-  "SparrowMailFollowUpCount": 40
+  "SparrowMailFollowUpCount": 40,
+  "city_affairs": {
+    "popularity_levels": 10,
+    "exchange_goods": 71,
+    "exchange_unique_items": 68,
+    "salons": 4,
+    "salon_characters": 15,
+    "balatro_jokers": 72,
+    "balatro_tarots": 18,
+    "balatro_planets": 9,
+    "balatro_hands": 9,
+    "balatro_buffs": 8,
+    "balatro_decks": 6,
+    "balatro_levels": 23,
+    "balatro_sojourn_levels": 20,
+    "coffee_stages": 8,
+    "coffee_orders": 132,
+    "equestrian_tracks": 4,
+    "equestrian_quest_tracks": 2,
+    "equestrian_riders": 21,
+    "perilous_spots": 16,
+    "perilous_profiles": 34
+  }
 }

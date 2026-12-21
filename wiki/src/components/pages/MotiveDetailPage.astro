@@ -19,7 +19,9 @@ import { stripRichText } from '../../data/richText';
 import { numLocale } from '../../data/attributeRules';
 import { itemById } from '../../data/items';
 import { decomposeExpFilled, identityIcon } from '../../data/characters';
-import { assetUrl, fullArtUrl, motiveHref, moduleHref, optArtUrl } from '../../data/paths';
+import { assetUrl, fullArtUrl, motiveHref, moduleHref, optArtUrl, cityAffairsExchangeTabHref } from '../../data/paths';
+import { exchangeByItemId } from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 
 interface Props {
   path: string;
@@ -203,6 +205,10 @@ const breakGalleryItems = breakSkin ? buildMotiveGalleryItems(breakSkin, 'motive
 const rarityClass = motive.Rare >= 5 ? 'motive-stage--r5' : motive.Rare === 4 ? 'motive-stage--r4' : 'motive-stage--r3';
 const prevBind = prev ? p.tf((l) => motiveName(prev, l)) : null;
 const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
+const caMotiveExchange = (exchangeByItemId.get(motive.ID) ?? [])[0] ?? null;
+const caEyebrowBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCardEyebrow) : null;
+const caMotiveTitleBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossMotiveExchangeTitle) : null;
+const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossMotiveExchangeDesc) : null;
 ---
 <Base
   title={titleText}
@@ -364,6 +370,17 @@ const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
       </div>
     </div>
   </div>
+
+  {caMotiveExchange && caEyebrowBind && caMotiveTitleBind && caMotiveDescBind && (
+    <a class="ca-cross-card" href={cityAffairsExchangeTabHref('materials')}>
+      <span>
+        <span class="ca-cross-card__eyebrow" {...caEyebrowBind.attrs}>{caEyebrowBind.text}</span>
+        <strong class="ca-cross-card__title" {...caMotiveTitleBind.attrs}>{caMotiveTitleBind.text}</strong>
+        <span class="ca-cross-card__desc" {...caMotiveDescBind.attrs}>{caMotiveDescBind.text}</span>
+      </span>
+      <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
 
   <section id="motive-skins-section">
     <div class="section-title">

@@ -4,6 +4,7 @@ import { attackLabels } from '../../data/skillAttacks';
 import SkillAttacks from '../SkillAttacks.astro';
 import CharacterHilbertSection from '../CharacterHilbertSection.astro';
 import CharacterReactorSection from '../CharacterReactorSection.astro';
+import CharacterCityAffairsSection from '../CharacterCityAffairsSection.astro';
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
@@ -33,6 +34,10 @@ import { stripRichText } from '../../data/richText';
 import { itemById } from '../../data/items';
 import { hilbertCharacterById } from '../../data/hotel';
 import { reactorRecommendByCharId } from '../../data/reactor';
+import {
+  salonSkillByCharacterId,
+  balatroDeckByCharacterId,
+} from '../../data/cityAffairs';
 import { numLocale } from '../../data/attributeRules';
 import { elementByIdNum } from '../../data/elements';
 import {
@@ -113,6 +118,9 @@ const statLevelData = Array.from({ length: maxLevel }, (_, i) => ({
 const motives = signatureMotives(character);
 const hilbertProfile = hilbertCharacterById.get(character.id) ?? null;
 const reactorRecommend = reactorRecommendByCharId.get(character.id) ?? null;
+const caSalonSkill = salonSkillByCharacterId.get(character.id) ?? null;
+const caBalatroDeck = balatroDeckByCharacterId.get(character.id) ?? null;
+const hasCityAffairs = Boolean(caSalonSkill || caBalatroDeck);
 const bioData = character.bio;
 const bioSummaryBind = bioData?.identity
   ? p.tf((l) => stripRichText(textOf(bioData.identity, l)))
@@ -379,6 +387,9 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
     )}
     {hilbertProfile && (
       <a class="char-anchor-pill" href="#char-hilbert" data-i18n="navHotel">{ui.navHotel}</a>
+    )}
+    {hasCityAffairs && (
+      <a class="char-anchor-pill" href="#char-city-affairs" data-i18n="navCityAffairs">{ui.navCityAffairs}</a>
     )}
     <a class="char-anchor-pill" href="#char-skins-section" data-i18n="charSkinsSectionLabel">{ui.charSkinsSectionLabel}</a>
     {(character.talent_nodes?.length ?? 0) > 0 && (
@@ -943,6 +954,15 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         <h2 data-i18n="navHotel">{ui.navHotel}</h2>
       </div>
       <CharacterHilbertSection character={character} profile={hilbertProfile} elementColor={elementColor} p={p} />
+    </section>
+  )}
+
+  {hasCityAffairs && (
+    <section id="char-city-affairs" class="char-anchor-section">
+      <div class="section-title">
+        <h2 data-i18n="navCityAffairs">{ui.navCityAffairs}</h2>
+      </div>
+      <CharacterCityAffairsSection salonSkill={caSalonSkill} balatroDeck={caBalatroDeck} p={p} />
     </section>
   )}
 

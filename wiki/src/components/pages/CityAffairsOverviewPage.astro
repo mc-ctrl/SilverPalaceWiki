@@ -1,0 +1,334 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  cityAffairsData,
+  popularityLevels,
+  exchangeGoods,
+  salonEstates,
+  pursuitEntries,
+  scarletGambit,
+  coffeehouse,
+  equestrian,
+  perilous,
+  balatroDeckById,
+  exchangeById,
+} from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { itemById } from '../../data/items';
+import {
+  assetUrl,
+  cityAffairsSubHref,
+  cityAffairsDeckAnchorHref,
+  cityAffairsExchangeTabHref,
+  moduleIcon,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const titleIcon = moduleIcon('city-affairs');
+const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
+
+// Dynamically sum crystals (770002) and shots (21100005 / 21100001)
+const sumItem = (lists: Array<Array<{ item_id: number; count: number }>>, itemId: number) =>
+  lists.reduce(
+    (acc, list) => acc + list.reduce((s, r) => s + (r.item_id === itemId ? r.count : 0), 0),
+    0,
+  );
+
+const allRewardBags = [
+  ...popularityLevels.map((l) => l.rewards),
+  ...scarletGambit.decks.flatMap((d) => d.levels.map((lv) => lv.rewards)),
+  ...scarletGambit.sojourn.map((s) => s.rewards),
+  ...coffeehouse.stages.flatMap((st) => [st.rank_rewards.S, st.rank_rewards.A, st.rank_rewards.B]),
+  ...equestrian.tracks
+    .filter((t) => !t.is_quest_track)
+    .flatMap((t) => [t.rewards.easy, t.rewards.normal, t.rewards.hard]),
+];
+
+const totalCrystals = sumItem(allRewardBags, 770002);
+const totalDeductionShots = sumItem(allRewardBags, 21100005);
+const totalDeductionPlusShots = sumItem(allRewardBags, 21100001);
+
+const overviewSubBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].overviewSubtitle);
+const kpiCrystalsBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].totalCrystalsLabel);
+const kpiShotsBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].totalShotsLabel);
+const kpiExchangeBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].totalExchangeLabel);
+const kpiSalonsBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].totalSalonsLabel);
+
+const economyTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].economyTitle);
+const pursuitsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].pursuitsSectionTitle);
+const popTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].popularitySectionTitle);
+const popNoteBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].popularityProgressNote);
+const enterBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].enterSection);
+
+const ftTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].freeTimeRuleTitle);
+const ftRecoverBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].freeTimeRecover);
+const ftCapBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].freeTimeCap);
+const ftItemBind = p.tf((l) =>
+  CITY_AFFAIRS_STRINGS[l].freeTimeItemRestore.replace('{n}', String(cityAffairsData.config.restore_item_amount)),
+);
+const ftRateBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].freeTimeExchangeRate);
+const ftCrystalBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].freeTimeCrystalExchange);
+
+const boundaryTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].boundaryNoticeTitle);
+const boundaryBodyBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].boundaryNoticeBody);
+const ruleSummaryBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].officialRuleSummary);
+const guideBodyBind = p.th(cityAffairsData.config.official_guides.overview.body);
+
+const levelColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].levelCol);
+const stepColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].stepCostCol);
+const cumColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].cumCostCol);
+const rewardsColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].rewardsCol);
+const unlocksColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].unlocksCol);
+
+const exchangeTermBind = p.t(cityAffairsData.terms.exchange);
+const exchangeLeadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].exchangeLead);
+const salonsTermBind = p.t(cityAffairsData.terms.salons);
+const salonsLeadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonsLead);
+
+const pursuitMeta: Record<string, string> = {
+  'scarlet-gambit': `${scarletGambit.jokers.length} · ${scarletGambit.decks.length} · ${scarletGambit.sojourn.length}`,
+  coffeehouse: `${coffeehouse.stages.length} · ${coffeehouse.orders.length}`,
+  equestrian: `${equestrian.tracks.filter((t) => !t.is_quest_track).length} · ${equestrian.riders.length}`,
+  perilous: `${perilous.targets.length} · ${perilous.spots.length}`,
+};
+
+const pursuitCards = pursuitEntries.map((entry, idx) => ({
+  entry,
+  folio: `MODE 0${idx + 1}`,
+  href: cityAffairsSubHref(entry.slug),
+  bannerUrl: assetUrl(entry.banner),
+  titleBind: p.t(entry.titles),
+  descBind: p.t(entry.descriptions),
+  statText: pursuitMeta[entry.slug] ?? '',
+}));
+
+const salonCoverArt = assetUrl(salonEstates[0]?.image);
+const exchangeCoverArt = assetUrl(salonEstates[2]?.image);
+
+const popularityRows = popularityLevels.map((row) => {
+  const unlockedDecks = row.unlock_deck_ids
+    .map((did) => balatroDeckById.get(did))
+    .filter((d): d is NonNullable<typeof d> => Boolean(d));
+  const unlockedGoods = row.unlock_exchange_ids
+    .map((gid) => exchangeById.get(gid))
+    .filter((g): g is NonNullable<typeof g> => Boolean(g));
+  const sampleGoods = unlockedGoods.slice(0, 3);
+  const extraGoodCount = Math.max(0, unlockedGoods.length - sampleGoods.length);
+  return {
+    row,
+    unlockedDecks: unlockedDecks.map((dk) => ({
+      id: dk.id,
+      bind: p.t(dk.names),
+    })),
+    sampleGoods: sampleGoods.map((gd) => ({
+      id: gd.id,
+      tabKey: gd.tab_key,
+      bind: p.t(itemById.get(gd.item_id)?.names, `#${gd.item_id}`),
+    })),
+    extraGoodCount,
+    hasUnlocks: unlockedDecks.length > 0 || unlockedGoods.length > 0,
+  };
+});
+
+p.setTitle((l) => `${UI[l].cityAffairsTitle} · ${UI[l].siteTitle}`);
+---
+<Base
+  title={`${ui.cityAffairsTitle} · ${ui.siteTitle}`}
+  description={CITY_AFFAIRS_STRINGS.zh.overviewSubtitle}
+  path={path}
+  activeNav="city-affairs"
+  dataGeneratedAt={cityAffairsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[{ label: ui.cityAffairsTitle, i18n: 'cityAffairsTitle' }]}
+>
+  <div class="page-heading">
+    <div class="page-heading__row">
+      {titleIcon && (
+        <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
+      )}
+      <h1 data-i18n="cityAffairsTitle">{ui.cityAffairsTitle}</h1>
+    </div>
+    <p class="lead" {...overviewSubBind.attrs}>{overviewSubBind.text}</p>
+  </div>
+
+  <!-- Top KPI strip -->
+  <div class="ca-kpi-strip">
+    <div class="ca-kpi-card">
+      <span class="ca-kpi-card__label" {...kpiCrystalsBind.attrs}>{kpiCrystalsBind.text}</span>
+      <span class="ca-kpi-card__val">{fmtNum(totalCrystals)}</span>
+    </div>
+    <div class="ca-kpi-card">
+      <span class="ca-kpi-card__label" {...kpiShotsBind.attrs}>{kpiShotsBind.text}</span>
+      <span class="ca-kpi-card__val">{totalDeductionShots} / {totalDeductionPlusShots}</span>
+    </div>
+    <div class="ca-kpi-card">
+      <span class="ca-kpi-card__label" {...kpiExchangeBind.attrs}>{kpiExchangeBind.text}</span>
+      <span class="ca-kpi-card__val">{exchangeGoods.length}</span>
+    </div>
+    <div class="ca-kpi-card">
+      <span class="ca-kpi-card__label" {...kpiSalonsBind.attrs}>{kpiSalonsBind.text}</span>
+      <span class="ca-kpi-card__val">{salonEstates.length}</span>
+    </div>
+  </div>
+
+  <!-- Economy & Operations: Exchange + Salons -->
+  <section class="ca-section">
+    <div class="ca-section__head">
+      <h2 class="ca-section__title" {...economyTitleBind.attrs}>{economyTitleBind.text}</h2>
+    </div>
+    <div class="ca-portal-grid ca-portal-grid--two">
+      <a class="ca-portal-card arch-frame" href={cityAffairsSubHref('exchange')}>
+        {exchangeCoverArt && <img class="ca-portal-card__bg" src={exchangeCoverArt} alt="" loading="lazy" aria-hidden="true" />}
+        <div class="ca-portal-card__scrim" aria-hidden="true"></div>
+        <div class="ca-portal-card__top">
+          <span class="ca-portal-card__folio">SHOP 302</span>
+          <span class="ca-portal-card__stat">{exchangeGoods.length}</span>
+        </div>
+        <div class="ca-portal-card__body">
+          <h3 class="ca-portal-card__title" {...exchangeTermBind.attrs}>{exchangeTermBind.text}</h3>
+          <p class="ca-portal-card__desc" {...exchangeLeadBind.attrs}>{exchangeLeadBind.text}</p>
+        </div>
+        <span class="ca-portal-card__cta" {...enterBind.attrs}>{enterBind.text}</span>
+      </a>
+
+      <a class="ca-portal-card arch-frame" href={cityAffairsSubHref('salons')}>
+        {salonCoverArt && <img class="ca-portal-card__bg" src={salonCoverArt} alt="" loading="lazy" aria-hidden="true" />}
+        <div class="ca-portal-card__scrim" aria-hidden="true"></div>
+        <div class="ca-portal-card__top">
+          <span class="ca-portal-card__folio">INTEL ZONE</span>
+          <span class="ca-portal-card__stat">{salonEstates.length} / 15</span>
+        </div>
+        <div class="ca-portal-card__body">
+          <h3 class="ca-portal-card__title" {...salonsTermBind.attrs}>{salonsTermBind.text}</h3>
+          <p class="ca-portal-card__desc" {...salonsLeadBind.attrs}>{salonsLeadBind.text}</p>
+        </div>
+        <span class="ca-portal-card__cta" {...enterBind.attrs}>{enterBind.text}</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Recreational Pursuits: 4 modes -->
+  <section class="ca-section">
+    <div class="ca-section__head">
+      <h2 class="ca-section__title" {...pursuitsTitleBind.attrs}>{pursuitsTitleBind.text}</h2>
+    </div>
+    <div class="ca-portal-grid">
+      {pursuitCards.map((card) => (
+        <a class="ca-portal-card arch-frame" href={card.href}>
+          {card.bannerUrl && (
+            <img class="ca-portal-card__bg" src={card.bannerUrl} alt="" loading="lazy" aria-hidden="true" />
+          )}
+          <div class="ca-portal-card__scrim" aria-hidden="true"></div>
+          <div class="ca-portal-card__top">
+            <span class="ca-portal-card__folio">{card.folio}</span>
+            <span class="ca-portal-card__stat">{card.statText}</span>
+          </div>
+          <div class="ca-portal-card__body">
+            <h3 class="ca-portal-card__title" {...card.titleBind.attrs}>{card.titleBind.text}</h3>
+            <p class="ca-portal-card__desc" {...card.descBind.attrs}>{card.descBind.text}</p>
+          </div>
+          <span class="ca-portal-card__cta" {...enterBind.attrs}>{enterBind.text}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Free Time Mechanics & Scope Boundary -->
+  <div class="ca-info-grid">
+    <div class="ca-info-box">
+      <h3 {...ftTitleBind.attrs}>{ftTitleBind.text}</h3>
+      <ul class="ca-rule-list">
+        <li {...ftRecoverBind.attrs}>{ftRecoverBind.text}</li>
+        <li {...ftCapBind.attrs}>{ftCapBind.text}</li>
+        <li {...ftItemBind.attrs}>{ftItemBind.text}</li>
+        <li {...ftRateBind.attrs}>{ftRateBind.text}</li>
+        <li {...ftCrystalBind.attrs}>{ftCrystalBind.text}</li>
+      </ul>
+      <div class="ca-currency-row">
+        <ItemLink itemId={cityAffairsData.config.currency_item_id} p={p} />
+        <ItemLink itemId={cityAffairsData.config.free_time_item_id} p={p} />
+        <ItemLink itemId={cityAffairsData.config.restore_item_id} p={p} />
+      </div>
+    </div>
+
+    <div class="ca-info-box ca-info-box--notice">
+      <h3 {...boundaryTitleBind.attrs}>{boundaryTitleBind.text}</h3>
+      <p {...boundaryBodyBind.attrs}>{boundaryBodyBind.text}</p>
+    </div>
+  </div>
+
+  <!-- Popularity Lv.1-10 table -->
+  <section class="ca-section" id="popularity">
+    <div class="ca-section__head">
+      <h2 class="ca-section__title" {...popTitleBind.attrs}>{popTitleBind.text}</h2>
+    </div>
+    <p class="ca-section__lead" {...popNoteBind.attrs}>{popNoteBind.text}</p>
+
+    <div class="ca-table-wrap">
+      <table class="ca-table">
+        <thead>
+          <tr>
+            <th {...levelColBind.attrs}>{levelColBind.text}</th>
+            <th {...stepColBind.attrs}>{stepColBind.text}</th>
+            <th {...cumColBind.attrs}>{cumColBind.text}</th>
+            <th {...rewardsColBind.attrs}>{rewardsColBind.text}</th>
+            <th {...unlocksColBind.attrs}>{unlocksColBind.text}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {popularityRows.map(({ row, unlockedDecks, sampleGoods, extraGoodCount, hasUnlocks }) => (
+            <tr id={`pop-lv-${row.level}`}>
+              <td class="mono-num"><strong>Lv.{row.level}</strong></td>
+              <td class="mono-num">{row.upgrade_cost > 0 ? fmtNum(row.upgrade_cost) : '—'}</td>
+              <td class="mono-num">{fmtNum(row.cumulative_cost)}</td>
+              <td>
+                <div class="ca-reward-list">
+                  {row.rewards.length > 0 ? (
+                    row.rewards.map((rw) => <ItemLink itemId={rw.item_id} count={rw.count} p={p} />)
+                  ) : (
+                    <span>—</span>
+                  )}
+                </div>
+              </td>
+              <td>
+                <div class="ca-reward-list">
+                  {unlockedDecks.map((dk) => (
+                    <a class="ca-chip-link" href={cityAffairsDeckAnchorHref(dk.id)}>
+                      <span {...dk.bind.attrs}>{dk.bind.text}</span>
+                    </a>
+                  ))}
+                  {sampleGoods.map((gd) => (
+                    <a class="ca-chip-link" href={cityAffairsExchangeTabHref(gd.tabKey)}>
+                      <span {...gd.bind.attrs}>{gd.bind.text}</span>
+                    </a>
+                  ))}
+                  {extraGoodCount > 0 && (
+                    <a class="ca-badge ca-badge--brass" href={cityAffairsExchangeTabHref()}>
+                      +{extraGoodCount}
+                    </a>
+                  )}
+                  {!hasUnlocks && <span>—</span>}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Official Guide -->
+  <details class="ca-guide-accordion">
+    <summary><span {...ruleSummaryBind.attrs}>{ruleSummaryBind.text}</span></summary>
+    <div class="ca-guide-accordion__body" {...guideBodyBind.attrs} set:html={guideBodyBind.html} />
+  </details>
+</Base>

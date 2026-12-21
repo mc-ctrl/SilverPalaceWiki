@@ -1,0 +1,89 @@
+---
+import { PageI18nCollector } from '../data/pageI18n';
+import {
+  salonByHouseId,
+  type SalonCharSkill,
+  type BalatroDeck,
+} from '../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../data/cityAffairsStrings';
+import {
+  assetUrl,
+  cityAffairsDeckAnchorHref,
+  cityAffairsSalonAnchorHref,
+} from '../data/paths';
+
+interface Props {
+  salonSkill: SalonCharSkill | null;
+  balatroDeck: BalatroDeck | null;
+  p: PageI18nCollector;
+}
+
+const { salonSkill, balatroDeck, p } = Astro.props;
+const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
+
+const salon = salonSkill ? (salonByHouseId.get(salonSkill.house_id) ?? null) : null;
+const salonLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCharSalonLabel);
+const deckLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCharDeckLabel);
+
+const salonNameBind = salon ? p.t(salon.names) : null;
+const salonSkillBind = salonSkill ? p.t(salonSkill.skill_title) : null;
+const salonFreeBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonFreeSecTag);
+
+const deckNameBind = balatroDeck ? p.t(balatroDeck.names) : null;
+const deckDescBind = balatroDeck ? p.th(balatroDeck.descriptions) : null;
+const deckLevelsBind = balatroDeck
+  ? p.tf((l) =>
+      CITY_AFFAIRS_STRINGS[l].sgDeckLevelsCountFmt.replace('{n}', String(balatroDeck.levels.length)),
+    )
+  : null;
+---
+<div class="char-ca-box arch-frame">
+  <div class="char-ca-grid">
+    {salonSkill && salon && salonNameBind && salonSkillBind && (
+      <a class="char-ca-tile" href={cityAffairsSalonAnchorHref(salon.house_id)}>
+        {salon.image && (
+          <img class="char-ca-tile__thumb" src={assetUrl(salon.image)!} alt="" loading="lazy" />
+        )}
+        <div style="flex: 1; min-width: 0;">
+          <span class="ca-cross-card__eyebrow" {...salonLabelBind.attrs}>{salonLabelBind.text}</span>
+          <strong class="ca-cross-card__title" {...salonNameBind.attrs}>{salonNameBind.text}</strong>
+          <div class="ca-ex-card__badges" style="margin-top: 6px;">
+            <span class="ca-badge ca-badge--brass" {...salonSkillBind.attrs}>{salonSkillBind.text}</span>
+            <span class="ca-badge mono-num">
+              +{salonSkill.coins_per_min}/min · {fmtNum(salonSkill.coins_per_min * 1440)}/d
+            </span>
+            {salonSkill.securities_cost_per_min > 0 ? (
+              <span class="ca-badge mono-num">-{salonSkill.securities_cost_per_min}/min</span>
+            ) : (
+              <span class="ca-badge ca-badge--ok" {...salonFreeBind.attrs}>{salonFreeBind.text}</span>
+            )}
+          </div>
+        </div>
+      </a>
+    )}
+
+    {balatroDeck && deckNameBind && deckDescBind && deckLevelsBind && (
+      <a class="char-ca-tile" href={cityAffairsDeckAnchorHref(balatroDeck.id)}>
+        {balatroDeck.back_icon && (
+          <img
+            class="char-ca-tile__thumb char-ca-tile__thumb--card"
+            src={assetUrl(balatroDeck.back_icon)!}
+            alt=""
+            loading="lazy"
+          />
+        )}
+        <div style="flex: 1; min-width: 0;">
+          <span class="ca-cross-card__eyebrow" {...deckLabelBind.attrs}>{deckLabelBind.text}</span>
+          <strong class="ca-cross-card__title" {...deckNameBind.attrs}>{deckNameBind.text}</strong>
+          <div class="ca-ex-card__badges" style="margin-top: 4px;">
+            <span class="ca-badge ca-badge--brass" {...deckLevelsBind.attrs}>{deckLevelsBind.text}</span>
+            {balatroDeck.require_popularity_level != null && (
+              <span class="ca-badge">Lv.{balatroDeck.require_popularity_level}</span>
+            )}
+          </div>
+          <p class="ca-cross-card__desc" style="margin-top: 6px;" {...deckDescBind.attrs} set:html={deckDescBind.html} />
+        </div>
+      </a>
+    )}
+  </div>
+</div>

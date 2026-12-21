@@ -13,7 +13,9 @@ import {
   textOf,
 } from '../../data/achievements';
 import { stripRichText } from '../../data/richText';
-import { achievementHref, moduleHref } from '../../data/paths';
+import { achievementHref, cityAffairsSubHref, moduleHref } from '../../data/paths';
+import { cityAffairsAchievementMap, pursuitEntryBySlug } from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 
 interface Props {
   path: string;
@@ -38,6 +40,11 @@ const rarityBind = p.tf((l) => achievementRarityName(rarity, l));
 const catBind = p.tf((l) => categoryName(achievement.category_id, l));
 const groupBind = p.tf((l) => groupName(achievement.group_id, l));
 const rewards = achievement.rewards?.items ?? [];
+const caAchMatch = cityAffairsAchievementMap.get(achievement.id) ?? null;
+const caAchPursuit = caAchMatch ? (pursuitEntryBySlug.get(caAchMatch.slug) ?? null) : null;
+const caAchEyebrowBind = caAchMatch ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossAchLinkTitle) : null;
+const caAchTitleBind = caAchPursuit ? p.t(caAchPursuit.titles) : null;
+const caAchDescBind = caAchPursuit ? p.t(caAchPursuit.descriptions) : null;
 
 p.setTitle((l) => `${achievementName(achievement, l)} · ${UI[l].achievementsTitle} · ${UI[l].siteTitle}`);
 ---
@@ -64,6 +71,17 @@ p.setTitle((l) => `${achievementName(achievement, l)} · ${UI[l].achievementsTit
       </div>
     </div>
   </div>
+
+  {caAchMatch && caAchEyebrowBind && caAchTitleBind && caAchDescBind && (
+    <a class="ca-cross-card" href={cityAffairsSubHref(caAchMatch.slug)}>
+      <span>
+        <span class="ca-cross-card__eyebrow" {...caAchEyebrowBind.attrs}>{caAchEyebrowBind.text}</span>
+        <strong class="ca-cross-card__title" {...caAchTitleBind.attrs}>{caAchTitleBind.text}</strong>
+        <span class="ca-cross-card__desc" {...caAchDescBind.attrs}>{caAchDescBind.text}</span>
+      </span>
+      <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
 
   {contentsBind && (
     <section>

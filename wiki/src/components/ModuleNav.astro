@@ -14,6 +14,7 @@ import { roomTypes, talentNodes, gems, publicBlessings, relics, hilbertCharacter
 import { reactorCatalysts } from '../data/reactor';
 import { memoryVaultTotal } from '../data/memoryVault';
 import { sparrowMailLetters } from '../data/sparrowMail';
+import { cityAffairsNavCount } from '../data/cityAffairs';
 import { TOTAL_GUIDE_ARTICLES } from '../data/guides';
 import { moduleHref, moduleIcon } from '../data/paths';
 
@@ -64,6 +65,7 @@ const navGroups: Array<{
       { key: 'commissions', labelKey: 'navCommissions', count: publicCommissions.length },
       { key: 'memory-vault', labelKey: 'navMemoryVault', count: memoryVaultTotal },
       { key: 'sparrow-mail', labelKey: 'navSparrowMail', count: sparrowMailLetters.length },
+      { key: 'city-affairs', labelKey: 'navCityAffairs', count: cityAffairsNavCount },
     ],
   },
   {

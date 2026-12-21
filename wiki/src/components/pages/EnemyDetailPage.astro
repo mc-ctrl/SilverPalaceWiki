@@ -16,7 +16,9 @@ import {
 } from '../../data/enemies';
 import { stripRichText } from '../../data/richText';
 import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
-import { artUrl, enemyHref, moduleHref } from '../../data/paths';
+import { artUrl, enemyHref, moduleHref, cityAffairsTargetAnchorHref } from '../../data/paths';
+import { perilousTargetByEnemyId } from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 
 interface Props {
   path: string;
@@ -65,6 +67,20 @@ const enemyLevelData = levels.map((level) => {
   };
 });
 
+const perilousTarget = perilousTargetByEnemyId.get(enemy.id) ?? null;
+const caEyebrowBind = perilousTarget ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCardEyebrow) : null;
+const caPerilousTitleBind = perilousTarget
+  ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossEnemyPerilousTitle)
+  : null;
+const caPerilousDescBind = perilousTarget
+  ? p.tf((l) =>
+      CITY_AFFAIRS_STRINGS[l].crossEnemyPerilousDesc.replace(
+        '{target}',
+        textOf(perilousTarget.names, l),
+      ),
+    )
+  : null;
+
 p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].siteTitle}`);
 ---
 <Base
@@ -103,6 +119,17 @@ p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].si
       </div>
     </div>
   </div>
+
+  {perilousTarget && caEyebrowBind && caPerilousTitleBind && caPerilousDescBind && (
+    <a class="ca-cross-card" href={cityAffairsTargetAnchorHref(perilousTarget.key)}>
+      <span>
+        <span class="ca-cross-card__eyebrow" {...caEyebrowBind.attrs}>{caEyebrowBind.text}</span>
+        <strong class="ca-cross-card__title" {...caPerilousTitleBind.attrs}>{caPerilousTitleBind.text}</strong>
+        <span class="ca-cross-card__desc" {...caPerilousDescBind.attrs}>{caPerilousDescBind.text}</span>
+      </span>
+      <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
 
   {descBind && (
     <section>

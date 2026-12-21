@@ -1,0 +1,286 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  cityAffairsData,
+  popularityLevels,
+  salonEstates,
+  salonUnassignedChars,
+} from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { characterById, characterName } from '../../data/characters';
+import {
+  assetUrl,
+  characterCityAffairsHref,
+  characterHref,
+  moduleHref,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
+
+const titleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonsTitle);
+const leadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonsLead);
+const backBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].backToCityAffairs);
+
+const calcTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].calcTitle);
+const calcLeadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].calcLead);
+const calcSecIncomeBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].calcDailySecIncomeLabel);
+const calcTargetPopBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].calcTargetPopLabel);
+const calcIncludeFtBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].calcIncludeFreeTime);
+const calcHourlyBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].calcHourlyCoins);
+const calcDailyBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].calcDailyCoins);
+const calcBurnBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].calcDailySecBurn);
+const calcDaysBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].calcDaysToTarget);
+const calcMaxNoteBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].calcMaxDailyNote);
+
+const statusAttrs = p.bindAttrs({
+  'data-warn-tpl': (l) => CITY_AFFAIRS_STRINGS[l].calcSecWarning,
+  'data-ok-text': (l) => CITY_AFFAIRS_STRINGS[l].calcSecHealthy,
+});
+const daysAttrs = p.bindAttrs({
+  'data-days-unit': (l) => CITY_AFFAIRS_STRINGS[l].calcDaysUnit,
+});
+
+const purchaseCostBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonPurchaseCost);
+const passReqBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonPassReq);
+const outputRateBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonOutputRate);
+const secCostBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonSecCostRate);
+const freeSecBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonFreeSecTag);
+const eligibleCharsBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonEligibleChars);
+const unassignedTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonUnassignedTitle);
+const unassignedNoteBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonUnassignedNote);
+
+const calcPayload = JSON.stringify({
+  estates: salonEstates.map((s) => ({
+    house_id: s.house_id,
+    coins_per_min: s.coins_per_min,
+    securities_cost_per_min: s.securities_cost_per_min,
+  })),
+  popularity_cum: Object.fromEntries(popularityLevels.map((lv) => [String(lv.level), lv.cumulative_cost])),
+});
+
+const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].salonsTitle} · ${UI[l].cityAffairsTitle}`);
+---
+<Base
+  title={`${pageTitle} · ${ui.siteTitle}`}
+  description={CITY_AFFAIRS_STRINGS.zh.salonsLead}
+  path={path}
+  activeNav="city-affairs"
+  dataGeneratedAt={cityAffairsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.cityAffairsTitle, i18n: 'cityAffairsTitle', href: moduleHref('city-affairs') },
+    { label: titleBind.text, tKey: p.keyFn((l) => CITY_AFFAIRS_STRINGS[l].salonsTitle) },
+  ]}
+>
+  <div class="ca-back-row">
+    <a class="ca-back-link" href={moduleHref('city-affairs')}>
+      <span {...backBind.attrs}>{backBind.text}</span>
+    </a>
+  </div>
+
+  <div class="page-heading">
+    <h1 {...titleBind.attrs}>{titleBind.text}</h1>
+    <p class="lead" {...leadBind.attrs}>{leadBind.text}</p>
+  </div>
+
+  <div id="ca-salons-root">
+    <!-- Calculator -->
+    <section class="ca-calc-box arch-frame" id="ca-salon-calc">
+      <div class="ca-calc-box__head">
+        <h2 {...calcTitleBind.attrs}>{calcTitleBind.text}</h2>
+        <p {...calcLeadBind.attrs}>{calcLeadBind.text}</p>
+      </div>
+
+      <div class="ca-calc-estates">
+        {salonEstates.map((salon) => {
+          const nm = p.t(salon.names);
+          const coinsH = salon.coins_per_min * 60;
+          const secDay = salon.securities_cost_per_min * 1440;
+          return (
+            <label class="ca-calc-toggle">
+              <span class="ca-calc-toggle__top">
+                <input type="checkbox" data-calc-salon={String(salon.house_id)} checked />
+                <span {...nm.attrs}>{nm.text}</span>
+              </span>
+              <span class="ca-calc-toggle__sub">
+                +{fmtNum(coinsH)}/h · {secDay > 0 ? `-${fmtNum(secDay)}/d` : '0/d'}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+
+      <div class="ca-calc-controls">
+        <label class="ca-calc-field">
+          <span {...calcSecIncomeBind.attrs}>{calcSecIncomeBind.text}</span>
+          <input type="number" id="ca-calc-sec-income" class="ca-input" min="0" step="10000" value="700000" />
+        </label>
+        <label class="ca-calc-field">
+          <span {...calcTargetPopBind.attrs}>{calcTargetPopBind.text}</span>
+          <select id="ca-calc-target-pop" class="ca-select">
+            {popularityLevels
+              .filter((lv) => lv.level >= 2)
+              .map((lv) => (
+                <option value={String(lv.level)} selected={lv.level === 10}>
+                  Lv.{lv.level} ({fmtNum(lv.cumulative_cost)})
+                </option>
+              ))}
+          </select>
+        </label>
+      </div>
+
+      <label class="ca-checkbox">
+        <input type="checkbox" id="ca-calc-include-ft" checked />
+        <span {...calcIncludeFtBind.attrs}>{calcIncludeFtBind.text}</span>
+      </label>
+
+      <div class="ca-calc-results">
+        <div class="ca-budget-stat">
+          <span class="ca-budget-stat__lbl" {...calcHourlyBind.attrs}>{calcHourlyBind.text}</span>
+          <span class="ca-budget-stat__val" id="ca-calc-hourly">1,200</span>
+        </div>
+        <div class="ca-budget-stat">
+          <span class="ca-budget-stat__lbl" {...calcDailyBind.attrs}>{calcDailyBind.text}</span>
+          <span class="ca-budget-stat__val" id="ca-calc-daily">88,800</span>
+        </div>
+        <div class="ca-budget-stat">
+          <span class="ca-budget-stat__lbl" {...calcBurnBind.attrs}>{calcBurnBind.text}</span>
+          <span class="ca-budget-stat__val" id="ca-calc-burn">699,840</span>
+        </div>
+        <div class="ca-budget-stat">
+          <span class="ca-budget-stat__lbl" {...calcDaysBind.attrs}>{calcDaysBind.text}</span>
+          <span class="ca-budget-stat__val" id="ca-calc-days" {...daysAttrs}>23 天</span>
+        </div>
+      </div>
+
+      <div class="ca-calc-status is-ok" id="ca-calc-status" {...statusAttrs}></div>
+      <p class="ca-budget-panel__hint" style="margin-top: 8px;" {...calcMaxNoteBind.attrs}>{calcMaxNoteBind.text}</p>
+    </section>
+
+    <!-- 4 Salons Grid -->
+    <div class="ca-salon-grid">
+      {salonEstates.map((salon) => {
+        const nameBind = p.t(salon.names);
+        const descBind = p.t(salon.descriptions);
+        const regBind = p.t(salon.region_names);
+        const subBind = p.t(salon.subregion_names);
+        const skillBind = p.t(salon.skill_title);
+        const imgUrl = assetUrl(salon.image);
+        const lbAttrs = p.bindAttrs({ 'data-lightbox-caption': salon.names });
+        const coinsPerHour = salon.coins_per_min * 60;
+        const coinsPerDay = coinsPerHour * 24;
+        const secPerDay = salon.securities_cost_per_min * 1440;
+        return (
+          <article id={`salon-${salon.house_id}`} class="ca-salon-card arch-frame">
+            {imgUrl && (
+              <div class="ca-salon-card__media">
+                <img
+                  src={imgUrl}
+                  alt={nameBind.text}
+                  loading="lazy"
+                  data-lightbox-src={imgUrl}
+                  data-lightbox-group="ca-salons"
+                  {...lbAttrs}
+                />
+                <span class="ca-salon-card__region">
+                  <span {...regBind.attrs}>{regBind.text}</span> · <span {...subBind.attrs}>{subBind.text}</span>
+                </span>
+              </div>
+            )}
+            <div class="ca-salon-card__body">
+              <div>
+                <h2 class="ca-salon-card__title" {...nameBind.attrs}>{nameBind.text}</h2>
+                <span class="ca-badge ca-badge--brass" style="margin-top: 4px;" {...skillBind.attrs}>{skillBind.text}</span>
+              </div>
+              <p class="ca-salon-card__desc" {...descBind.attrs}>{descBind.text}</p>
+
+              <div class="ca-salon-stats">
+                <div class="ca-salon-stat">
+                  <span class="ca-salon-stat__lbl" {...purchaseCostBind.attrs}>{purchaseCostBind.text}</span>
+                  <span class="ca-salon-stat__val">{fmtNum(salon.price_securities)}</span>
+                </div>
+                <div class="ca-salon-stat">
+                  <span class="ca-salon-stat__lbl" {...outputRateBind.attrs}>{outputRateBind.text}</span>
+                  <span class="ca-salon-stat__val">{salon.coins_per_min}/min · {fmtNum(coinsPerDay)}/d</span>
+                </div>
+                <div class="ca-salon-stat">
+                  <span class="ca-salon-stat__lbl" {...secCostBind.attrs}>{secCostBind.text}</span>
+                  {salon.securities_cost_per_min > 0 ? (
+                    <span class="ca-salon-stat__val">{salon.securities_cost_per_min}/min · {fmtNum(secPerDay)}/d</span>
+                  ) : (
+                    <span class="ca-badge ca-badge--ok" {...freeSecBind.attrs}>{freeSecBind.text}</span>
+                  )}
+                </div>
+                <div class="ca-salon-stat">
+                  <span class="ca-salon-stat__lbl" {...passReqBind.attrs}>{passReqBind.text}</span>
+                  {salon.pass_item_id != null ? (
+                    <ItemLink itemId={salon.pass_item_id} count={salon.pass_required} p={p} />
+                  ) : (
+                    <span class="ca-salon-stat__val">—</span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <div class="ca-salon-stat__lbl" style="margin-bottom: 6px;" {...eligibleCharsBind.attrs}>
+                  {eligibleCharsBind.text}
+                </div>
+                <div class="ca-char-chips">
+                  {salon.character_ids.map((cid) => {
+                    const ch = characterById.get(cid);
+                    const cBind = ch ? p.tf((l) => characterName(ch, l)) : null;
+                    const headUrl = assetUrl(ch?.icons?.head);
+                    return (
+                      <a class="ca-chip-link" href={characterCityAffairsHref(cid)}>
+                        {headUrl && <img src={headUrl} alt="" loading="lazy" />}
+                        <span {...(cBind?.attrs ?? {})}>{cBind?.text ?? `#${cid}`}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <!-- Unassigned Characters Notice -->
+    <section class="ca-section">
+      <div class="ca-info-box">
+        <h3 {...unassignedTitleBind.attrs}>{unassignedTitleBind.text}</h3>
+        <p style="margin-bottom: 10px;" {...unassignedNoteBind.attrs}>{unassignedNoteBind.text}</p>
+        <div class="ca-char-chips">
+          {salonUnassignedChars.map((cid) => {
+            const ch = characterById.get(cid);
+            const cBind = ch ? p.tf((l) => characterName(ch, l)) : null;
+            const headUrl = assetUrl(ch?.icons?.head);
+            return (
+              <a class="ca-chip-link" href={characterHref(cid)}>
+                {headUrl && <img src={headUrl} alt="" loading="lazy" />}
+                <span {...(cBind?.attrs ?? {})}>{cBind?.text ?? `#${cid}`}</span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+
+    <script is:inline id="ca-salon-calc-data" type="application/json" set:html={calcPayload} />
+  </div>
+</Base>
+
+<script>
+  import { initCityAffairsSalons } from '../../scripts/city-affairs-salons';
+  initCityAffairsSalons();
+</script>

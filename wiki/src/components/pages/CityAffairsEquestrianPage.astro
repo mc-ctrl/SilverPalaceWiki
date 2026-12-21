@@ -1,0 +1,202 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import CityAffairsReplayBadge from '../CityAffairsReplayBadge.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import { cityAffairsData, equestrian } from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { achievements, achievementName } from '../../data/achievements';
+import { achievementHref, assetUrl, moduleHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const achById = new Map(achievements.map((a) => [a.id, a]));
+const relatedAchs = equestrian.related_achievement_ids
+  .map((id) => achById.get(id))
+  .filter((a): a is NonNullable<typeof a> => Boolean(a));
+
+const standardTracks = equestrian.tracks.filter((t) => !t.is_quest_track);
+const questTracks = equestrian.tracks.filter((t) => t.is_quest_track);
+
+const titleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqTitle);
+const leadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqLead);
+const backBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].backToCityAffairs);
+const tracksTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqTracksTitle);
+const questTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqQuestTracksTitle);
+const easyBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqEasyLabel);
+const normalBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqNormalLabel);
+const hardBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqHardLabel);
+const ridersTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqRidersTitle);
+const itemsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqItemsTitle);
+const relAchLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRelatedAchLabel);
+const ruleSummaryBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].officialRuleSummary);
+const guideBodyBind = p.th(cityAffairsData.config.official_guides.equestrian.body);
+
+const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].eqTitle} · ${UI[l].cityAffairsTitle}`);
+---
+<Base
+  title={`${pageTitle} · ${ui.siteTitle}`}
+  description={CITY_AFFAIRS_STRINGS.zh.eqLead}
+  path={path}
+  activeNav="city-affairs"
+  dataGeneratedAt={cityAffairsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.cityAffairsTitle, i18n: 'cityAffairsTitle', href: moduleHref('city-affairs') },
+    { label: titleBind.text, tKey: p.keyFn((l) => CITY_AFFAIRS_STRINGS[l].eqTitle) },
+  ]}
+>
+  <div class="ca-back-row">
+    <a class="ca-back-link" href={moduleHref('city-affairs')}>
+      <span {...backBind.attrs}>{backBind.text}</span>
+    </a>
+    <div class="ca-char-chips">
+      {relatedAchs.map((ach) => {
+        const ab = p.tf((l) => achievementName(ach, l));
+        return (
+          <a class="ca-chip-link" href={achievementHref(ach.id)}>
+            <span {...relAchLabelBind.attrs}>{relAchLabelBind.text}</span>:
+            <span {...ab.attrs}>{ab.text}</span>
+          </a>
+        );
+      })}
+    </div>
+  </div>
+
+  <div class="page-heading">
+    <h1 {...titleBind.attrs}>{titleBind.text}</h1>
+    <p class="lead" {...leadBind.attrs}>{leadBind.text}</p>
+  </div>
+
+  <!-- 4 Standard Tracks -->
+  <section class="ca-section" style="margin-top: 0;">
+    <div class="ca-section__head">
+      <h2 class="ca-section__title" {...tracksTitleBind.attrs}>{tracksTitleBind.text}</h2>
+    </div>
+
+    <div class="ca-track-grid">
+      {standardTracks.map((track) => {
+        const nmBind = p.t(track.names);
+        const descBind = p.t(track.descriptions);
+        const tipBind = p.t(track.tips);
+        const unlBind = p.t(track.unlock_tips);
+        const lapsBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqLapsFmt.replace('{n}', String(track.laps)));
+        const mapUrl = assetUrl(track.map_image);
+        const lbAttrs = p.bindAttrs({ 'data-lightbox-caption': track.names });
+        return (
+          <article id={`track-${track.id}`} class="ca-track-card arch-frame">
+            {mapUrl && (
+              <div class="ca-track-card__map">
+                <img
+                  src={mapUrl}
+                  alt={nmBind.text}
+                  loading="lazy"
+                  data-lightbox-src={mapUrl}
+                  data-lightbox-group="ca-equestrian-maps"
+                  {...lbAttrs}
+                />
+              </div>
+            )}
+            <div class="ca-track-card__body">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <h3 class="ca-salon-card__title" {...nmBind.attrs}>{nmBind.text}</h3>
+                <span class="ca-badge ca-badge--brass" {...lapsBind.attrs}>{lapsBind.text}</span>
+              </div>
+              {descBind.text && <p class="ca-salon-card__desc" {...descBind.attrs}>{descBind.text}</p>}
+              {tipBind.text && <p class="ca-ex-card__sub" {...tipBind.attrs}>{tipBind.text}</p>}
+              {unlBind.text && <span class="ca-badge" {...unlBind.attrs}>{unlBind.text}</span>}
+
+              <div class="ca-table-wrap">
+                <table class="ca-table" style="min-width: 320px;">
+                  <tbody>
+                    {([
+                      { key: 'easy', bind: easyBind },
+                      { key: 'normal', bind: normalBind },
+                      { key: 'hard', bind: hardBind },
+                    ] as const).map(({ key, bind }) => (
+                      <tr>
+                        <th style="width: 72px;" {...bind.attrs}>{bind.text}</th>
+                        <td>
+                          <div class="ca-reward-list">
+                            {track.rewards[key].map((rw) => (
+                              <ItemLink itemId={rw.item_id} count={rw.count} p={p} />
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <CityAffairsReplayBadge cost={track.replay_cost} coins={track.replay_coins} p={p} />
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- 2 Quest-only Tracks -->
+  {questTracks.length > 0 && (
+    <details class="ca-guide-accordion">
+      <summary><span {...questTitleBind.attrs}>{questTitleBind.text}</span></summary>
+      <div style="padding: 14px 16px; border-top: 1px solid var(--line-subtle);">
+        <div class="ca-stage-grid">
+          {questTracks.map((qt) => {
+            const nm = p.t(qt.names);
+            const desc = p.t(qt.descriptions);
+            const laps = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqLapsFmt.replace('{n}', String(qt.laps)));
+            return (
+              <div class="ca-stage-card" id={`track-${qt.id}`}>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <strong {...nm.attrs}>{nm.text}</strong>
+                  <span class="ca-badge" {...laps.attrs}>{laps.text}</span>
+                </div>
+                {desc.text && <p class="ca-card-item__desc" {...desc.attrs}>{desc.text}</p>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </details>
+  )}
+
+  <!-- Riders & Track Items -->
+  <section class="ca-section">
+    <div class="ca-section__head">
+      <h2 class="ca-section__title" {...ridersTitleBind.attrs}>{ridersTitleBind.text}</h2>
+    </div>
+    <div class="ca-char-chips">
+      {equestrian.riders.map((r) => {
+        const rb = p.t(r.names);
+        return <span class="ca-badge" {...rb.attrs}>{rb.text}</span>;
+      })}
+    </div>
+  </section>
+
+  <section class="ca-section">
+    <div class="ca-section__head">
+      <h2 class="ca-section__title" {...itemsTitleBind.attrs}>{itemsTitleBind.text}</h2>
+    </div>
+    <div class="ca-char-chips">
+      {equestrian.item_types.map((it) => (
+        <span class="ca-badge mono-num">
+          Type #{it.id} · Obj {it.interacting_object_id} · Buff {it.buff_id}
+        </span>
+      ))}
+    </div>
+  </section>
+
+  <details class="ca-guide-accordion">
+    <summary><span {...ruleSummaryBind.attrs}>{ruleSummaryBind.text}</span></summary>
+    <div class="ca-guide-accordion__body" {...guideBodyBind.attrs} set:html={guideBodyBind.html} />
+  </details>
+</Base>

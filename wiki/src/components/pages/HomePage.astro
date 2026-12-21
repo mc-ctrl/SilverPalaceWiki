@@ -17,6 +17,13 @@ import { roomTypes, talentNodes, gems, publicBlessings, relics, hilbertCharacter
 import { reactorCatalysts, reactorSynergies } from '../../data/reactor';
 import { vaultBooks, vaultGossips, vaultObservations, memoryVaultTotal } from '../../data/memoryVault';
 import { sparrowMailData, sparrowMailLetters } from '../../data/sparrowMail';
+import {
+  cityAffairsNavCount,
+  cityAffairsUniqueEntries,
+  exchangeGoods,
+  salonEstates,
+  scarletGambit,
+} from '../../data/cityAffairs';
 import { elementByIdNum } from '../../data/elements';
 import { LAUNCH_SPOTLIGHT, MECHANICS_ARCHIVE } from '../../data/spotlight';
 import { TOTAL_GUIDE_ARTICLES } from '../../data/guides';
@@ -76,7 +83,8 @@ const totalEntries =
   achievementTotal +
   publicCommissions.length +
   memoryVaultTotal +
-  sparrowMailLetters.length;
+  sparrowMailLetters.length +
+  cityAffairsUniqueEntries;
 
 const syncDate = LATEST_DATA_GENERATED_AT.slice(0, 10);
 
@@ -258,6 +266,17 @@ const archiveModules: ArchiveModule[] = [
       fup: sparrowMailData.stats.follow_up_count,
     },
     count: sparrowMailLetters.length,
+  },
+  {
+    key: 'city-affairs',
+    labelKey: 'navCityAffairs',
+    descKey: 'cityAffairsModuleDesc',
+    descVars: {
+      goods: exchangeGoods.length,
+      salons: salonEstates.length,
+      jokers: scarletGambit.jokers.length,
+    },
+    count: cityAffairsNavCount,
   },
   {
     key: 'guides',

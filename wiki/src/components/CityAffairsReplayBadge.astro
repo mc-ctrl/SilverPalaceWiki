@@ -1,0 +1,41 @@
+---
+import type { PageI18nCollector } from '../data/pageI18n';
+import { cityAffairsData } from '../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../data/cityAffairsStrings';
+import { canonicalItemHref, itemById } from '../data/items';
+import { assetUrl } from '../data/paths';
+
+interface Props {
+  cost: number;
+  coins: number;
+  p: PageI18nCollector;
+  label?: boolean;
+}
+
+const { cost, coins, p, label = true } = Astro.props;
+const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
+
+const ftItem = itemById.get(cityAffairsData.config.free_time_item_id);
+const coinItem = itemById.get(cityAffairsData.config.currency_item_id);
+const ftIcon = assetUrl(ftItem?.icon);
+const coinIcon = assetUrl(coinItem?.icon);
+const ftNameBind = p.t(ftItem?.names, '空闲行程');
+const coinNameBind = p.t(coinItem?.names, '古董币');
+const labelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].replayYieldLabel);
+---
+<div class="ca-replay-bar">
+  {label && <span class="ca-replay-bar__label" {...labelBind.attrs}>{labelBind.text}</span>}
+  <div class="ca-replay-bar__flow">
+    <a class="ca-replay-pill ca-replay-pill--cost" href={canonicalItemHref(cityAffairsData.config.free_time_item_id)}>
+      {ftIcon && <img src={ftIcon} alt="" loading="lazy" />}
+      <span class="ca-replay-pill__name" {...ftNameBind.attrs}>{ftNameBind.text}</span>
+      <span class="ca-replay-pill__num mono-num">×{fmtNum(cost)}</span>
+    </a>
+    <span class="ca-replay-bar__arrow" aria-hidden="true">→</span>
+    <a class="ca-replay-pill ca-replay-pill--gain" href={canonicalItemHref(cityAffairsData.config.currency_item_id)}>
+      {coinIcon && <img src={coinIcon} alt="" loading="lazy" />}
+      <span class="ca-replay-pill__name" {...coinNameBind.attrs}>{coinNameBind.text}</span>
+      <span class="ca-replay-pill__num mono-num">×{fmtNum(coins)}</span>
+    </a>
+  </div>
+</div>

@@ -1,0 +1,290 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import CityAffairsReplayBadge from '../CityAffairsReplayBadge.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import { cityAffairsData, coffeehouse } from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { renderRichText, stripRichText } from '../../data/richText';
+import { textOf } from '../../data/shared';
+import { sparrowMailById } from '../../data/sparrowMail';
+import { assetUrl, moduleHref, sparrowMailHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
+
+const relatedMail = sparrowMailById.get(coffeehouse.related_mail_id);
+const beanById = new Map(coffeehouse.beans.map((b) => [b.id, b]));
+const addinById = new Map(coffeehouse.addins.map((a) => [a.id, a]));
+
+const titleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeTitle);
+const leadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeLead);
+const backBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].backToCityAffairs);
+const stagesTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeStagesTitle);
+const normalTagBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeNormalTag);
+const endlessTagBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeEndlessTag);
+const rankRewardsBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeRankRewardsLabel);
+const recipeTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeRecipeTitle);
+const beansTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeBeansTitle);
+const addinsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeAddinsTitle);
+const flavorsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeFlavorsTitle);
+const foamBadgeBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeFoamBadge);
+const ordersTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeOrdersTitle);
+const ordersLeadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeOrdersLead);
+const showOrdersBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeShowOrdersBtn);
+const beanAnyBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeBeanAny);
+const cupAnyBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeCupAny);
+const cupSmallBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeCupSmall);
+const cupMedBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeCupMedium);
+const cupLargeBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeCupLarge);
+const relMailLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRelatedMailLabel);
+const ruleSummaryBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].officialRuleSummary);
+const guideBodyBind = p.th(cityAffairsData.config.official_guides.coffee.body);
+const orderSearchAttrs = p.bindAttrs({
+  placeholder: (l) => CITY_AFFAIRS_STRINGS[l].coffeeOrdersSearchPlaceholder,
+});
+
+const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].coffeeTitle} · ${UI[l].cityAffairsTitle}`);
+---
+<Base
+  title={`${pageTitle} · ${ui.siteTitle}`}
+  description={CITY_AFFAIRS_STRINGS.zh.coffeeLead}
+  path={path}
+  activeNav="city-affairs"
+  dataGeneratedAt={cityAffairsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.cityAffairsTitle, i18n: 'cityAffairsTitle', href: moduleHref('city-affairs') },
+    { label: titleBind.text, tKey: p.keyFn((l) => CITY_AFFAIRS_STRINGS[l].coffeeTitle) },
+  ]}
+>
+  <div class="ca-back-row">
+    <a class="ca-back-link" href={moduleHref('city-affairs')}>
+      <span {...backBind.attrs}>{backBind.text}</span>
+    </a>
+    {relatedMail && (
+      <a class="ca-chip-link" href={sparrowMailHref(relatedMail.id)}>
+        <span {...relMailLabelBind.attrs}>{relMailLabelBind.text}</span>:
+        <span {...p.t(relatedMail.title).attrs}>{textOf(relatedMail.title, 'zh')}</span>
+      </a>
+    )}
+  </div>
+
+  <div class="page-heading">
+    <h1 {...titleBind.attrs}>{titleBind.text}</h1>
+    <p class="lead" {...leadBind.attrs}>{leadBind.text}</p>
+  </div>
+
+  <div id="ca-coffee-root">
+    <!-- 8 Stages -->
+    <section class="ca-section" style="margin-top: 0;">
+      <div class="ca-section__head">
+        <h2 class="ca-section__title" {...stagesTitleBind.attrs}>{stagesTitleBind.text}</h2>
+      </div>
+      <div class="ca-stage-grid">
+        {coffeehouse.stages.map((stage) => {
+          const nmBind = p.t(stage.names);
+          const descZhClean = stripRichText(textOf(stage.descriptions, 'zh')).trim();
+          const showDesc = Boolean(descZhClean && descZhClean !== nmBind.text.trim());
+          const descBind = showDesc ? p.th(stage.descriptions) : null;
+          return (
+            <article id={`stage-${stage.id}`} class="ca-stage-card">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <h3 class="ca-card-item__name" style="margin: 0;" {...nmBind.attrs}>{nmBind.text}</h3>
+                {stage.mode === 'endless' ? (
+                  <span class="ca-badge ca-badge--brass" {...endlessTagBind.attrs}>{endlessTagBind.text}</span>
+                ) : (
+                  <span class="ca-badge" {...normalTagBind.attrs}>{normalTagBind.text}</span>
+                )}
+              </div>
+              {descBind && <p class="ca-card-item__desc" {...descBind.attrs} set:html={descBind.html} />}
+              {stage.mode === 'normal' ? (
+                <div>
+                  <div class="ca-salon-stat__lbl" style="margin-bottom: 6px;" {...rankRewardsBind.attrs}>
+                    {rankRewardsBind.text}
+                  </div>
+                  <div class="ca-rank-rows">
+                    {(['S', 'A', 'B'] as const).map((rank) =>
+                      stage.rank_rewards[rank].length > 0 && (
+                        <div class="ca-rank-row">
+                          <span class={`ca-rank-badge ca-rank-badge--${rank}`}>{rank}</span>
+                          <div class="ca-reward-list">
+                            {stage.rank_rewards[rank].map((rw) => (
+                              <ItemLink itemId={rw.item_id} count={rw.count} p={p} />
+                            ))}
+                          </div>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div class="ca-reward-list">
+                  {stage.endless_tiers.map((tier) => (
+                    <span class="ca-badge mono-num">
+                      {fmtNum(tier.score)} → ×{tier.reward_boxes}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <CityAffairsReplayBadge cost={stage.replay_cost} coins={stage.replay_coins} p={p} />
+            </article>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- Beans, Add-Ins, Flavors -->
+    <section class="ca-section">
+      <div class="ca-section__head">
+        <h2 class="ca-section__title" {...recipeTitleBind.attrs}>{recipeTitleBind.text}</h2>
+      </div>
+
+      <h3 style="font-size: 0.96rem; margin: 12px 0 8px;" {...beansTitleBind.attrs}>{beansTitleBind.text}</h3>
+      <div class="ca-recipe-grid">
+        {coffeehouse.beans.map((b) => {
+          const nm = p.t(b.names);
+          const orig = p.t(b.origin_names);
+          const iconUrl = assetUrl(b.icon);
+          return (
+            <div class="ca-recipe-card">
+              {iconUrl && <img src={iconUrl} alt="" loading="lazy" />}
+              <div>
+                <strong {...nm.attrs}>{nm.text}</strong>
+                {orig.text && <div class="ca-ex-card__sub" {...orig.attrs}>{orig.text}</div>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <h3 style="font-size: 0.96rem; margin: 18px 0 8px;" {...addinsTitleBind.attrs}>{addinsTitleBind.text}</h3>
+      <div class="ca-recipe-grid">
+        {coffeehouse.addins.map((a) => {
+          const nm = p.t(a.names);
+          const grpBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeGroupFmt.replace('{n}', String(a.group_id)));
+          const iconUrl = assetUrl(a.icon);
+          return (
+            <div class="ca-recipe-card">
+              {iconUrl && <img src={iconUrl} alt="" loading="lazy" />}
+              <div>
+                <strong {...nm.attrs}>{nm.text}</strong>
+                <div class="ca-ex-card__badges" style="margin-top: 4px;">
+                  <span class="ca-badge" {...grpBind.attrs}>{grpBind.text}</span>
+                  {a.needs_foam && (
+                    <span class="ca-badge ca-badge--brass" {...foamBadgeBind.attrs}>{foamBadgeBind.text}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <h3 style="font-size: 0.96rem; margin: 18px 0 8px;" {...flavorsTitleBind.attrs}>{flavorsTitleBind.text}</h3>
+      <div class="ca-char-chips">
+        {coffeehouse.flavors.map((fl) => {
+          const flBind = p.t(fl.names);
+          return <span class="ca-badge" {...flBind.attrs}>{flBind.text}</span>;
+        })}
+      </div>
+    </section>
+
+    <!-- 132 Customer Orders Archive -->
+    <section class="ca-section" id="orders">
+      <div class="ca-section__head">
+        <h2 class="ca-section__title" {...ordersTitleBind.attrs}>{ordersTitleBind.text}</h2>
+      </div>
+      <p class="ca-section__lead" {...ordersLeadBind.attrs}>{ordersLeadBind.text}</p>
+
+      <details class="ca-guide-accordion" id="ca-coffee-orders">
+        <summary><span {...showOrdersBind.attrs}>{showOrdersBind.text}</span></summary>
+        <div style="padding: 14px 16px; border-top: 1px solid var(--line-subtle);">
+          <div class="ca-toolbar" style="margin-bottom: 12px;">
+            <div class="ca-toolbar__row">
+              <input type="search" id="ca-coffee-q" class="ca-input" {...orderSearchAttrs} />
+              <select id="ca-coffee-bean" class="ca-select" aria-label="Bean filter">
+                <option value="" {...beanAnyBind.attrs}>{beanAnyBind.text}</option>
+                {coffeehouse.beans.map((b) => {
+                  const nb = p.t(b.names);
+                  return <option value={String(b.id)} {...nb.attrs}>{nb.text}</option>;
+                })}
+              </select>
+              <select id="ca-coffee-cup" class="ca-select" aria-label="Cup filter">
+                <option value="" {...cupAnyBind.attrs}>{cupAnyBind.text}</option>
+                <option value="1" {...cupSmallBind.attrs}>{cupSmallBind.text}</option>
+                <option value="2" {...cupMedBind.attrs}>{cupMedBind.text}</option>
+                <option value="3" {...cupLargeBind.attrs}>{cupLargeBind.text}</option>
+              </select>
+              <span class="ca-count-label" id="ca-coffee-count">
+                {coffeehouse.orders.length} / {coffeehouse.orders.length}
+              </span>
+            </div>
+          </div>
+
+          <div class="ca-orders-grid">
+            {coffeehouse.orders.map((ord) => {
+              const rawDesc = textOf(ord.descriptions, 'zh');
+              const htmlDesc = renderRichText(rawDesc);
+              const plainDesc = stripRichText(rawDesc);
+              const bean = ord.bean_id != null ? beanById.get(ord.bean_id) : null;
+              const beanZh = bean ? textOf(bean.names, 'zh') : '';
+              const addinsZh = ord.addin_ids.map((aid) => ({
+                id: aid,
+                name: textOf(addinById.get(aid)?.names, 'zh') || `#${aid}`,
+              }));
+              const searchStr = `${ord.id} ${plainDesc} ${beanZh} ${addinsZh.map((a) => a.name).join(' ')}`.toLowerCase();
+              return (
+                <article
+                  class="ca-order-card"
+                  data-coffee-order-id={String(ord.id)}
+                  data-bean={ord.bean_id != null ? String(ord.bean_id) : ''}
+                  data-cup={ord.cup_size != null ? String(ord.cup_size) : ''}
+                  data-search={searchStr}
+                >
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                    <span class="mono-num" style="color: var(--ink-muted); font-size: 0.74rem;">#{ord.id}</span>
+                    <span class="mono-num" style="color: var(--accent-brass-hi); font-size: 0.75rem;">
+                      +{ord.score} pts{ord.bonus_ms > 0 ? ` · +${Math.round(ord.bonus_ms / 1000)}s` : ''}
+                    </span>
+                  </div>
+                  <div class="ca-order-card__desc" data-order-desc set:html={htmlDesc} />
+                  <div class="ca-ex-card__badges">
+                    {bean && (
+                      <span class="ca-badge ca-badge--brass" data-order-bean={String(bean.id)}>
+                        {beanZh}
+                      </span>
+                    )}
+                    {addinsZh.map((ad) => (
+                      <span class="ca-badge" data-order-addin={String(ad.id)}>
+                        {ad.name}
+                      </span>
+                    ))}
+                    {ord.cup_size != null && <span class="ca-badge">Cup {ord.cup_size}</span>}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <details class="ca-guide-accordion">
+    <summary><span {...ruleSummaryBind.attrs}>{ruleSummaryBind.text}</span></summary>
+    <div class="ca-guide-accordion__body" {...guideBodyBind.attrs} set:html={guideBodyBind.html} />
+  </details>
+</Base>
+
+<script>
+  import { initCoffeehouse } from '../../scripts/city-affairs-games';
+  initCoffeehouse();
+</script>

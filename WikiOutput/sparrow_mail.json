@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.0",
-    "generated_at": "2026-12-21T13:13:05+0800",
+    "generated_at": "2026-12-21T14:18:31+0800",
     "description": "Structured Sparrow Mail (LetterUI) data for Release wiki consumption (36 live letters, 40 follow-up replies, 12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/p/letters.json (P_Letters)",
@@ -7170,7 +7170,7 @@
       "commission_id": null,
       "related_commission_ids": [],
       "special_letter_item_id": null,
-      "related_module_href": null,
+      "related_module_href": "/city-affairs/coffeehouse/",
       "replies": []
     },
     {
@@ -7261,7 +7261,7 @@
       "commission_id": null,
       "related_commission_ids": [],
       "special_letter_item_id": null,
-      "related_module_href": null,
+      "related_module_href": "/city-affairs/scarlet-gambit/",
       "replies": []
     }
   ]

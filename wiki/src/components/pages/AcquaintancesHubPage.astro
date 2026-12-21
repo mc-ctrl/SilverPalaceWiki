@@ -28,6 +28,8 @@ import {
 import { ACQUAINTANCE_STRINGS } from '../../data/acquaintanceStrings';
 import { CHARACTER_BIO_STRINGS } from '../../data/characterBioStrings';
 import { sparrowMailByCharacterId } from '../../data/sparrowMail';
+import { exchangeByItemId } from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 import { elements, elementByIdNum } from '../../data/elements';
 import { itemById } from '../../data/items';
 import { allCommissions } from '../../data/commissions';
@@ -42,6 +44,8 @@ import {
   moduleIcon,
   optArtUrl,
   sparrowMailHref,
+  cityAffairsExchangeTabHref,
+  cityAffairsSubHref,
 } from '../../data/paths';
 
 interface Props {
@@ -520,6 +524,24 @@ p.setTitle((l) => `${UI[l].acquaintancesTitle} · ${UI[l].siteTitle}`);
               </div>
 
               <ItemLink itemId={gift.item_id} p={p} />
+              {(() => {
+                const exGoods = exchangeByItemId.get(gift.item_id);
+                const ex = exGoods?.[0];
+                if (!ex) return null;
+                const priceBind = p.tf((l) =>
+                  CITY_AFFAIRS_STRINGS[l].crossGiftExchangePriceFmt.replace(
+                    '{cost}',
+                    numFmt.format(ex.cost_num),
+                  ),
+                );
+                return (
+                  <div>
+                    <a class="ca-gift-price-badge" href={cityAffairsExchangeTabHref('gifts')}>
+                      <span {...priceBind.attrs}>{priceBind.text}</span> →
+                    </a>
+                  </div>
+                );
+              })()}
 
               {tier === 'universal' ? (
                 <p class="sm-card__snippet" {...lblGiftAllChars.attrs}>{lblGiftAllChars.text}</p>
@@ -857,6 +879,10 @@ p.setTitle((l) => `${UI[l].acquaintancesTitle} · ${UI[l].siteTitle}`);
                       <td>
                         {ev.event_key === 'reply_letter' ? (
                           <a href={moduleHref('sparrow-mail')} style="color: var(--accent-brass-hi); text-decoration: none">
+                            <span {...evName.attrs}>{evName.text}</span> →
+                          </a>
+                        ) : ev.event_key === 'real_estate' ? (
+                          <a href={cityAffairsSubHref('salons')} style="color: var(--accent-brass-hi); text-decoration: none">
                             <span {...evName.attrs}>{evName.text}</span> →
                           </a>
                         ) : (

@@ -50,6 +50,7 @@ const MODULE_NAV_KEY: Record<string, keyof Strings> = {
   achievements: 'navAchievements',
   'memory-vault': 'navMemoryVault',
   'sparrow-mail': 'navSparrowMail',
+  'city-affairs': 'navCityAffairs',
   guides: 'navGuides',
   commissions: 'navCommissions',
 };
@@ -68,6 +69,7 @@ const MODULE_ZH_FALLBACK: Record<string, string> = {
   achievements: '成就',
   'memory-vault': '记忆宫殿',
   'sparrow-mail': '雀鸟邮件',
+  'city-affairs': '城中动向',
   guides: '攻略',
   commissions: '委托',
 };
@@ -83,6 +85,7 @@ const MODULE_WEIGHT: Record<string, number> = {
   dungeons: 4,
   abyss: 4,
   'sparrow-mail': 4,
+  'city-affairs': 4,
   hotel: 3,
   achievements: 2,
   'memory-vault': 2,

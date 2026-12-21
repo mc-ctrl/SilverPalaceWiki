@@ -240,6 +240,38 @@ if sm_doc:
         add_loc(ext, l.get('sender'))
         add_loc(ext, l.get('receiver'))
 
+ca_doc = load_json_opt('city_affairs.json')
+if ca_doc:
+    for v in (ca_doc.get('terms') or {}).values():
+        add_loc(core, v)
+    for tab in (ca_doc.get('exchange') or {}).get('tabs') or []:
+        add_loc(core, tab.get('names'))
+    for s in (ca_doc.get('salons') or {}).get('estates') or []:
+        add_loc(core, s.get('names'))
+        add_loc(ext, s.get('skill_title'))
+        add_loc(ext, s.get('region_names'))
+        add_loc(ext, s.get('subregion_names'))
+    pursuits = ca_doc.get('pursuits') or {}
+    for ent in pursuits.get('entries') or []:
+        add_loc(core, ent.get('titles'))
+    sg = pursuits.get('scarlet_gambit') or {}
+    for lst_key in ('editions', 'hands', 'buffs', 'jokers', 'tarots', 'planets', 'decks'):
+        for row in sg.get(lst_key) or []:
+            add_loc(ext, row.get('names'))
+    cf = pursuits.get('coffeehouse') or {}
+    for lst_key in ('stages', 'beans', 'addins', 'flavors'):
+        for row in cf.get(lst_key) or []:
+            add_loc(ext, row.get('names'))
+    eq = pursuits.get('equestrian') or {}
+    for lst_key in ('tracks', 'riders'):
+        for row in eq.get(lst_key) or []:
+            add_loc(ext, row.get('names'))
+    pr = pursuits.get('perilous') or {}
+    for lst_key in ('targets', 'personalities'):
+        for row in pr.get(lst_key) or []:
+            add_loc(ext, row.get('names'))
+            add_loc(ext, row.get('organization_names'))
+
 # 4. All remaining entity titles across all JSONs -> ext
 def collect_titles(obj, target, key_hint=''):
     if isinstance(obj, dict):
@@ -259,7 +291,7 @@ def collect_titles(obj, target, key_hint=''):
             collect_titles(item, target, key_hint)
 
 for f in sorted(glob.glob(os.path.join(output_dir, '*.json'))):
-    if os.path.basename(f) in ('commissions_dialogues.json', 'sparrow_mail.json'):
+    if os.path.basename(f) in ('commissions_dialogues.json', 'sparrow_mail.json', 'city_affairs.json'):
         continue
     with open(f, encoding='utf-8') as fp:
         collect_titles(json.load(fp), ext, '')

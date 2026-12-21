@@ -1,0 +1,276 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  cityAffairsData,
+  exchangeTabs,
+  exchangeGoods,
+  balatroJokerById,
+} from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { canonicalItemHref, itemById, textOf } from '../../data/items';
+import {
+  assetUrl,
+  cityAffairsJokerAnchorHref,
+  moduleHref,
+  motiveHref,
+  siteHref,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
+
+const coinItem = itemById.get(cityAffairsData.config.currency_item_id);
+const coinIconUrl = assetUrl(coinItem?.icon);
+
+const titleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].exchangeTitle);
+const leadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].exchangeLead);
+const backBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].backToCityAffairs);
+const filterAllBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].filterAll);
+const filterAllPopBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].filterAllPop);
+const filterPopGatedBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].filterPopGated);
+const filterAllLimitBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].filterAllLimit);
+const filterForeverBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].filterForever);
+const filterUnlimitedBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].filterUnlimited);
+const filterTimedBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].filterTimedOnly);
+const searchAttrs = p.bindAttrs({
+  placeholder: (l) => CITY_AFFAIRS_STRINGS[l].exchangeSearchPlaceholder,
+});
+
+const budgetTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].budgetTitle);
+const budgetHintBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].budgetHint);
+const budgetSelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].budgetSelectedCount);
+const budgetCoinsBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].budgetTotalCoins);
+const budgetFtBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].budgetFreeTimeNeeded);
+const budgetDaysBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].budgetNaturalDays);
+const budgetClearBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].budgetClearBtn);
+const budgetCopyBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].budgetCopyBtn);
+const budgetCopyAttrs = p.bindAttrs({
+  'data-copied-label': (l) => CITY_AFFAIRS_STRINGS[l].budgetCopiedMsg,
+});
+
+const viewMotiveBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].viewMotiveLink);
+const viewGiftBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].viewGiftMatrixLink);
+const viewJokerBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].viewJokerLink);
+const unlimitedBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].limitUnlimitedLabel);
+const timedBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].timedWindowLabel);
+
+const popLevelsPresent = Array.from(
+  new Set(exchangeGoods.map((g) => g.require_popularity_level).filter((v): v is number => v != null)),
+).sort((a, b) => a - b);
+
+const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].exchangeTitle} · ${UI[l].cityAffairsTitle}`);
+---
+<Base
+  title={`${pageTitle} · ${ui.siteTitle}`}
+  description={CITY_AFFAIRS_STRINGS.zh.exchangeLead}
+  path={path}
+  activeNav="city-affairs"
+  dataGeneratedAt={cityAffairsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.cityAffairsTitle, i18n: 'cityAffairsTitle', href: moduleHref('city-affairs') },
+    { label: titleBind.text, tKey: p.keyFn((l) => CITY_AFFAIRS_STRINGS[l].exchangeTitle) },
+  ]}
+>
+  <div class="ca-back-row">
+    <a class="ca-back-link" href={moduleHref('city-affairs')}>
+      <span {...backBind.attrs}>{backBind.text}</span>
+    </a>
+  </div>
+
+  <div class="page-heading">
+    <h1 {...titleBind.attrs}>{titleBind.text}</h1>
+    <p class="lead" {...leadBind.attrs}>{leadBind.text}</p>
+  </div>
+
+  <div id="ca-exchange-root">
+    <!-- Budget Checklist Bar -->
+    <section class="ca-budget-panel" id="ca-budget-bar">
+      <div class="ca-budget-panel__top">
+        <div>
+          <h2 class="ca-budget-panel__title" {...budgetTitleBind.attrs}>{budgetTitleBind.text}</h2>
+          <p class="ca-budget-panel__hint" {...budgetHintBind.attrs}>{budgetHintBind.text}</p>
+        </div>
+        <div class="ca-budget-panel__actions">
+          <button type="button" class="btn" id="ca-budget-copy" {...budgetCopyAttrs}>
+            <span data-copy-label {...budgetCopyBind.attrs}>{budgetCopyBind.text}</span>
+          </button>
+          <button type="button" class="btn" id="ca-budget-clear" disabled>
+            <span {...budgetClearBind.attrs}>{budgetClearBind.text}</span>
+          </button>
+        </div>
+      </div>
+      <div class="ca-budget-stats">
+        <div class="ca-budget-stat">
+          <span class="ca-budget-stat__lbl" {...budgetSelBind.attrs}>{budgetSelBind.text}</span>
+          <span class="ca-budget-stat__val" id="ca-budget-count">0</span>
+        </div>
+        <div class="ca-budget-stat">
+          <span class="ca-budget-stat__lbl" {...budgetCoinsBind.attrs}>{budgetCoinsBind.text}</span>
+          <span class="ca-budget-stat__val" id="ca-budget-coins">0</span>
+        </div>
+        <div class="ca-budget-stat">
+          <span class="ca-budget-stat__lbl" {...budgetFtBind.attrs}>{budgetFtBind.text}</span>
+          <span class="ca-budget-stat__val" id="ca-budget-ft">0</span>
+        </div>
+        <div class="ca-budget-stat">
+          <span class="ca-budget-stat__lbl" {...budgetDaysBind.attrs}>{budgetDaysBind.text}</span>
+          <span class="ca-budget-stat__val" id="ca-budget-days">0.0 d</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters -->
+    <div class="ca-toolbar">
+      <div class="ca-toolbar__row">
+        <div class="ca-pill-group">
+          <button type="button" class="ca-pill is-active" data-ca-tab="">
+            <span {...filterAllBind.attrs}>{filterAllBind.text}</span>
+            <span class="mono-num">({exchangeGoods.length})</span>
+          </button>
+          {exchangeTabs.map((tab) => (
+            <button type="button" class="ca-pill" data-ca-tab={tab.key}>
+              <span data-ex-tab-label>{textOf(tab.names, 'zh')}</span>
+              <span class="mono-num">({tab.count})</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="ca-toolbar__row">
+        <input type="search" id="ca-ex-q" class="ca-input" {...searchAttrs} />
+        <select id="ca-ex-pop" class="ca-select" aria-label="Popularity filter">
+          <option value="" {...filterAllPopBind.attrs}>{filterAllPopBind.text}</option>
+          <option value="gated" {...filterPopGatedBind.attrs}>{filterPopGatedBind.text}</option>
+          {popLevelsPresent.map((lv) => (
+            <option value={String(lv)}>Lv.{lv}</option>
+          ))}
+        </select>
+        <select id="ca-ex-limit" class="ca-select" aria-label="Limit filter">
+          <option value="" {...filterAllLimitBind.attrs}>{filterAllLimitBind.text}</option>
+          <option value="forever" {...filterForeverBind.attrs}>{filterForeverBind.text}</option>
+          <option value="unlimited" {...filterUnlimitedBind.attrs}>{filterUnlimitedBind.text}</option>
+        </select>
+        <label class="ca-checkbox">
+          <input type="checkbox" id="ca-ex-timed" />
+          <span {...filterTimedBind.attrs}>{filterTimedBind.text}</span>
+        </label>
+        <span class="ca-count-label" id="ca-ex-count">{exchangeGoods.length} / {exchangeGoods.length}</span>
+      </div>
+    </div>
+
+    <!-- Goods Grid -->
+    <div class="ca-exchange-grid">
+      {exchangeGoods.map((good) => {
+        const item = itemById.get(good.item_id);
+        const itemNameZh = textOf(item?.names, 'zh') || `Item ${good.item_id}`;
+        const itemTypeZh = textOf(item?.type?.names, 'zh') || '';
+        const iconUrl = assetUrl(item?.icon);
+        const joker = good.unlocks_joker_id != null ? balatroJokerById.get(good.unlocks_joker_id) : null;
+        const jokerNameZh = joker ? textOf(joker.names, 'zh') : '';
+        const maxQty = good.limit_type === 'forever' && good.limit_num > 0 ? good.limit_num : 99;
+        const limitForeverBind =
+          good.limit_type === 'forever'
+            ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].limitForeverFmt.replace('{n}', String(good.limit_num)))
+            : null;
+        const reqPopBind =
+          good.require_popularity_level != null
+            ? p.tf((l) =>
+                CITY_AFFAIRS_STRINGS[l].reqPopLvFmt.replace('{n}', String(good.require_popularity_level)),
+              )
+            : null;
+        const searchStr = `${itemNameZh} ${itemTypeZh} ${jokerNameZh} ${good.item_id} ${good.id}`.toLowerCase();
+        return (
+          <article
+            id={`good-${good.id}`}
+            class="ca-ex-card"
+            data-good-id={String(good.id)}
+            data-tab={good.tab_key}
+            data-cost={String(good.cost_num)}
+            data-limit={good.limit_type}
+            data-max-qty={String(maxQty)}
+            data-req-pop={String(good.require_popularity_level ?? 0)}
+            data-timed={good.start_time ? '1' : '0'}
+            data-search={searchStr}
+          >
+            <div class="ca-ex-card__head">
+              <div class={`ca-ex-card__icon rarity-${item?.rarity ?? 1}`}>
+                {iconUrl && <img src={iconUrl} alt="" loading="lazy" />}
+              </div>
+              <div class="ca-ex-card__meta">
+                <a class="ca-ex-card__name" href={canonicalItemHref(good.item_id)}>
+                  <span data-ex-name>{itemNameZh}</span>
+                  {good.item_num > 1 && <span class="mono-num"> ×{fmtNum(good.item_num)}</span>}
+                </a>
+                <div class="ca-ex-card__sub">
+                  <span data-ex-type>{itemTypeZh}</span> · <span class="mono-num">#{good.item_id}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ca-ex-card__badges">
+              {limitForeverBind ? (
+                <span class="ca-badge" {...limitForeverBind.attrs}>{limitForeverBind.text}</span>
+              ) : (
+                <span class="ca-badge ca-badge--ok" {...unlimitedBind.attrs}>{unlimitedBind.text}</span>
+              )}
+              {reqPopBind && (
+                <span class="ca-badge ca-badge--brass" {...reqPopBind.attrs}>{reqPopBind.text}</span>
+              )}
+              {good.start_time && (
+                <span class="ca-badge" title={`${good.start_time} ~ ${good.end_time ?? ''}`}>
+                  <span {...timedBind.attrs}>{timedBind.text}</span>
+                </span>
+              )}
+              {good.motive_id != null && (
+                <a class="ca-chip-link" href={motiveHref(good.motive_id)}>
+                  <span {...viewMotiveBind.attrs}>{viewMotiveBind.text}</span>
+                </a>
+              )}
+              {good.is_acquaintance_gift && (
+                <a class="ca-chip-link" href={`${siteHref('/acquaintances')}#gifts`}>
+                  <span {...viewGiftBind.attrs}>{viewGiftBind.text}</span>
+                </a>
+              )}
+              {joker && (
+                <a class="ca-chip-link" href={cityAffairsJokerAnchorHref(joker.id)}>
+                  <span {...viewJokerBind.attrs}>{viewJokerBind.text}</span>
+                  <span data-ex-joker-name>{jokerNameZh}</span>
+                </a>
+              )}
+            </div>
+
+            <div class="ca-ex-card__foot">
+              <span class="ca-ex-price">
+                {coinIconUrl && <img src={coinIconUrl} alt="" loading="lazy" />}
+                <span>{fmtNum(good.cost_num)}</span>
+              </span>
+              <div class="ca-stepper">
+                <button type="button" class="ca-stepper__btn" data-stepper-dec aria-label="-" disabled>−</button>
+                <span class="ca-stepper__val" data-stepper-val>0</span>
+                <button type="button" class="ca-stepper__btn" data-stepper-inc aria-label="+">+</button>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <div class="empty-state" id="ca-ex-empty" hidden>
+      <span data-i18n="noResults">{ui.noResults}</span>
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { initCityAffairsExchange } from '../../scripts/city-affairs-exchange';
+  initCityAffairsExchange();
+</script>
