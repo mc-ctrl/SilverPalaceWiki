@@ -15,8 +15,10 @@ interface Props {
   name: string;
   label: string;
   labelI18n?: keyof Strings;
+  labelKey?: number;
   allLabel?: string;
   allLabelI18n?: keyof Strings;
+  allLabelKey?: number;
   options: FilterPillOption[];
 }
 
@@ -24,18 +26,27 @@ const {
   name,
   label,
   labelI18n,
+  labelKey,
   allLabel = UI.zh.allLabel,
   allLabelI18n = 'allLabel',
+  allLabelKey,
   options,
 } = Astro.props;
 ---
 <div class="pill-field">
-  <span class="pill-field__label" data-i18n={labelI18n}>{label}</span>
+  <span
+    class="pill-field__label"
+    data-i18n={labelKey === undefined ? labelI18n : undefined}
+    data-t={labelKey !== undefined ? String(labelKey) : undefined}
+  >
+    {label}
+  </span>
   <div
     class="pill-group"
     role="group"
     aria-label={label}
-    data-i18n-attr={labelI18n ? `aria-label:${labelI18n}` : undefined}
+    data-i18n-attr={labelKey === undefined && labelI18n ? `aria-label:${labelI18n}` : undefined}
+    data-ta={labelKey !== undefined ? `aria-label:${labelKey}` : undefined}
     data-pill-group={name}
     data-value=""
   >
@@ -45,7 +56,12 @@ const {
       data-pill-value=""
       aria-pressed="true"
     >
-      <span data-i18n={allLabelI18n}>{allLabel}</span>
+      <span
+        data-i18n={allLabelKey === undefined ? allLabelI18n : undefined}
+        data-t={allLabelKey !== undefined ? String(allLabelKey) : undefined}
+      >
+        {allLabel}
+      </span>
     </button>
     {options.map((opt) => (
       <button

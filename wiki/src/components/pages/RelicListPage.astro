@@ -1,10 +1,22 @@
 ---
 import Base from '../../layouts/Base.astro';
-import EquipmentCard from '../EquipmentCard.astro';
 import FilterPills from '../FilterPills.astro';
 import { LOCALES, UI, fmt, type Locale } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
-import { relics, relicName } from '../../data/hotel';
+import {
+  RELIC_QUALITY_ORDER,
+  isNegativeRelic,
+  publicRelics,
+  relicBriefText,
+  relicDescText,
+  relicName,
+  relicQualityLabel,
+  relicStatusLabel,
+  relicVisibilitySummary,
+  talentsUnlockingRelic,
+} from '../../data/hotel';
+import { RELIC_STRINGS } from '../../data/hotelExpansionStrings';
+import { stripRichText } from '../../data/richText';
 import { assetUrl, hotelHref, siteHref, withBase } from '../../data/paths';
 
 interface Props {
@@ -13,48 +25,101 @@ interface Props {
 
 const { path } = Astro.props;
 const ui = UI.zh;
+const rUi = RELIC_STRINGS.zh;
 const p = new PageI18nCollector();
 const titleText = p.setTitle((l) => `${UI[l].relicSection} · ${UI[l].hotelTitle}`);
-const total = relics.length;
-const qualityOptions = [1, 2, 3, 4]
-  .map((quality) => {
-    const relic = relics.find((entry) => entry.quality === quality);
-    return relic
-      ? { key: quality, name: relic.quality_name, count: relics.filter((entry) => entry.quality === quality).length }
-      : null;
-  })
-  .filter((entry): entry is { key: number; name: string; count: number } => Boolean(entry));
-const defaultPerPage = 100;
-const firstTo = Math.min(defaultPerPage, total);
-const firstPages = Math.max(1, Math.ceil(total / defaultPerPage));
 
-const summaries = relics.map((relic) => {
+const total = publicRelics.length;
+const shopCount = relicVisibilitySummary.activeShop;
+const negCount = relicVisibilitySummary.activeNegativeEvent;
+
+const subtitleBind = p.tf((l) =>
+  fmt(RELIC_STRINGS[l].subtitle, { n: total, shop: shopCount, neg: negCount }),
+);
+const searchLabelBind = p.tf((l) => RELIC_STRINGS[l].searchPlaceholder);
+
+const qualityCounts = new Map<number, number>();
+for (const r of publicRelics) {
+  qualityCounts.set(r.quality, (qualityCounts.get(r.quality) ?? 0) + 1);
+}
+
+const qualityPillOptions = RELIC_QUALITY_ORDER
+  .filter((q) => (qualityCounts.get(q) ?? 0) > 0)
+  .map((q) => {
+    const count = qualityCounts.get(q)!;
+    return {
+      value: String(q),
+      label: `${RELIC_STRINGS.zh.quality[q]} · ${count}`,
+      tKey: p.keyFn((l) => `${RELIC_STRINGS[l].quality[q]} · ${count}`),
+      color:
+        q === 4
+          ? 'var(--r5)'
+          : q === 3
+            ? 'var(--r4)'
+            : q === 2
+              ? 'var(--r3)'
+              : 'var(--accent-crimson)',
+    };
+  });
+
+const sourcePillOptions = [
+  {
+    value: 'active_shop',
+    label: `${rUi.sourceActiveShop} · ${shopCount}`,
+    tKey: p.keyFn((l) => `${RELIC_STRINGS[l].sourceActiveShop} · ${shopCount}`),
+  },
+  {
+    value: 'active_negative_event',
+    label: `${rUi.sourceNegativeEvent} · ${negCount}`,
+    tKey: p.keyFn((l) => `${RELIC_STRINGS[l].sourceNegativeEvent} · ${negCount}`),
+  },
+];
+
+const summaries = publicRelics.map((relic) => {
   const names = Object.fromEntries(LOCALES.map((l) => [l, relicName(relic, l)])) as Record<Locale, string>;
+  const briefs = Object.fromEntries(
+    LOCALES.map((l) => [l, stripRichText(relicBriefText(relic, l))]),
+  ) as Record<Locale, string>;
+  const search = Object.fromEntries(
+    LOCALES.map((l) => [
+      l,
+      `${relicName(relic, l)} ${stripRichText(relicBriefText(relic, l))} ${stripRichText(relicDescText(relic, l))} ${relic.id}`.toLowerCase(),
+    ]),
+  ) as Record<Locale, string>;
+  const unlockTalents = talentsUnlockingRelic(relic.id);
   return {
     id: relic.id,
     names,
+    briefs,
+    search,
     quality: relic.quality,
-    qualityName: relic.quality_name,
+    status: relic.status ?? 'active_shop',
+    shopCost: relic.shop_cost ?? null,
+    isNegative: isNegativeRelic(relic),
+    hasTalentUnlock: unlockTalents.length > 0,
     icon: assetUrl(relic.icon) ?? null,
   };
 });
-const qualityPillOptions = qualityOptions.map((option) => ({
-  value: String(option.key),
-  label: `${option.name} · ${option.count}`,
-  color:
-    option.key === 4
-      ? 'var(--r5)'
-      : option.key === 3
-        ? 'var(--r4)'
-        : option.key === 2
-          ? 'var(--r3)'
-          : 'var(--accent-crimson)',
-}));
-const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
+
+const localeDicts = Object.fromEntries(
+  LOCALES.map((l) => [
+    l,
+    {
+      quality: RELIC_STRINGS[l].quality,
+      status: RELIC_STRINGS[l].status,
+      negativeBadge: RELIC_STRINGS[l].negativeBadge,
+      resultCount: RELIC_STRINGS[l].resultCount,
+      ticketUnit: UI[l].blessingTicketUnit,
+      talentBadge: UI[l].blessingPoolTalentUnlock,
+    },
+  ]),
+);
+
+const jsonStr = JSON.stringify({ items: summaries, dicts: localeDicts }).replace(/</g, '\\u003c');
 ---
 <Base
   title={titleText}
-  description={`${ui.relicSection} · ${total}`}
+  description={subtitleBind.text}
   path={path}
   activeNav="hotel"
   i18n={p}
@@ -65,13 +130,7 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
 >
   <div class="page-heading">
     <h1 data-i18n="relicSection">{ui.relicSection}</h1>
-    <p
-      class="lead"
-      data-i18n="itemsSubtitle"
-      data-i18n-vars={JSON.stringify({ n: total })}
-    >
-      {fmt(ui.itemsSubtitle, { n: total })}
-    </p>
+    <p class="lead" {...subtitleBind.attrs}>{subtitleBind.text}</p>
   </div>
 
   <form
@@ -81,22 +140,20 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
     data-relic-filter
     data-href-base={siteHref('/hotel/relics')}
     data-base={withBase('/')}
-    data-count-tpl={ui.resultCount}
-    data-page-tpl={ui.pageIndicator}
   >
     <div class="arch-filter__top">
       <div class="field arch-filter__search">
-        <label for="rel-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+        <label for="rel-q" {...searchLabelBind.attrs}>{searchLabelBind.text}</label>
         <input
           id="rel-q"
           name="q"
           type="search"
-          placeholder={ui.searchPlaceholder}
-          data-i18n-attr="placeholder:searchPlaceholder"
+          placeholder={searchLabelBind.text}
+          data-ta={searchLabelBind.attrs['data-t'] ? `placeholder:${searchLabelBind.attrs['data-t']}` : undefined}
           autocomplete="off"
         />
       </div>
-      <div class="field arch-filter__select">
+      <div class="field arch-filter__select" style="flex: 0 1 160px; min-width: 128px">
         <label for="rel-sort" data-i18n="sortLabel">{ui.sortLabel}</label>
         <select id="rel-sort" name="sort">
           <option value="id" data-i18n="sortId">{ui.sortId}</option>
@@ -104,151 +161,148 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
           <option value="quality" data-i18n="sortRarity">{ui.sortRarity}</option>
         </select>
       </div>
-      <div class="field arch-filter__select" style="flex: 0 1 110px; min-width: 96px">
-        <label for="rel-per-page" data-i18n="perPageLabel">{ui.perPageLabel}</label>
-        <select id="rel-per-page" name="perPage">
-          <option value="50">50</option>
-          <option value="100" selected>100</option>
-          <option value="200">200</option>
-        </select>
-      </div>
     </div>
     <div class="arch-filter__pills">
       <FilterPills
         name="quality"
-        label={ui.rarityLabel}
-        labelI18n="rarityLabel"
+        label={ui.qualityLabel}
+        labelI18n="qualityLabel"
         allLabel={ui.allLabel}
         allLabelI18n="allLabel"
         options={qualityPillOptions}
+      />
+      <FilterPills
+        name="source"
+        label={rUi.sourceLabel}
+        labelKey={p.keyFn((l) => RELIC_STRINGS[l].sourceLabel)}
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={sourcePillOptions}
       />
     </div>
   </form>
 
   <div id="rel-toolbar" class="filter-toolbar" tabindex="-1">
     <div class="filter-toolbar__meta">
-      <span id="rel-count">
-        {fmt(ui.resultCount, { from: 1, to: firstTo, total })}
-      </span>
-      <span id="rel-page-label" class="page-label">
-        {fmt(ui.pageIndicator, { page: 1, pages: firstPages })}
-      </span>
+      <span id="rel-count">{fmt(rUi.resultCount, { shown: total, total })}</span>
       <button type="button" id="rel-reset" class="filter-reset-btn" data-i18n="resetFiltersLabel" hidden>
         {ui.resetFiltersLabel}
       </button>
     </div>
   </div>
 
-  <div id="rel-grid" class="item-grid">
-    {relics.slice(0, defaultPerPage).map((relic) => (
-      <EquipmentCard
-        href={hotelHref('relics', String(relic.id))}
-        icon={relic.icon}
-        name={relicName(relic, 'zh')}
-        nameKey={p.keyFn((l) => relicName(relic, l))}
-        subline={relic.quality_name}
-        id={relic.id}
-        iconClass={`relic-q-${relic.quality}`}
-      />
-    ))}
+  <div id="rel-grid" class="item-grid bless-grid">
+    {publicRelics.map((relic) => {
+      const nameBind = p.tf((l) => relicName(relic, l));
+      const qualBind = p.tf((l) => relicQualityLabel(relic.quality, l));
+      const statusBind = p.tf((l) => relicStatusLabel(relic.status, l));
+      const briefBind = p.tf((l) => stripRichText(relicBriefText(relic, l)));
+      const negBind = p.tf((l) => RELIC_STRINGS[l].negativeBadge);
+      const isNeg = isNegativeRelic(relic);
+      const hasTalent = talentsUnlockingRelic(relic.id).length > 0;
+      return (
+        <a class="item-card bless-card" href={hotelHref('relics', String(relic.id))}>
+          <span class={`capsule cap-4 relic-q-${relic.quality}`}>
+            {relic.icon ? (
+              <img src={assetUrl(relic.icon)!} alt="" loading="lazy" decoding="async" />
+            ) : (
+              <span class="drop" aria-hidden="true" />
+            )}
+          </span>
+          <span class="meta bless-card__meta">
+            <span class="bless-card__head">
+              <span class="name" {...nameBind.attrs}>{nameBind.text}</span>
+              <span class="id">#{relic.id}</span>
+            </span>
+            <span class="sub">
+              <span class="type" {...statusBind.attrs}>{statusBind.text}</span>
+              <span class="bless-qual-tag" data-qual={String(relic.quality)} {...qualBind.attrs}>
+                {qualBind.text}
+              </span>
+            </span>
+            {briefBind.text && <span class="bless-brief" {...briefBind.attrs}>{briefBind.text}</span>}
+            <span class="bless-badges">
+              {relic.shop_cost != null && (
+                <span class="bless-badge bless-badge--cost">
+                  {relic.shop_cost} <span data-i18n="blessingTicketUnit">{ui.blessingTicketUnit}</span>
+                </span>
+              )}
+              {isNeg && (
+                <span class="bless-badge bless-badge--neg" {...negBind.attrs}>{negBind.text}</span>
+              )}
+              {hasTalent && (
+                <span class="bless-badge bless-badge--talent" data-i18n="blessingPoolTalentUnlock">
+                  {ui.blessingPoolTalentUnlock}
+                </span>
+              )}
+            </span>
+          </span>
+        </a>
+      );
+    })}
   </div>
   <div id="rel-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
-
-  <nav class="pager-pages" aria-label={ui.paginationLabel} data-i18n-attr="aria-label:paginationLabel">
-    <button id="rel-prev" class="btn" type="button" data-i18n="prevPage" disabled>{ui.prevPage}</button>
-    <div
-      id="rel-pages"
-      class="page-nums"
-      role="group"
-      aria-label={ui.paginationLabel}
-      data-i18n-attr="aria-label:paginationLabel"
-    ></div>
-    <button id="rel-next" class="btn" type="button" data-i18n="nextPage">{ui.nextPage}</button>
-  </nav>
 
   <script is:inline id="rel-data" type="application/json" set:html={jsonStr}></script>
 
   <script>
     import type { Locale } from '../../data/i18n';
-    import { renderPageButtons, scrollToListResults } from '../../scripts/list-controls';
 
     interface RelicRow {
       id: number;
       names: Record<Locale, string>;
+      briefs: Record<Locale, string>;
+      search: Record<Locale, string>;
       quality: number;
-      qualityName: string;
+      status: string;
+      shopCost: number | null;
+      isNegative: boolean;
+      hasTalentUnlock: boolean;
       icon: string | null;
+    }
+
+    interface RelicDict {
+      quality: Record<string, string>;
+      status: Record<string, string>;
+      negativeBadge: string;
+      resultCount: string;
+      ticketUnit: string;
+      talentBadge: string;
     }
 
     const form = document.getElementById('rel-filter-form') as HTMLFormElement | null;
     const dataEl = document.getElementById('rel-data');
     const grid = document.getElementById('rel-grid');
-    const toolbar = document.getElementById('rel-toolbar');
     const emptyEl = document.getElementById('rel-empty');
     const countLabel = document.getElementById('rel-count');
-    const pageLabel = document.getElementById('rel-page-label');
     const resetBtn = document.getElementById('rel-reset') as HTMLButtonElement | null;
-    const prevBtn = document.getElementById('rel-prev') as HTMLButtonElement | null;
-    const nextBtn = document.getElementById('rel-next') as HTMLButtonElement | null;
-    const pageNums = document.getElementById('rel-pages');
     const q = document.getElementById('rel-q') as HTMLInputElement | null;
     const sortSel = document.getElementById('rel-sort') as HTMLSelectElement | null;
-    const perPageSel = document.getElementById('rel-per-page') as HTMLSelectElement | null;
 
-    if (
-      form &&
-      dataEl &&
-      grid &&
-      emptyEl &&
-      countLabel &&
-      pageLabel &&
-      resetBtn &&
-      prevBtn &&
-      nextBtn &&
-      pageNums &&
-      q &&
-      sortSel &&
-      perPageSel
-    ) {
-      const all: RelicRow[] = JSON.parse(dataEl.textContent || '[]');
+    if (form && dataEl && grid && emptyEl && countLabel && resetBtn && q && sortSel) {
+      const payload = JSON.parse(dataEl.textContent || '{}') as {
+        items: RelicRow[];
+        dicts: Record<Locale, RelicDict>;
+      };
+      const all = payload.items ?? [];
+      const dicts = payload.dicts ?? ({} as Record<Locale, RelicDict>);
       const hrefBase = form.dataset.hrefBase || '/hotel/relics/';
       const assetBase = form.dataset.base || '/';
-      const fallbackCountTpl = form.dataset.countTpl || '显示 {from}–{to} / 共 {total} 条';
-      const fallbackPageTpl = form.dataset.pageTpl || '第 {page} / {pages} 页';
-      const state = {
-        page: 1,
-        perPage: parseInt(perPageSel.value, 10) || 100,
-        results: [] as RelicRow[],
-      };
 
       const currentLang = (): Locale =>
         (window.__wikiI18n?.lang || (document.documentElement.dataset.lang as Locale) || 'zh');
 
-      const nameOf = (item: RelicRow): string => {
-        const lang = currentLang();
-        return item.names[lang] || item.names.zh || `Relic ${item.id}`;
-      };
-
+      const dictOf = (lang: Locale): RelicDict => dicts[lang] || dicts.zh;
+      const nameOf = (item: RelicRow, lang: Locale): string =>
+        item.names[lang] || item.names.zh || `Relic ${item.id}`;
       const pillVal = (name: string) =>
         form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
 
-      const fillMeta = () => {
-        const ui = window.__wikiI18n?.ui;
-        const countTpl = ui?.resultCount || fallbackCountTpl;
-        const pageTpl = ui?.pageIndicator || fallbackPageTpl;
-        const pages = Math.max(1, Math.ceil(state.results.length / state.perPage));
-        const from = state.results.length ? (state.page - 1) * state.perPage + 1 : 0;
-        const to = Math.min(from - 1 + state.perPage, state.results.length);
-        countLabel.textContent = countTpl
-          .replace('{from}', String(from))
-          .replace('{to}', String(to))
-          .replace('{total}', String(state.results.length));
-        pageLabel.textContent = pageTpl
-          .replace('{page}', String(state.page))
-          .replace('{pages}', String(pages));
-      };
+      const renderCard = (item: RelicRow, lang: Locale, d: RelicDict) => {
+        const a = document.createElement('a');
+        a.className = 'item-card bless-card';
+        a.href = hrefBase + item.id + '/';
 
-      const capsule = (item: RelicRow) => {
         const cap = document.createElement('span');
         cap.className = `capsule cap-4 relic-q-${item.quality}`;
         if (item.icon) {
@@ -264,133 +318,129 @@ const jsonStr = JSON.stringify(summaries).replace(/</g, '\\u003c');
           drop.setAttribute('aria-hidden', 'true');
           cap.appendChild(drop);
         }
-        return cap;
-      };
 
-      const card = (item: RelicRow) => {
-        const a = document.createElement('a');
-        a.className = 'item-card';
-        a.href = hrefBase + item.id + '/';
         const meta = document.createElement('span');
-        meta.className = 'meta';
+        meta.className = 'meta bless-card__meta';
+
+        const head = document.createElement('span');
+        head.className = 'bless-card__head';
         const name = document.createElement('span');
         name.className = 'name';
-        name.textContent = nameOf(item);
+        name.textContent = nameOf(item, lang);
+        const id = document.createElement('span');
+        id.className = 'id';
+        id.textContent = '#' + item.id;
+        head.append(name, id);
+
         const sub = document.createElement('span');
         sub.className = 'sub';
         const type = document.createElement('span');
         type.className = 'type';
-        type.textContent = item.qualityName;
-        const id = document.createElement('span');
-        id.className = 'id';
-        id.textContent = '#' + item.id;
-        sub.append(type, id);
-        meta.append(name, sub);
-        a.append(capsule(item), meta);
+        type.textContent = d.status[item.status] || item.status;
+        const qual = document.createElement('span');
+        qual.className = 'bless-qual-tag';
+        qual.dataset.qual = String(item.quality);
+        qual.textContent = d.quality[String(item.quality)] || '';
+        sub.append(type, qual);
+
+        meta.append(head, sub);
+
+        const briefText = item.briefs[lang] || item.briefs.zh || '';
+        if (briefText) {
+          const brief = document.createElement('span');
+          brief.className = 'bless-brief';
+          brief.textContent = briefText;
+          meta.appendChild(brief);
+        }
+
+        const badges = document.createElement('span');
+        badges.className = 'bless-badges';
+        if (item.shopCost != null) {
+          const b = document.createElement('span');
+          b.className = 'bless-badge bless-badge--cost';
+          b.textContent = `${item.shopCost} ${d.ticketUnit}`;
+          badges.appendChild(b);
+        }
+        if (item.isNegative) {
+          const b = document.createElement('span');
+          b.className = 'bless-badge bless-badge--neg';
+          b.textContent = d.negativeBadge;
+          badges.appendChild(b);
+        }
+        if (item.hasTalentUnlock) {
+          const b = document.createElement('span');
+          b.className = 'bless-badge bless-badge--talent';
+          b.textContent = d.talentBadge;
+          badges.appendChild(b);
+        }
+        meta.appendChild(badges);
+
+        a.append(cap, meta);
         return a;
       };
 
-      const filtered = () => {
+      const apply = () => {
+        const lang = currentLang();
+        const d = dictOf(lang);
         const query = (q.value || '').trim().toLowerCase();
         const quality = pillVal('quality');
-        resetBtn.hidden = !Boolean(query || quality);
+        const source = pillVal('source');
+        resetBtn.hidden = !Boolean(query || quality || source);
+
         const list = all.filter((item) => {
           if (quality && String(item.quality) !== quality) return false;
+          if (source && item.status !== source) return false;
           if (query) {
-            const hay = (nameOf(item) + ' ' + item.qualityName + ' ' + item.id).toLowerCase();
+            const hay = item.search[lang] || item.search.zh || '';
             if (!hay.includes(query)) return false;
           }
           return true;
         });
+
         const htmlLang = window.__wikiI18n?.htmlLang || document.documentElement.lang || 'zh-CN';
         if (sortSel.value === 'name') {
-          list.sort((a, b) => nameOf(a).localeCompare(nameOf(b), htmlLang));
+          list.sort((a, b) => nameOf(a, lang).localeCompare(nameOf(b, lang), htmlLang));
         } else if (sortSel.value === 'quality') {
           list.sort((a, b) => b.quality - a.quality || a.id - b.id);
         } else {
           list.sort((a, b) => a.id - b.id);
         }
-        return list;
-      };
 
-      const renderPager = () => {
-        renderPageButtons(
-          { prevBtn, nextBtn, pageNums, scrollAnchor: toolbar },
-          state.page,
-          state.results.length,
-          state.perPage,
-          (page) => {
-            state.page = page;
-            apply();
-            scrollToListResults(toolbar);
-          },
-        );
-      };
-
-      const apply = () => {
-        const pages = Math.max(1, Math.ceil(state.results.length / state.perPage));
-        if (state.page > pages) state.page = pages;
-        const start = (state.page - 1) * state.perPage;
-        const slice = state.results.slice(start, start + state.perPage);
         const frag = document.createDocumentFragment();
-        for (const item of slice) frag.appendChild(card(item));
+        for (const item of list) frag.appendChild(renderCard(item, lang, d));
         grid.replaceChildren(frag);
-        grid.hidden = state.results.length === 0;
-        emptyEl.hidden = state.results.length !== 0;
-        fillMeta();
-        renderPager();
+        grid.hidden = list.length === 0;
+        emptyEl.hidden = list.length !== 0;
+        countLabel.textContent = d.resultCount
+          .replace('{shown}', String(list.length))
+          .replace('{total}', String(all.length));
       };
 
-      let hasClientRendered = false;
-      const refresh = () => {
-        hasClientRendered = true;
-        state.results = filtered();
-        state.page = 1;
+      let dirty = false;
+      const trigger = () => {
+        dirty = true;
         apply();
       };
 
       form.addEventListener('submit', (e) => e.preventDefault());
-      form.addEventListener('pillchange', refresh);
-      q.addEventListener('input', refresh);
-      sortSel.addEventListener('change', refresh);
+      form.addEventListener('pillchange', trigger);
+      q.addEventListener('input', trigger);
+      sortSel.addEventListener('change', trigger);
       resetBtn.addEventListener('click', () => {
         q.value = '';
         window.__wikiResetPillGroups?.(form);
-        refresh();
-      });
-      perPageSel.addEventListener('change', () => {
-        state.perPage = parseInt(perPageSel.value, 10) || 100;
-        refresh();
-      });
-      prevBtn.addEventListener('click', () => {
-        if (state.page > 1) {
-          hasClientRendered = true;
-          state.page -= 1;
-          apply();
-          scrollToListResults(toolbar);
-        }
-      });
-      nextBtn.addEventListener('click', () => {
-        if (state.page < Math.ceil(state.results.length / state.perPage)) {
-          hasClientRendered = true;
-          state.page += 1;
-          apply();
-          scrollToListResults(toolbar);
-        }
+        trigger();
       });
       window.addEventListener('wiki:langchange', () => {
-        state.results = filtered();
-        if (hasClientRendered) {
-          apply();
-        } else {
-          fillMeta();
+        if (dirty) apply();
+        else {
+          const lang = currentLang();
+          const d = dictOf(lang);
+          countLabel.textContent = d.resultCount
+            .replace('{shown}', String(all.length))
+            .replace('{total}', String(all.length));
         }
       });
-
-      state.results = filtered();
-      state.page = 1;
-      fillMeta();
-      renderPager();
     }
   </script>
 </Base>

@@ -277,6 +277,31 @@ if ca_doc:
             add_loc(ext, row.get('names'))
             add_loc(ext, row.get('organization_names'))
 
+hotel_doc = load_json_opt('hotel.json')
+if hotel_doc:
+    add_loc(core, hotel_doc.get('display_name'))
+    for tier in hotel_doc.get('tiers') or []:
+        add_loc(core, tier.get('names'))
+    for theme in hotel_doc.get('hilbert_themes') or []:
+        add_loc(core, theme.get('names'))
+    for tag in hotel_doc.get('hilbert_tags') or []:
+        add_loc(core, tag.get('names'))
+    for tn in hotel_doc.get('talent_nodes') or []:
+        add_loc(ext, tn.get('names'))
+    for m in hotel_doc.get('map_event_icons') or []:
+        add_loc(ext, m.get('names'))
+    for rule in hotel_doc.get('official_rules') or []:
+        add_loc(ext, rule.get('title'))
+    bp = hotel_doc.get('battle_pass') or {}
+    add_loc(ext, bp.get('names'))
+    for ev in (hotel_doc.get('adventure_events') or {}).get('items') or []:
+        if ev.get('title_kind') == 'short_title':
+            add_loc(ext, ev.get('names'))
+        for sp in ev.get('primary_speakers') or []:
+            add_loc(ext, sp.get('names'))
+    for cp in hotel_doc.get('character_profiles') or []:
+        add_loc(ext, (cp.get('assist_skill') or {}).get('name'))
+
 # 4. All remaining entity titles across all JSONs -> ext
 def collect_titles(obj, target, key_hint=''):
     if isinstance(obj, dict):
@@ -296,7 +321,7 @@ def collect_titles(obj, target, key_hint=''):
             collect_titles(item, target, key_hint)
 
 for f in sorted(glob.glob(os.path.join(output_dir, '*.json'))):
-    if os.path.basename(f) in ('commissions_dialogues.json', 'sparrow_mail.json', 'city_affairs.json'):
+    if os.path.basename(f) in ('commissions_dialogues.json', 'sparrow_mail.json', 'city_affairs.json', 'hotel.json'):
         continue
     with open(f, encoding='utf-8') as fp:
         collect_titles(json.load(fp), ext, '')

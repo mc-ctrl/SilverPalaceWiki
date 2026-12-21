@@ -13,9 +13,11 @@ import {
   textOf,
 } from '../../data/achievements';
 import { stripRichText } from '../../data/richText';
-import { achievementHref, cityAffairsSubHref, moduleHref } from '../../data/paths';
+import { achievementHref, cityAffairsSubHref, hotelListHref, moduleHref } from '../../data/paths';
 import { cityAffairsAchievementMap, pursuitEntryBySlug } from '../../data/cityAffairs';
 import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { hotelCrossLinks } from '../../data/hotel';
+import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
 
 interface Props {
   path: string;
@@ -45,6 +47,10 @@ const caAchPursuit = caAchMatch ? (pursuitEntryBySlug.get(caAchMatch.slug) ?? nu
 const caAchEyebrowBind = caAchMatch ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossAchLinkTitle) : null;
 const caAchTitleBind = caAchPursuit ? p.t(caAchPursuit.titles) : null;
 const caAchDescBind = caAchPursuit ? p.t(caAchPursuit.descriptions) : null;
+const isHotelAch = hotelCrossLinks.achievement_ids.includes(achievement.id);
+const hotelAchEyebrowBind = isHotelAch ? p.tf((l) => HOTEL_NEW_STRINGS[l].crossAchHotelTitle) : null;
+const hotelAchTitleBind = isHotelAch ? p.tf((l) => HOTEL_NEW_STRINGS[l].rewardsTitle) : null;
+const hotelAchDescBind = isHotelAch ? p.tf((l) => HOTEL_NEW_STRINGS[l].rewardsWingDesc) : null;
 
 p.setTitle((l) => `${achievementName(achievement, l)} · ${UI[l].achievementsTitle} · ${UI[l].siteTitle}`);
 ---
@@ -78,6 +84,17 @@ p.setTitle((l) => `${achievementName(achievement, l)} · ${UI[l].achievementsTit
         <span class="ca-cross-card__eyebrow" {...caAchEyebrowBind.attrs}>{caAchEyebrowBind.text}</span>
         <strong class="ca-cross-card__title" {...caAchTitleBind.attrs}>{caAchTitleBind.text}</strong>
         <span class="ca-cross-card__desc" {...caAchDescBind.attrs}>{caAchDescBind.text}</span>
+      </span>
+      <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {isHotelAch && hotelAchEyebrowBind && hotelAchTitleBind && hotelAchDescBind && (
+    <a class="ca-cross-card" href={`${hotelListHref('rewards')}#related`}>
+      <span>
+        <span class="ca-cross-card__eyebrow" {...hotelAchEyebrowBind.attrs}>{hotelAchEyebrowBind.text}</span>
+        <strong class="ca-cross-card__title" {...hotelAchTitleBind.attrs}>{hotelAchTitleBind.text}</strong>
+        <span class="ca-cross-card__desc" {...hotelAchDescBind.attrs}>{hotelAchDescBind.text}</span>
       </span>
       <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
     </a>

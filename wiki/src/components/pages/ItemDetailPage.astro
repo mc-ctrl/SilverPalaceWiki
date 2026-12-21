@@ -36,7 +36,11 @@ import {
   cityAffairsExchangeTabHref,
   cityAffairsSalonAnchorHref,
   cityAffairsJokerAnchorHref,
+  hotelListHref,
+  hotelTierAnchorHref,
 } from '../../data/paths';
+import { hotelRefsOfItem, hotelTierById } from '../../data/hotel';
+import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
 import {
   equipmentData,
   subEquipmentVariantById,
@@ -220,6 +224,9 @@ const exchangeItemPair =
     : null;
 
 const hotelLayerBind = item.hotel_layer_names ? p.t(item.hotel_layer_names) : null;
+const hotelItemRefs = hotelRefsOfItem(item.id);
+const hotelItemTitleBind =
+  hotelItemRefs.length > 0 ? p.tf((l) => HOTEL_NEW_STRINGS[l].crossItemHotelTitle) : null;
 
 const reactorMatch = reactorCatalystById.get(item.id) ?? null;
 const reactorTypeBind = reactorMatch ? p.tf((l) => reactorTypeName(reactorMatch.gem_type, l)) : null;
@@ -557,6 +564,39 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
       <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
     </a>
   )}
+
+  {hotelItemTitleBind && hotelItemRefs.map((ref) => {
+    const href =
+      ref.kind === 'tier_currency' && ref.tierId != null
+        ? hotelTierAnchorHref(ref.tierId)
+        : ref.kind === 'talent_seal'
+          ? hotelListHref('talents')
+          : ref.kind === 'weekly_credit'
+            ? `${hotelListHref('rewards')}#weekly-credits`
+            : `${hotelListHref('rewards')}#battle-pass`;
+    const metaBind = p.tf((l) => {
+      if (ref.kind === 'tier_currency' && ref.tierId != null) {
+        const tier = hotelTierById.get(ref.tierId);
+        return `${UI[l].hotelTitle} · ${tier ? textOf(tier.names, l) : `#${ref.tierId}`} · ${HOTEL_NEW_STRINGS[l].tierCurrencyLabel}`;
+      }
+      if (ref.kind === 'talent_seal') {
+        return `${UI[l].hotelTitle} · ${UI[l].talentSection}`;
+      }
+      if (ref.kind === 'weekly_credit') {
+        return `${UI[l].hotelTitle} · ${HOTEL_NEW_STRINGS[l].weeklySectionTitle}`;
+      }
+      return `${UI[l].hotelTitle} · ${HOTEL_NEW_STRINGS[l].bpSectionTitle}`;
+    });
+    return (
+      <a class="eq-item-jump-card" href={href}>
+        <span class="eq-item-jump-card__main">
+          <span class="eq-item-jump-card__title" {...hotelItemTitleBind.attrs}>{hotelItemTitleBind.text}</span>
+          <span class="eq-item-jump-card__meta" {...metaBind.attrs}>{metaBind.text}</span>
+        </span>
+        <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+      </a>
+    );
+  })}
 
   {caExchangeEntries.length > 0 && caExTitleBind && caExchangeEntries.map((gd) => {
     const metaBind = p.tf((l) => {

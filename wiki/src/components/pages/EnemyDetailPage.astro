@@ -16,9 +16,18 @@ import {
 } from '../../data/enemies';
 import { stripRichText } from '../../data/richText';
 import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
-import { artUrl, enemyHref, moduleHref, cityAffairsTargetAnchorHref } from '../../data/paths';
+import {
+  artUrl,
+  enemyHref,
+  moduleHref,
+  cityAffairsTargetAnchorHref,
+  hotelEventHref,
+  hotelTierAnchorHref,
+} from '../../data/paths';
 import { perilousTargetByEnemyId, perilousEnemyStatsByEnemyId } from '../../data/cityAffairs';
 import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { hotelRefsOfEnemy } from '../../data/hotel';
+import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
 
 interface Props {
   path: string;
@@ -46,6 +55,16 @@ const isBoss = /boss/i.test(enemy.monster_type);
 const isElite = /elite/i.test(enemy.monster_type);
 const fmtStun = (v: number | null | undefined): string =>
   v != null && !Number.isNaN(v) ? numFmt.format(v) : '—';
+
+const hotelEnemyRefs = hotelRefsOfEnemy(enemy.id);
+const hotelEnemyEyebrowBind =
+  hotelEnemyRefs.tiers.length > 0 || hotelEnemyRefs.events.length > 0
+    ? p.tf((l) => HOTEL_NEW_STRINGS[l].crossEnemyHotelTitle)
+    : null;
+const hotelTierRoleBind =
+  hotelEnemyRefs.tiers.length > 0 ? p.tf((l) => HOTEL_NEW_STRINGS[l].crossEnemyTierRole) : null;
+const hotelEventRoleBind =
+  hotelEnemyRefs.events.length > 0 ? p.tf((l) => HOTEL_NEW_STRINGS[l].crossEnemyEventRole) : null;
 
 const statRows: StatRowDef[] = [
   { icon: enemy.stat_icons?.HP ?? null, label: ui.statMAXHP, i18n: 'statMAXHP' },
@@ -138,6 +157,42 @@ p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].si
       <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
     </a>
   )}
+
+  {hotelEnemyEyebrowBind && hotelEnemyRefs.tiers.map((tier) => {
+    const tBind = p.t(tier.names);
+    return (
+      <a class="ca-cross-card" href={hotelTierAnchorHref(tier.id)}>
+        <span>
+          <span class="ca-cross-card__eyebrow" {...hotelEnemyEyebrowBind.attrs}>{hotelEnemyEyebrowBind.text}</span>
+          <strong class="ca-cross-card__title" {...tBind.attrs}>{tBind.text}</strong>
+          {hotelTierRoleBind && (
+            <span class="ca-cross-card__desc" {...hotelTierRoleBind.attrs}>{hotelTierRoleBind.text}</span>
+          )}
+        </span>
+        <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+      </a>
+    );
+  })}
+
+  {hotelEnemyEyebrowBind && hotelEnemyRefs.events.map(({ event }) => {
+    const eTitleBind = p.tf((l) =>
+      event.title_kind === 'short_title'
+        ? textOf(event.names, l) || `#${event.id}`
+        : `#${event.id} · ${event.primary_speakers.map((s) => textOf(s.names, l)).filter(Boolean).join(' / ') || HOTEL_NEW_STRINGS[l].eventsTitle}`,
+    );
+    return (
+      <a class="ca-cross-card" href={hotelEventHref(event.id)}>
+        <span>
+          <span class="ca-cross-card__eyebrow" {...hotelEnemyEyebrowBind.attrs}>{hotelEnemyEyebrowBind.text}</span>
+          <strong class="ca-cross-card__title" {...eTitleBind.attrs}>{eTitleBind.text}</strong>
+          {hotelEventRoleBind && (
+            <span class="ca-cross-card__desc" {...hotelEventRoleBind.attrs}>{hotelEventRoleBind.text}</span>
+          )}
+        </span>
+        <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+      </a>
+    );
+  })}
 
   {descBind && (
     <section>

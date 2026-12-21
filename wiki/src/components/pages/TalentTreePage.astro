@@ -4,8 +4,10 @@ import ItemIcon from '../ItemIcon.astro';
 import EquipmentCard from '../EquipmentCard.astro';
 import { UI } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
-import { talentNodes, textOf } from '../../data/hotel';
-import { hotelHref, siteHref } from '../../data/paths';
+import { hotelEconomyConfig, hotelTierById, talentNodes, textOf } from '../../data/hotel';
+import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
+import { itemById, itemName } from '../../data/items';
+import { assetUrl, hotelHref, hotelTierAnchorHref, itemHref, siteHref } from '../../data/paths';
 
 interface Props {
   path: string;
@@ -45,6 +47,14 @@ for (const node of nodes) {
     }
   }
 }
+
+const sealItem = itemById.get(hotelEconomyConfig.talent_currency_item_id);
+const sealNameBind = sealItem ? p.tf((l) => itemName(sealItem, l)) : null;
+const entryTier = hotelTierById.get(101);
+const entryTierBind = entryTier ? p.tf((l) => `${textOf(entryTier.names, l)} · Lv.20`) : null;
+const totalCostLabelBind = p.tf((l) => HOTEL_NEW_STRINGS[l].talentTotalCostLabel);
+const unlockLabelBind = p.tf((l) => HOTEL_NEW_STRINGS[l].talentUnlockEntryLabel);
+const freeResetBind = p.tf((l) => HOTEL_NEW_STRINGS[l].talentFreeResetNote);
 ---
 <Base
   title={titleText}
@@ -60,6 +70,32 @@ for (const node of nodes) {
   <div class="page-heading">
     <p class="eyebrow">HILBERT HOTEL · SCHEMATIC</p>
     <h1 data-i18n="talentSection">{ui.talentSection}</h1>
+  </div>
+
+  <div class="hotel-summary-strip arch-frame">
+    <div class="hotel-summary-strip__cell">
+      <span class="hotel-summary-strip__label" {...totalCostLabelBind.attrs}>{totalCostLabelBind.text}</span>
+      <span class="hotel-summary-strip__val">
+        <strong class="mono-num">{hotelEconomyConfig.talent_total_cost.toLocaleString()}</strong>
+        {sealItem && sealNameBind && (
+          <a class="hotel-inline-item" href={itemHref(sealItem.id)}>
+            {sealItem.icon && <img src={assetUrl(sealItem.icon)!} alt="" loading="lazy" />}
+            <span {...sealNameBind.attrs}>{sealNameBind.text}</span>
+          </a>
+        )}
+      </span>
+    </div>
+    {entryTierBind && (
+      <div class="hotel-summary-strip__cell">
+        <span class="hotel-summary-strip__label" {...unlockLabelBind.attrs}>{unlockLabelBind.text}</span>
+        <span class="hotel-summary-strip__val">
+          <a class="hotel-inline-link" href={hotelTierAnchorHref(101)}>
+            <span {...entryTierBind.attrs}>{entryTierBind.text}</span>
+          </a>
+        </span>
+      </div>
+    )}
+    <p class="hotel-summary-strip__note" {...freeResetBind.attrs}>{freeResetBind.text}</p>
   </div>
 
   <div class="card talent-tree-card arch-frame">

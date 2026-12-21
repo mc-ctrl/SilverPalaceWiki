@@ -1,0 +1,14 @@
+---
+import HotelEventDetailPage from '../../../components/pages/HotelEventDetailPage.astro';
+import { adventureEvents } from '../../../data/hotel';
+
+export function getStaticPaths() {
+  return adventureEvents.map((ev) => ({
+    params: { id: String(ev.id) },
+    props: { id: ev.id },
+  }));
+}
+
+const { id } = Astro.props;
+---
+<HotelEventDetailPage path={Astro.url.pathname} id={id} />

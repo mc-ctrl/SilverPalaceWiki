@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "schema_version": "1.1",
-    "generated_at": "2026-12-21T11:40:17+0800",
+    "schema_version": "1.2",
+    "generated_at": "2026-12-21T19:43:29+0800",
     "description": "Structured Wanted Poster Relic (纪念品) data for Release wiki consumption (12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/c/wantedposterrelic.json",
@@ -9,6 +9,7 @@
       "Data/TableData/Binary/Client/p/wantedpostereffect.json",
       "Data/TableData/Binary/Client/p/outsidebufftable.json",
       "Data/TableData/Binary/Client/p/wprelicshop.json",
+      "Data/TableData/Binary/Client/p/wpshop.json",
       "Data/TableData/Binary/Client/c/{12 langs}.json"
     ]
   },
@@ -28,6 +29,11 @@
   },
   "title": "纪念品 (Wanted Poster Relic)",
   "total_count": 54,
+  "status_counts": {
+    "legacy_cbt": 26,
+    "active_shop": 25,
+    "active_negative_event": 3
+  },
   "quality_groups": [
     {
       "quality": 1,
@@ -85,6 +91,9 @@
           "quality": 1,
           "quality_name": "普通(Common)",
           "quality_short": "白",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_15.png",
           "icon_name": "T_Relic_Icon_15",
           "effects": [
@@ -158,6 +167,9 @@
           "quality": 1,
           "quality_name": "普通(Common)",
           "quality_short": "白",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_6.png",
           "icon_name": "T_Relic_Icon_6",
           "effects": [
@@ -231,6 +243,9 @@
           "quality": 1,
           "quality_name": "普通(Common)",
           "quality_short": "白",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_14.png",
           "icon_name": "T_Relic_Icon_14",
           "effects": [
@@ -304,6 +319,9 @@
           "quality": 1,
           "quality_name": "普通(Common)",
           "quality_short": "白",
+          "status": "active_negative_event",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_15.png",
           "icon_name": "T_Relic_Icon_15",
           "effects": [
@@ -377,6 +395,9 @@
           "quality": 1,
           "quality_name": "普通(Common)",
           "quality_short": "白",
+          "status": "active_negative_event",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_6.png",
           "icon_name": "T_Relic_Icon_6",
           "effects": [
@@ -458,6 +479,9 @@
           "quality": 1,
           "quality_name": "普通(Common)",
           "quality_short": "白",
+          "status": "active_negative_event",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_14.png",
           "icon_name": "T_Relic_Icon_14",
           "effects": [
@@ -539,6 +563,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_7.png",
           "icon_name": "T_Relic_Icon_7",
           "effects": [
@@ -612,6 +639,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_3.png",
           "icon_name": "T_Relic_Icon_3",
           "effects": [
@@ -687,6 +717,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_12.png",
           "icon_name": "T_Relic_Icon_12",
           "effects": [
@@ -793,6 +826,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_1.png",
           "icon_name": "T_Relic_Icon_1",
           "effects": [
@@ -867,6 +903,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_8.png",
           "icon_name": "T_Relic_Icon_8",
           "effects": [
@@ -942,6 +981,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_16.png",
           "icon_name": "T_Relic_Icon_16",
           "effects": [
@@ -1015,6 +1057,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_18.png",
           "icon_name": "T_Relic_Icon_18",
           "effects": [
@@ -1090,6 +1135,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_32.png",
           "icon_name": "T_Relic_Icon_32",
           "effects": [
@@ -1164,6 +1212,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_5.png",
           "icon_name": "T_Relic_Icon_5",
           "effects": [
@@ -1237,6 +1288,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 180,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_42.png",
           "icon_name": "T_Relic_Icon_42",
           "effects": [
@@ -1317,6 +1371,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 180,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_7.png",
           "icon_name": "T_Relic_Icon_7",
           "effects": [
@@ -1397,6 +1454,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 180,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_3.png",
           "icon_name": "T_Relic_Icon_3",
           "effects": [
@@ -1471,6 +1531,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 180,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_13.png",
           "icon_name": "T_Relic_Icon_13",
           "effects": [
@@ -1552,6 +1615,9 @@
           "quality": 2,
           "quality_name": "稀有(Rare)",
           "quality_short": "蓝",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 180,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_10.png",
           "icon_name": "T_Relic_Icon_10",
           "effects": [
@@ -1640,6 +1706,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_13.png",
           "icon_name": "T_Relic_Icon_13",
           "effects": [
@@ -1713,6 +1782,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_4.png",
           "icon_name": "T_Relic_Icon_4",
           "effects": [
@@ -1787,6 +1859,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_10.png",
           "icon_name": "T_Relic_Icon_10",
           "effects": [
@@ -1861,6 +1936,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_33.png",
           "icon_name": "T_Relic_Icon_33",
           "effects": [
@@ -1936,6 +2014,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_39.png",
           "icon_name": "T_Relic_Icon_39",
           "effects": [
@@ -2010,6 +2091,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_36.png",
           "icon_name": "T_Relic_Icon_36",
           "effects": [
@@ -2084,6 +2168,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_35.png",
           "icon_name": "T_Relic_Icon_35",
           "effects": [
@@ -2155,6 +2242,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_20.png",
           "icon_name": "T_Relic_Icon_20",
           "effects": [
@@ -2230,6 +2320,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_17.png",
           "icon_name": "T_Relic_Icon_17",
           "effects": [
@@ -2303,6 +2396,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_22.png",
           "icon_name": "T_Relic_Icon_22",
           "effects": [
@@ -2376,6 +2472,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 300,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_38.png",
           "icon_name": "T_Relic_Icon_38",
           "effects": [
@@ -2456,6 +2555,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 300,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_39.png",
           "icon_name": "T_Relic_Icon_39",
           "effects": [
@@ -2536,6 +2638,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 300,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_55.png",
           "icon_name": "T_Relic_Icon_55",
           "effects": [
@@ -2616,6 +2721,9 @@
           "quality": 3,
           "quality_name": "史诗(Epic)",
           "quality_short": "紫",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 300,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_4.png",
           "icon_name": "T_Relic_Icon_4",
           "effects": [
@@ -2702,6 +2810,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_19.png",
           "icon_name": "T_Relic_Icon_19",
           "effects": [
@@ -2775,6 +2886,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_11.png",
           "icon_name": "T_Relic_Icon_11",
           "effects": [
@@ -2848,6 +2962,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_38.png",
           "icon_name": "T_Relic_Icon_38",
           "effects": [
@@ -2922,6 +3039,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "legacy_cbt",
+          "in_wpshop": false,
+          "shop_cost": null,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_23.png",
           "icon_name": "T_Relic_Icon_23",
           "effects": [
@@ -2996,6 +3116,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_20.png",
           "icon_name": "T_Relic_Icon_20",
           "effects": [
@@ -3077,6 +3200,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_1.png",
           "icon_name": "T_Relic_Icon_1",
           "effects": [
@@ -3158,6 +3284,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_8.png",
           "icon_name": "T_Relic_Icon_8",
           "effects": [
@@ -3239,6 +3368,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_33.png",
           "icon_name": "T_Relic_Icon_33",
           "effects": [
@@ -3319,6 +3451,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_18.png",
           "icon_name": "T_Relic_Icon_18",
           "effects": [
@@ -3401,6 +3536,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_32.png",
           "icon_name": "T_Relic_Icon_32",
           "effects": [
@@ -3481,6 +3619,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_11.png",
           "icon_name": "T_Relic_Icon_11",
           "effects": [
@@ -3563,6 +3704,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_9.png",
           "icon_name": "T_Relic_Icon_9",
           "effects": [
@@ -3643,6 +3787,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_40.png",
           "icon_name": "T_Relic_Icon_40",
           "effects": [
@@ -3724,6 +3871,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_44.png",
           "icon_name": "T_Relic_Icon_44",
           "effects": [
@@ -3806,6 +3956,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_12.png",
           "icon_name": "T_Relic_Icon_12",
           "effects": [
@@ -3886,6 +4039,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_34.png",
           "icon_name": "T_Relic_Icon_34",
           "effects": [
@@ -3966,6 +4122,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_52.png",
           "icon_name": "T_Relic_Icon_52",
           "effects": [
@@ -4047,6 +4206,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_56.png",
           "icon_name": "T_Relic_Icon_56",
           "effects": [
@@ -4128,6 +4290,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_46.png",
           "icon_name": "T_Relic_Icon_46",
           "effects": [
@@ -4210,6 +4375,9 @@
           "quality": 4,
           "quality_name": "传说(Legendary)",
           "quality_short": "金",
+          "status": "active_shop",
+          "in_wpshop": true,
+          "shop_cost": 400,
           "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_31.png",
           "icon_name": "T_Relic_Icon_31",
           "effects": [
@@ -4298,6 +4466,9 @@
       "quality": 1,
       "quality_name": "普通(Common)",
       "quality_short": "白",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_15.png",
       "icon_name": "T_Relic_Icon_15",
       "effects": [
@@ -4371,6 +4542,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_7.png",
       "icon_name": "T_Relic_Icon_7",
       "effects": [
@@ -4444,6 +4618,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_3.png",
       "icon_name": "T_Relic_Icon_3",
       "effects": [
@@ -4517,6 +4694,9 @@
       "quality": 1,
       "quality_name": "普通(Common)",
       "quality_short": "白",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_6.png",
       "icon_name": "T_Relic_Icon_6",
       "effects": [
@@ -4590,6 +4770,9 @@
       "quality": 1,
       "quality_name": "普通(Common)",
       "quality_short": "白",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_14.png",
       "icon_name": "T_Relic_Icon_14",
       "effects": [
@@ -4663,6 +4846,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_13.png",
       "icon_name": "T_Relic_Icon_13",
       "effects": [
@@ -4738,6 +4924,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_12.png",
       "icon_name": "T_Relic_Icon_12",
       "effects": [
@@ -4843,6 +5032,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_4.png",
       "icon_name": "T_Relic_Icon_4",
       "effects": [
@@ -4917,6 +5109,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_1.png",
       "icon_name": "T_Relic_Icon_1",
       "effects": [
@@ -4991,6 +5186,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_10.png",
       "icon_name": "T_Relic_Icon_10",
       "effects": [
@@ -5065,6 +5263,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_8.png",
       "icon_name": "T_Relic_Icon_8",
       "effects": [
@@ -5139,6 +5340,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_33.png",
       "icon_name": "T_Relic_Icon_33",
       "effects": [
@@ -5214,6 +5418,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_16.png",
       "icon_name": "T_Relic_Icon_16",
       "effects": [
@@ -5289,6 +5496,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_39.png",
       "icon_name": "T_Relic_Icon_39",
       "effects": [
@@ -5362,6 +5572,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_18.png",
       "icon_name": "T_Relic_Icon_18",
       "effects": [
@@ -5437,6 +5650,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_32.png",
       "icon_name": "T_Relic_Icon_32",
       "effects": [
@@ -5511,6 +5727,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_36.png",
       "icon_name": "T_Relic_Icon_36",
       "effects": [
@@ -5585,6 +5804,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_35.png",
       "icon_name": "T_Relic_Icon_35",
       "effects": [
@@ -5656,6 +5878,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_19.png",
       "icon_name": "T_Relic_Icon_19",
       "effects": [
@@ -5727,6 +5952,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_20.png",
       "icon_name": "T_Relic_Icon_20",
       "effects": [
@@ -5801,6 +6029,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_5.png",
       "icon_name": "T_Relic_Icon_5",
       "effects": [
@@ -5876,6 +6107,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_17.png",
       "icon_name": "T_Relic_Icon_17",
       "effects": [
@@ -5949,6 +6183,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_11.png",
       "icon_name": "T_Relic_Icon_11",
       "effects": [
@@ -6022,6 +6259,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_38.png",
       "icon_name": "T_Relic_Icon_38",
       "effects": [
@@ -6095,6 +6335,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_22.png",
       "icon_name": "T_Relic_Icon_22",
       "effects": [
@@ -6169,6 +6412,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "legacy_cbt",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_23.png",
       "icon_name": "T_Relic_Icon_23",
       "effects": [
@@ -6242,6 +6488,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 300,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_38.png",
       "icon_name": "T_Relic_Icon_38",
       "effects": [
@@ -6322,6 +6571,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 300,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_39.png",
       "icon_name": "T_Relic_Icon_39",
       "effects": [
@@ -6402,6 +6654,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 300,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_55.png",
       "icon_name": "T_Relic_Icon_55",
       "effects": [
@@ -6482,6 +6737,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 180,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_42.png",
       "icon_name": "T_Relic_Icon_42",
       "effects": [
@@ -6563,6 +6821,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_20.png",
       "icon_name": "T_Relic_Icon_20",
       "effects": [
@@ -6643,6 +6904,9 @@
       "quality": 1,
       "quality_name": "普通(Common)",
       "quality_short": "白",
+      "status": "active_negative_event",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_15.png",
       "icon_name": "T_Relic_Icon_15",
       "effects": [
@@ -6716,6 +6980,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 180,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_7.png",
       "icon_name": "T_Relic_Icon_7",
       "effects": [
@@ -6796,6 +7063,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 180,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_3.png",
       "icon_name": "T_Relic_Icon_3",
       "effects": [
@@ -6869,6 +7139,9 @@
       "quality": 1,
       "quality_name": "普通(Common)",
       "quality_short": "白",
+      "status": "active_negative_event",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_6.png",
       "icon_name": "T_Relic_Icon_6",
       "effects": [
@@ -6950,6 +7223,9 @@
       "quality": 1,
       "quality_name": "普通(Common)",
       "quality_short": "白",
+      "status": "active_negative_event",
+      "in_wpshop": false,
+      "shop_cost": null,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_14.png",
       "icon_name": "T_Relic_Icon_14",
       "effects": [
@@ -7024,6 +7300,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 180,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_13.png",
       "icon_name": "T_Relic_Icon_13",
       "effects": [
@@ -7104,6 +7383,9 @@
       "quality": 3,
       "quality_name": "史诗(Epic)",
       "quality_short": "紫",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 300,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_4.png",
       "icon_name": "T_Relic_Icon_4",
       "effects": [
@@ -7185,6 +7467,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_1.png",
       "icon_name": "T_Relic_Icon_1",
       "effects": [
@@ -7266,6 +7551,9 @@
       "quality": 2,
       "quality_name": "稀有(Rare)",
       "quality_short": "蓝",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 180,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_10.png",
       "icon_name": "T_Relic_Icon_10",
       "effects": [
@@ -7347,6 +7635,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_8.png",
       "icon_name": "T_Relic_Icon_8",
       "effects": [
@@ -7428,6 +7719,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_33.png",
       "icon_name": "T_Relic_Icon_33",
       "effects": [
@@ -7508,6 +7802,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_18.png",
       "icon_name": "T_Relic_Icon_18",
       "effects": [
@@ -7590,6 +7887,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_32.png",
       "icon_name": "T_Relic_Icon_32",
       "effects": [
@@ -7670,6 +7970,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_11.png",
       "icon_name": "T_Relic_Icon_11",
       "effects": [
@@ -7752,6 +8055,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_9.png",
       "icon_name": "T_Relic_Icon_9",
       "effects": [
@@ -7832,6 +8138,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_40.png",
       "icon_name": "T_Relic_Icon_40",
       "effects": [
@@ -7913,6 +8222,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_44.png",
       "icon_name": "T_Relic_Icon_44",
       "effects": [
@@ -7995,6 +8307,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_12.png",
       "icon_name": "T_Relic_Icon_12",
       "effects": [
@@ -8075,6 +8390,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_34.png",
       "icon_name": "T_Relic_Icon_34",
       "effects": [
@@ -8155,6 +8473,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_52.png",
       "icon_name": "T_Relic_Icon_52",
       "effects": [
@@ -8236,6 +8557,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_56.png",
       "icon_name": "T_Relic_Icon_56",
       "effects": [
@@ -8317,6 +8641,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_46.png",
       "icon_name": "T_Relic_Icon_46",
       "effects": [
@@ -8399,6 +8726,9 @@
       "quality": 4,
       "quality_name": "传说(Legendary)",
       "quality_short": "金",
+      "status": "active_shop",
+      "in_wpshop": true,
+      "shop_cost": 400,
       "icon": "/icons/WantedPoster/Relic/T_Relic_Icon_31.png",
       "icon_name": "T_Relic_Icon_31",
       "effects": [

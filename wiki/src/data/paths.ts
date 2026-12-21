@@ -167,14 +167,28 @@ export function dungeonHref(id: number): string {
 }
 
 export function hotelHref(
-  kind: 'rooms' | 'talents' | 'gems' | 'blessings' | 'relics',
-  id: string,
+  kind: 'talents' | 'gems' | 'blessings' | 'relics' | 'events',
+  id: string | number,
 ): string {
   return siteHref(`/hotel/${kind}/${id}`);
 }
 
-export function hotelListHref(kind: 'talents' | 'gems' | 'blessings' | 'relics' | 'characters'): string {
+export function hotelEventHref(id: number | string): string {
+  return siteHref(`/hotel/events/${id}`);
+}
+
+export function hotelListHref(
+  kind: 'tiers' | 'events' | 'characters' | 'blessings' | 'gems' | 'relics' | 'talents' | 'rewards',
+): string {
   return siteHref(`/hotel/${kind}`);
+}
+
+export function hotelTierAnchorHref(tierId: number): string {
+  return `${siteHref('/hotel/tiers')}#tier-${tierId}`;
+}
+
+export function hotelRoutesAnchorHref(): string {
+  return `${siteHref('/hotel/tiers')}#routes`;
 }
 
 export function characterHref(id: number): string {

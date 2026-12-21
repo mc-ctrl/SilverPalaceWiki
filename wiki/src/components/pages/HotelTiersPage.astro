@@ -1,0 +1,544 @@
+---
+import Base from '../../layouts/Base.astro';
+import HotelScalingCurveSvg from '../HotelScalingCurveSvg.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  adventureEventById,
+  hotelRouteById,
+  hotelTiers,
+  mapEventIconById,
+  mapEventIcons,
+  stepScaling,
+} from '../../data/hotel';
+import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
+import { enemies, enemyName, monsterTypeRarity } from '../../data/enemies';
+import { equipName, mainEquipmentVariantById } from '../../data/equipment';
+import { itemById, itemName } from '../../data/items';
+import {
+  assetUrl,
+  enemyHref,
+  hotelEventHref,
+  hotelListHref,
+  itemHref,
+  mainEquipmentHref,
+  siteHref,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const nUi = HOTEL_NEW_STRINGS.zh;
+const p = new PageI18nCollector();
+
+const titleText = p.setTitle((l) => `${HOTEL_NEW_STRINGS[l].tiersTitle} · ${UI[l].hotelTitle}`);
+const headingBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tiersTitle);
+const subtitleBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tiersSubtitle);
+const tiersCrumbKey = p.keyFn((l) => HOTEL_NEW_STRINGS[l].tiersTitle);
+
+const enemyById = new Map(enemies.map((e) => [e.id, e]));
+
+// Build 21 Epiphanies Choose-2 cross-tier matrix
+const epiphanyMatrix = hotelTiers.flatMap((tier) =>
+  tier.choose_epiphany_ids.map((eid) => {
+    const lookup = mainEquipmentVariantById.get(eid);
+    const equip = lookup?.group.canonical ?? null;
+    const key = lookup?.group.key ?? null;
+    return {
+      id: eid,
+      tierId: tier.id,
+      tierNames: tier.names,
+      chooseCount: tier.choose_count,
+      key,
+      equip,
+    };
+  }),
+);
+
+// Representative routes for flowchart display: Tutorial 8-step (1001), Standard 12-step (101), High-Diff 13-step (104)
+const showcaseRoutes = [
+  { route: hotelRouteById.get(1001), labelFn: (l: keyof typeof HOTEL_NEW_STRINGS) => HOTEL_NEW_STRINGS[l].routeTutorialLabel },
+  { route: hotelRouteById.get(101), labelFn: (l: keyof typeof HOTEL_NEW_STRINGS) => HOTEL_NEW_STRINGS[l].route12Label },
+  { route: hotelRouteById.get(104), labelFn: (l: keyof typeof HOTEL_NEW_STRINGS) => HOTEL_NEW_STRINGS[l].route13Label },
+].filter((r) => Boolean(r.route));
+
+// Deduplicated official legend icons (1..8, excluding empty name 5)
+const legendIcons = mapEventIcons.filter((m) => [1, 2, 3, 4, 6, 8].includes(m.id));
+---
+<Base
+  title={titleText}
+  description={subtitleBind.text}
+  path={path}
+  activeNav="hotel"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.hotelTitle, i18n: 'hotelTitle', href: siteHref('/hotel') },
+    { label: nUi.tiersTitle, tKey: tiersCrumbKey },
+  ]}
+>
+  <div class="page-heading">
+    <p class="eyebrow">HILBERT HOTEL · WING 01</p>
+    <h1 {...headingBind.attrs}>{headingBind.text}</h1>
+    <p class="lead" {...subtitleBind.attrs}>{subtitleBind.text}</p>
+  </div>
+
+  <!-- Quick Jump Strip -->
+  <nav class="hotel-anchor-nav arch-frame" aria-label="Hotel Tiers Navigation">
+    {hotelTiers.map((tier, idx) => {
+      const tb = p.t(tier.names);
+      return (
+        <a class="filter-pill" href={`#tier-${tier.id}`}>
+          <span class="mono-num">0{idx + 1}</span>{' '}
+          <span {...tb.attrs}>{tb.text}</span>
+        </a>
+      );
+    })}
+    {(() => {
+      const epBind = p.tf((l) => `${HOTEL_NEW_STRINGS[l].hubStatsEpiphanies} (21)`);
+      const rtBind = p.tf((l) => HOTEL_NEW_STRINGS[l].routesSectionTitle);
+      return (
+        <>
+          <a class="filter-pill" href="#epiphany-drops"><span {...epBind.attrs}>{epBind.text}</span></a>
+          <a class="filter-pill" href="#routes"><span {...rtBind.attrs}>{rtBind.text}</span></a>
+        </>
+      );
+    })()}
+  </nav>
+
+  <!-- 3 Hotel Tiers -->
+  {hotelTiers.map((tier, tIdx) => {
+    const tierNameBind = p.t(tier.names);
+    const currencyItem = tier.currency_item_id != null ? itemById.get(tier.currency_item_id) : null;
+    const currencyBind = currencyItem ? p.tf((l) => itemName(currencyItem, l)) : null;
+    const unlockBind = tier.unlock_desc ? p.t(tier.unlock_desc) : null;
+
+    const currencyLblBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tierCurrencyLabel);
+    const staminaLblBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tierStaminaLabel);
+    const gemSlotsLblBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tierGemSlotsLabel);
+    const assistLblBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tierAssistSlotsLabel);
+    const unlockLblBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tierUnlockCondLabel);
+    const modTitleBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tierModifiersTitle);
+    const enemyTitleBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tierFeaturedEnemies);
+    const evTitleBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tierExclusiveEvents);
+    const viewTeamsBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tierViewTeams);
+    const diffTitleBind = p.tf((l) => HOTEL_NEW_STRINGS[l].tierDiffTableTitle);
+
+    return (
+      <section class="hotel-tier-section arch-frame" id={`tier-${tier.id}`}>
+        <div class="hotel-tier-head">
+          <div>
+            <p class="eyebrow">TIER 0{tIdx + 1} · #{tier.id}</p>
+            <h2 {...tierNameBind.attrs}>{tierNameBind.text}</h2>
+          </div>
+          <a class="btn" href={`${hotelListHref('characters')}#teams`}>
+            <span {...viewTeamsBind.attrs}>{viewTeamsBind.text}</span> →
+          </a>
+        </div>
+
+        <dl class="bless-meta-grid hotel-tier-specs">
+          {currencyItem && currencyBind && (
+            <div class="bless-meta-cell">
+              <dt {...currencyLblBind.attrs}>{currencyLblBind.text}</dt>
+              <dd>
+                <a class="hotel-inline-item" href={itemHref(currencyItem.id)}>
+                  {currencyItem.icon && <img src={assetUrl(currencyItem.icon)!} alt="" loading="lazy" />}
+                  <span {...currencyBind.attrs}>{currencyBind.text}</span>
+                </a>
+              </dd>
+            </div>
+          )}
+          <div class="bless-meta-cell">
+            <dt {...staminaLblBind.attrs}>{staminaLblBind.text}</dt>
+            <dd class="mono-num">{tier.stamina_cost}</dd>
+          </div>
+          <div class="bless-meta-cell">
+            <dt {...gemSlotsLblBind.attrs}>{gemSlotsLblBind.text}</dt>
+            <dd class="mono-num">{tier.gem_limit.join(' / ')}</dd>
+          </div>
+          <div class="bless-meta-cell">
+            <dt {...assistLblBind.attrs}>{assistLblBind.text}</dt>
+            <dd class="mono-num">{tier.assist_count}</dd>
+          </div>
+          {unlockBind && unlockBind.text && (
+            <div class="bless-meta-cell hotel-tier-specs__wide">
+              <dt {...unlockLblBind.attrs}>{unlockLblBind.text}</dt>
+              <dd {...unlockBind.attrs}>{unlockBind.text}</dd>
+            </div>
+          )}
+        </dl>
+
+        {/* Battle Modifiers */}
+        {tier.battle_modifiers.length > 0 && (
+          <div class="hotel-subblock">
+            <h3 class="hotel-subblock__title" {...modTitleBind.attrs}>{modTitleBind.text}</h3>
+            <div class="hotel-mod-grid">
+              {tier.battle_modifiers.map((mod) => {
+                const sideBind = p.tf((l) =>
+                  mod.side === 'player'
+                    ? HOTEL_NEW_STRINGS[l].tierPlayerBuff
+                    : HOTEL_NEW_STRINGS[l].tierEnemyBuff,
+                );
+                const descBind = p.th(mod.desc);
+                return (
+                  <div class:list={['hotel-mod-card', `hotel-mod-card--${mod.side}`]}>
+                    <span class="hotel-mod-card__side" {...sideBind.attrs}>{sideBind.text}</span>
+                    <p class="prose" {...descBind.attrs} set:html={descBind.html} />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Featured Enemies + Exclusive Events */}
+        <div class="hotel-tier-split">
+          <div class="hotel-subblock">
+            <h3 class="hotel-subblock__title" {...enemyTitleBind.attrs}>{enemyTitleBind.text}</h3>
+            <div class="he-wave__enemies">
+              {tier.featured_monster_ids.map((mid) => {
+                const enemy = enemyById.get(mid);
+                const eBind = enemy
+                  ? p.tf((l) => enemyName(enemy, l))
+                  : { text: `#${mid}`, attrs: {} };
+                const rarity = enemy ? monsterTypeRarity(enemy.monster_type) : 1;
+                return (
+                  <a class="he-enemy-pill" href={enemy ? enemyHref(enemy.id) : undefined}>
+                    <span class={`capsule cap-${rarity} he-enemy-pill__icon`}>
+                      {enemy?.icon ? (
+                        <img src={assetUrl(enemy.icon)!} alt="" loading="lazy" />
+                      ) : (
+                        <span class="drop" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span class="he-enemy-pill__name" {...eBind.attrs}>{eBind.text}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+
+          <div class="hotel-subblock">
+            <h3 class="hotel-subblock__title" {...evTitleBind.attrs}>{evTitleBind.text}</h3>
+            <div class="hotel-tier-events">
+              {tier.exclusive_event_ids.map((evId) => {
+                const ev = adventureEventById.get(evId);
+                const spBind = ev?.primary_speakers?.[0]
+                  ? p.t(ev.primary_speakers[0].names)
+                  : null;
+                return (
+                  <a class="hotel-tier-chip" href={hotelEventHref(evId)}>
+                    <span class="mono-num">#{evId}</span>
+                    {spBind && <span {...spBind.attrs}>{spBind.text}</span>}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Difficulty Table */}
+        <div class="hotel-subblock">
+          <h3 class="hotel-subblock__title" {...diffTitleBind.attrs}>{diffTitleBind.text}</h3>
+          <div class="table-wrap">
+            <table class="data-table hotel-diff-table">
+              <thead>
+                <tr>
+                  {(() => {
+                    const cols = [
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colDifficulty),
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colRecLv),
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colMonLv),
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colMaxWl),
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colSteps),
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colExp),
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colSeals),
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colWeeklyScore),
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colFirstClear),
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colOptional60),
+                      p.tf((l) => HOTEL_NEW_STRINGS[l].colChoose2),
+                    ];
+                    return cols.map((c) => <th {...c.attrs}>{c.text}</th>);
+                  })()}
+                </tr>
+              </thead>
+              <tbody>
+                {tier.difficulties.map((d) => {
+                  const dbBind = p.tf((l) => HOTEL_NEW_STRINGS[l].doubleBossBadge);
+                  const c2Bind = p.tf((l) => HOTEL_NEW_STRINGS[l].choose2Badge);
+                  const varBind = p.tf((l) => HOTEL_NEW_STRINGS[l].variableDropTag);
+                  return (
+                    <tr>
+                      <td class="mono-num"><strong>D{d.difficulty}</strong></td>
+                      <td class="mono-num">Lv.{d.recommend_level}</td>
+                      <td class="mono-num">Lv.{d.monster_level}</td>
+                      <td class="mono-num">{d.max_world_level != null ? `WL ${d.max_world_level}` : '—'}</td>
+                      <td class="mono-num">
+                        {d.step_count}
+                        {d.has_double_boss && (
+                          <span class="bless-badge bless-badge--battle" style="margin-left: 4px" {...dbBind.attrs}>
+                            {dbBind.text}
+                          </span>
+                        )}
+                      </td>
+                      <td class="mono-num">+{d.exp_award}</td>
+                      <td class="mono-num">+{d.talent_point}</td>
+                      <td class="mono-num">+{d.weekly_score}</td>
+                      <td>
+                        <div class="hotel-reward-pills">
+                          {d.first_clear_rewards.map((rw) => {
+                            const it = itemById.get(rw.item_id);
+                            const ib = it ? p.tf((l) => itemName(it, l)) : null;
+                            return (
+                              <a class="hotel-mini-reward" href={itemHref(rw.item_id)} title={ib?.text ?? `#${rw.item_id}`}>
+                                {it?.icon && <img src={assetUrl(it.icon)!} alt="" loading="lazy" />}
+                                <span class="mono-num">×{rw.count.toLocaleString()}</span>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      </td>
+                      <td>
+                        {d.optional_preview_rewards.length > 0 ? (
+                          <div class="hotel-reward-pills">
+                            {d.optional_preview_rewards.map((rw) => {
+                              const it = itemById.get(rw.item_id);
+                              const ib = it ? p.tf((l) => itemName(it, l)) : null;
+                              return (
+                                <a class="hotel-mini-reward" href={itemHref(rw.item_id)} title={ib?.text ?? `#${rw.item_id}`}>
+                                  {it?.icon && <img src={assetUrl(it.icon)!} alt="" loading="lazy" />}
+                                  {rw.count > 0 ? (
+                                    <span class="mono-num">×{rw.count}</span>
+                                  ) : (
+                                    <span class="hotel-var-tag" {...varBind.attrs}>{varBind.text}</span>
+                                  )}
+                                </a>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <span class="muted">—</span>
+                        )}
+                      </td>
+                      <td>
+                        {d.has_choose_epiphany ? (
+                          <a class="bless-badge bless-badge--fd" href="#epiphany-drops" {...c2Bind.attrs}>
+                            {c2Bind.text}
+                          </a>
+                        ) : (
+                          <span class="muted">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    );
+  })}
+
+  <!-- 21 Epiphanies Pick-2-of-7 Matrix -->
+  <section class="hotel-section" id="epiphany-drops">
+    {(() => {
+      const mTitle = p.tf((l) => HOTEL_NEW_STRINGS[l].epiphanyMatrixTitle);
+      const mSub = p.tf((l) => HOTEL_NEW_STRINGS[l].epiphanyMatrixSubtitle);
+      const sPh = p.tf((l) => HOTEL_NEW_STRINGS[l].epiphanySearchPlaceholder);
+      const allT = p.tf((l) => HOTEL_NEW_STRINGS[l].epiphanyAllTiers);
+      return (
+        <>
+          <div class="section-title">
+            <h2 {...mTitle.attrs}>{mTitle.text}</h2>
+          </div>
+          <p class="lead" style="margin-bottom: 14px" {...mSub.attrs}>{mSub.text}</p>
+
+          <div class="arch-filter hotel-ep-filter" id="hotel-ep-filter">
+            <div class="arch-filter__top">
+              <div class="field arch-filter__search">
+                <input
+                  id="hotel-ep-q"
+                  type="search"
+                  placeholder={sPh.text}
+                  data-ta={sPh.attrs['data-t'] ? `placeholder:${sPh.attrs['data-t']}` : undefined}
+                  autocomplete="off"
+                />
+              </div>
+              <div class="pill-group" data-ep-tier-group>
+                <button type="button" class="filter-pill is-active" data-ep-tier="" aria-pressed="true">
+                  <span {...allT.attrs}>{allT.text}</span> (21)
+                </button>
+                {hotelTiers.map((t) => {
+                  const tb = p.t(t.names);
+                  return (
+                    <button type="button" class="filter-pill" data-ep-tier={String(t.id)} aria-pressed="false">
+                      <span {...tb.attrs}>{tb.text}</span> ({t.choose_epiphany_ids.length})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div class="item-grid bless-grid" id="hotel-ep-grid">
+            {epiphanyMatrix.map((row) => {
+              const nameBind = row.equip
+                ? p.tf((l) => equipName(row.equip!, l))
+                : { text: `#${row.id}`, attrs: {} };
+              const attrBind = row.equip?.MainAttribute
+                ? p.t(row.equip.MainAttribute.Name)
+                : null;
+              const tierBind = p.t(row.tierNames);
+              const href = row.key ? mainEquipmentHref(row.key) : itemHref(row.id);
+              return (
+                <a
+                  class="item-card bless-card"
+                  href={href}
+                  data-ep-card
+                  data-ep-tier={String(row.tierId)}
+                >
+                  <span class="capsule cap-5">
+                    {row.equip?.Icon ? (
+                      <img src={assetUrl(row.equip.Icon)!} alt="" loading="lazy" />
+                    ) : (
+                      <span class="drop" aria-hidden="true" />
+                    )}
+                  </span>
+                  <span class="meta bless-card__meta">
+                    <span class="bless-card__head">
+                      <span class="name" {...nameBind.attrs}>{nameBind.text}</span>
+                      <span class="id">#{row.key ?? row.id}</span>
+                    </span>
+                    <span class="sub">
+                      {attrBind && <span class="type" {...attrBind.attrs}>{attrBind.text}</span>}
+                      <span class="he-scope-tag he-scope-tag--theme" {...tierBind.attrs}>{tierBind.text}</span>
+                    </span>
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        </>
+      );
+    })()}
+  </section>
+
+  <!-- Step Routes + Map Event Legend + Scaling SVG -->
+  <section class="hotel-section" id="routes">
+    {(() => {
+      const rTitle = p.tf((l) => HOTEL_NEW_STRINGS[l].routesSectionTitle);
+      const lTitle = p.tf((l) => HOTEL_NEW_STRINGS[l].routesLegendTitle);
+      const cTitle = p.tf((l) => HOTEL_NEW_STRINGS[l].scalingCurveTitle);
+      const cSub = p.tf((l) => HOTEL_NEW_STRINGS[l].scalingCurveSubtitle);
+      return (
+        <>
+          <div class="section-title">
+            <h2 {...rTitle.attrs}>{rTitle.text}</h2>
+          </div>
+
+          <div class="card arch-frame hotel-legend-card">
+            <h3 class="hotel-subblock__title" {...lTitle.attrs}>{lTitle.text}</h3>
+            <div class="hotel-legend-grid">
+              {legendIcons.map((m) => {
+                const nb = p.t(m.names);
+                return (
+                  <div class="hotel-legend-item">
+                    {m.nav_icon ? (
+                      <img class="hotel-legend-item__icon" src={assetUrl(m.nav_icon)!} alt="" loading="lazy" />
+                    ) : m.step_icon ? (
+                      <img class="hotel-legend-item__icon" src={assetUrl(m.step_icon)!} alt="" loading="lazy" />
+                    ) : null}
+                    <span {...nb.attrs}>{nb.text}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div class="hotel-routes-stack">
+            {showcaseRoutes.map(({ route, labelFn }) => {
+              const lb = p.tf(labelFn);
+              return (
+                <div class="card arch-frame hotel-route-card">
+                  <div class="hotel-route-card__head">
+                    <h3 {...lb.attrs}>{lb.text}</h3>
+                    <span class="folio-num">ROUTE #{route!.route_id} · {route!.step_count} STEPS</span>
+                  </div>
+                  <ol class="hotel-route-steps">
+                    {route!.steps.map((st) => {
+                      const iconMeta = mapEventIconById.get(st.event_type);
+                      const typeBind = iconMeta ? p.t(iconMeta.names) : { text: `T${st.event_type}`, attrs: {} };
+                      const isBoss = st.event_type === 3;
+                      const isElite = st.event_type === 2;
+                      const isShop = st.event_type === 4;
+                      const isEvent = st.event_type === 6;
+                      return (
+                        <li
+                          class:list={[
+                            'hotel-route-step',
+                            isBoss && 'is-boss',
+                            isElite && 'is-elite',
+                            isShop && 'is-shop',
+                            isEvent && 'is-event',
+                          ]}
+                        >
+                          <span class="hotel-route-step__num mono-num">S{st.step}</span>
+                          {iconMeta?.step_icon && (
+                            <img class="hotel-route-step__icon" src={assetUrl(iconMeta.step_icon)!} alt="" loading="lazy" />
+                          )}
+                          <span class="hotel-route-step__label" {...typeBind.attrs}>{typeBind.text}</span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              );
+            })}
+          </div>
+
+          <div class="card arch-frame hotel-scaling-card">
+            <h3 class="hotel-subblock__title" {...cTitle.attrs}>{cTitle.text}</h3>
+            <p class="hilbert-muted-note" style="margin-bottom: 12px" {...cSub.attrs}>{cSub.text}</p>
+            <HotelScalingCurveSvg scaling={stepScaling} p={p} />
+          </div>
+        </>
+      );
+    })()}
+  </section>
+
+  <script>
+    const epQ = document.getElementById('hotel-ep-q') as HTMLInputElement | null;
+    const epGrid = document.getElementById('hotel-ep-grid');
+    const epBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-ep-tier]'));
+
+    if (epQ && epGrid && epBtns.length > 0) {
+      let activeTier = '';
+      const cards = Array.from(epGrid.querySelectorAll<HTMLAnchorElement>('[data-ep-card]'));
+
+      const applyEpFilter = () => {
+        const query = (epQ.value || '').trim().toLowerCase();
+        for (const card of cards) {
+          const okTier = !activeTier || card.dataset.epTier === activeTier;
+          const okQuery = !query || (card.textContent || '').toLowerCase().includes(query);
+          card.hidden = !(okTier && okQuery);
+        }
+      };
+
+      for (const btn of epBtns) {
+        btn.addEventListener('click', () => {
+          activeTier = btn.dataset.epTier || '';
+          for (const b of epBtns) {
+            const on = (b.dataset.epTier || '') === activeTier;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-pressed', String(on));
+          }
+          applyEpFilter();
+        });
+      }
+      epQ.addEventListener('input', applyEpFilter);
+    }
+  </script>
+</Base>

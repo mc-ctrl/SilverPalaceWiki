@@ -1,0 +1,566 @@
+---
+import Base from '../../layouts/Base.astro';
+import { LOCALES, UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  hotelBattlePass,
+  hotelCrossLinks,
+  hotelEconomyConfig,
+  hotelOfficialRules,
+  hotelTiers,
+  hotelWeeklyCredits,
+  textOf,
+} from '../../data/hotel';
+import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
+import { achievements, achievementName } from '../../data/achievements';
+import { commissions, commissionName } from '../../data/commissions';
+import { sparrowMailById, sparrowMailTitle } from '../../data/sparrowMail';
+import { itemById, itemName } from '../../data/items';
+import {
+  achievementHref,
+  assetUrl,
+  commissionHref,
+  itemHref,
+  siteHref,
+  sparrowMailHref,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const nUi = HOTEL_NEW_STRINGS.zh;
+const p = new PageI18nCollector();
+
+const titleText = p.setTitle((l) => `${HOTEL_NEW_STRINGS[l].rewardsTitle} · ${UI[l].hotelTitle}`);
+const headingBind = p.tf((l) => HOTEL_NEW_STRINGS[l].rewardsTitle);
+const subtitleBind = p.tf((l) => HOTEL_NEW_STRINGS[l].rewardsSubtitle);
+const rewardsCrumbKey = p.keyFn((l) => HOTEL_NEW_STRINGS[l].rewardsTitle);
+
+const achById = new Map(achievements.map((a) => [a.id, a]));
+const commById = new Map(commissions.map((c) => [c.id, c]));
+
+const relatedAchs = hotelCrossLinks.achievement_ids
+  .map((id) => achById.get(id))
+  .filter((a): a is NonNullable<typeof a> => Boolean(a));
+const relatedMails = hotelCrossLinks.sparrow_mail_ids
+  .map((id) => sparrowMailById.get(id))
+  .filter((m): m is NonNullable<typeof m> => Boolean(m));
+const relatedComms = hotelCrossLinks.commission_ids
+  .map((id) => commById.get(id))
+  .filter((c): c is NonNullable<typeof c> => Boolean(c));
+
+// Build calculator payload
+const calcDifficulties = hotelTiers.flatMap((tier) =>
+  tier.difficulties.map((d) => ({
+    entryId: d.entry_id,
+    tierId: tier.id,
+    tierNames: tier.names,
+    difficulty: d.difficulty,
+    recLv: d.recommend_level,
+    maxWl: d.max_world_level ?? 99,
+    exp: d.exp_award,
+    seals: d.talent_point,
+    score: d.weekly_score,
+  })),
+);
+
+const calcPayload = {
+  bpMaxLevel: hotelBattlePass.max_level,
+  bpExpPerLevel: 100,
+  weeklyMax: hotelWeeklyCredits.groups[0]?.credit_max_week ?? 3000,
+  talentTotalCost: hotelEconomyConfig.talent_total_cost,
+  difficulties: calcDifficulties,
+  strings: Object.fromEntries(
+    LOCALES.map((l) => [
+      l,
+      {
+        runsUnit: HOTEL_NEW_STRINGS[l].calcRunsUnit,
+        doneLabel: HOTEL_NEW_STRINGS[l].calcDoneLabel,
+        wlWarning: HOTEL_NEW_STRINGS[l].calcWlWarning,
+        singleRunGain: HOTEL_NEW_STRINGS[l].calcSingleRunGain,
+        expandAll: HOTEL_NEW_STRINGS[l].bpExpandAll,
+        collapseAll: HOTEL_NEW_STRINGS[l].bpCollapseAll,
+      },
+    ]),
+  ),
+};
+const calcJson = JSON.stringify(calcPayload).replace(/</g, '\\u003c');
+---
+<Base
+  title={titleText}
+  description={subtitleBind.text}
+  path={path}
+  activeNav="hotel"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.hotelTitle, i18n: 'hotelTitle', href: siteHref('/hotel') },
+    { label: nUi.rewardsTitle, tKey: rewardsCrumbKey },
+  ]}
+>
+  <div class="page-heading">
+    <p class="eyebrow">HILBERT HOTEL · WING 08</p>
+    <h1 {...headingBind.attrs}>{headingBind.text}</h1>
+    <p class="lead" {...subtitleBind.attrs}>{subtitleBind.text}</p>
+  </div>
+
+  <!-- 1. Season Battle Pass (30 Levels) -->
+  <section class="hotel-section" id="battle-pass">
+    {(() => {
+      const sTitle = p.tf((l) => HOTEL_NEW_STRINGS[l].bpSectionTitle);
+      const sSub = p.tf((l) => fmt(HOTEL_NEW_STRINGS[l].bpSubtitle, { exp: hotelBattlePass.total_exp }));
+      const expandBind = p.tf((l) => HOTEL_NEW_STRINGS[l].bpExpandAll);
+      const colLv = p.tf((l) => HOTEL_NEW_STRINGS[l].bpColLevel);
+      const colExp = p.tf((l) => HOTEL_NEW_STRINGS[l].bpColExp);
+      const colRw = p.tf((l) => HOTEL_NEW_STRINGS[l].bpColRewards);
+      const lmBadge = p.tf((l) => HOTEL_NEW_STRINGS[l].bpLandmarkBadge);
+      return (
+        <>
+          <div class="section-title">
+            <h2 {...sTitle.attrs}>{sTitle.text}</h2>
+          </div>
+          <p class="lead" style="margin-bottom: 14px" {...sSub.attrs}>{sSub.text}</p>
+
+          <div class="card arch-frame hotel-totals-card">
+            <div class="hotel-reward-grid">
+              {hotelBattlePass.totals.map((rw) => {
+                const it = itemById.get(rw.item_id);
+                const nb = it ? p.tf((l) => itemName(it, l)) : { text: `#${rw.item_id}`, attrs: {} };
+                return (
+                  <a class="hotel-reward-tile" href={itemHref(rw.item_id)}>
+                    <span class={`capsule cap-${it?.rarity ?? 3} hotel-reward-tile__icon`}>
+                      {it?.icon ? (
+                        <img src={assetUrl(it.icon)!} alt="" loading="lazy" />
+                      ) : (
+                        <span class="drop" aria-hidden="true" />
+                      )}
+                    </span>
+                    <span class="hotel-reward-tile__meta">
+                      <span class="hotel-reward-tile__name" {...nb.attrs}>{nb.text}</span>
+                      <span class="mono-num hotel-reward-tile__cnt">×{rw.count.toLocaleString()}</span>
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+
+            <div class="hotel-bp-toggle-bar">
+              <button type="button" class="btn" id="hotel-bp-toggle" aria-expanded="false">
+                <span {...expandBind.attrs}>{expandBind.text}</span>
+              </button>
+            </div>
+
+            <div id="hotel-bp-table-wrap" class="table-wrap" hidden>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th {...colLv.attrs}>{colLv.text}</th>
+                    <th {...colExp.attrs}>{colExp.text}</th>
+                    <th {...colRw.attrs}>{colRw.text}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hotelBattlePass.levels.map((lv) => (
+                    <tr class:list={[lv.landmark && 'is-landmark']}>
+                      <td class="mono-num">
+                        <strong>Lv.{lv.level}</strong>
+                        {lv.landmark && (
+                          <span class="bless-badge bless-badge--fd" style="margin-left: 6px" {...lmBadge.attrs}>
+                            {lmBadge.text}
+                          </span>
+                        )}
+                      </td>
+                      <td class="mono-num">{lv.exp_need}</td>
+                      <td>
+                        <div class="hotel-reward-pills">
+                          {lv.awards.map((rw) => {
+                            const it = itemById.get(rw.item_id);
+                            const ib = it ? p.tf((l) => itemName(it, l)) : { text: `#${rw.item_id}`, attrs: {} };
+                            return (
+                              <a class="hotel-mini-reward" href={itemHref(rw.item_id)}>
+                                {it?.icon && <img src={assetUrl(it.icon)!} alt="" loading="lazy" />}
+                                <span {...ib.attrs}>{ib.text}</span>
+                                <span class="mono-num">×{rw.count.toLocaleString()}</span>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      );
+    })()}
+  </section>
+
+  <!-- 2. Weekly Credits (2 World-Level Groups) -->
+  <section class="hotel-section" id="weekly-credits">
+    {(() => {
+      const wTitle = p.tf((l) => HOTEL_NEW_STRINGS[l].weeklySectionTitle);
+      const wSub = p.tf((l) => HOTEL_NEW_STRINGS[l].weeklySubtitle);
+      const colScore = p.tf((l) => HOTEL_NEW_STRINGS[l].weeklyColScore);
+      const colRw = p.tf((l) => HOTEL_NEW_STRINGS[l].weeklyColRewards);
+      const totLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].weeklyTotalLabel);
+      return (
+        <>
+          <div class="section-title">
+            <h2 {...wTitle.attrs}>{wTitle.text}</h2>
+          </div>
+          <p class="lead" style="margin-bottom: 14px" {...wSub.attrs}>{wSub.text}</p>
+
+          <div class="hilbert-tabs" role="tablist" id="hotel-weekly-tabs">
+            {hotelWeeklyCredits.groups.map((grp, idx) => {
+              const gBind = p.tf((l) =>
+                grp.world_level_max != null
+                  ? fmt(HOTEL_NEW_STRINGS[l].weeklyWlRange, {
+                      min: grp.world_level_min,
+                      max: grp.world_level_max,
+                    })
+                  : fmt(HOTEL_NEW_STRINGS[l].weeklyWlPlus, { min: grp.world_level_min }),
+              );
+              return (
+                <button
+                  type="button"
+                  class:list={['hilbert-tab-btn', idx === hotelWeeklyCredits.groups.length - 1 && 'is-active']}
+                  role="tab"
+                  aria-selected={idx === hotelWeeklyCredits.groups.length - 1 ? 'true' : 'false'}
+                  data-weekly-tab={String(grp.group_id)}
+                >
+                  <span {...gBind.attrs}>{gBind.text}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {hotelWeeklyCredits.groups.map((grp, idx) => (
+            <div
+              class="card arch-frame"
+              data-weekly-panel={String(grp.group_id)}
+              hidden={idx !== hotelWeeklyCredits.groups.length - 1}
+            >
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th {...colScore.attrs}>{colScore.text}</th>
+                      <th {...colRw.attrs}>{colRw.text}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {grp.milestones.map((ms) => (
+                      <tr>
+                        <td class="mono-num"><strong>{ms.target.toLocaleString()}</strong></td>
+                        <td>
+                          <div class="hotel-reward-pills">
+                            {ms.awards.map((rw) => {
+                              const it = itemById.get(rw.item_id);
+                              const ib = it ? p.tf((l) => itemName(it, l)) : { text: `#${rw.item_id}`, attrs: {} };
+                              return (
+                                <a class="hotel-mini-reward" href={itemHref(rw.item_id)}>
+                                  {it?.icon && <img src={assetUrl(it.icon)!} alt="" loading="lazy" />}
+                                  <span {...ib.attrs}>{ib.text}</span>
+                                  <span class="mono-num">×{rw.count.toLocaleString()}</span>
+                                </a>
+                              );
+                            })}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td><strong {...totLbl.attrs}>{totLbl.text}</strong></td>
+                      <td>
+                        <div class="hotel-reward-pills">
+                          {grp.totals.map((rw) => {
+                            const it = itemById.get(rw.item_id);
+                            const ib = it ? p.tf((l) => itemName(it, l)) : { text: `#${rw.item_id}`, attrs: {} };
+                            return (
+                              <a class="hotel-mini-reward" href={itemHref(rw.item_id)}>
+                                {it?.icon && <img src={assetUrl(it.icon)!} alt="" loading="lazy" />}
+                                <span {...ib.attrs}>{ib.text}</span>
+                                <span class="mono-num">×{rw.count.toLocaleString()}</span>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          ))}
+        </>
+      );
+    })()}
+  </section>
+
+  <!-- 3. Interactive Run-Count Calculator -->
+  <section class="hotel-section" id="calculator">
+    {(() => {
+      const cTitle = p.tf((l) => HOTEL_NEW_STRINGS[l].calcSectionTitle);
+      const cSub = p.tf((l) => HOTEL_NEW_STRINGS[l].calcSubtitle);
+      const dLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].calcDiffLabel);
+      const wlLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].calcWlLabel);
+      const wkLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].calcCurWeeklyLabel);
+      const bpLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].calcCurBpLvLabel);
+      const slLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].calcCurSealsLabel);
+      const rWk = p.tf((l) => HOTEL_NEW_STRINGS[l].calcWeeklyRuns);
+      const rBp = p.tf((l) => HOTEL_NEW_STRINGS[l].calcBpRuns);
+      const rTl = p.tf((l) => HOTEL_NEW_STRINGS[l].calcTalentRuns);
+      return (
+        <>
+          <div class="section-title">
+            <h2 {...cTitle.attrs}>{cTitle.text}</h2>
+          </div>
+          <p class="lead" style="margin-bottom: 14px" {...cSub.attrs}>{cSub.text}</p>
+
+          <div class="card arch-frame hotel-calc-card" id="hotel-run-calc">
+            <div class="hotel-calc-inputs">
+              <div class="field">
+                <label for="hcalc-diff" {...dLbl.attrs}>{dLbl.text}</label>
+                <select id="hcalc-diff">
+                  {calcDifficulties.map((d, idx) => {
+                    const optBind = p.tf(
+                      (l) => `${textOf(d.tierNames, l)} · D${d.difficulty} (Lv.${d.recLv} / Max WL ${d.maxWl})`,
+                    );
+                    return (
+                      <option
+                        value={String(d.entryId)}
+                        selected={idx === calcDifficulties.length - 1}
+                        {...optBind.attrs}
+                      >
+                        {optBind.text}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+              <div class="field">
+                <label for="hcalc-wl" {...wlLbl.attrs}>{wlLbl.text}</label>
+                <input id="hcalc-wl" type="number" min="1" max="11" value="6" />
+              </div>
+              <div class="field">
+                <label for="hcalc-weekly" {...wkLbl.attrs}>{wkLbl.text}</label>
+                <input id="hcalc-weekly" type="number" min="0" max="3000" step="100" value="0" />
+              </div>
+              <div class="field">
+                <label for="hcalc-bp" {...bpLbl.attrs}>{bpLbl.text}</label>
+                <input id="hcalc-bp" type="number" min="0" max="30" value="0" />
+              </div>
+              <div class="field">
+                <label for="hcalc-seals" {...slLbl.attrs}>{slLbl.text}</label>
+                <input id="hcalc-seals" type="number" min="0" max="2700" step="50" value="0" />
+              </div>
+            </div>
+
+            <p id="hcalc-gain" class="hotel-calc-gain mono-num"></p>
+            <p id="hcalc-wl-warn" class="notice-callout notice-callout--warn" hidden></p>
+
+            <div class="hotel-calc-results">
+              <div class="hotel-calc-kpi">
+                <span class="hotel-calc-kpi__label" {...rWk.attrs}>{rWk.text}</span>
+                <strong id="hcalc-out-weekly" class="hotel-calc-kpi__val mono-num">—</strong>
+              </div>
+              <div class="hotel-calc-kpi">
+                <span class="hotel-calc-kpi__label" {...rBp.attrs}>{rBp.text}</span>
+                <strong id="hcalc-out-bp" class="hotel-calc-kpi__val mono-num">—</strong>
+              </div>
+              <div class="hotel-calc-kpi">
+                <span class="hotel-calc-kpi__label" {...rTl.attrs}>{rTl.text}</span>
+                <strong id="hcalc-out-talent" class="hotel-calc-kpi__val mono-num">—</strong>
+              </div>
+            </div>
+          </div>
+        </>
+      );
+    })()}
+  </section>
+
+  <!-- 4. In-Run Economy & Combat Config -->
+  <section class="hotel-section" id="economy">
+    {(() => {
+      const eTitle = p.tf((l) => HOTEL_NEW_STRINGS[l].economySectionTitle);
+      const refLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].econRefreshCosts);
+      const revLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].econReviveCosts);
+      const revHpLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].econReviveHp);
+      const initLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].econInitState);
+      const shelfLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].econShopShelves);
+      const earlyLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].econShopEarly);
+      const lateLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].econShopLate);
+      const momLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].econMomentumScales);
+      const extLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].econExternalShopTitle);
+      const extInactive = p.tf((l) => HOTEL_NEW_STRINGS[l].econExternalShopInactive);
+      const ec = hotelEconomyConfig;
+      return (
+        <>
+          <div class="section-title">
+            <h2 {...eTitle.attrs}>{eTitle.text}</h2>
+          </div>
+          <dl class="bless-meta-grid">
+            <div class="bless-meta-cell">
+              <dt {...refLbl.attrs}>{refLbl.text}</dt>
+              <dd class="mono-num">
+                {ec.refresh_costs.join(' → ')} <span data-i18n="blessingTicketUnit">{ui.blessingTicketUnit}</span>
+              </dd>
+            </div>
+            <div class="bless-meta-cell">
+              <dt {...revLbl.attrs}>{revLbl.text}</dt>
+              <dd class="mono-num">
+                {ec.revive_costs.join(' → ')} <span data-i18n="blessingTicketUnit">{ui.blessingTicketUnit}</span>
+              </dd>
+            </div>
+            <div class="bless-meta-cell">
+              <dt {...revHpLbl.attrs}>{revHpLbl.text}</dt>
+              <dd class="mono-num">{ec.revive_hp_bp / 100}% HP</dd>
+            </div>
+            <div class="bless-meta-cell">
+              <dt {...initLbl.attrs}>{initLbl.text}</dt>
+              <dd class="mono-num">
+                HP {ec.initial_hp_bp / 100}% · Perm {ec.initial_permanent_liquid_bp / 100}% · Temp {ec.initial_temporary_liquid_bp / 100}%
+              </dd>
+            </div>
+            <div class="bless-meta-cell">
+              <dt {...shelfLbl.attrs}>{shelfLbl.text}</dt>
+              <dd>
+                <div>
+                  <span {...earlyLbl.attrs}>{earlyLbl.text}</span>:{' '}
+                  <span class="mono-num">
+                    {ec.shop_shelves.early.gems_min}–{ec.shop_shelves.early.gems_max} / {ec.shop_shelves.early.blessings} / {ec.shop_shelves.early.relics}
+                  </span>
+                </div>
+                <div>
+                  <span {...lateLbl.attrs}>{lateLbl.text}</span>:{' '}
+                  <span class="mono-num">
+                    {ec.shop_shelves.late.gems_min}–{ec.shop_shelves.late.gems_max} / {ec.shop_shelves.late.blessings} / {ec.shop_shelves.late.relics}
+                  </span>
+                </div>
+              </dd>
+            </div>
+            <div class="bless-meta-cell">
+              <dt {...momLbl.attrs}>{momLbl.text}</dt>
+              <dd class="mono-num">
+                HF {ec.momentum_base_scales.high_freq} · LF {ec.momentum_base_scales.low_freq} · Break {ec.momentum_base_scales.break} · DoT {ec.momentum_base_scales.dot}
+              </dd>
+            </div>
+            {!ec.external_shop_active && (
+              <div class="bless-meta-cell hotel-tier-specs__wide">
+                <dt {...extLbl.attrs}>{extLbl.text}</dt>
+                <dd {...extInactive.attrs}>{extInactive.text}</dd>
+              </div>
+            )}
+          </dl>
+        </>
+      );
+    })()}
+  </section>
+
+  <!-- 5. Official Rules Accordion (5 Articles) -->
+  <section class="hotel-section" id="official-rules">
+    {(() => {
+      const rTitle = p.tf((l) => HOTEL_NEW_STRINGS[l].rulesSectionTitle);
+      return (
+        <>
+          <div class="section-title">
+            <h2 {...rTitle.attrs}>{rTitle.text}</h2>
+          </div>
+          <div class="hotel-rules-list">
+            {hotelOfficialRules.map((rule, idx) => {
+              const tBind = p.t(rule.title);
+              const cBind = p.th(rule.content);
+              return (
+                <details class="hotel-rule-item arch-frame" data-rule-key={rule.key} open={idx === 0}>
+                  <summary class="hotel-rule-item__summary">
+                    <span {...tBind.attrs}>{tBind.text}</span>
+                    <span class="folio-num">0{idx + 1}</span>
+                  </summary>
+                  <div class="hotel-rule-item__body prose" {...cBind.attrs} set:html={cBind.html} />
+                </details>
+              );
+            })}
+          </div>
+        </>
+      );
+    })()}
+  </section>
+
+  <!-- 6. Related Systems Cross-Links -->
+  <section class="hotel-section" id="related">
+    {(() => {
+      const relTitle = p.tf((l) => HOTEL_NEW_STRINGS[l].relatedSectionTitle);
+      const achLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].relatedAchievements);
+      const mailLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].relatedMail);
+      const commLbl = p.tf((l) => HOTEL_NEW_STRINGS[l].relatedCommissions);
+      return (
+        <>
+          <div class="section-title">
+            <h2 {...relTitle.attrs}>{relTitle.text}</h2>
+          </div>
+          <div class="hotel-related-grid">
+            <div class="card arch-frame">
+              <h3 class="hotel-subblock__title" {...achLbl.attrs}>{achLbl.text}</h3>
+              <ul class="source-list">
+                {relatedAchs.map((ach) => {
+                  const ab = p.tf((l) => achievementName(ach, l));
+                  return (
+                    <li>
+                      <a href={achievementHref(ach.id)}>
+                        <span {...ab.attrs}>{ab.text}</span>
+                      </a>
+                      <span class="src-id">#{ach.id}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div class="card arch-frame">
+              <h3 class="hotel-subblock__title" {...mailLbl.attrs}>{mailLbl.text}</h3>
+              <ul class="source-list">
+                {relatedMails.map((m) => {
+                  const mb = p.tf((l) => sparrowMailTitle(m, l));
+                  return (
+                    <li>
+                      <a href={sparrowMailHref(m.id)}>
+                        <span {...mb.attrs}>{mb.text}</span>
+                      </a>
+                      <span class="src-id">#{m.id}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <h3 class="hotel-subblock__title" style="margin-top: 16px" {...commLbl.attrs}>
+                {commLbl.text}
+              </h3>
+              <ul class="source-list">
+                {relatedComms.map((c) => {
+                  const cb = p.tf((l) => commissionName(c, l));
+                  return (
+                    <li>
+                      <a href={commissionHref(c.id)}>
+                        <span {...cb.attrs}>{cb.text}</span>
+                      </a>
+                      <span class="src-id">#{c.id}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        </>
+      );
+    })()}
+  </section>
+
+  <script is:inline id="hotel-calc-data" type="application/json" set:html={calcJson}></script>
+  <script src="../../scripts/hotel-rewards.ts"></script>
+</Base>

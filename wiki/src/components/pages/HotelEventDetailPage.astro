@@ -1,0 +1,415 @@
+---
+import Base from '../../layouts/Base.astro';
+import { LOCALES, UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  adventureEventById,
+  adventureEvents,
+  hotelAwardsAvailable,
+  hotelTierById,
+  textOf,
+  type HotelAdventureEvent,
+} from '../../data/hotel';
+import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
+import { enemies, enemyName, monsterTypeRarity } from '../../data/enemies';
+import { renderDialogueRichText, stripRichText } from '../../data/richText';
+import {
+  assetUrl,
+  enemyHref,
+  hotelEventHref,
+  hotelListHref,
+  hotelTierAnchorHref,
+  moduleHref,
+} from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const nUi = HOTEL_NEW_STRINGS.zh;
+const p = new PageI18nCollector();
+
+const ev: HotelAdventureEvent = adventureEventById.get(id)!;
+const evIdx = adventureEvents.findIndex((e) => e.id === ev.id);
+const prevEv = evIdx > 0 ? adventureEvents[evIdx - 1] : null;
+const nextEv = evIdx >= 0 && evIdx < adventureEvents.length - 1 ? adventureEvents[evIdx + 1] : null;
+
+const tier = ev.scope === 'theme' && ev.theme_ids.length > 0 ? hotelTierById.get(ev.theme_ids[0]) : null;
+const enemyById = new Map(enemies.map((e) => [e.id, e]));
+
+const zhProtag = { f: '雾宁', m: '海基' };
+const zhName = textOf(ev.names, 'zh');
+const isSynopsis = ev.title_kind === 'synopsis';
+const primarySpeakersZh = ev.primary_speakers
+  .map((sp) => textOf(sp.names, 'zh'))
+  .filter(Boolean)
+  .join(' / ');
+
+const shortHeaderFn = (l: typeof LOCALES[number]) => {
+  if (!isSynopsis) return textOf(ev.names, l) || `#${ev.id}`;
+  const tName = tier ? textOf(tier.names, l) : HOTEL_NEW_STRINGS[l].eventExclusiveLabel;
+  const sp = ev.primary_speakers.map((s) => textOf(s.names, l)).filter(Boolean).join(' / ');
+  return sp ? `${tName} · ${sp} (#${ev.id})` : `${tName} · #${ev.id}`;
+};
+
+const pageHeadingBind = p.tf(shortHeaderFn);
+const pageHeadingKey = p.keyFn(shortHeaderFn);
+const eventsCrumbKey = p.keyFn((l) => HOTEL_NEW_STRINGS[l].eventsTitle);
+p.setTitle((l) => `${shortHeaderFn(l)} · ${HOTEL_NEW_STRINGS[l].eventsTitle} · ${UI[l].hotelTitle}`);
+
+const scopeTagBind = tier
+  ? p.t(tier.names)
+  : p.tf((l) => HOTEL_NEW_STRINGS[l].eventCommonLabel);
+
+const boundaryTitleBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventServerBoundaryTitle);
+const boundaryBodyBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventServerBoundaryBody);
+const tutorialNoteBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventTutorialNote);
+const modeIntBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventModeInteractive);
+const modeTreeBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventModeFullTree);
+const resetBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventResetPlaythrough);
+const protagLabelBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventProtagonistLabel);
+const protagFBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventProtagF);
+const protagMBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventProtagM);
+const narratorBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventSpeakerNarrator);
+const loadErrBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventLoadError);
+
+// Build compact structural graph (no multi-lang strings duplicated; interactive mode reads live DOM text)
+const graphPayload = {
+  id: ev.id,
+  head: ev.head_content_id,
+  nodes: ev.nodes.map((node) => ({
+    id: node.content_id,
+    kind: node.kind,
+    next: node.next_content_id ?? null,
+    lineIds: (node.lines ?? []).map((ln) => ln.id),
+    options: (node.options ?? []).map((opt) => ({
+      id: opt.id,
+      hasCost: opt.has_cost,
+      effectCount: opt.effect_count,
+      hasFail: opt.has_fail_branch,
+      succNext: opt.success_next_content_id ?? null,
+      failNext: opt.fail_next_content_id ?? null,
+      hasBattle: (opt.battle_waves ?? []).length > 0,
+    })),
+  })),
+  strings: Object.fromEntries(
+    LOCALES.map((l) => [
+      l,
+      {
+        choicePrompt: HOTEL_NEW_STRINGS[l].eventChoicePrompt,
+        continueBtn: HOTEL_NEW_STRINGS[l].eventContinueBtn,
+        endOfBranch: HOTEL_NEW_STRINGS[l].eventEndOfBranch,
+        outcomeSuccess: HOTEL_NEW_STRINGS[l].eventOutcomeSuccess,
+        outcomeFail: HOTEL_NEW_STRINGS[l].eventOutcomeFail,
+        badgeHasCost: HOTEL_NEW_STRINGS[l].eventBadgeHasCost,
+        badgeEffectCount: HOTEL_NEW_STRINGS[l].eventBadgeEffectCount,
+        badgeFailBranch: HOTEL_NEW_STRINGS[l].eventBadgeFailBranch,
+        badgeBattle: HOTEL_NEW_STRINGS[l].eventBadgeBattle,
+        narrator: HOTEL_NEW_STRINGS[l].eventSpeakerNarrator,
+      },
+    ]),
+  ),
+};
+const graphJson = JSON.stringify(graphPayload).replace(/</g, '\\u003c');
+
+const prevBind = prevEv
+  ? p.tf((l) =>
+      prevEv.title_kind === 'short_title'
+        ? textOf(prevEv.names, l) || `#${prevEv.id}`
+        : `#${prevEv.id} · ${prevEv.primary_speakers.map((s) => textOf(s.names, l)).filter(Boolean).join(' / ') || HOTEL_NEW_STRINGS[l].eventExclusiveLabel}`,
+    )
+  : null;
+const nextBind = nextEv
+  ? p.tf((l) =>
+      nextEv.title_kind === 'short_title'
+        ? textOf(nextEv.names, l) || `#${nextEv.id}`
+        : `#${nextEv.id} · ${nextEv.primary_speakers.map((s) => textOf(s.names, l)).filter(Boolean).join(' / ') || HOTEL_NEW_STRINGS[l].eventExclusiveLabel}`,
+    )
+  : null;
+---
+<Base
+  title={`${pageHeadingBind.text} · ${nUi.eventsTitle} · ${ui.hotelTitle}`}
+  description={stripRichText(zhName)}
+  path={path}
+  activeNav="hotel"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.hotelTitle, i18n: 'hotelTitle', href: moduleHref('hotel') },
+    { label: nUi.eventsTitle, tKey: eventsCrumbKey, href: hotelListHref('events') },
+    { label: pageHeadingBind.text, tKey: pageHeadingKey },
+  ]}
+>
+  <article id="hotel-event-detail" data-he-detail={String(ev.id)}>
+    <div class="he-hero arch-frame">
+      <div class="he-hero__meta">
+        <span class="char-stage-folio">HILBERT HOTEL · EVENT NO. {ev.id}</span>
+        <div class="tags">
+          {tier ? (
+            <a class="tag he-scope-tag he-scope-tag--theme" href={hotelTierAnchorHref(tier.id)} {...scopeTagBind.attrs}>
+              {scopeTagBind.text}
+            </a>
+          ) : (
+            <span class="tag he-scope-tag" {...scopeTagBind.attrs}>{scopeTagBind.text}</span>
+          )}
+          {primarySpeakersZh && (
+            <span class="tag" data-he-detail-speakers>{primarySpeakersZh}</span>
+          )}
+          {(() => {
+            const nb = p.tf((l) => fmt(HOTEL_NEW_STRINGS[l].eventNodesCount, { n: ev.nodes.length }));
+            return <span class="tag" {...nb.attrs}>{nb.text}</span>;
+          })()}
+          {(() => {
+            const ob = p.tf((l) => fmt(HOTEL_NEW_STRINGS[l].eventOptionsCount, { n: ev.stats.option_count }));
+            return <span class="tag" {...ob.attrs}>{ob.text}</span>;
+          })()}
+        </div>
+      </div>
+
+      {isSynopsis ? (
+        <>
+          <h1 {...pageHeadingBind.attrs}>{pageHeadingBind.text}</h1>
+          <blockquote class="he-synopsis-lead" data-he-detail-name set:html={renderDialogueRichText(ev.names.zh || '', zhProtag)} />
+        </>
+      ) : (
+        <h1 data-he-detail-name set:html={renderDialogueRichText(ev.names.zh || '', zhProtag)} />
+      )}
+
+      {ev.tutorial_alias_id != null && (
+        <p class="notice-callout notice-callout--info he-hero__note" {...tutorialNoteBind.attrs}>
+          {tutorialNoteBind.text}
+        </p>
+      )}
+    </div>
+
+    {!hotelAwardsAvailable && (
+      <div class="notice-callout notice-callout--info he-boundary-box">
+        <strong {...boundaryTitleBind.attrs}>{boundaryTitleBind.text}</strong>
+        <p {...boundaryBodyBind.attrs}>{boundaryBodyBind.text}</p>
+      </div>
+    )}
+
+    <div class="he-toolbar arch-frame">
+      <div class="he-toolbar__group" role="tablist">
+        <button
+          type="button"
+          class="filter-pill is-active"
+          role="tab"
+          aria-selected="true"
+          data-he-mode="interactive"
+        >
+          <span {...modeIntBind.attrs}>{modeIntBind.text}</span>
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          role="tab"
+          aria-selected="false"
+          data-he-mode="tree"
+        >
+          <span {...modeTreeBind.attrs}>{modeTreeBind.text}</span>
+        </button>
+        <button type="button" class="btn he-reset-btn" id="he-restart-btn">
+          <span {...resetBind.attrs}>{resetBind.text}</span>
+        </button>
+      </div>
+
+      <div class="he-toolbar__group">
+        <span class="he-toolbar__label" {...protagLabelBind.attrs}>{protagLabelBind.text}</span>
+        <button type="button" class="filter-pill is-active" data-he-gender="f" aria-pressed="true">
+          <span {...protagFBind.attrs}>{protagFBind.text}</span>
+        </button>
+        <button type="button" class="filter-pill" data-he-gender="m" aria-pressed="false">
+          <span {...protagMBind.attrs}>{protagMBind.text}</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="he-load-error" class="notice-callout notice-callout--warn" hidden {...loadErrBind.attrs}>
+      {loadErrBind.text}
+    </div>
+
+    <!-- Interactive Playthrough Panel -->
+    <section id="he-interactive-panel" class="he-stage arch-frame">
+      <div id="he-play-log" class="he-play-log"></div>
+      <div id="he-play-controls" class="he-play-controls"></div>
+    </section>
+
+    <!-- Full Branch Script Panel (also serves as authoritative localized DOM source & SEO index) -->
+    <section id="he-tree-panel" class="he-tree" hidden>
+      {ev.nodes.map((node, nIdx) => (
+        <div
+          class:list={['he-node', 'arch-frame', node.kind === 'option' && 'he-node--option']}
+          id={`node-${node.content_id}`}
+          data-he-node={String(node.content_id)}
+        >
+          <div class="he-node__head">
+            <span class="he-node__badge">
+              #{nIdx + 1} · {node.kind === 'dialog' ? 'DIALOG' : 'CHOICE'} ({node.content_id})
+            </span>
+            {node.kind === 'dialog' && node.next_content_id != null && (
+              <a class="he-node__jump" href={`#node-${node.next_content_id}`}>
+                → #{node.next_content_id}
+              </a>
+            )}
+          </div>
+
+          {node.kind === 'dialog' && node.lines && (
+            <div class="he-lines">
+              {node.lines.map((ln) => {
+                const speakerHtml = ln.is_player
+                  ? renderDialogueRichText('{PlayerName}', zhProtag)
+                  : ln.speaker?.zh
+                    ? renderDialogueRichText(ln.speaker.zh, zhProtag)
+                    : '';
+                const textHtml = renderDialogueRichText(ln.text.zh || '', zhProtag);
+                return (
+                  <div
+                    class:list={[
+                      'he-line',
+                      ln.is_player && 'he-line--player',
+                      !speakerHtml && 'he-line--narrator',
+                    ]}
+                    data-he-line={String(ln.id)}
+                  >
+                    <span class="he-line__speaker" data-he-line-speaker={String(ln.id)}>
+                      {speakerHtml ? (
+                        <span set:html={speakerHtml} />
+                      ) : (
+                        <span class="he-narrator-tag" {...narratorBind.attrs}>{narratorBind.text}</span>
+                      )}
+                    </span>
+                    <div class="he-line__body" data-he-line-text={String(ln.id)} set:html={textHtml} />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {node.kind === 'option' && node.options && (
+            <div class="he-options">
+              {node.options.map((opt) => {
+                const optTitleHtml = renderDialogueRichText(opt.title.zh || '', zhProtag);
+                const costBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventBadgeHasCost);
+                const effBind = p.tf((l) =>
+                  fmt(HOTEL_NEW_STRINGS[l].eventBadgeEffectCount, { n: opt.effect_count }),
+                );
+                const failBadgeBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventBadgeFailBranch);
+                const battleBadgeBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventBadgeBattle);
+                const succLblBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventOutcomeSuccess);
+                const failLblBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventOutcomeFail);
+                const wavesTitleBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventBattleWavesTitle);
+                return (
+                  <div class="he-option-card" data-he-opt={String(opt.id)}>
+                    <div class="he-option-card__head">
+                      <span class="he-option-card__title" data-he-opt-title={String(opt.id)} set:html={optTitleHtml} />
+                      <span class="id">#{opt.id}</span>
+                    </div>
+                    <div class="he-option-card__signals">
+                      {opt.has_cost && (
+                        <span class="bless-badge bless-badge--cost" {...costBind.attrs}>{costBind.text}</span>
+                      )}
+                      {opt.effect_count > 0 && (
+                        <span class="bless-badge bless-badge--fd" {...effBind.attrs}>{effBind.text}</span>
+                      )}
+                      {opt.has_fail_branch && (
+                        <span class="bless-badge bless-badge--fail" {...failBadgeBind.attrs}>
+                          {failBadgeBind.text}
+                        </span>
+                      )}
+                      {opt.battle_waves.length > 0 && (
+                        <span class="bless-badge bless-badge--battle" {...battleBadgeBind.attrs}>
+                          {battleBadgeBind.text}
+                        </span>
+                      )}
+                    </div>
+
+                    <div class="he-option-card__targets">
+                      {opt.success_next_content_id != null && (
+                        <a class="he-node__jump" href={`#node-${opt.success_next_content_id}`}>
+                          {opt.has_fail_branch ? (
+                            <><span {...succLblBind.attrs}>{succLblBind.text}</span> → #{opt.success_next_content_id}</>
+                          ) : (
+                            <>→ #{opt.success_next_content_id}</>
+                          )}
+                        </a>
+                      )}
+                      {opt.fail_next_content_id != null && (
+                        <a class="he-node__jump he-node__jump--fail" href={`#node-${opt.fail_next_content_id}`}>
+                          <span {...failLblBind.attrs}>{failLblBind.text}</span> → #{opt.fail_next_content_id}
+                        </a>
+                      )}
+                    </div>
+
+                    {opt.battle_waves.length > 0 && (
+                      <div class="he-battle-box" data-he-opt-battle={String(opt.id)}>
+                        <p class="he-battle-box__title" {...wavesTitleBind.attrs}>{wavesTitleBind.text}</p>
+                        {opt.battle_waves.map((wave) => {
+                          const wLblBind = p.tf((l) =>
+                            fmt(HOTEL_NEW_STRINGS[l].eventBattleWavePrefix, { n: wave.wave_index }),
+                          );
+                          return (
+                            <div class="he-wave">
+                              <span class="he-wave__label" {...wLblBind.attrs}>{wLblBind.text}</span>
+                              <div class="he-wave__enemies">
+                                {wave.enemies.map((we) => {
+                                  const enemy = enemyById.get(we.monster_id);
+                                  const eBind = enemy
+                                    ? p.tf((l) => enemyName(enemy, l))
+                                    : { text: `#${we.monster_id}`, attrs: {} };
+                                  const rarity = enemy ? monsterTypeRarity(enemy.monster_type) : 1;
+                                  return (
+                                    <a
+                                      class="he-enemy-pill"
+                                      href={enemy ? enemyHref(enemy.id) : undefined}
+                                    >
+                                      <span class={`capsule cap-${rarity} he-enemy-pill__icon`}>
+                                        {enemy?.icon ? (
+                                          <img src={assetUrl(enemy.icon)!} alt="" loading="lazy" />
+                                        ) : (
+                                          <span class="drop" aria-hidden="true" />
+                                        )}
+                                      </span>
+                                      <span class="he-enemy-pill__name" {...eBind.attrs}>{eBind.text}</span>
+                                      <span class="mono-num he-enemy-pill__cnt">×{we.count}</span>
+                                    </a>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
+
+    {(prevEv || nextEv) && (
+      <nav class="pager">
+        {prevEv && prevBind && (
+          <a href={hotelEventHref(prevEv.id)}>
+            <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+            <span class="pg-name" {...prevBind.attrs}>{prevBind.text}</span>
+          </a>
+        )}
+        {nextEv && nextBind && (
+          <a href={hotelEventHref(nextEv.id)} style="text-align: right">
+            <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+            <span class="pg-name" {...nextBind.attrs}>{nextBind.text}</span>
+          </a>
+        )}
+      </nav>
+    )}
+  </article>
+
+  <script is:inline id="he-graph" type="application/json" set:html={graphJson}></script>
+  <script src="../../scripts/hotel-events.ts"></script>
+</Base>

@@ -1,0 +1,190 @@
+---
+import type { HotelStepScale } from '../data/hotel';
+import { HOTEL_NEW_STRINGS } from '../data/hotelExpansionStrings';
+import type { PageI18nCollector } from '../data/pageI18n';
+
+interface Props {
+  scaling: HotelStepScale[];
+  p: PageI18nCollector;
+}
+
+const { scaling, p } = Astro.props;
+
+const W = 760;
+const H = 278;
+const padL = 62;
+const padR = 30;
+const padT = 36;
+const padB = 38;
+const innerW = W - padL - padR;
+const innerH = H - padT - padB;
+
+// Convert basis points (10000 = 100%) to percentage (30 -> 48600)
+const rows = scaling.map((s) => ({
+  step: s.step,
+  hp: s.hp_bp / 100,
+  atk: s.atk_bp / 100,
+  def: s.def_bp / 100,
+}));
+
+const minLog = Math.log10(20); // 20%
+const maxLog = Math.log10(100000); // 100,000%
+const logSpan = maxLog - minLog;
+
+const xOf = (idx: number) =>
+  rows.length <= 1 ? padL + innerW / 2 : padL + (idx / (rows.length - 1)) * innerW;
+
+const yOf = (pct: number) => {
+  const lv = Math.log10(Math.max(10, pct));
+  const ratio = (lv - minLog) / logSpan;
+  return padT + innerH - Math.max(0, Math.min(1, ratio)) * innerH;
+};
+
+const fmtPct = (v: number): string => {
+  if (v >= 10000) return `${(v / 1000).toFixed(1).replace(/\.0$/, '')}k%`;
+  if (v >= 1000) return `${v.toLocaleString('en-US')}%`;
+  return `${v}%`;
+};
+
+const hpPts = rows.map((r, i) => ({ ...r, x: xOf(i), y: yOf(r.hp) }));
+const atkPts = rows.map((r, i) => ({ ...r, x: xOf(i), y: yOf(r.atk) }));
+const defPts = rows.map((r, i) => ({ ...r, x: xOf(i), y: yOf(r.def) }));
+
+const pathOf = (pts: Array<{ x: number; y: number }>) =>
+  pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+
+const hpLine = pathOf(hpPts);
+const atkLine = pathOf(atkPts);
+const defLine = pathOf(defPts);
+const hpArea =
+  hpPts.length > 0
+    ? `${hpLine} L ${hpPts[hpPts.length - 1].x.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${hpPts[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`
+    : '';
+
+const yTicks = [30, 100, 1000, 10000, 50000].map((v) => ({
+  val: v,
+  y: yOf(v),
+  label: fmtPct(v),
+}));
+
+const keySteps = new Set([1, 5, 9, 12, 13]);
+const hpLegendBind = p.tf((l) => HOTEL_NEW_STRINGS[l].scalingHp);
+const atkLegendBind = p.tf((l) => HOTEL_NEW_STRINGS[l].scalingAtk);
+const defLegendBind = p.tf((l) => HOTEL_NEW_STRINGS[l].scalingDef);
+const noteBind = p.tf((l) => HOTEL_NEW_STRINGS[l].scalingNote);
+---
+{rows.length > 0 && (
+  <div class="hotel-curve-wrap">
+    <div class="hotel-curve-legend">
+      <span class="hotel-curve-legend__item">
+        <span class="hotel-legend-dot hotel-legend-dot--hp" />
+        <span {...hpLegendBind.attrs}>{hpLegendBind.text}</span>
+        <span class="mono-num">(30% → 48,600%)</span>
+      </span>
+      <span class="hotel-curve-legend__item">
+        <span class="hotel-legend-dot hotel-legend-dot--atk" />
+        <span {...atkLegendBind.attrs}>{atkLegendBind.text}</span>
+        <span class="mono-num">(60% → 150%)</span>
+      </span>
+      <span class="hotel-curve-legend__item">
+        <span class="hotel-legend-dot hotel-legend-dot--def" />
+        <span {...defLegendBind.attrs}>{defLegendBind.text}</span>
+        <span class="mono-num">(100% → 200%)</span>
+      </span>
+    </div>
+
+    <svg class="hotel-curve-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Hilbert Hotel Step Scaling Curve">
+      <defs>
+        <linearGradient id="hotel-hp-area" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--accent-crimson, #e05a5a)" stop-opacity="0.24" />
+          <stop offset="100%" stop-color="var(--accent-crimson, #e05a5a)" stop-opacity="0.02" />
+        </linearGradient>
+      </defs>
+
+      {/* Milestone vertical guides (Step 5 Elite, Step 12 Boss, Step 13 Double Boss) */}
+      {[5, 12, 13].map((st) => {
+        const pt = hpPts.find((r) => r.step === st);
+        if (!pt) return null;
+        const lblX = st === 12 ? pt.x - 6 : pt.x;
+        const lblY = st === 12 ? padT - 19 : padT - 7;
+        const anchor = st === 5 ? 'middle' : 'end';
+        return (
+          <g>
+            <line
+              x1={pt.x.toFixed(1)}
+              y1={padT}
+              x2={pt.x.toFixed(1)}
+              y2={padT + innerH}
+              class="hotel-curve-svg__guide"
+              stroke-dasharray="3 3"
+            />
+            <text
+              x={lblX.toFixed(1)}
+              y={lblY.toFixed(1)}
+              text-anchor={anchor}
+              class="hotel-curve-svg__milestone"
+            >
+              {st === 5 ? 'S5 Elite' : st === 12 ? 'S12 Boss' : 'S13 2×Boss'}
+            </text>
+          </g>
+        );
+      })}
+
+      {/* Horizontal log ticks */}
+      {yTicks.map((tk) => (
+        <g>
+          <line x1={padL} y1={tk.y.toFixed(1)} x2={W - padR} y2={tk.y.toFixed(1)} class="hotel-curve-svg__grid" />
+          <text x={padL - 8} y={(tk.y + 4).toFixed(1)} text-anchor="end" class="hotel-curve-svg__axis">
+            {tk.label}
+          </text>
+        </g>
+      ))}
+
+      {/* Curves */}
+      <path d={hpArea} fill="url(#hotel-hp-area)" />
+      <path d={defLine} fill="none" class="hotel-curve-svg__line hotel-curve-svg__line--def" stroke-dasharray="5 3" />
+      <path d={atkLine} fill="none" class="hotel-curve-svg__line hotel-curve-svg__line--atk" />
+      <path d={hpLine} fill="none" class="hotel-curve-svg__line hotel-curve-svg__line--hp" />
+
+      {/* Data points & X labels */}
+      {hpPts.map((pt, idx) => {
+        const atkPt = atkPts[idx];
+        const defPt = defPts[idx];
+        const isMilestone = pt.step === 5 || pt.step === 12 || pt.step === 13;
+        return (
+          <g>
+            <text x={pt.x.toFixed(1)} y={H - 12} text-anchor="middle" class="hotel-curve-svg__axis">
+              S{pt.step}
+            </text>
+            <circle cx={defPt.x.toFixed(1)} cy={defPt.y.toFixed(1)} r="3" class="hotel-curve-svg__pt--def">
+              <title>{`Step ${pt.step} DEF: ${pt.def}%`}</title>
+            </circle>
+            <circle cx={atkPt.x.toFixed(1)} cy={atkPt.y.toFixed(1)} r="3.2" class="hotel-curve-svg__pt--atk">
+              <title>{`Step ${pt.step} ATK: ${pt.atk}%`}</title>
+            </circle>
+            <circle
+              cx={pt.x.toFixed(1)}
+              cy={pt.y.toFixed(1)}
+              r={isMilestone ? 5 : 3.8}
+              class={isMilestone ? 'hotel-curve-svg__pt--hp is-milestone' : 'hotel-curve-svg__pt--hp'}
+            >
+              <title>{`Step ${pt.step}: HP ${pt.hp.toLocaleString()}% · ATK ${pt.atk}% · DEF ${pt.def}%`}</title>
+            </circle>
+            {keySteps.has(pt.step) && (
+              <text
+                x={pt.x.toFixed(1)}
+                y={(pt.y - 9).toFixed(1)}
+                text-anchor={pt.step === 1 ? 'start' : pt.step === 13 ? 'end' : 'middle'}
+                class="hotel-curve-svg__val"
+              >
+                {fmtPct(pt.hp)}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+
+    <p class="hotel-curve-note" {...noteBind.attrs}>{noteBind.text}</p>
+  </div>
+)}

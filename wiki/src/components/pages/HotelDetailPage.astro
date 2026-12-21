@@ -4,44 +4,73 @@ import ItemIcon from '../ItemIcon.astro';
 import { UI, type Locale, type Strings } from '../../data/i18n';
 import { PageI18nCollector, type HtmlBinding, type TextBinding } from '../../data/pageI18n';
 import {
-  roomTypes,
-  talentNodes,
-  gems,
   allBlessings,
-  publicBlessings,
-  blessingById,
-  publicBlessingIndexById,
-  relics,
-  textOf,
-  fillParams,
-  gemName,
-  gemTypeName,
-  gemDescriptionAtLevel,
-  gemLevels,
-  sourceGemsOf,
-  blessingName,
-  blessingQualityTier,
-  blessingQualityLabel,
+  allGems,
+  allRelics,
+  blessingAnomalyText,
   blessingArchetypeLabel,
+  blessingArchiveNotice,
+  blessingById,
+  blessingName,
+  blessingQualityLabel,
+  blessingQualityTier,
   blessingRoleLabel,
   blessingStatusLabel,
-  blessingArchiveNotice,
-  blessingAnomalyText,
+  evolutionChildrenOf,
+  fillParams,
   formatFinalDamagePct,
+  gemArchiveNotice,
+  gemBriefText,
+  gemById,
+  gemDescriptionAtLevel,
+  gemLevels,
+  gemModeName,
+  gemName,
+  gemStatusLabel,
+  gemTypeName,
+  hotelTierById,
+  isNegativeRelic,
   isPublicBlessing,
+  isPublicGem,
+  isPublicRelic,
   isTalentUnlockedBlessing,
+  publicBlessingIndexById,
+  publicBlessings,
+  publicGemIndexById,
+  publicGems,
+  publicRelicIndexById,
+  publicRelics,
+  relicArchiveNotice,
+  relicBriefText,
+  relicById,
+  relicDescText,
   relicName,
-  type RoomType,
-  type TalentNode,
-  type Gem,
+  relicQualityLabel,
+  relicStatusLabel,
+  sourceGemsOf,
+  talentNodes,
+  talentsUnlockingGem,
+  talentsUnlockingRelic,
+  textOf,
   type Blessing,
+  type Gem,
+  type HotelTier,
   type Relic,
+  type TalentNode,
 } from '../../data/hotel';
+import { GEM_STRINGS, HOTEL_NEW_STRINGS, RELIC_STRINGS } from '../../data/hotelExpansionStrings';
 import { stripRichText } from '../../data/richText';
 import { characters, characterName, type Character } from '../../data/characters';
-import { assetUrl, characterHref, hotelHref, hotelListHref, moduleHref } from '../../data/paths';
+import {
+  assetUrl,
+  characterHref,
+  hotelHref,
+  hotelListHref,
+  hotelTierAnchorHref,
+  moduleHref,
+} from '../../data/paths';
 
-type HotelKind = 'rooms' | 'talents' | 'gems' | 'blessings' | 'relics';
+type HotelKind = 'talents' | 'gems' | 'blessings' | 'relics';
 
 interface Props {
   path: string;
@@ -66,44 +95,33 @@ let nextHref: string | null = null;
 let prevBind: TextBinding | null = null;
 let nextBind: TextBinding | null = null;
 let sourceGems: Gem[] = [];
+let evolvedGems: Gem[] = [];
+let gemPoolTiers: HotelTier[] = [];
 let relicQuality = 0;
 let blessTier = 0;
 let blessSubIcon: string | null = null;
 let preTalents: TalentNode[] = [];
 let unlockGems: Gem[] = [];
 let unlockBlessings: Blessing[] = [];
+let unlockRelics: Relic[] = [];
 let exclusiveChars: Character[] = [];
 let briefDescBind: HtmlBinding | null = null;
-let isArchivedBlessing = false;
+let isArchivedEntry = false;
 let archiveNoticeBind: TextBinding | null = null;
-let blessingMetaRows: Array<{
-  labelKey: keyof Strings;
+let infoSectionTitleBind: TextBinding | null = null;
+let metaRows: Array<{
+  labelKey?: keyof Strings;
+  labelBind?: TextBinding;
   valueBind?: TextBinding;
   valueText?: string;
   unitKey?: keyof Strings;
   subIcon?: string | null;
 }> = [];
-let blessingUnlockTalent: TalentNode | null = null;
+let unlockTalents: TalentNode[] = [];
+let unlockTalentsLabelBind: TextBinding | null = null;
 let blessingAnomalyBinds: TextBinding[] = [];
 
-if (kind === 'rooms') {
-  const index = roomTypes.findIndex((room) => room.key === id);
-  const room: RoomType = roomTypes[index];
-  titleFn = (l) => textOf(room.names, l);
-  titleBind = p.tf(titleFn);
-  titleKey = p.keyFn(titleFn);
-  tags = [{ text: `#${room.key}` }, { text: `text_id ${room.text_id}` }];
-  const prevRoom = index > 0 ? roomTypes[index - 1] : null;
-  const nextRoom = index < roomTypes.length - 1 ? roomTypes[index + 1] : null;
-  if (prevRoom) {
-    prevHref = hotelHref('rooms', prevRoom.key);
-    prevBind = p.t(prevRoom.names);
-  }
-  if (nextRoom) {
-    nextHref = hotelHref('rooms', nextRoom.key);
-    nextBind = p.t(nextRoom.names);
-  }
-} else if (kind === 'talents') {
+if (kind === 'talents') {
   const index = talentNodes.findIndex((talent) => String(talent.id) === id);
   const talent: TalentNode = talentNodes[index];
   titleFn = (l) => textOf(talent.names, l);
@@ -124,11 +142,15 @@ if (kind === 'rooms') {
     .map((preId) => talentNodes.find((entry) => entry.id === preId))
     .filter((entry): entry is TalentNode => Boolean(entry));
   unlockGems = (talent.gem_ids ?? [])
-    .map((gemId) => gems.find((entry) => entry.id === gemId))
+    .map((gemId) => gemById.get(gemId))
     .filter((entry): entry is Gem => Boolean(entry));
   unlockBlessings = (talent.bless_ids ?? [])
     .map((blessId) => blessingById.get(blessId))
     .filter((entry): entry is Blessing => Boolean(entry));
+  unlockRelics = (talent.relic_ids ?? [])
+    .map((relicId) => relicById.get(relicId))
+    .filter((entry): entry is Relic => Boolean(entry));
+
   const prevTalent = index > 0 ? talentNodes[index - 1] : null;
   const nextTalent = index < talentNodes.length - 1 ? talentNodes[index + 1] : null;
   if (prevTalent) {
@@ -140,20 +162,64 @@ if (kind === 'rooms') {
     nextBind = p.t(nextTalent.names);
   }
 } else if (kind === 'gems') {
-  const index = gems.findIndex((gem) => String(gem.id) === id);
-  const gem: Gem = gems[index];
+  const gem: Gem = gemById.get(Number(id)) ?? allGems.find((g) => String(g.id) === id)!;
   titleFn = (l) => gemName(gem, l);
   titleBind = p.tf(titleFn);
   titleKey = p.keyFn(titleFn);
   icon = gem.icon;
+  isArchivedEntry = !isPublicGem(gem);
+  if (isArchivedEntry) {
+    archiveNoticeBind = p.tf((l) => gemArchiveNotice(gem.status, l));
+  }
+
   const gType = p.tf((l) => gemTypeName(gem, l));
+  const gMode = p.tf((l) => gemModeName(gem, l));
+  const gStatus = p.tf((l) => gemStatusLabel(gem.status, l));
   tags = [
     { text: `#${gem.id}` },
     { text: gType.text, attrs: gType.attrs },
-    { text: `${ui.motiveLevelLabel} ${gem.level_default}–${gem.level_max}`, i18nPrefix: 'motiveLevelLabel', suffix: ` ${gem.level_default}–${gem.level_max}` },
+    { text: gMode.text, attrs: gMode.attrs },
+    {
+      text: `${ui.motiveLevelLabel} ${gem.level_default}–${gem.level_max}`,
+      i18nPrefix: 'motiveLevelLabel',
+      suffix: ` ${gem.level_default}–${gem.level_max}`,
+    },
     ...(gem.tags ?? []).map((t) => p.t(t.names)).filter((b) => b.text),
+    { text: gStatus.text, attrs: gStatus.attrs },
   ];
+
+  const briefZh = gem.brief_descriptions ? textOf(gem.brief_descriptions, 'zh') : '';
+  const lv1Zh = gemDescriptionAtLevel(gem, gem.level_default, 'zh');
+  descZh = briefZh || lv1Zh;
+  if (briefZh && briefZh !== lv1Zh) {
+    briefDescBind = p.thf((l) => gemBriefText(gem, l));
+  }
+
+  infoSectionTitleBind = p.tf((l) => GEM_STRINGS[l].infoSection);
+  metaRows = [
+    { labelKey: 'blessingStatusLabel', valueBind: gStatus },
+    { labelKey: 'typeLabel', valueBind: gType },
+    { labelKey: 'modeLabel', valueBind: gMode },
+  ];
+  if (gem.shop_cost != null) {
+    metaRows.push({
+      labelBind: p.tf((l) => GEM_STRINGS[l].shopCostLabel),
+      valueText: String(gem.shop_cost),
+      unitKey: 'blessingTicketUnit',
+    });
+  }
+
+  gemPoolTiers = (gem.theme_ids ?? [])
+    .map((tid) => hotelTierById.get(tid))
+    .filter((t): t is HotelTier => Boolean(t));
+
   sourceGems = sourceGemsOf(gem);
+  evolvedGems = evolutionChildrenOf(gem);
+  unlockTalents = talentsUnlockingGem(gem.id);
+  if (unlockTalents.length > 0) {
+    unlockTalentsLabelBind = p.tf((l) => GEM_STRINGS[l].unlockTalentLabel);
+  }
+
   const levels = gemLevels(gem);
   sections = levels.map((level) => ({
     label: `${ui.motiveLevelLabel} ${level}`,
@@ -161,8 +227,10 @@ if (kind === 'rooms') {
     labelSuffix: ` ${level}`,
     bodyBind: p.thf((l) => gemDescriptionAtLevel(gem, level, l)),
   }));
-  const prevGem = index > 0 ? gems[index - 1] : null;
-  const nextGem = index < gems.length - 1 ? gems[index + 1] : null;
+
+  const pubIdx = publicGemIndexById.get(gem.id);
+  const prevGem = pubIdx != null && pubIdx > 0 ? publicGems[pubIdx - 1] : null;
+  const nextGem = pubIdx != null && pubIdx < publicGems.length - 1 ? publicGems[pubIdx + 1] : null;
   if (prevGem) {
     prevHref = hotelHref('gems', String(prevGem.id));
     prevBind = p.tf((l) => gemName(prevGem, l));
@@ -179,8 +247,8 @@ if (kind === 'rooms') {
   icon = blessing.icon ?? null;
   blessSubIcon = blessing.sub_icon ?? null;
   blessTier = blessingQualityTier(blessing) - 2;
-  isArchivedBlessing = !isPublicBlessing(blessing);
-  if (isArchivedBlessing) {
+  isArchivedEntry = !isPublicBlessing(blessing);
+  if (isArchivedEntry) {
     archiveNoticeBind = p.tf((l) => blessingArchiveNotice(blessing.status, l));
   }
 
@@ -214,7 +282,8 @@ if (kind === 'rooms') {
     );
   }
 
-  blessingMetaRows = [
+  infoSectionTitleBind = p.tf((l) => UI[l].blessingInfoSection);
+  metaRows = [
     { labelKey: 'blessingStatusLabel', valueBind: statusBind },
     ...(archBind ? [{ labelKey: 'blessingArchetypeLabel' as keyof Strings, valueBind: archBind }] : []),
     ...(roleBind
@@ -222,21 +291,25 @@ if (kind === 'rooms') {
       : []),
   ];
   if (blessing.shop_cost != null) {
-    blessingMetaRows.push({
+    metaRows.push({
       labelKey: 'blessingShopCostLabel',
       valueText: String(blessing.shop_cost),
       unitKey: 'blessingTicketUnit',
     });
   }
   if ((blessing.final_damage_bp ?? 0) > 0) {
-    blessingMetaRows.push({
+    metaRows.push({
       labelKey: 'blessingFinalDamageLabel',
       valueText: `+${formatFinalDamagePct(blessing.final_damage_bp!)}`,
     });
   }
 
   if (isTalentUnlockedBlessing(blessing) && blessing.lock_info?.lock_param) {
-    blessingUnlockTalent = talentNodes.find((t) => t.id === blessing.lock_info!.lock_param) ?? null;
+    const t = talentNodes.find((x) => x.id === blessing.lock_info!.lock_param);
+    if (t) {
+      unlockTalents = [t];
+      unlockTalentsLabelBind = p.tf((l) => UI[l].blessingUnlockTalentLabel);
+    }
   }
 
   if (blessing.team_limit_param && blessing.team_limit_param.length > 0) {
@@ -260,18 +333,57 @@ if (kind === 'rooms') {
     nextBind = p.tf((l) => blessingName(nextBlessing, l));
   }
 } else {
-  const index = relics.findIndex((relic) => String(relic.id) === id);
-  const relic: Relic = relics[index];
+  const relic: Relic = relicById.get(Number(id)) ?? allRelics.find((r) => String(r.id) === id)!;
   titleFn = (l) => relicName(relic, l);
   titleBind = p.tf(titleFn);
   titleKey = p.keyFn(titleFn);
   icon = relic.icon;
   relicQuality = relic.quality;
-  tags = [{ text: `#${relic.id}` }, { text: relic.quality_name }];
-  descZh = textOf(relic.descriptions, 'zh');
-  if (descZh) descBind = p.th(relic.descriptions);
-  const prevRelic = index > 0 ? relics[index - 1] : null;
-  const nextRelic = index < relics.length - 1 ? relics[index + 1] : null;
+  isArchivedEntry = !isPublicRelic(relic);
+  if (isArchivedEntry) {
+    archiveNoticeBind = p.tf((l) => relicArchiveNotice(l));
+  }
+
+  const qualBind = p.tf((l) => relicQualityLabel(relic.quality, l));
+  const statusBind = p.tf((l) => relicStatusLabel(relic.status, l));
+  const isNeg = isNegativeRelic(relic);
+  tags = [
+    { text: `#${relic.id}` },
+    { text: qualBind.text, attrs: qualBind.attrs },
+    { text: statusBind.text, attrs: statusBind.attrs },
+    ...(isNeg ? [p.tf((l) => RELIC_STRINGS[l].negativeBadge)] : []),
+  ];
+
+  descZh = relicDescText(relic, 'zh');
+  if (descZh) {
+    descBind = p.thf((l) => relicDescText(relic, l));
+  }
+  const briefZh = relic.brief_descriptions ? relicBriefText(relic, 'zh') : '';
+  if (briefZh && briefZh !== descZh) {
+    briefDescBind = p.thf((l) => relicBriefText(relic, l));
+  }
+
+  infoSectionTitleBind = p.tf((l) => RELIC_STRINGS[l].infoSection);
+  metaRows = [
+    { labelKey: 'blessingStatusLabel', valueBind: statusBind },
+    { labelKey: 'qualityLabel', valueBind: qualBind },
+  ];
+  if (relic.shop_cost != null) {
+    metaRows.push({
+      labelBind: p.tf((l) => RELIC_STRINGS[l].shopCostLabel),
+      valueText: String(relic.shop_cost),
+      unitKey: 'blessingTicketUnit',
+    });
+  }
+
+  unlockTalents = talentsUnlockingRelic(relic.id);
+  if (unlockTalents.length > 0) {
+    unlockTalentsLabelBind = p.tf((l) => RELIC_STRINGS[l].unlockTalentLabel);
+  }
+
+  const pubIdx = publicRelicIndexById.get(relic.id);
+  const prevRelic = pubIdx != null && pubIdx > 0 ? publicRelics[pubIdx - 1] : null;
+  const nextRelic = pubIdx != null && pubIdx < publicRelics.length - 1 ? publicRelics[pubIdx + 1] : null;
   if (prevRelic) {
     prevHref = hotelHref('relics', String(prevRelic.id));
     prevBind = p.tf((l) => relicName(prevRelic, l));
@@ -289,9 +401,7 @@ const sectionCrumb =
       ? { label: ui.gemSection, i18n: 'gemSection' as keyof Strings, href: hotelListHref('gems') }
       : kind === 'blessings'
         ? { label: ui.blessingSection, i18n: 'blessingSection' as keyof Strings, href: hotelListHref('blessings') }
-        : kind === 'relics'
-          ? { label: ui.relicSection, i18n: 'relicSection' as keyof Strings, href: hotelListHref('relics') }
-          : null;
+        : { label: ui.relicSection, i18n: 'relicSection' as keyof Strings, href: hotelListHref('relics') };
 
 p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
 ---
@@ -300,15 +410,15 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
   description={stripRichText(descZh) || ui.hotelTitle}
   path={path}
   activeNav="hotel"
-  noindex={isArchivedBlessing}
+  noindex={isArchivedEntry}
   i18n={p}
   breadcrumbs={[
     { label: ui.hotelTitle, i18n: 'hotelTitle', href: moduleHref('hotel') },
-    ...(sectionCrumb ? [sectionCrumb] : []),
+    sectionCrumb,
     { label: titleBind.text, tKey: titleKey },
   ]}
 >
-  {isArchivedBlessing && archiveNoticeBind && (
+  {isArchivedEntry && archiveNoticeBind && (
     <p class="notice-callout notice-callout--info" style="margin-bottom: 16px" {...archiveNoticeBind.attrs}>
       {archiveNoticeBind.text}
     </p>
@@ -363,15 +473,19 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
     </section>
   )}
 
-  {blessingMetaRows.length > 0 && (
+  {metaRows.length > 0 && infoSectionTitleBind && (
     <section>
       <div class="section-title">
-        <h2 data-i18n="blessingInfoSection">{ui.blessingInfoSection}</h2>
+        <h2 {...infoSectionTitleBind.attrs}>{infoSectionTitleBind.text}</h2>
       </div>
       <dl class="bless-meta-grid">
-        {blessingMetaRows.map((row) => (
+        {metaRows.map((row) => (
           <div class="bless-meta-cell">
-            <dt data-i18n={row.labelKey}>{ui[row.labelKey]}</dt>
+            {row.labelKey ? (
+              <dt data-i18n={row.labelKey}>{ui[row.labelKey]}</dt>
+            ) : row.labelBind ? (
+              <dt {...row.labelBind.attrs}>{row.labelBind.text}</dt>
+            ) : null}
             <dd>
               {row.subIcon && (
                 <img class="bless-meta-subicon" src={assetUrl(row.subIcon)!} alt="" loading="lazy" />
@@ -396,28 +510,52 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
     </section>
   )}
 
-  {blessingUnlockTalent && (
+  {gemPoolTiers.length > 0 && (
+    <section>
+      {(() => {
+        const headingBind = p.tf((l) => GEM_STRINGS[l].poolTiersLabel);
+        return (
+          <>
+            <div class="section-title">
+              <h2 {...headingBind.attrs}>{headingBind.text}</h2>
+            </div>
+            <div class="hotel-tier-chips">
+              {gemPoolTiers.map((tier) => {
+                const tb = p.t(tier.names);
+                return (
+                  <a class="hotel-tier-chip" href={hotelTierAnchorHref(tier.id)}>
+                    <span {...tb.attrs}>{tb.text}</span>
+                    <span class="id">#{tier.id}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </>
+        );
+      })()}
+    </section>
+  )}
+
+  {unlockTalents.length > 0 && unlockTalentsLabelBind && (
     <section>
       <div class="section-title">
-        <h2 data-i18n="blessingUnlockTalentLabel">{ui.blessingUnlockTalentLabel}</h2>
+        <h2 {...unlockTalentsLabelBind.attrs}>{unlockTalentsLabelBind.text}</h2>
       </div>
       <ul class="source-list">
-        {(() => {
-          const tBind = p.t(blessingUnlockTalent.names);
+        {unlockTalents.map((t) => {
+          const tBind = p.t(t.names);
           return (
             <li>
-              <a href={hotelHref('talents', String(blessingUnlockTalent.id))}>
+              <a href={hotelHref('talents', String(t.id))}>
                 <span class="item-link-icon">
-                  {blessingUnlockTalent.icon && (
-                    <img src={assetUrl(blessingUnlockTalent.icon)!} alt="" loading="lazy" />
-                  )}
+                  {t.icon && <img src={assetUrl(t.icon)!} alt="" loading="lazy" />}
                 </span>
                 <span {...tBind.attrs}>{tBind.text}</span>
               </a>
-              <span class="src-id">#{blessingUnlockTalent.id}</span>
+              <span class="src-id">#{t.id}</span>
             </li>
           );
-        })()}
+        })}
       </ul>
     </section>
   )}
@@ -483,6 +621,37 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
     </section>
   )}
 
+  {evolvedGems.length > 0 && (
+    <section>
+      {(() => {
+        const headingBind = p.tf((l) => GEM_STRINGS[l].evolutionTargetsLabel);
+        return (
+          <>
+            <div class="section-title">
+              <h2 {...headingBind.attrs}>{headingBind.text}</h2>
+            </div>
+            <ul class="source-list">
+              {evolvedGems.map((child) => {
+                const cBind = p.tf((l) => gemName(child, l));
+                return (
+                  <li>
+                    <a href={hotelHref('gems', String(child.id))}>
+                      <span class="item-link-icon">
+                        {child.icon && <img src={assetUrl(child.icon)!} alt="" loading="lazy" />}
+                      </span>
+                      <span {...cBind.attrs}>{cBind.text}</span>
+                    </a>
+                    <span class="src-id">#{child.id}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        );
+      })()}
+    </section>
+  )}
+
   {sourceGems.length > 0 && (
     <section>
       <div class="section-title">
@@ -495,7 +664,7 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
             <li>
               <a href={hotelHref('gems', String(source.id))}>
                 <span class="item-link-icon">
-                  {source.icon && <img src={assetUrl(source.icon)} alt="" loading="lazy" />}
+                  {source.icon && <img src={assetUrl(source.icon)!} alt="" loading="lazy" />}
                 </span>
                 <span {...sBind.attrs}>{sBind.text}</span>
               </a>
@@ -519,7 +688,7 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
             <li>
               <a href={hotelHref('talents', String(pre.id))}>
                 <span class="item-link-icon">
-                  {pre.icon && <img src={assetUrl(pre.icon)} alt="" loading="lazy" />}
+                  {pre.icon && <img src={assetUrl(pre.icon)!} alt="" loading="lazy" />}
                 </span>
                 <span {...tBind.attrs}>{tBind.text}</span>
               </a>
@@ -543,7 +712,7 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
             <li>
               <a href={hotelHref('gems', String(gem.id))}>
                 <span class="item-link-icon">
-                  {gem.icon && <img src={assetUrl(gem.icon)} alt="" loading="lazy" />}
+                  {gem.icon && <img src={assetUrl(gem.icon)!} alt="" loading="lazy" />}
                 </span>
                 <span {...gBind.attrs}>{gBind.text}</span>
               </a>
@@ -567,7 +736,7 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
             <li>
               <a href={hotelHref('blessings', String(blessing.id))}>
                 <span class="item-link-icon">
-                  {blessing.icon && <img src={assetUrl(blessing.icon)} alt="" loading="lazy" />}
+                  {blessing.icon && <img src={assetUrl(blessing.icon)!} alt="" loading="lazy" />}
                 </span>
                 <span {...bBind.attrs}>{bBind.text}</span>
               </a>
@@ -576,6 +745,37 @@ p.setTitle((l) => `${titleFn(l)} · ${UI[l].hotelTitle} · ${UI[l].siteTitle}`);
           );
         })}
       </ul>
+    </section>
+  )}
+
+  {unlockRelics.length > 0 && (
+    <section>
+      {(() => {
+        const headingBind = p.tf((l) => HOTEL_NEW_STRINGS[l].talentUnlockRelicsLabel);
+        return (
+          <>
+            <div class="section-title">
+              <h2 {...headingBind.attrs}>{headingBind.text}</h2>
+            </div>
+            <ul class="source-list">
+              {unlockRelics.map((relic) => {
+                const rBind = p.tf((l) => relicName(relic, l));
+                return (
+                  <li>
+                    <a href={hotelHref('relics', String(relic.id))}>
+                      <span class="item-link-icon">
+                        {relic.icon && <img src={assetUrl(relic.icon)!} alt="" loading="lazy" />}
+                      </span>
+                      <span {...rBind.attrs}>{rBind.text}</span>
+                    </a>
+                    <span class="src-id">#{relic.id}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        );
+      })()}
     </section>
   )}
 

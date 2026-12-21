@@ -14,6 +14,7 @@ const mainBasePath = siteHref('/equipment/main');
 const itemBasePath = siteHref('/items');
 const acquaintanceBasePath = siteHref('/acquaintances');
 const charBasePath = siteHref('/characters');
+const hotelRoutesPath = `${siteHref('/hotel/tiers')}#routes`;
 ---
 <Base
   title={ui.notFoundTitle}
@@ -21,8 +22,12 @@ const charBasePath = siteHref('/characters');
   path="/404"
   layoutMode="editorial"
 >
-  <script is:inline define:vars={{ validSubKeys, validMainKeys, validAcquaintanceIds, subBasePath, mainBasePath, itemBasePath, acquaintanceBasePath, charBasePath }}>
+  <script is:inline define:vars={{ validSubKeys, validMainKeys, validAcquaintanceIds, subBasePath, mainBasePath, itemBasePath, acquaintanceBasePath, charBasePath, hotelRoutesPath }}>
     (() => {
+      if (/\/hotel\/rooms\/[^/]+\/?$/.test(location.pathname)) {
+        location.replace(hotelRoutesPath);
+        return;
+      }
       const charBioMatch = location.pathname.match(/\/characters\/(\d+)\/bio\/?$/);
       if (charBioMatch) {
         const cid = Number(charBioMatch[1]);

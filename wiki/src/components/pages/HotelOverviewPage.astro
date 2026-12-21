@@ -1,14 +1,19 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { UI, type Strings } from '../../data/i18n';
+import { PageI18nCollector, type TextBinding } from '../../data/pageI18n';
 import {
-  talentNodes,
-  gems,
-  publicBlessings,
-  relics,
+  adventureEvents,
   hilbertCharacterProfiles,
+  hotelBattlePass,
+  hotelTiers,
+  publicBlessings,
+  publicGems,
+  publicRelics,
+  talentNodes,
 } from '../../data/hotel';
-import { hotelListHref, moduleIcon } from '../../data/paths';
+import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
+import { hotelListHref, hotelTierAnchorHref, moduleIcon } from '../../data/paths';
 
 interface Props {
   path: string;
@@ -16,32 +21,91 @@ interface Props {
 
 const { path } = Astro.props;
 const ui = UI.zh;
+const p = new PageI18nCollector();
 const titleIcon = moduleIcon('hotel');
 
-type SectionLabelKey = Extract<
-  keyof Strings,
-  'talentSection' | 'gemSection' | 'blessingSection' | 'relicSection' | 'hotelCharactersSection'
->;
+type WingKey =
+  | 'tiers'
+  | 'events'
+  | 'characters'
+  | 'blessings'
+  | 'gems'
+  | 'relics'
+  | 'talents'
+  | 'rewards';
 
-const sections: Array<{
-  key: 'talents' | 'gems' | 'blessings' | 'relics' | 'characters';
+interface WingCard {
+  key: WingKey;
   folio: string;
-  labelKey: SectionLabelKey;
   count: number;
-}> = [
-  { key: 'talents', folio: 'WING 01', labelKey: 'talentSection', count: talentNodes.length },
-  { key: 'gems', folio: 'WING 02', labelKey: 'gemSection', count: gems.length },
-  { key: 'blessings', folio: 'WING 03', labelKey: 'blessingSection', count: publicBlessings.length },
-  { key: 'relics', folio: 'WING 04', labelKey: 'relicSection', count: relics.length },
+  labelKey?: keyof Strings;
+  labelBind?: TextBinding;
+  descBind: TextBinding;
+}
+
+const wings: WingCard[] = [
+  {
+    key: 'tiers',
+    folio: 'WING 01',
+    count: hotelTiers.length,
+    labelBind: p.tf((l) => HOTEL_NEW_STRINGS[l].tiersTitle),
+    descBind: p.tf((l) => HOTEL_NEW_STRINGS[l].tiersWingDesc),
+  },
+  {
+    key: 'events',
+    folio: 'WING 02',
+    count: adventureEvents.length,
+    labelBind: p.tf((l) => HOTEL_NEW_STRINGS[l].eventsTitle),
+    descBind: p.tf((l) => HOTEL_NEW_STRINGS[l].eventsWingDesc),
+  },
   {
     key: 'characters',
-    folio: 'WING 05',
-    labelKey: 'hotelCharactersSection',
+    folio: 'WING 03',
     count: hilbertCharacterProfiles.length,
+    labelKey: 'hotelCharactersSection',
+    descBind: p.tf((l) => HOTEL_NEW_STRINGS[l].charactersWingDesc),
+  },
+  {
+    key: 'blessings',
+    folio: 'WING 04',
+    count: publicBlessings.length,
+    labelKey: 'blessingSection',
+    descBind: p.tf((l) => HOTEL_NEW_STRINGS[l].blessingsWingDesc),
+  },
+  {
+    key: 'gems',
+    folio: 'WING 05',
+    count: publicGems.length,
+    labelKey: 'gemSection',
+    descBind: p.tf((l) => HOTEL_NEW_STRINGS[l].gemsWingDesc),
+  },
+  {
+    key: 'relics',
+    folio: 'WING 06',
+    count: publicRelics.length,
+    labelKey: 'relicSection',
+    descBind: p.tf((l) => HOTEL_NEW_STRINGS[l].relicsWingDesc),
+  },
+  {
+    key: 'talents',
+    folio: 'WING 07',
+    count: talentNodes.length,
+    labelKey: 'talentSection',
+    descBind: p.tf((l) => HOTEL_NEW_STRINGS[l].talentsWingDesc),
+  },
+  {
+    key: 'rewards',
+    folio: 'WING 08',
+    count: hotelBattlePass.max_level,
+    labelBind: p.tf((l) => HOTEL_NEW_STRINGS[l].rewardsTitle),
+    descBind: p.tf((l) => HOTEL_NEW_STRINGS[l].rewardsWingDesc),
   },
 ];
-const countsLine = sections
-  .map((section) => `${section.count} ${ui[section.labelKey]}`)
+
+const eyebrowBind = p.tf((l) => HOTEL_NEW_STRINGS[l].hubWorkflowEyebrow);
+const quickTiersBind = p.tf((l) => HOTEL_NEW_STRINGS[l].hubQuickTiersTitle);
+const countsLine = wings
+  .map((w) => `${w.count} ${w.labelKey ? ui[w.labelKey] : w.labelBind?.text ?? ''}`)
   .join(' · ');
 ---
 <Base
@@ -50,9 +114,11 @@ const countsLine = sections
   description={countsLine}
   path={path}
   activeNav="hotel"
+  i18n={p}
   breadcrumbs={[{ label: ui.hotelTitle, i18n: 'hotelTitle' }]}
 >
   <div class="page-heading">
+    <p class="eyebrow" {...eyebrowBind.attrs}>{eyebrowBind.text}</p>
     <div class="page-heading__row">
       {titleIcon && (
         <span class="tint-icon page-heading__icon" style={`--icon-src: url('${titleIcon}')`} aria-hidden="true" />
@@ -60,24 +126,52 @@ const countsLine = sections
       <h1 data-i18n="hotelTitle">{ui.hotelTitle}</h1>
     </div>
     <p class="lead">
-      {sections.map((section, idx) => (
+      {wings.map((w, idx) => (
         <>
           {idx > 0 && ' · '}
-          {section.count} <span data-i18n={section.labelKey}>{ui[section.labelKey]}</span>
+          {w.count}{' '}
+          {w.labelKey ? (
+            <span data-i18n={w.labelKey}>{ui[w.labelKey]}</span>
+          ) : (
+            <span {...(w.labelBind?.attrs ?? {})}>{w.labelBind?.text}</span>
+          )}
         </>
       ))}
     </p>
   </div>
 
-  <div class="hotel-grid">
-    {sections.map((section) => (
-      <a class="hotel-card arch-frame" href={hotelListHref(section.key)}>
+  <div class="hotel-quick-tiers arch-frame">
+    <span class="hotel-quick-tiers__label" {...quickTiersBind.attrs}>{quickTiersBind.text}</span>
+    <div class="hotel-quick-tiers__links">
+      {hotelTiers.map((tier, idx) => {
+        const tb = p.t(tier.names);
+        return (
+          <a class="hotel-tier-chip" href={hotelTierAnchorHref(tier.id)}>
+            <span class="mono-num">0{idx + 1}</span>
+            <span {...tb.attrs}>{tb.text}</span>
+            <span class="id">({tier.difficulties.length}D)</span>
+          </a>
+        );
+      })}
+    </div>
+  </div>
+
+  <div class="hotel-grid hotel-grid--8">
+    {wings.map((wing) => (
+      <a class="hotel-card hotel-card--rich arch-frame" href={hotelListHref(wing.key)}>
         <span class="hotel-card__top">
-          <span class="hotel-card__folio">{section.folio}</span>
-          <span class="hotel-card__count">{section.count}</span>
+          <span class="hotel-card__folio">{wing.folio}</span>
+          <span class="hotel-card__count">{wing.count}</span>
+        </span>
+        <span class="hotel-card__mid">
+          <span class="hotel-card__desc" {...wing.descBind.attrs}>{wing.descBind.text}</span>
         </span>
         <span class="hotel-card__foot">
-          <span class="hotel-card__name" data-i18n={section.labelKey}>{ui[section.labelKey]}</span>
+          {wing.labelKey ? (
+            <span class="hotel-card__name" data-i18n={wing.labelKey}>{ui[wing.labelKey]}</span>
+          ) : (
+            <span class="hotel-card__name" {...(wing.labelBind?.attrs ?? {})}>{wing.labelBind?.text}</span>
+          )}
           <span class="hotel-card__arrow" aria-hidden="true">→</span>
         </span>
       </a>

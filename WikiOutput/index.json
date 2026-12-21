@@ -123,5 +123,8 @@
     "perilous_spots": 16,
     "perilous_profiles": 34,
     "perilous_barrages": 157
-  }
+  },
+  "HotelEventCount": 40,
+  "HotelTierCount": 3,
+  "HotelDifficultyCount": 16
 }

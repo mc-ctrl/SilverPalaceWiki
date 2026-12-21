@@ -1,0 +1,194 @@
+---
+import Base from '../../layouts/Base.astro';
+import FilterPills from '../FilterPills.astro';
+import { LOCALES, UI, fmt } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import { adventureEvents, hotelTierById, hotelTiers, textOf } from '../../data/hotel';
+import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
+import { hotelEventHref, siteHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const nUi = HOTEL_NEW_STRINGS.zh;
+const p = new PageI18nCollector();
+
+const titleText = p.setTitle((l) => `${HOTEL_NEW_STRINGS[l].eventsTitle} · ${UI[l].hotelTitle}`);
+const headingBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventsTitle);
+const subtitleBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventsSubtitle);
+const searchLabelBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventSearchPlaceholder);
+
+const total = adventureEvents.length;
+const commonCount = adventureEvents.filter((e) => e.scope === 'common').length;
+const costCount = adventureEvents.filter((e) => e.stats.cost_option_count > 0).length;
+const failCount = adventureEvents.filter((e) => e.stats.fail_branch_count > 0).length;
+const battleCount = adventureEvents.filter((e) => e.stats.battle_option_count > 0).length;
+
+const scopeOptions = [
+  {
+    value: 'common',
+    label: `${nUi.eventCommonScope} · ${commonCount}`,
+    tKey: p.keyFn((l) => `${HOTEL_NEW_STRINGS[l].eventCommonScope} · ${commonCount}`),
+  },
+  ...hotelTiers.map((tier) => {
+    const cnt = adventureEvents.filter(
+      (e) => e.scope === 'theme' && e.theme_ids.includes(tier.id),
+    ).length;
+    return {
+      value: `tier-${tier.id}`,
+      label: `${textOf(tier.names, 'zh')} · ${cnt}`,
+      tKey: p.keyFn((l) => `${textOf(tier.names, l)} · ${cnt}`),
+    };
+  }),
+];
+
+const costChipBind = p.tf((l) => `${HOTEL_NEW_STRINGS[l].eventFilterHasCost} · ${costCount}`);
+const failChipBind = p.tf((l) => `${HOTEL_NEW_STRINGS[l].eventFilterHasFail} · ${failCount}`);
+const battleChipBind = p.tf((l) => `${HOTEL_NEW_STRINGS[l].eventFilterHasBattle} · ${battleCount}`);
+
+const resultCountDicts = Object.fromEntries(
+  LOCALES.map((l) => [l, HOTEL_NEW_STRINGS[l].eventResultCount]),
+);
+const jsonStr = JSON.stringify({ resultCount: resultCountDicts }).replace(/</g, '\\u003c');
+---
+<Base
+  title={titleText}
+  description={subtitleBind.text}
+  path={path}
+  activeNav="hotel"
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.hotelTitle, i18n: 'hotelTitle', href: siteHref('/hotel') },
+    { label: headingBind.text, tKey: p.keyFn((l) => HOTEL_NEW_STRINGS[l].eventsTitle) },
+  ]}
+>
+  <div class="page-heading">
+    <p class="eyebrow">HILBERT HOTEL · WING 02</p>
+    <h1 {...headingBind.attrs}>{headingBind.text}</h1>
+    <p class="lead" {...subtitleBind.attrs}>{subtitleBind.text}</p>
+  </div>
+
+  <form id="he-filter-form" class="arch-filter" role="search" data-he-list-filter>
+    <div class="arch-filter__top">
+      <div class="field arch-filter__search">
+        <label for="he-q" {...searchLabelBind.attrs}>{searchLabelBind.text}</label>
+        <input
+          id="he-q"
+          name="q"
+          type="search"
+          placeholder={searchLabelBind.text}
+          data-ta={searchLabelBind.attrs['data-t'] ? `placeholder:${searchLabelBind.attrs['data-t']}` : undefined}
+          autocomplete="off"
+        />
+      </div>
+    </div>
+    <div class="arch-filter__pills">
+      <FilterPills
+        name="scope"
+        label={nUi.eventAllScope}
+        labelKey={p.keyFn((l) => HOTEL_NEW_STRINGS[l].eventAllScope)}
+        allLabel={ui.allLabel}
+        allLabelI18n="allLabel"
+        options={scopeOptions}
+      />
+      <div class="pill-field">
+        <span class="pill-field__label" data-i18n="attributesLabel">{ui.attributesLabel}</span>
+        <div class="pill-group" role="group">
+          <button type="button" class="filter-pill" data-he-toggle="cost" aria-pressed="false">
+            <span {...costChipBind.attrs}>{costChipBind.text}</span>
+          </button>
+          <button type="button" class="filter-pill" data-he-toggle="fail" aria-pressed="false">
+            <span {...failChipBind.attrs}>{failChipBind.text}</span>
+          </button>
+          <button type="button" class="filter-pill" data-he-toggle="battle" aria-pressed="false">
+            <span {...battleChipBind.attrs}>{battleChipBind.text}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <div id="he-toolbar" class="filter-toolbar" tabindex="-1">
+    <div class="filter-toolbar__meta">
+      <span id="he-count">{fmt(nUi.eventResultCount, { shown: total, total })}</span>
+      <button type="button" id="he-reset" class="filter-reset-btn" data-i18n="resetFiltersLabel" hidden>
+        {ui.resetFiltersLabel}
+      </button>
+    </div>
+  </div>
+
+  <div id="he-grid" class="he-list-grid">
+    {adventureEvents.map((ev) => {
+      const tier = ev.scope === 'theme' && ev.theme_ids.length > 0 ? hotelTierById.get(ev.theme_ids[0]) : null;
+      const scopeTagBind = tier
+        ? p.t(tier.names)
+        : p.tf((l) => HOTEL_NEW_STRINGS[l].eventCommonLabel);
+      const primarySpeakerZh = ev.primary_speakers
+        .map((sp) => textOf(sp.names, 'zh'))
+        .filter(Boolean)
+        .join(' / ');
+      const scopeAttr = ev.scope === 'common' ? 'common' : `tier-${ev.theme_ids[0] ?? ''}`;
+      const hasCost = ev.stats.cost_option_count > 0;
+      const hasFail = ev.stats.fail_branch_count > 0;
+      const hasBattle = ev.stats.battle_option_count > 0;
+      const optBadgeBind = p.tf((l) => fmt(HOTEL_NEW_STRINGS[l].eventOptionsCount, { n: ev.stats.option_count }));
+      const costBadgeBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventBadgeHasCost);
+      const failBadgeBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventBadgeFailBranch);
+      const battleBadgeBind = p.tf((l) => HOTEL_NEW_STRINGS[l].eventBadgeBattle);
+      return (
+        <a
+          class:list={['he-card', 'arch-frame', ev.title_kind === 'synopsis' && 'he-card--synopsis']}
+          href={hotelEventHref(ev.id)}
+          data-he-card={String(ev.id)}
+          data-he-scope={scopeAttr}
+          data-he-cost={hasCost ? '1' : '0'}
+          data-he-fail={hasFail ? '1' : '0'}
+          data-he-battle={hasBattle ? '1' : '0'}
+        >
+          <div class="he-card__eyebrow">
+            <span class:list={['he-scope-tag', ev.scope === 'theme' && 'he-scope-tag--theme']} {...scopeTagBind.attrs}>
+              {scopeTagBind.text}
+            </span>
+            {primarySpeakerZh && (
+              <span class="he-card__speaker" data-he-card-speakers={String(ev.id)}>
+                {primarySpeakerZh}
+              </span>
+            )}
+            <span class="id">#{ev.id}</span>
+          </div>
+
+          {ev.title_kind === 'short_title' ? (
+            <h2 class="he-card__title" data-he-card-name={String(ev.id)}>
+              {textOf(ev.names, 'zh')}
+            </h2>
+          ) : (
+            <p class="he-card__synopsis" data-he-card-name={String(ev.id)}>
+              {textOf(ev.names, 'zh')}
+            </p>
+          )}
+
+          <div class="he-card__badges">
+            <span class="bless-badge" {...optBadgeBind.attrs}>{optBadgeBind.text}</span>
+            {hasCost && (
+              <span class="bless-badge bless-badge--cost" {...costBadgeBind.attrs}>{costBadgeBind.text}</span>
+            )}
+            {hasFail && (
+              <span class="bless-badge bless-badge--fail" {...failBadgeBind.attrs}>{failBadgeBind.text}</span>
+            )}
+            {hasBattle && (
+              <span class="bless-badge bless-badge--battle" {...battleBadgeBind.attrs}>{battleBadgeBind.text}</span>
+            )}
+          </div>
+        </a>
+      );
+    })}
+  </div>
+
+  <div id="he-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
+
+  <script is:inline id="he-list-meta" type="application/json" set:html={jsonStr}></script>
+  <script src="../../scripts/hotel-events.ts"></script>
+</Base>

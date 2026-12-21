@@ -10,7 +10,16 @@ import { dungeonList } from '../data/dungeons';
 import { abyssList } from '../data/abyss';
 import { achievements } from '../data/achievements';
 import { publicCommissions } from '../data/commissions';
-import { roomTypes, talentNodes, gems, publicBlessings, relics, hilbertCharacterProfiles } from '../data/hotel';
+import {
+  adventureEvents,
+  gems,
+  hilbertCharacterProfiles,
+  hotelBattlePass,
+  hotelTiers,
+  publicBlessings,
+  relics,
+  talentNodes,
+} from '../data/hotel';
 import { reactorCatalysts } from '../data/reactor';
 import { memoryVaultTotal } from '../data/memoryVault';
 import { sparrowMailLetters } from '../data/sparrowMail';
@@ -27,12 +36,14 @@ const ui = UI.zh;
 
 const equipmentTotal = subEquipmentGroups.length + mainEquipmentGroups.length + suits.length;
 const hotelTotal =
-  roomTypes.length +
-  talentNodes.length +
-  gems.length +
+  hotelTiers.length +
+  adventureEvents.length +
+  hilbertCharacterProfiles.length +
   publicBlessings.length +
+  gems.length +
   relics.length +
-  hilbertCharacterProfiles.length;
+  talentNodes.length +
+  hotelBattlePass.max_level;
 
 const navGroups: Array<{
   labelKey: keyof Strings;

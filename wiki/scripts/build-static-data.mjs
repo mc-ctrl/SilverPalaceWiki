@@ -13,6 +13,7 @@ import { renderRichText, stripRichText, renderDialogueRichText } from '../src/da
 import { LOCALES, UI } from '../src/data/i18n.ts';
 import { MEMORY_VAULT_STRINGS } from '../src/data/memoryVaultStrings.ts';
 import { BLESSING_STRINGS } from '../src/data/hotelStrings.ts';
+import { GEM_STRINGS } from '../src/data/hotelExpansionStrings.ts';
 import {
   BLESSING_ARCHETYPE_ORDER,
   BLESSING_ROLE_ORDER,
@@ -20,6 +21,7 @@ import {
   isTalentUnlockedBlessing,
   summarizeBlessings,
 } from '../src/data/hotelBlessings.ts';
+import { summarizeGems } from '../src/data/hotelVisibility.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 import {
   buildEquipmentItemGroups,
@@ -153,7 +155,15 @@ function formatAttr(type, value, lang, extraDecimals = 0) {
 }
 
 const rawGems = readJson('wpgem.json');
-const gems = [...rawGems.mode_groups.flatMap((g) => g.items)].sort((a, b) => a.id - b.id);
+const allGems = [...rawGems.mode_groups.flatMap((g) => g.items)].sort((a, b) => a.id - b.id);
+const gemVis = summarizeGems(allGems);
+const publicGems = gemVis.publicGems;
+
+const rawHotel = readJson('hotel.json');
+const gemUnlockTalentSet = new Set();
+for (const tn of rawHotel.talent_nodes ?? []) {
+  for (const gid of tn.gem_ids ?? []) gemUnlockTalentSet.add(gid);
+}
 
 const rawBlessings = readJson('wantedposterbless.json');
 const allBlessings = [...rawBlessings.categories.flatMap((c) => c.items)].sort((a, b) => a.id - b.id);
@@ -399,20 +409,49 @@ for (const lang of LOCALES) {
   );
   equipManifest[lang] = `/data/${eqFile}`;
 
-  // Catalysts (gems) list dataset
-  const isZhLike = lang === 'zh' || lang === 'zhtw';
-  const catRows = gems.map((gem) => ({
-    id: gem.id,
-    name: textOf(gem.names, lang) || `Gem ${gem.id}`,
-    typeKey: gem.gem_type,
-    typeName: isZhLike ? gem.gem_type_info?.name || '' : gem.gem_type_info?.name_en || gem.gem_type_info?.name || '',
-    modeKey: gem.mode_type,
-    modeName: isZhLike ? gem.mode_type_desc || '' : gem.mode_type_desc_en || gem.mode_type_desc || '',
-    tagKeys: (gem.tags ?? []).map((t) => t.tag_id),
-    level: gem.level_max,
-    icon: toWebpIcon(gem.icon),
-  }));
-  const catFile = writeHashed(publicDataDir, `catalysts-${lang}`, { items: catRows }, keepData);
+  // Catalysts (gems) list dataset (78 public active_pool = 39 Base + 39 Evolved)
+  const gPack = GEM_STRINGS[lang];
+  const catRows = publicGems.map((gem) => {
+    const name = textOf(gem.names, lang) || `Gem ${gem.id}`;
+    const typeName = gem.gem_type_info?.names
+      ? textOf(gem.gem_type_info.names, lang) || gem.gem_type_info?.name_en || gem.gem_type_info?.name || ''
+      : lang === 'zh' || lang === 'zhtw'
+        ? gem.gem_type_info?.name || ''
+        : gem.gem_type_info?.name_en || gem.gem_type_info?.name || '';
+    const typeColor = gem.gem_type_info?.color ? `#${gem.gem_type_info.color.replace(/^#/, '')}` : '';
+    const modeName = gPack.mode[gem.mode_type] || gem.mode_type_desc_en || gem.mode_type_desc || '';
+    const rawBrief = gem.brief_descriptions ? textOf(gem.brief_descriptions, lang) : '';
+    const rawDesc = textOf(gem.descriptions, lang);
+    const brief = rawBrief || rawDesc;
+    return {
+      id: gem.id,
+      name,
+      brief,
+      search: `${name} ${brief} ${typeName} ${modeName} ${gem.id}`.toLowerCase(),
+      typeKey: gem.gem_type,
+      typeName,
+      typeColor,
+      modeKey: gem.mode_type,
+      modeName,
+      tagKeys: (gem.tags ?? []).map((t) => t.tag_id),
+      themeIds: gem.theme_ids ?? [],
+      shopCost: gem.shop_cost ?? null,
+      isTalentUnlock: gemUnlockTalentSet.has(gem.id),
+      level: gem.level_max,
+      icon: toWebpIcon(gem.icon),
+    };
+  });
+  const catFile = writeHashed(
+    publicDataDir,
+    `catalysts-${lang}`,
+    {
+      items: catRows,
+      countTpl: gPack.resultCount,
+      ticketUnit: uiLang.blessingTicketUnit,
+      talentBadge: gPack.talentUnlockBadge,
+    },
+    keepData,
+  );
   catalystsManifest[lang] = `/data/${catFile}`;
 
   // Blessings (Privilege Cards) list dataset (126 public = 96 active_shop + 30 char_exclusive)
@@ -786,14 +825,17 @@ for (const lang of LOCALES) {
   cityAffairsPerilousManifest[lang] = `/data/${caPerilousFile}`;
 }
 
-// ---- 2b. Commission dialogue 11-language bucketed chunks (non-zh lazy hydration) ----
+// ---- 2b. Commission dialogue & Hotel events 11-language lazy chunks (non-zh) ----
 const OTHER_LOCALES = LOCALES.filter((l) => l !== 'zh');
 const dialoguesManifest = {};
+const hotelEventsManifest = {};
 const dialoguesPath = path.join(outputDir, 'commissions_dialogues.json');
 let dialogueChunkCount = 0;
+let protagDictByLang = null;
 
 if (existsSync(dialoguesPath)) {
   const rawDialogues = JSON.parse(readFileSync(dialoguesPath, 'utf-8'));
+  protagDictByLang = rawDialogues.protagonist ?? null;
   const collectBlockRefs = (blocks, speakerSet, textSet) => {
     for (const b of blocks ?? []) {
       if (b.kind === 'line') {
@@ -853,6 +895,57 @@ if (existsSync(dialoguesPath)) {
       dialogueChunkCount += 1;
     }
   }
+}
+
+// Hotel adventure events 11-language chunks (40 events, non-zh lazy hydration)
+const rawHotelEvents = rawHotel.adventure_events?.items ?? [];
+for (const lang of OTHER_LOCALES) {
+  const protag = {
+    f: protagDictByLang?.female?.[lang]?.trim() || 'Munin',
+    m: protagDictByLang?.male?.[lang]?.trim() || 'Hugin',
+  };
+  const evMap = {};
+  for (const ev of rawHotelEvents) {
+    const rawName = ev.names?.[lang]?.trim() || ev.names?.en?.trim() || ev.names?.zh?.trim() || '';
+    const speakers = (ev.primary_speakers ?? []).map((sp) => textOf(sp.names, lang)).filter(Boolean);
+    const lines = {};
+    const options = {};
+    for (const node of ev.nodes ?? []) {
+      for (const ln of node.lines ?? []) {
+        const rawTxt = ln.text?.[lang]?.trim() || ln.text?.en?.trim() || ln.text?.zh?.trim() || '';
+        const rawSp = ln.speaker
+          ? ln.speaker[lang]?.trim() || ln.speaker.en?.trim() || ln.speaker.zh?.trim() || ''
+          : '';
+        lines[String(ln.id)] = {
+          s: ln.is_player
+            ? renderDialogueRichText('{PlayerName}', protag)
+            : rawSp
+              ? renderDialogueRichText(rawSp, protag)
+              : '',
+          t: renderDialogueRichText(rawTxt, protag),
+        };
+      }
+      for (const opt of node.options ?? []) {
+        const rawTitle = opt.title?.[lang]?.trim() || opt.title?.en?.trim() || opt.title?.zh?.trim() || '';
+        options[String(opt.id)] = renderDialogueRichText(rawTitle, protag);
+      }
+    }
+    evMap[String(ev.id)] = {
+      name: stripRichText(rawName),
+      nameHtml: renderDialogueRichText(rawName, protag),
+      speakers,
+      lines,
+      options,
+    };
+  }
+  const fname = writeHashed(
+    publicDataDir,
+    `hotel-events-${lang}`,
+    { p: protag, events: evMap },
+    keepData,
+  );
+  hotelEventsManifest[lang] = `/data/${fname}`;
+  dialogueChunkCount += 1;
 }
 
 pruneStale(publicDataDir, keepData);
@@ -962,6 +1055,7 @@ export const ASSET_MANIFEST: {
   i18n: Record<Locale, string>;
   data: Record<ListDataKind, Record<Locale, string>>;
   dialogues: Record<string, Record<OtherLocale, string>>;
+  hotelEvents: Record<OtherLocale, string>;
   search: Record<Locale, string>;
 } = ${JSON.stringify(
   {
@@ -982,6 +1076,7 @@ export const ASSET_MANIFEST: {
       cityAffairsPerilous: cityAffairsPerilousManifest,
     },
     dialogues: dialoguesManifest,
+    hotelEvents: hotelEventsManifest,
     search: searchManifest,
   },
   null,

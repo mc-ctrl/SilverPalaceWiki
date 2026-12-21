@@ -17,7 +17,9 @@ import {
   parseDecompose,
 } from '../../data/equipment';
 import { formatAttributeValue } from '../../data/attributeRules';
-import { equipmentHref, itemHref, moduleHref } from '../../data/paths';
+import { hotelTierOfEpiphany } from '../../data/hotel';
+import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
+import { equipmentHref, hotelTierAnchorHref, itemHref, moduleHref } from '../../data/paths';
 
 interface Props {
   path: string;
@@ -43,6 +45,18 @@ const descZh = textOf(equip.Description, 'zh');
 const descBind = descZh ? p.t(equip.Description) : null;
 const backZh = textOf(equip.Backstory, 'zh');
 const backBind = backZh ? p.t(equip.Backstory) : null;
+
+const hotelChooseTier =
+  group.variants.map((v) => hotelTierOfEpiphany(v.id)).find((t) => Boolean(t)) ?? null;
+const hotelChooseTitleBind = hotelChooseTier
+  ? p.tf((l) => HOTEL_NEW_STRINGS[l].crossEquipHotelTitle)
+  : null;
+const hotelChooseTierNameBind = hotelChooseTier ? p.t(hotelChooseTier.names) : null;
+const hotelChooseHintBind = hotelChooseTier
+  ? p.tf((l) =>
+      HOTEL_NEW_STRINGS[l].crossEquipHotelHint.replace('{tier}', textOf(hotelChooseTier.names, l)),
+    )
+  : null;
 
 const refineId = equip.SubAttributes[0]?.RefineID ?? null;
 const studyLevels = refineScales(refineId);
@@ -184,6 +198,17 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
         </div>
       </div>
     </div>
+
+    {hotelChooseTier && hotelChooseTitleBind && hotelChooseTierNameBind && hotelChooseHintBind && (
+      <a class="ca-cross-card" href={hotelTierAnchorHref(hotelChooseTier.id)}>
+        <span>
+          <span class="ca-cross-card__eyebrow" {...hotelChooseTitleBind.attrs}>{hotelChooseTitleBind.text}</span>
+          <strong class="ca-cross-card__title" {...hotelChooseTierNameBind.attrs}>{hotelChooseTierNameBind.text}</strong>
+          <span class="ca-cross-card__desc" {...hotelChooseHintBind.attrs}>{hotelChooseHintBind.text}</span>
+        </span>
+        <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+      </a>
+    )}
 
     {(descBind || equip.DescriptionUnverified) && (
       <section>

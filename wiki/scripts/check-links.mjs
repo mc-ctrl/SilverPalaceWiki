@@ -13,6 +13,7 @@ import { ASSET_MANIFEST } from '../src/generated/asset-manifest.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 import { buildEquipmentItemGroups } from '../src/data/itemGroups.ts';
 import { summarizeBlessings } from '../src/data/hotelBlessings.ts';
+import { summarizeGems, summarizeRelics } from '../src/data/hotelVisibility.ts';
 import {
   LEGACY_CBT_CATALYST_ID_MIN,
   LEGACY_CBT_CATALYST_ID_MAX,
@@ -906,6 +907,212 @@ if (existsSync(path.join(outputDir, 'wantedposterbless.json'))) {
   );
 }
 
+// 3a5b. Verify Hilbert Hotel Expansion (8-Wing Hub, 40 Events, Tiers/21 Epiphanies/SVG, Rewards/Calc/Rules, Relics 28/26, Gems 78/191, Rooms retired, 5-module cross-links)
+if (existsSync(path.join(outputDir, 'hotel.json'))) {
+  const rawRelics = JSON.parse(readFileSync(path.join(outputDir, 'wantedposterrelic.json'), 'utf-8'));
+  const rawGems = JSON.parse(readFileSync(path.join(outputDir, 'wpgem.json'), 'utf-8'));
+  const allRelics = rawRelics.all_relics ?? [];
+  const allGems = (rawGems.mode_groups ?? []).flatMap((g) => g.items ?? []);
+  const { publicRelics, archivedRelicIds } = summarizeRelics(allRelics);
+  const { publicGems, archivedGemIds } = summarizeGems(allGems);
+
+  // 1) 8-Wing Hub
+  const hotelHubHtml = readDistHtml('hotel/index.html') || '';
+  for (let w = 1; w <= 8; w += 1) {
+    if (!hotelHubHtml.includes(`WING 0${w}`)) {
+      semanticErrors.push(`hotel/index.html missing WING 0${w}`);
+    }
+  }
+  for (const href of ['/hotel/tiers/', '/hotel/events/', '/hotel/rewards/', '/hotel/tiers/#tier-101']) {
+    if (!hotelHubHtml.includes(`href="${href}"`)) {
+      semanticErrors.push(`hotel/index.html missing link ${href}`);
+    }
+  }
+
+  // 2) Retired /hotel/rooms/
+  const builtRoomPages = htmlFiles.filter((f) =>
+    /^hotel\/rooms\//.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtRoomPages.length !== 0) {
+    semanticErrors.push(`retired hotel/rooms still built ${builtRoomPages.length} HTML page(s)`);
+  }
+  const notFoundHtml = readDistHtml('404.html') || '';
+  if (!notFoundHtml.includes('hotel\\/rooms\\/') || !notFoundHtml.includes('/hotel/tiers/#routes')) {
+    semanticErrors.push('404.html missing /hotel/rooms/ -> /hotel/tiers/#routes redirect');
+  }
+
+  // 3) Hotel Events (40 detail pages, tutorial 100 folded into 102, 11 lazy chunks, battle waves on 119/209)
+  const builtEventPages = htmlFiles.filter((f) =>
+    /^hotel\/events\/\d+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtEventPages.length !== 40) {
+    semanticErrors.push(`hotel/events detail page count mismatch: built=${builtEventPages.length}, expected=40`);
+  }
+  if (existsSync(path.join(distRoot, 'hotel', 'events', '100', 'index.html'))) {
+    semanticErrors.push('hotel/events/100/index.html should not exist (folded into #102)');
+  }
+  const ev102Html = readDistHtml('hotel/events/102/index.html') || '';
+  if (!ev102Html.includes('#100') || !ev102Html.includes('he-boundary-box')) {
+    semanticErrors.push('hotel/events/102/index.html missing tutorial #100 note or server boundary callout');
+  }
+  const ev119Html = readDistHtml('hotel/events/119/index.html') || '';
+  if (!ev119Html.includes('href="/enemies/30010/"') || !ev119Html.includes('href="/enemies/30002/"')) {
+    semanticErrors.push('hotel/events/119/index.html missing combat enemy wave links (30010 / 30002)');
+  }
+  const ev209Html = readDistHtml('hotel/events/209/index.html') || '';
+  if (!ev209Html.includes('href="/enemies/36007/"') || !ev209Html.includes('href="/enemies/36008/"')) {
+    semanticErrors.push('hotel/events/209/index.html missing combat enemy wave links (36007 / 36008)');
+  }
+  if (Object.keys(ASSET_MANIFEST.hotelEvents ?? {}).length !== 11) {
+    semanticErrors.push(`ASSET_MANIFEST.hotelEvents expected 11 non-zh chunks, got ${Object.keys(ASSET_MANIFEST.hotelEvents ?? {}).length}`);
+  }
+
+  // 4) Tiers & Drops (3 tiers, 21 Choose-2 Epiphanies, SVG curve, routes)
+  const tiersHtml = readDistHtml('hotel/tiers/index.html') || '';
+  for (const needle of ['id="tier-101"', 'id="tier-102"', 'id="tier-103"', 'id="epiphany-drops"', 'id="routes"', '48.6k%', 'S13']) {
+    if (!tiersHtml.includes(needle)) {
+      semanticErrors.push(`hotel/tiers/index.html missing "${needle}"`);
+    }
+  }
+  const epCardCnt = (tiersHtml.match(/<a\b[^>]*\bdata-ep-card\b/g) || []).length;
+  if (epCardCnt !== 21) {
+    semanticErrors.push(`hotel/tiers/index.html expected 21 Choose-2 epiphany cards, got ${epCardCnt}`);
+  }
+
+  // 5) Rewards & Rules (30-level BP, 2 weekly groups, calculator, 5 official rules)
+  const rewardsHtml = readDistHtml('hotel/rewards/index.html') || '';
+  for (const needle of [
+    'id="battle-pass"',
+    'id="weekly-credits"',
+    'id="hotel-run-calc"',
+    'data-rule-key="WantedPoster"',
+    'data-rule-key="WPTalent"',
+    'data-rule-key="WPCredit"',
+    'data-rule-key="WPGem"',
+    'data-rule-key="WPBP_S0"',
+  ]) {
+    if (!rewardsHtml.includes(needle)) {
+      semanticErrors.push(`hotel/rewards/index.html missing "${needle}"`);
+    }
+  }
+
+  // 5b) Ensure no internal datamine table names leak into visible text on hotel/sparrow-mail/city-affairs pages
+  const datamineLeakRe =
+    /\b(?:(?:C|P|S|DT)_[A-Z][A-Za-z0-9_]+|AffixBlackboard|StoreJump|MaxWorldLevel|SplineDataTable|ReplyTemp|MonsterFightAttribute[A-Za-z]*)\b/;
+  const leakCheckPages = [
+    'hotel/index.html',
+    'hotel/tiers/index.html',
+    'hotel/events/index.html',
+    'hotel/events/102/index.html',
+    'hotel/events/108/index.html',
+    'hotel/events/209/index.html',
+    'hotel/rewards/index.html',
+    'hotel/relics/index.html',
+    'hotel/gems/index.html',
+    'sparrow-mail/31150024/index.html',
+    'acquaintances/1501/index.html',
+    'city-affairs/index.html',
+    'city-affairs/exchange/index.html',
+    'city-affairs/equestrian/index.html',
+  ];
+  for (const rel of leakCheckPages) {
+    const raw = readDistHtml(rel);
+    if (!raw) continue;
+    const visible = raw.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>|<[^>]+>/gi, ' ');
+    const m = visible.match(datamineLeakRe);
+    if (m) {
+      semanticErrors.push(`${rel} leaked internal datamine table/field name in visible text: "${m[0]}"`);
+    }
+  }
+
+  // 6) Relics (54 HTML / 28 public / 26 archived noindex) & Talent 1118 <-> Relic 2029
+  const builtRelicPages = htmlFiles.filter((f) =>
+    /^hotel\/relics\/\d+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtRelicPages.length !== allRelics.length) {
+    semanticErrors.push(`hotel/relics HTML count mismatch: built=${builtRelicPages.length} vs expected=${allRelics.length}`);
+  }
+  const relicListHtml = readDistHtml('hotel/relics/index.html') || '';
+  const relicListCardCnt = (relicListHtml.match(/class="item-card bless-card"/g) || []).length;
+  if (relicListCardCnt !== publicRelics.length) {
+    semanticErrors.push(`hotel/relics/index.html expected ${publicRelics.length} public cards, got ${relicListCardCnt}`);
+  }
+  const r1001Html = readDistHtml('hotel/relics/1001/index.html') || '';
+  if (!r1001Html.includes('content="noindex, follow"')) {
+    semanticErrors.push('hotel/relics/1001/index.html missing noindex for legacy_cbt');
+  }
+  const r2029Html = readDistHtml('hotel/relics/2029/index.html') || '';
+  if (!r2029Html.includes('href="/hotel/talents/1118/"')) {
+    semanticErrors.push('hotel/relics/2029/index.html missing talent backlink /hotel/talents/1118/');
+  }
+  const t1118Html = readDistHtml('hotel/talents/1118/index.html') || '';
+  if (!t1118Html.includes('href="/hotel/relics/2029/"')) {
+    semanticErrors.push('hotel/talents/1118/index.html missing unlocked relic link /hotel/relics/2029/');
+  }
+
+  // 7) Catalysts (269 HTML / 78 public / 191 archived noindex, forward evolution link)
+  const builtGemPages = htmlFiles.filter((f) =>
+    /^hotel\/gems\/\d+\/index\.html$/.test(path.relative(distRoot, f).replace(/\\/g, '/')),
+  );
+  if (builtGemPages.length !== allGems.length) {
+    semanticErrors.push(`hotel/gems HTML count mismatch: built=${builtGemPages.length} vs expected=${allGems.length}`);
+  }
+  const gemListHtml = readDistHtml('hotel/gems/index.html') || '';
+  const gemListCardCnt = (gemListHtml.match(/class="item-card bless-card"/g) || []).length;
+  if (gemListCardCnt !== publicGems.length) {
+    semanticErrors.push(`hotel/gems/index.html expected ${publicGems.length} public cards, got ${gemListCardCnt}`);
+  }
+  const g10001Html = readDistHtml('hotel/gems/10001/index.html') || '';
+  if (!g10001Html.includes('href="/hotel/gems/20001/"') || !g10001Html.includes('href="/hotel/tiers/#tier-101"')) {
+    semanticErrors.push('hotel/gems/10001/index.html missing forward evolution link /hotel/gems/20001/ or tier pool link');
+  }
+  const g1001Html = readDistHtml('hotel/gems/1001/index.html') || '';
+  if (!g1001Html.includes('content="noindex, follow"')) {
+    semanticErrors.push('hotel/gems/1001/index.html missing noindex for legacy_cbt');
+  }
+
+  // 8) Sitemap exclusion for archived relics, archived catalysts, and retired rooms
+  for (const smFile of readdirSync(distRoot).filter((f) => /^sitemap-\d+\.xml$/.test(f))) {
+    const xml = readFileSync(path.join(distRoot, smFile), 'utf-8');
+    for (const id of archivedRelicIds) {
+      if (xml.includes(`/hotel/relics/${id}/</loc>`)) {
+        semanticErrors.push(`sitemap contains archived relic /hotel/relics/${id}/`);
+      }
+    }
+    for (const id of archivedGemIds) {
+      if (xml.includes(`/hotel/gems/${id}/</loc>`)) {
+        semanticErrors.push(`sitemap contains archived gem /hotel/gems/${id}/`);
+      }
+    }
+    if (xml.includes('/hotel/rooms/')) {
+      semanticErrors.push('sitemap still contains retired /hotel/rooms/ URLs');
+    }
+  }
+
+  // 9) 5-Module reverse cross-links spot checks
+  const hotelBacklinks = [
+    ['equipment/main/009/index.html', '/hotel/tiers/#tier-101'],
+    ['equipment/main/011/index.html', '/hotel/tiers/#tier-102'],
+    ['equipment/main/010/index.html', '/hotel/tiers/#tier-103'],
+    ['enemies/30010/index.html', '/hotel/events/119/'],
+    ['enemies/36007/index.html', '/hotel/events/209/'],
+    ['items/31000003/index.html', '/hotel/talents/'],
+    ['items/22220004/index.html', '/hotel/rewards/#battle-pass'],
+    ['achievements/30103/index.html', '/hotel/rewards/#related'],
+    ['sparrow-mail/31150008/index.html', '/hotel/'],
+  ];
+  for (const [rel, needle] of hotelBacklinks) {
+    const h = readDistHtml(rel);
+    if (!h || !h.includes(needle)) {
+      semanticErrors.push(`Hilbert Hotel backlink missing in ${rel}: expected "${needle}"`);
+    }
+  }
+
+  console.log(
+    `[check-links] hotel expansion: 8 wings, ${builtEventPages.length} events, ${epCardCnt} epiphanies, relics=${publicRelics.length}/${allRelics.length}, gems=${publicGems.length}/${allGems.length}, rooms=0 — OK`,
+  );
+}
+
 // 3a6. Verify Sparrow Mail module (36 live letters, 4-way cross-links, data traps)
 if (existsSync(path.join(outputDir, 'sparrow_mail.json'))) {
   const rawSm = JSON.parse(readFileSync(path.join(outputDir, 'sparrow_mail.json'), 'utf-8'));
@@ -1413,6 +1620,13 @@ for (const sampleRoute of [
   'dungeons/201011/index.html',
   'abyss/index.html',
   'hotel/index.html',
+  'hotel/tiers/index.html',
+  'hotel/events/index.html',
+  'hotel/events/108/index.html',
+  'hotel/events/209/index.html',
+  'hotel/rewards/index.html',
+  'hotel/relics/index.html',
+  'hotel/gems/index.html',
   'hotel/characters/index.html',
   'achievements/index.html',
   'commissions/index.html',

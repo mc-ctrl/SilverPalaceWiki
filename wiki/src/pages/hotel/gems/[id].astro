@@ -1,9 +1,9 @@
 ---
 import HotelDetailPage from '../../../components/pages/HotelDetailPage.astro';
-import { gems } from '../../../data/hotel';
+import { allGems } from '../../../data/hotel';
 
 export function getStaticPaths() {
-  return gems.map((gem) => ({
+  return allGems.map((gem) => ({
     params: { id: String(gem.id) },
     props: { id: String(gem.id) },
   }));

@@ -15,7 +15,7 @@ import {
   formatHilbertGroupBadge,
   type Blessing,
 } from '../../data/hotel';
-import { assetUrl, characterHilbertHref, hotelHref, siteHref } from '../../data/paths';
+import { assetUrl, characterHilbertHref, hotelHref, hotelTierAnchorHref, siteHref } from '../../data/paths';
 
 interface Props {
   path: string;
@@ -339,7 +339,11 @@ const subtitleVars = { n: orderedProfiles.length, teams: hilbertTeams.length };
       return (
         <div class="hilbert-theme-section">
           <div class="section-title">
-            <h2 {...themeBind.attrs}>{themeBind.text}</h2>
+            <h2>
+              <a class="hotel-inline-link" href={hotelTierAnchorHref(theme.id)}>
+                <span {...themeBind.attrs}>{themeBind.text}</span>
+              </a>
+            </h2>
           </div>
           {theme.team_groups.map((grp) => {
             const grpTeams = hilbertTeams.filter((t) => t.group === grp.group_id);

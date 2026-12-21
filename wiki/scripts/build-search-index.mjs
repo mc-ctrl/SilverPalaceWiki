@@ -10,7 +10,9 @@ import { LOCALES, UI } from '../src/data/i18n.ts';
 import { MEMORY_VAULT_STRINGS } from '../src/data/memoryVaultStrings.ts';
 import { CITY_AFFAIRS_STRINGS } from '../src/data/cityAffairsStrings.ts';
 import { BLESSING_STRINGS } from '../src/data/hotelStrings.ts';
+import { GEM_STRINGS, HOTEL_NEW_STRINGS, RELIC_STRINGS } from '../src/data/hotelExpansionStrings.ts';
 import { blessingQualityTier, summarizeBlessings } from '../src/data/hotelBlessings.ts';
+import { summarizeGems, summarizeRelics } from '../src/data/hotelVisibility.ts';
 import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 import {
   buildEquipmentItemGroups,
@@ -155,18 +157,22 @@ export function buildSearchIndexes() {
   const abyssList = [...(rawAbyss.Tabs?.[0]?.Abysses ?? [])].sort((a, b) => a.ID - b.ID);
 
   const rawHotel = readJson('hotel.json');
-  const roomTypes = [...(rawHotel.room_types ?? [])].sort((a, b) => a.key.localeCompare(b.key));
   const talentNodes = [...(rawHotel.talent_nodes ?? [])].sort((a, b) => a.id - b.id);
+  const hotelTiers = [...(rawHotel.tiers ?? [])].sort((a, b) => a.id - b.id);
+  const hotelTierById = new Map(hotelTiers.map((t) => [t.id, t]));
+  const hotelEvents = [...(rawHotel.adventure_events?.items ?? [])].sort((a, b) => a.id - b.id);
   const hilbertProfileById = new Map(
     (rawHotel.character_profiles ?? []).map((p) => [p.character_id, p]),
   );
   const rawGems = readJson('wpgem.json');
-  const gems = [...rawGems.mode_groups.flatMap((g) => g.items)].sort((a, b) => a.id - b.id);
+  const allGems = [...rawGems.mode_groups.flatMap((g) => g.items)].sort((a, b) => a.id - b.id);
+  const gems = summarizeGems(allGems).publicGems;
   const rawBlessings = readJson('wantedposterbless.json');
   const allBlessings = [...rawBlessings.categories.flatMap((c) => c.items)].sort((a, b) => a.id - b.id);
   const blessings = summarizeBlessings(allBlessings).publicBlessings;
   const rawRelics = readJson('wantedposterrelic.json');
-  const relics = [...(rawRelics.all_relics ?? [])].sort((a, b) => a.id - b.id);
+  const allRelics = [...(rawRelics.all_relics ?? [])].sort((a, b) => a.id - b.id);
+  const relics = summarizeRelics(allRelics).publicRelics;
 
   const rawAchievements = readJson('achievements.json');
   const achievements = [...rawAchievements.achievements].sort((a, b) => a.id - b.id);
@@ -361,17 +367,45 @@ export function buildSearchIndexes() {
       rows.push([abyssIdx, a.ID, name, `${ui.navAbyss} · ${(a.Layers ?? []).length}`, 5, '', toShortIcon(a.Icon)]);
     }
 
-    // hotel (talents, gems, blessings, relics, rooms)
+    // hotel (3 hubs + 3 tiers + 40 events + 54 talents + 78 public gems + 126 public blessings + 28 public relics = 332)
     const hotelIdx = modIdxOf('hotel');
+    const hNew = HOTEL_NEW_STRINGS[lang];
+    const gPack = GEM_STRINGS[lang];
+    const rPack = RELIC_STRINGS[lang];
+    rows.push([hotelIdx, 'tiers', hNew.tiersTitle, ui.hotelTitle, 0, '', '']);
+    rows.push([hotelIdx, 'events', hNew.eventsTitle, ui.hotelTitle, 0, '', '']);
+    rows.push([hotelIdx, 'rewards', hNew.rewardsTitle, ui.hotelTitle, 0, '', '']);
+    for (const tier of hotelTiers) {
+      const tName = textOf(tier.names, lang) || `Tier ${tier.id}`;
+      rows.push([hotelIdx, tier.id, tName, `${ui.hotelTitle} · ${hNew.tiersTitle}`, 0, 'tiers/#tier-', '']);
+    }
+    for (const ev of hotelEvents) {
+      const rawEvName = textOf(ev.names, lang) || `Event ${ev.id}`;
+      const speakers = (ev.primary_speakers ?? []).map((s) => textOf(s.names, lang)).filter(Boolean).join(' / ');
+      const tier = ev.scope === 'theme' && ev.theme_ids?.length ? hotelTierById.get(ev.theme_ids[0]) : null;
+      const scopeName = tier ? textOf(tier.names, lang) : hNew.eventCommonLabel;
+      if (ev.title_kind === 'short_title') {
+        const subParts = [hNew.eventsTitle, scopeName, speakers].filter(Boolean);
+        rows.push([hotelIdx, ev.id, rawEvName, subParts.join(' · '), 0, 'events', '']);
+      } else {
+        const displayName = speakers ? `${scopeName} · ${speakers}` : `${scopeName} #${ev.id}`;
+        const subParts = [hNew.eventsTitle, rawEvName].filter(Boolean);
+        rows.push([hotelIdx, ev.id, displayName, subParts.join(' · '), 0, 'events', '']);
+      }
+    }
     for (const t of talentNodes) {
       const name = textOf(t.names, lang) || `Talent ${t.id}`;
       rows.push([hotelIdx, t.id, name, ui.talentSection, 0, 'talents', toShortIcon(t.icon)]);
     }
     for (const g of gems) {
       const name = textOf(g.names, lang) || `Gem ${g.id}`;
-      const isZhLike = lang === 'zh' || lang === 'zhtw';
-      const typeName = isZhLike ? g.gem_type_info?.name || '' : g.gem_type_info?.name_en || g.gem_type_info?.name || '';
-      const subParts = [ui.gemSection, typeName].filter(Boolean);
+      const typeName = g.gem_type_info?.names
+        ? textOf(g.gem_type_info.names, lang) || g.gem_type_info?.name_en || g.gem_type_info?.name || ''
+        : lang === 'zh' || lang === 'zhtw'
+          ? g.gem_type_info?.name || ''
+          : g.gem_type_info?.name_en || g.gem_type_info?.name || '';
+      const modeName = gPack.mode[g.mode_type] || '';
+      const subParts = [ui.gemSection, typeName, modeName].filter(Boolean);
       rows.push([hotelIdx, g.id, name, subParts.join(' · '), 0, 'gems', toShortIcon(g.icon)]);
     }
     const bPack = BLESSING_STRINGS[lang];
@@ -388,12 +422,9 @@ export function buildSearchIndexes() {
     }
     for (const r of relics) {
       const name = textOf(r.names, lang) || `Relic ${r.id}`;
-      const subParts = [ui.relicSection, r.quality_name].filter(Boolean);
-      rows.push([hotelIdx, r.id, name, subParts.join(' · '), 0, 'relics', toShortIcon(r.icon)]);
-    }
-    for (const rm of roomTypes) {
-      const name = textOf(rm.names, lang) || rm.key;
-      rows.push([hotelIdx, rm.key, name, ui.roomSection, 0, 'rooms', '']);
+      const qualLabel = rPack.quality[r.quality] ?? r.quality_name;
+      const subParts = [ui.relicSection, qualLabel].filter(Boolean);
+      rows.push([hotelIdx, r.id, name, subParts.join(' · '), r.quality, 'relics', toShortIcon(r.icon)]);
     }
 
     // achievements

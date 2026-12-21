@@ -13,7 +13,16 @@ import { dungeonData, dungeonList } from '../../data/dungeons';
 import { abyssList } from '../../data/abyss';
 import { achievements, achievementCategories, achievementGroups } from '../../data/achievements';
 import { publicCommissions, displayTaskTypes, logicalTaskSets } from '../../data/commissions';
-import { roomTypes, talentNodes, gems, publicBlessings, relics, hilbertCharacterProfiles } from '../../data/hotel';
+import {
+  adventureEvents,
+  gems,
+  hilbertCharacterProfiles,
+  hotelBattlePass,
+  hotelTiers,
+  publicBlessings,
+  relics,
+  talentNodes,
+} from '../../data/hotel';
 import { reactorCatalysts, reactorSynergies } from '../../data/reactor';
 import { vaultBooks, vaultGossips, vaultObservations, memoryVaultTotal } from '../../data/memoryVault';
 import { sparrowMailData, sparrowMailLetters } from '../../data/sparrowMail';
@@ -62,12 +71,14 @@ const achievementTotal = achievements.length;
 const achievementCatTotal = achievementCategories.length;
 const achievementGroupTotal = achievementGroups.length;
 const hotelTotal =
-  roomTypes.length +
-  talentNodes.length +
-  gems.length +
+  hotelTiers.length +
+  adventureEvents.length +
+  hilbertCharacterProfiles.length +
   publicBlessings.length +
+  gems.length +
   relics.length +
-  hilbertCharacterProfiles.length;
+  talentNodes.length +
+  hotelBattlePass.max_level;
 
 const totalEntries =
   characters.length +
