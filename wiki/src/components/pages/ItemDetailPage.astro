@@ -2,8 +2,9 @@
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
-import { UI } from '../../data/i18n';
+import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
+import { CHARACTER_BIO_STRINGS } from '../../data/characterBioStrings';
 import {
   itemById,
   publicItems,
@@ -23,6 +24,7 @@ import {
   dungeonHref,
   assetUrl,
   characterHref,
+  characterSubHref,
   equipmentHref,
   subEquipmentHref,
   mainEquipmentHref,
@@ -52,7 +54,7 @@ import {
   reactorTypeName,
   legacyCatalystReplacement,
 } from '../../data/reactor';
-import { characters, characterName } from '../../data/characters';
+import { characters, characterById, characterName, type Character } from '../../data/characters';
 import { vaultBookByItemId, vaultFormatLabel } from '../../data/memoryVault';
 import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
 
@@ -145,6 +147,43 @@ const affinityLevelsText =
       ? `Lv.${item.affinity_level}`
       : null;
 
+const giftInfo = item.affinity_gift ?? null;
+const giftPreferChars: Character[] = giftInfo
+  ? giftInfo.prefer_character_ids
+      .map((cid) => characterById.get(cid))
+      .filter((c): c is Character => Boolean(c))
+  : [];
+const giftLimitChars: Character[] = giftInfo
+  ? giftInfo.limit_character_ids
+      .map((cid) => characterById.get(cid))
+      .filter((c): c is Character => Boolean(c))
+  : [];
+const giftExclusiveTagBind =
+  giftLimitChars.length === 1
+    ? p.tf((l) => characterName(giftLimitChars[0], l))
+    : null;
+const giftBasicLabelBind = giftInfo ? p.tf((l) => CHARACTER_BIO_STRINGS[l].itemGiftBasicExpLabel) : null;
+const giftExtraLabelBind =
+  giftInfo && giftInfo.extra_exp > 0
+    ? p.tf((l) => CHARACTER_BIO_STRINGS[l].itemGiftExtraExpLabel)
+    : null;
+const giftTotalNoteBind =
+  giftInfo && giftInfo.extra_exp > 0
+    ? p.tf((l) =>
+        fmt(CHARACTER_BIO_STRINGS[l].itemGiftTotalExpNote, {
+          total: new Intl.NumberFormat('en-US').format(giftInfo.basic_exp + giftInfo.extra_exp),
+        }),
+      )
+    : null;
+const giftPreferLabelBind =
+  giftPreferChars.length > 0 ? p.tf((l) => CHARACTER_BIO_STRINGS[l].itemGiftPreferCharsLabel) : null;
+const giftLimitLabelBind =
+  giftLimitChars.length > 0 ? p.tf((l) => CHARACTER_BIO_STRINGS[l].itemGiftLimitCharLabel) : null;
+const giftUniversalNoteBind =
+  giftInfo && giftPreferChars.length === 0 && giftLimitChars.length === 0
+    ? p.tf((l) => CHARACTER_BIO_STRINGS[l].itemGiftUniversalNote)
+    : null;
+
 const isStabilizer = isStabilizerItem(item.id);
 const staminaValue =
   isStabilizer && Array.isArray(item.params) && typeof item.params[0] === 'number'
@@ -227,6 +266,9 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
         )}
         {affinityCharBind && (
           <span class="tag" {...affinityCharBind.attrs}>{affinityCharBind.text}</span>
+        )}
+        {!affinityCharBind && giftExclusiveTagBind && (
+          <span class="tag" {...giftExclusiveTagBind.attrs}>{giftExclusiveTagBind.text}</span>
         )}
       </div>
     </div>
@@ -571,6 +613,70 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
             <tr>
               <th data-i18n="itemAffinityLevelLabel">{ui.itemAffinityLevelLabel}</th>
               <td class="mono-num">{affinityLevelsText}</td>
+            </tr>
+          )}
+          {giftInfo && giftBasicLabelBind && (
+            <tr>
+              <th {...giftBasicLabelBind.attrs}>{giftBasicLabelBind.text}</th>
+              <td>
+                <span class="mono-num">+{numFmt.format(giftInfo.basic_exp)}</span>
+                {giftUniversalNoteBind && (
+                  <>
+                    {' '}
+                    <span class="item-stamina-note">
+                      (<span {...giftUniversalNoteBind.attrs}>{giftUniversalNoteBind.text}</span>)
+                    </span>
+                  </>
+                )}
+              </td>
+            </tr>
+          )}
+          {giftInfo && giftExtraLabelBind && giftTotalNoteBind && (
+            <tr>
+              <th {...giftExtraLabelBind.attrs}>{giftExtraLabelBind.text}</th>
+              <td>
+                <span class="mono-num">+{numFmt.format(giftInfo.extra_exp)}</span>
+                {' '}
+                <span class="item-stamina-note">
+                  (<span {...giftTotalNoteBind.attrs}>{giftTotalNoteBind.text}</span>)
+                </span>
+              </td>
+            </tr>
+          )}
+          {giftLimitChars.length > 0 && giftLimitLabelBind && (
+            <tr>
+              <th {...giftLimitLabelBind.attrs}>{giftLimitLabelBind.text}</th>
+              <td>
+                <div class="item-affinity-char-list">
+                  {giftLimitChars.map((c) => {
+                    const cb = p.tf((l) => characterName(c, l));
+                    return (
+                      <a class="item-affinity-link item-affinity-link--chip" href={`${characterSubHref(c.id, 'bio')}#bio-gifts`}>
+                        {c.icons?.head && <img src={assetUrl(c.icons.head)!} alt="" loading="lazy" />}
+                        <span {...cb.attrs}>{cb.text}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </td>
+            </tr>
+          )}
+          {giftPreferChars.length > 0 && giftPreferLabelBind && (
+            <tr>
+              <th {...giftPreferLabelBind.attrs}>{giftPreferLabelBind.text}</th>
+              <td>
+                <div class="item-affinity-char-list">
+                  {giftPreferChars.map((c) => {
+                    const cb = p.tf((l) => characterName(c, l));
+                    return (
+                      <a class="item-affinity-link item-affinity-link--chip" href={`${characterSubHref(c.id, 'bio')}#bio-gifts`}>
+                        {c.icons?.head && <img src={assetUrl(c.icons.head)!} alt="" loading="lazy" />}
+                        <span {...cb.attrs}>{cb.text}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              </td>
             </tr>
           )}
           {hotelLayerBind && (

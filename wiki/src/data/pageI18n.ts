@@ -158,6 +158,13 @@ export class PageI18nCollector {
     return { html: zh, attrs: id !== undefined ? { 'data-th': String(id) } : {} };
   }
 
+  /** 便捷方法：按语言函数注册调用方已自行编译的安全 HTML（如 renderDialogueRichText 含 .dlg-gv 双视角片段） */
+  rawHtmlFn(getter: (lang: Locale) => string): HtmlBinding {
+    const zh = getter('zh');
+    const id = this.register(zh, this.collect((l) => getter(l)));
+    return { html: zh, attrs: id !== undefined ? { 'data-th': String(id) } : {} };
+  }
+
   /**
    * 批量绑定需随语言更新的 HTML 属性（如 title、aria-label、data-name、data-lightbox-caption）。
    */

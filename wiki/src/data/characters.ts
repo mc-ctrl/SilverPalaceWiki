@@ -138,13 +138,127 @@ export interface BioEntry {
   id: number;
   title: LocalizedText;
   content: LocalizedText;
+  intel_type?: number | null;
+  affinity_level?: number | null;
+  icon?: string | null;
+  related_character_id?: number | null;
+  voice_id?: number | null;
 }
 
 export interface AffinityLevel {
   level: number;
   exp: number;
+  cumulative_exp?: number;
   stage: number;
   rewards: { items: BreakItem[] };
+  unlock_location_id?: number[] | null;
+  unlock_animation_ids?: number[];
+  unlock_appointment_ids?: number[];
+  unlock_functions?: LocalizedText[];
+  unlock_intel?: number[];
+  unlock_voices?: number[];
+}
+
+export interface AffinityRules {
+  max_level: number;
+  daily_gift_limit_per_char: number;
+  daily_gift_limit_all: number;
+  return_gift_threshold: number;
+  efficiency_threshold: number;
+  efficiency_extra_count: number;
+  efficiency_extra_rate_pct: number;
+  daily_event_cap: number;
+  daily_invite_limit: number;
+}
+
+export interface AffinityGiftDef {
+  item_id: number;
+  rarity: number;
+  basic_exp: number;
+  extra_exp: number;
+  prefer_character_ids: number[];
+  limit_character_ids: number[];
+  kind: 'exclusive' | 'regular' | 'universal';
+}
+
+export interface AffinityLocationDef {
+  id: number;
+  name: LocalizedText;
+  district: LocalizedText;
+  icon: string | null;
+  bg: string | null;
+}
+
+export interface BioSpecialLetterFollowUp {
+  id: number;
+  title: LocalizedText;
+  receiver: LocalizedText;
+  sender: LocalizedText;
+  content: LocalizedText;
+}
+
+export interface BioSpecialLetterReply {
+  option_id: number;
+  title: LocalizedText;
+  content: LocalizedText;
+  follow_up: BioSpecialLetterFollowUp | null;
+}
+
+export interface BioSpecialLetter {
+  id: number;
+  unlock_level: number;
+  title: LocalizedText;
+  receiver: LocalizedText;
+  sender: LocalizedText;
+  content: LocalizedText;
+  replies: BioSpecialLetterReply[];
+  reply_temp_mismatch?: boolean;
+}
+
+export interface BioStrollLocation {
+  location_id: number;
+  unlock_level: number;
+}
+
+export interface BioAppointment {
+  id: number;
+  unlock_level: number | null;
+  name: LocalizedText;
+  location: LocalizedText;
+  desc: LocalizedText;
+  icon: string | null;
+  task_ids: number[];
+  unlock_task_ids: number[];
+  rewards: { items: BreakItem[] };
+  memoir_photo_id: number | null;
+}
+
+export interface BioAnimation {
+  id: number;
+  unlock_level: number;
+  name: LocalizedText;
+  icon: string | null;
+  interaction_type: number | null;
+}
+
+export interface BioMemoir {
+  id: number;
+  priority: number;
+  female_img: string | null;
+  male_img: string | null;
+  has_gender_variant: boolean;
+  source_kind: 'appointment' | 'action' | null;
+  source_id: number | null;
+  source_name: LocalizedText;
+  unlock_level: number | null;
+}
+
+export interface BioMemoirEvent {
+  id: string;
+  event_type: number;
+  sub_key?: string;
+  title: LocalizedText;
+  content: LocalizedText;
 }
 
 export interface CharacterBio {
@@ -154,9 +268,24 @@ export interface CharacterBio {
   likes?: LocalizedText;
   dislikes?: LocalizedText;
   impressions?: LocalizedText[];
+  greetings?: {
+    idle: LocalizedText[];
+    summon: LocalizedText[];
+  };
+  gifts?: {
+    exclusive_ids: number[];
+    preferred_ids: number[];
+    universal_ids: number[];
+  };
   intel?: BioEntry[];
   voicelines?: BioEntry[];
   affinity_levels?: AffinityLevel[];
+  special_letter?: BioSpecialLetter | null;
+  stroll_locations?: BioStrollLocation[];
+  appointments?: BioAppointment[];
+  animations?: BioAnimation[];
+  memoirs?: BioMemoir[];
+  memoir_events?: BioMemoirEvent[];
 }
 
 export interface CharacterSkin {
@@ -237,6 +366,10 @@ export interface CharactersData {
   identities: IdentityDef[];
   tags: TagDef[];
   attributes: AttributeDef[];
+  affinity_rules?: AffinityRules;
+  affinity_gifts?: AffinityGiftDef[];
+  affinity_locations?: AffinityLocationDef[];
+  affinity_ui_terms?: Record<string, LocalizedText>;
   level_up_costs: Record<string, LevelUpCostRow[]>;
   exp_materials: ExpMaterial[];
   characters: Character[];
@@ -248,11 +381,22 @@ export const charactersData = loadWikiJson<CharactersData>('characters.json');
 export const characters = charactersData.characters
   .filter((character) => (character.skills ?? []).length > 0)
   .sort((a, b) => a.id - b.id);
+export const characterById = new Map(characters.map((c) => [c.id, c]));
 export const elements = [...charactersData.elements].sort((a, b) => a.id - b.id);
 export const identities = [...charactersData.identities].sort((a, b) => a.id - b.id);
 export const characterTags = [...charactersData.tags].sort((a, b) => a.id - b.id);
 export const attributes = charactersData.attributes;
 export const expMaterials = charactersData.exp_materials;
+export const affinityRules: AffinityRules | null = charactersData.affinity_rules ?? null;
+export const affinityGifts: AffinityGiftDef[] = charactersData.affinity_gifts ?? [];
+export const affinityGiftByItemId = new Map(affinityGifts.map((g) => [g.item_id, g]));
+export const affinityLocations: AffinityLocationDef[] = charactersData.affinity_locations ?? [];
+export const affinityLocationById = new Map(affinityLocations.map((l) => [l.id, l]));
+export const affinityUiTerms: Record<string, LocalizedText> = charactersData.affinity_ui_terms ?? {};
+
+export function affinityTerm(key: string, lang: Locale, fallback = ''): string {
+  return textOf(affinityUiTerms[key], lang) || fallback;
+}
 
 /** 角色升级消耗（按稀有度），未收录时返回空数组 */
 export function characterLevelUpCosts(character: Character): LevelUpCostRow[] {

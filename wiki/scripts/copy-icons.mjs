@@ -232,14 +232,17 @@ function isFresh(src, dest) {
 
 // Tiered WebP encoding policy — keep FULL_ART_PREFIXES strictly aligned with src/data/paths.ts -> FULL_ART_PREFIXES!
 const DISPLAY_RULES = [
-  // 6 large artwork prefixes (emit both display WebP and high-res *-full.webp for Lightbox)
+  // 8 large artwork prefixes (emit both display WebP and high-res *-full.webp for Lightbox)
   { prefix: 'Character/Bg/', maxWidth: 1600, quality: 84, alpha: false, full: { maxWidth: 1920, quality: 90, alpha: false } },
   { prefix: 'Character/GachaResultCharacter/', maxWidth: 960, quality: 86, alpha: true, full: { maxWidth: 1920, quality: 90, alpha: true } },
   { prefix: 'Character/GachaResultCharacter_New/', maxWidth: 420, quality: 84, alpha: true, full: { maxWidth: 1440, quality: 90, alpha: true } },
   { prefix: 'Character/TransparentIllustration/', maxWidth: 960, quality: 86, alpha: true, full: { maxWidth: 1920, quality: 90, alpha: true } },
   { prefix: 'Character/CharacterWeapon_Middle/', maxWidth: 560, quality: 82, alpha: false, full: { maxWidth: 1440, quality: 90, alpha: false } },
   { prefix: 'Character/GachaResultWeapon_BG/', maxWidth: 484, quality: 84, alpha: true, full: { maxWidth: 1440, quality: 90, alpha: true } },
+  { prefix: 'AffinityUI/Photo/', maxWidth: 960, quality: 86, alpha: false, full: { maxWidth: 1280, quality: 92, alpha: false } },
+  { prefix: 'AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_', maxWidth: 960, quality: 84, alpha: false, full: { maxWidth: 1920, quality: 90, alpha: false } },
   // Medium artwork & scene backdrops
+  { prefix: 'sprites/CommonSubModule/SubModule_AffinityUI/Date/', maxDim: 720, quality: 86, alpha: false },
   { prefix: 'Character/SkinDisplayIcon/', maxDim: null, quality: 88, alpha: true },
   { prefix: 'Team/CharacterHead/', maxWidth: 320, quality: 85, alpha: true },
   { prefix: 'Character/CharacterBust_HUD/', maxWidth: 320, quality: 85, alpha: true },

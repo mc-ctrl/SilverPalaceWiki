@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "schema_version": "1.2",
-    "generated_at": "2026-12-21T11:40:06+0800",
-    "description": "Structured Item data for Release wiki consumption (12 languages, AccessPathIDs + DescParams + disambiguation metadata)",
+    "schema_version": "1.3",
+    "generated_at": "2026-12-21T12:27:40+0800",
+    "description": "Structured Item data for Release wiki consumption (12 languages, AccessPathIDs + DescParams + disambiguation & affinity gift metadata)",
     "source_files": [
       "Data/TableData/Binary/Client/p/itemtable.json (P_ItemTable)",
       "Data/TableData/Binary/Client/c/itemuitable.json (C_ItemUITable)",
@@ -11,6 +11,7 @@
       "Data/TableData/Binary/Client/c/accesspathtable.json (C_AccessPathTable)",
       "Data/TableData/Binary/Client/c/systemjumptable.json (C_SystemJumpTable)",
       "Data/TableData/Binary/Client/p/affinitylevel.json (P_AffinityLevel)",
+      "Data/TableData/Binary/Client/p/affinitygift.json (P_AffinityGift)",
       "Data/TableData/Binary/Client/c/characterclienttable.json (C_CharacterClientTable)",
       "Data/TableData/Binary/Client/p/wantedpostertable.json (P_WantedPosterTable)",
       "Data/TableData/Binary/Client/p/headicontable.json (P_HeadIconTable)",
@@ -70336,7 +70337,16 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 200,
+        "extra_exp": 200,
+        "prefer_character_ids": [
+          1501,
+          1507
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900002,
@@ -70436,7 +70446,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 200,
+        "extra_exp": 200,
+        "prefer_character_ids": [
+          1006,
+          1007,
+          1504
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900003,
@@ -70536,7 +70556,18 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 100,
+        "extra_exp": 100,
+        "prefer_character_ids": [
+          1004,
+          1505,
+          1009,
+          1509
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900004,
@@ -70636,7 +70667,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 200,
+        "extra_exp": 200,
+        "prefer_character_ids": [
+          1502,
+          1503,
+          1013
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900005,
@@ -70736,7 +70777,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 200,
+        "extra_exp": 200,
+        "prefer_character_ids": [
+          1016,
+          1009,
+          1509
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900006,
@@ -70836,7 +70887,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 200,
+        "extra_exp": 200,
+        "prefer_character_ids": [
+          1004,
+          1003,
+          1016
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900007,
@@ -70936,7 +70997,18 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 100,
+        "extra_exp": 100,
+        "prefer_character_ids": [
+          1007,
+          1005,
+          1502,
+          1014
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900008,
@@ -71036,7 +71108,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 200,
+        "extra_exp": 200,
+        "prefer_character_ids": [
+          1006,
+          1008,
+          1010
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900009,
@@ -71136,7 +71218,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 100,
+        "extra_exp": 100,
+        "prefer_character_ids": [
+          1003,
+          1501,
+          1509
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900010,
@@ -71236,7 +71328,18 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 200,
+        "extra_exp": 200,
+        "prefer_character_ids": [
+          1504,
+          1507,
+          1014,
+          1011
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900011,
@@ -71336,7 +71439,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 200,
+        "extra_exp": 200,
+        "prefer_character_ids": [
+          1501,
+          1005,
+          1011
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900012,
@@ -71436,7 +71549,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 100,
+        "extra_exp": 100,
+        "prefer_character_ids": [
+          1504,
+          1016,
+          1011
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900013,
@@ -71536,7 +71659,18 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 100,
+        "extra_exp": 100,
+        "prefer_character_ids": [
+          1004,
+          1505,
+          1006,
+          1013
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900014,
@@ -71636,7 +71770,18 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 100,
+        "extra_exp": 100,
+        "prefer_character_ids": [
+          1007,
+          1008,
+          1507,
+          1010
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900015,
@@ -71736,7 +71881,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 100,
+        "extra_exp": 100,
+        "prefer_character_ids": [
+          1003,
+          1503,
+          1008
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900016,
@@ -71836,7 +71991,15 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 100,
+        "extra_exp": 100,
+        "prefer_character_ids": [
+          1502
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900017,
@@ -71936,7 +72099,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 200,
+        "extra_exp": 200,
+        "prefer_character_ids": [
+          1505,
+          1014,
+          1013
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900018,
@@ -72036,7 +72209,17 @@
             "th": "แลกเปลี่ยนข่าววงใน"
           }
         }
-      ]
+      ],
+      "affinity_gift": {
+        "basic_exp": 100,
+        "extra_exp": 100,
+        "prefer_character_ids": [
+          1005,
+          1009,
+          1010
+        ],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900019,
@@ -75736,7 +75919,15 @@
       "hold_limit": 99999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_gift": {
+        "basic_exp": 1000,
+        "extra_exp": 0,
+        "prefer_character_ids": [],
+        "limit_character_ids": [
+          1003
+        ]
+      }
     },
     {
       "id": 21900066,
@@ -75813,7 +76004,15 @@
       "hold_limit": 99999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_gift": {
+        "basic_exp": 1000,
+        "extra_exp": 0,
+        "prefer_character_ids": [],
+        "limit_character_ids": [
+          1006
+        ]
+      }
     },
     {
       "id": 21900067,
@@ -75890,7 +76089,15 @@
       "hold_limit": 99999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_gift": {
+        "basic_exp": 1000,
+        "extra_exp": 0,
+        "prefer_character_ids": [],
+        "limit_character_ids": [
+          1505
+        ]
+      }
     },
     {
       "id": 21900068,
@@ -75967,7 +76174,15 @@
       "hold_limit": 99999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_gift": {
+        "basic_exp": 1000,
+        "extra_exp": 0,
+        "prefer_character_ids": [],
+        "limit_character_ids": [
+          1502
+        ]
+      }
     },
     {
       "id": 21900069,
@@ -76044,7 +76259,15 @@
       "hold_limit": 99999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_gift": {
+        "basic_exp": 1000,
+        "extra_exp": 0,
+        "prefer_character_ids": [],
+        "limit_character_ids": [
+          1009
+        ]
+      }
     },
     {
       "id": 21900070,
@@ -76121,7 +76344,15 @@
       "hold_limit": 99999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_gift": {
+        "basic_exp": 1000,
+        "extra_exp": 0,
+        "prefer_character_ids": [],
+        "limit_character_ids": [
+          1008
+        ]
+      }
     },
     {
       "id": 21900071,
@@ -76275,7 +76506,15 @@
       "hold_limit": 99999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_gift": {
+        "basic_exp": 1000,
+        "extra_exp": 0,
+        "prefer_character_ids": [],
+        "limit_character_ids": [
+          1504
+        ]
+      }
     },
     {
       "id": 21900073,
@@ -76352,7 +76591,15 @@
       "hold_limit": 99999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_gift": {
+        "basic_exp": 1000,
+        "extra_exp": 0,
+        "prefer_character_ids": [],
+        "limit_character_ids": [
+          1016
+        ]
+      }
     },
     {
       "id": 21900074,
@@ -76429,7 +76676,13 @@
       "hold_limit": 99999,
       "use_limit": 0,
       "limit_discard": 0,
-      "sources": []
+      "sources": [],
+      "affinity_gift": {
+        "basic_exp": 400,
+        "extra_exp": 0,
+        "prefer_character_ids": [],
+        "limit_character_ids": []
+      }
     },
     {
       "id": 21900075,

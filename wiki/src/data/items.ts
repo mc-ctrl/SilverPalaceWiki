@@ -53,6 +53,13 @@ export interface ItemTypeRow {
   names: LocalizedText;
 }
 
+export interface AffinityGiftInfo {
+  basic_exp: number;
+  extra_exp: number;
+  prefer_character_ids: number[];
+  limit_character_ids: number[];
+}
+
 export interface Item {
   id: number;
   names: LocalizedText;
@@ -75,6 +82,7 @@ export interface Item {
   affinity_character_id?: number;
   affinity_level?: number;
   affinity_levels?: number[];
+  affinity_gift?: AffinityGiftInfo;
   hotel_layer_id?: number;
   hotel_layer_names?: LocalizedText;
   show_strategy?: number;

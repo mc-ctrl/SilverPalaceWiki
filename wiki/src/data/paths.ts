@@ -10,7 +10,7 @@ export function withBase(p: string): string {
   return BASE_NO_SLASH + p;
 }
 
-/** 生成灯箱高画质版 `*-full.webp` 的 6 类大立绘/原画前缀（须与 scripts/copy-icons.mjs 严格一致） */
+/** 生成灯箱高画质版 `*-full.webp` 的 8 类大立绘/原画/CG 前缀（须与 scripts/copy-icons.mjs 严格一致） */
 const FULL_ART_PREFIXES: readonly string[] = [
   '/icons/Character/Bg/',
   '/icons/Character/GachaResultCharacter/',
@@ -18,6 +18,8 @@ const FULL_ART_PREFIXES: readonly string[] = [
   '/icons/Character/TransparentIllustration/',
   '/icons/Character/CharacterWeapon_Middle/',
   '/icons/Character/GachaResultWeapon_BG/',
+  '/icons/AffinityUI/Photo/',
+  '/icons/AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_',
 ];
 
 /** 将 /icons/.../*.png|.jpg 路径幂等归一化为统一 WebP 路径。 */

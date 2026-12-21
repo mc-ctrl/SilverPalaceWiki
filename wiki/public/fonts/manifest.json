@@ -1,48 +1,48 @@
 {
-  "inputDigest": "36abd78d5e7589d77e81afa96088a45ccccec59fe4425d7c371a56d36d1385a0",
+  "inputDigest": "203877c3434921da431f019085347398ff7c565f4edf9071da50a2b9a0a15c3f",
   "files": [
-    "noto-serif-zh-core.ed12c4c2.woff2",
-    "noto-serif-zh-ext.75c887f2.woff2",
-    "noto-serif-zhtw-core.fa2bdd05.woff2",
-    "noto-serif-zhtw-ext.398047e9.woff2",
-    "noto-serif-ja-core.cf50c638.woff2",
-    "noto-serif-ja-ext.228806ce.woff2"
+    "noto-serif-zh-core.ca36d186.woff2",
+    "noto-serif-zh-ext.7647ce9a.woff2",
+    "noto-serif-zhtw-core.df11b8ef.woff2",
+    "noto-serif-zhtw-ext.c97df648.woff2",
+    "noto-serif-ja-core.93afccc0.woff2",
+    "noto-serif-ja-ext.044786eb.woff2"
   ],
   "report": {
     "zh": {
       "core": [
         1122,
-        408.1,
-        "noto-serif-zh-core.ed12c4c2.woff2"
+        407.8,
+        "noto-serif-zh-core.ca36d186.woff2"
       ],
       "ext": [
-        1088,
-        435.7,
-        "noto-serif-zh-ext.75c887f2.woff2"
+        1117,
+        446.9,
+        "noto-serif-zh-ext.7647ce9a.woff2"
       ]
     },
     "zhtw": {
       "core": [
         1218,
-        504.3,
-        "noto-serif-zhtw-core.fa2bdd05.woff2"
+        504,
+        "noto-serif-zhtw-core.df11b8ef.woff2"
       ],
       "ext": [
-        1191,
-        534.9,
-        "noto-serif-zhtw-ext.398047e9.woff2"
+        1223,
+        548.5,
+        "noto-serif-zhtw-ext.c97df648.woff2"
       ]
     },
     "ja": {
       "core": [
-        887,
-        376.4,
-        "noto-serif-ja-core.cf50c638.woff2"
+        890,
+        377.7,
+        "noto-serif-ja-core.93afccc0.woff2"
       ],
       "ext": [
-        905,
-        384.7,
-        "noto-serif-ja-ext.228806ce.woff2"
+        925,
+        393.1,
+        "noto-serif-ja-ext.044786eb.woff2"
       ]
     }
   }
