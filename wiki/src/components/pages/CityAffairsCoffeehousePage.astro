@@ -4,12 +4,21 @@ import ItemLink from '../ItemLink.astro';
 import CityAffairsReplayBadge from '../CityAffairsReplayBadge.astro';
 import { UI } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
-import { cityAffairsData, coffeehouse } from '../../data/cityAffairs';
+import {
+  cityAffairsData,
+  coffeehouse,
+  coffeeAddinGroupById,
+} from '../../data/cityAffairs';
 import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 import { renderRichText, stripRichText } from '../../data/richText';
 import { textOf } from '../../data/shared';
 import { sparrowMailById } from '../../data/sparrowMail';
-import { assetUrl, moduleHref, sparrowMailHref } from '../../data/paths';
+import {
+  assetUrl,
+  cityAffairsCoffeeStageHref,
+  moduleHref,
+  sparrowMailHref,
+} from '../../data/paths';
 
 interface Props {
   path: string;
@@ -47,6 +56,11 @@ const cupLargeBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeCupLarge);
 const relMailLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRelatedMailLabel);
 const ruleSummaryBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].officialRuleSummary);
 const guideBodyBind = p.th(cityAffairsData.config.official_guides.coffee.body);
+const viewDetailBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].viewDetailBtn);
+const grindBadgeBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeGrindBadge);
+const endlessSummaryBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeEndlessSummaryFmt);
+const groupMultiBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeGroupMultiTag);
+const groupSingleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeGroupSingleTag);
 const orderSearchAttrs = p.bindAttrs({
   placeholder: (l) => CITY_AFFAIRS_STRINGS[l].coffeeOrdersSearchPlaceholder,
 });
@@ -94,14 +108,40 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].coffeeTitle} · $
           const descZhClean = stripRichText(textOf(stage.descriptions, 'zh')).trim();
           const showDesc = Boolean(descZhClean && descZhClean !== nmBind.text.trim());
           const descBind = showDesc ? p.th(stage.descriptions) : null;
+          const timeBind = p.tf((l) =>
+            (stage.mode === 'endless'
+              ? CITY_AFFAIRS_STRINGS[l].coffeeInitTimeFmt
+              : CITY_AFFAIRS_STRINGS[l].coffeeTimeLimitFmt
+            ).replace('{n}', String(stage.stage_time_sec)),
+          );
+          const ordCountBind = p.tf((l) =>
+            CITY_AFFAIRS_STRINGS[l].coffeeOrderCountFmt.replace('{n}', String(stage.summary.order_count)),
+          );
+          const detailHref = cityAffairsCoffeeStageHref(stage.id);
           return (
             <article id={`stage-${stage.id}`} class="ca-stage-card">
               <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                <h3 class="ca-card-item__name" style="margin: 0;" {...nmBind.attrs}>{nmBind.text}</h3>
+                <h3 class="ca-card-item__name" style="margin: 0;">
+                  <a class="ca-inline-title-link" href={detailHref}>
+                    <span {...nmBind.attrs}>{nmBind.text}</span>
+                  </a>
+                </h3>
                 {stage.mode === 'endless' ? (
                   <span class="ca-badge ca-badge--brass" {...endlessTagBind.attrs}>{endlessTagBind.text}</span>
                 ) : (
                   <span class="ca-badge" {...normalTagBind.attrs}>{normalTagBind.text}</span>
+                )}
+              </div>
+              <div class="ca-ex-card__badges">
+                <span class="ca-badge mono-num" {...timeBind.attrs}>{timeBind.text}</span>
+                {stage.need_grind && (
+                  <span class="ca-badge ca-badge--crimson" {...grindBadgeBind.attrs}>{grindBadgeBind.text}</span>
+                )}
+                {stage.mode === 'normal' && (
+                  <span class="ca-badge mono-num" {...ordCountBind.attrs}>{ordCountBind.text}</span>
+                )}
+                {stage.star_conditions && (
+                  <span class="ca-badge mono-num">★ {fmtNum(stage.star_conditions.target_score)}</span>
                 )}
               </div>
               {descBind && <p class="ca-card-item__desc" {...descBind.attrs} set:html={descBind.html} />}
@@ -126,15 +166,28 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].coffeeTitle} · $
                   </div>
                 </div>
               ) : (
-                <div class="ca-reward-list">
-                  {stage.endless_tiers.map((tier) => (
-                    <span class="ca-badge mono-num">
-                      {fmtNum(tier.score)} → ×{tier.reward_boxes}
-                    </span>
-                  ))}
+                <div>
+                  <div class="ca-ex-card__sub" style="margin-bottom: 6px;" {...endlessSummaryBind.attrs}>
+                    {endlessSummaryBind.text}
+                  </div>
+                  <div class="ca-reward-list">
+                    {[500, 5000, 10000, 25000].map((sc) => {
+                      const tier = stage.endless_tiers.find((t) => t.score === sc);
+                      return tier ? (
+                        <span class="ca-badge mono-num">
+                          {fmtNum(tier.score)} → ×{tier.reward_boxes}
+                        </span>
+                      ) : null;
+                    })}
+                  </div>
                 </div>
               )}
-              <CityAffairsReplayBadge cost={stage.replay_cost} coins={stage.replay_coins} p={p} />
+              <div class="ca-stage-card__foot">
+                <CityAffairsReplayBadge cost={stage.replay_cost} coins={stage.replay_coins} p={p} />
+                <a class="ca-detail-cta" href={detailHref}>
+                  <span {...viewDetailBind.attrs}>{viewDetailBind.text}</span>
+                </a>
+              </div>
             </article>
           );
         })}
@@ -169,7 +222,11 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].coffeeTitle} · $
       <div class="ca-recipe-grid">
         {coffeehouse.addins.map((a) => {
           const nm = p.t(a.names);
-          const grpBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeGroupFmt.replace('{n}', String(a.group_id)));
+          const grpObj = coffeeAddinGroupById.get(a.group_id);
+          const grpBind = grpObj
+            ? p.t(grpObj.names)
+            : p.tf((l) => CITY_AFFAIRS_STRINGS[l].coffeeGroupFmt.replace('{n}', String(a.group_id)));
+          const modeTagBind = grpObj?.is_single ? groupSingleBind : groupMultiBind;
           const iconUrl = assetUrl(a.icon);
           return (
             <div class="ca-recipe-card">
@@ -178,6 +235,7 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].coffeeTitle} · $
                 <strong {...nm.attrs}>{nm.text}</strong>
                 <div class="ca-ex-card__badges" style="margin-top: 4px;">
                   <span class="ca-badge" {...grpBind.attrs}>{grpBind.text}</span>
+                  <span class="ca-badge" {...modeTagBind.attrs}>{modeTagBind.text}</span>
                   {a.needs_foam && (
                     <span class="ca-badge ca-badge--brass" {...foamBadgeBind.attrs}>{foamBadgeBind.text}</span>
                   )}

@@ -20,6 +20,7 @@ import {
   achievementHref,
   assetUrl,
   characterCityAffairsHref,
+  cityAffairsBalatroStageHref,
   cityAffairsExchangeTabHref,
   cityAffairsJokerAnchorHref,
   moduleHref,
@@ -85,6 +86,11 @@ const sojournTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgSojournTitle);
 const milestoneBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgSojournMilestone);
 const bpLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgBestPointLabel);
 const hellLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgHellRoundLabel);
+const roundsColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRoundsCol);
+const maxGoalColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgMaxGoalCol);
+const fateColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgFateCol);
+const discardMinusBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgDiscardMinusTag);
+const viewDetailBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].viewDetailBtn);
 const relMailLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRelatedMailLabel);
 const relAchLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRelatedAchLabel);
 const stoneNoIconBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgStoneCardNoIcon);
@@ -536,22 +542,50 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].sgTitle} · ${UI[
                   <thead>
                     <tr>
                       <th {...stageColBind.attrs}>{stageColBind.text}</th>
+                      <th {...roundsColBind.attrs}>{roundsColBind.text}</th>
+                      <th {...maxGoalColBind.attrs}>{maxGoalColBind.text}</th>
+                      <th {...fateColBind.attrs}>{fateColBind.text}</th>
                       <th {...bpLabelBind.attrs}>{bpLabelBind.text}</th>
-                      <th {...hellLabelBind.attrs}>{hellLabelBind.text}</th>
                       <th {...firstClearColBind.attrs}>{firstClearColBind.text}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {deck.levels.map((lv) => {
                       const lvName = p.t(lv.names);
+                      const stageHref = cityAffairsBalatroStageHref(lv.id);
                       return (
                         <tr>
-                          <td class="ca-stage-name-cell"><span {...lvName.attrs}>{lvName.text}</span></td>
+                          <td class="ca-stage-name-cell">
+                            <a class="ca-inline-title-link" href={stageHref}>
+                              <span {...lvName.attrs}>{lvName.text}</span>
+                            </a>
+                            <div class="ca-ex-card__badges" style="margin-top: 4px;">
+                              {lv.discards_modifier < 0 && (
+                                <span class="ca-badge ca-badge--crimson" {...discardMinusBind.attrs}>
+                                  {discardMinusBind.text}
+                                </span>
+                              )}
+                              {lv.hell_start_round > 0 && (
+                                <span class="ca-badge mono-num" title={hellLabelBind.text}>R{lv.hell_start_round}+</span>
+                              )}
+                            </div>
+                          </td>
+                          <td class="mono-num">{lv.round_count}</td>
+                          <td class="mono-num">{fmtNum(lv.max_goal_point)}</td>
+                          <td class="mono-num">
+                            <span class:list={['ca-badge', lv.fate_rate > 0 && 'ca-badge--brass']}>
+                              {lv.fate_rate}%
+                            </span>
+                          </td>
                           <td class="mono-num">{fmtNum(lv.best_point)}</td>
-                          <td class="mono-num">{lv.hell_start_round > 0 ? `R${lv.hell_start_round}` : '—'}</td>
                           <td>
-                            <div class="ca-reward-list">
-                              {lv.rewards.map((rw) => <ItemLink itemId={rw.item_id} count={rw.count} p={p} />)}
+                            <div class="ca-stage-cell-tail">
+                              <div class="ca-reward-list">
+                                {lv.rewards.map((rw) => <ItemLink itemId={rw.item_id} count={rw.count} p={p} />)}
+                              </div>
+                              <a class="ca-detail-cta ca-detail-cta--sm" href={stageHref}>
+                                <span {...viewDetailBind.attrs}>{viewDetailBind.text}</span>
+                              </a>
                             </div>
                           </td>
                         </tr>

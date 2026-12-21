@@ -1,0 +1,185 @@
+---
+import type { BalatroPveRound } from '../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../data/cityAffairsStrings';
+import type { PageI18nCollector } from '../data/pageI18n';
+
+interface Props {
+  rounds: BalatroPveRound[];
+  hellStartRound: number;
+  levelId: number;
+  p: PageI18nCollector;
+}
+
+const { rounds, hellStartRound, levelId, p } = Astro.props;
+
+const W = 760;
+const H = 250;
+const padL = 58;
+const padR = 26;
+const padT = 26;
+const padB = 34;
+const innerW = W - padL - padR;
+const innerH = H - padT - padB;
+
+const goals = rounds.map((r) => Math.max(1, r.goal_point));
+const minLog = Math.floor(Math.log10(Math.min(...goals, 100)));
+const maxLog = Math.ceil(Math.log10(Math.max(...goals, 1000)) * 2) / 2;
+const logSpan = Math.max(0.5, maxLog - minLog);
+
+const xOf = (idx: number) =>
+  rounds.length <= 1 ? padL + innerW / 2 : padL + (idx / (rounds.length - 1)) * innerW;
+const yOf = (val: number) => {
+  const lv = Math.log10(Math.max(1, val));
+  const ratio = (lv - minLog) / logSpan;
+  return padT + innerH - Math.max(0, Math.min(1, ratio)) * innerH;
+};
+
+const fmtShort = (n: number): string => {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(n % 1_000 === 0 ? 0 : 1)}K`;
+  return String(n);
+};
+
+const points = rounds.map((r, idx) => ({
+  ...r,
+  idx,
+  x: xOf(idx),
+  y: yOf(r.goal_point),
+}));
+
+const lineD = points
+  .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+  .join(' ');
+const areaD =
+  points.length > 0
+    ? `${lineD} L ${points[points.length - 1].x.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`
+    : '';
+
+const hellStartIdx = points.findIndex((pt) => pt.is_hell);
+const hellZoneX =
+  hellStartIdx >= 0
+    ? hellStartIdx === 0
+      ? padL
+      : (points[hellStartIdx - 1].x + points[hellStartIdx].x) / 2
+    : null;
+
+const yTicks: Array<{ val: number; y: number; label: string }> = [];
+for (let exp = Math.ceil(minLog); exp <= Math.floor(maxLog); exp += 1) {
+  const val = Math.pow(10, exp);
+  yTicks.push({ val, y: yOf(val), label: fmtShort(val) });
+}
+
+// Highlight labels on first, last normal, hell start, and final round
+const labelIndices = new Set<number>([0, points.length - 1]);
+if (hellStartIdx > 0) {
+  labelIndices.add(hellStartIdx - 1);
+  labelIndices.add(hellStartIdx);
+}
+if (points.length >= 16) {
+  labelIndices.add(Math.floor(points.length / 2));
+}
+
+const renderPoints = points.map((pt) => ({
+  ...pt,
+  showX:
+    points.length <= 12 ||
+    pt.idx === 0 ||
+    pt.idx === points.length - 1 ||
+    pt.round % 3 === 0 ||
+    pt.round === hellStartRound,
+  showVal: labelIndices.has(pt.idx),
+  anchor: pt.idx === 0 ? 'start' : pt.idx === points.length - 1 ? 'end' : 'middle',
+}));
+
+const normalZoneBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgCurveNormalZone);
+const hellZoneBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgCurveHellZone);
+---
+{points.length > 0 && (
+  <div class="ca-curve-wrap">
+    <div class="ca-curve-legend">
+      <span class="ca-curve-legend__item">
+        <span class="ca-legend-dot" style="background: var(--accent-brass-hi); border-color: var(--accent-brass);" />
+        <span {...normalZoneBind.attrs}>{normalZoneBind.text}</span>
+      </span>
+      {hellStartIdx >= 0 && (
+        <span class="ca-curve-legend__item">
+          <span class="ca-legend-dot" style="background: #f87171; border-color: #991b1b;" />
+          <span {...hellZoneBind.attrs}>{hellZoneBind.text}</span>
+          <span class="mono-num">(R{hellStartRound}+)</span>
+        </span>
+      )}
+    </div>
+    <svg class="ca-curve-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Level ${levelId} Score Curve`}>
+      <defs>
+        <linearGradient id={`sg-area-${levelId}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--accent-brass-hi)" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="var(--accent-brass-hi)" stop-opacity="0.02" />
+        </linearGradient>
+      </defs>
+
+      {/* Hell zone shading */}
+      {hellZoneX != null && (
+        <g>
+          <rect
+            x={hellZoneX.toFixed(1)}
+            y={padT}
+            width={(W - padR - hellZoneX).toFixed(1)}
+            height={innerH}
+            class="ca-curve-svg__hell-bg"
+          />
+          <line
+            x1={hellZoneX.toFixed(1)}
+            y1={padT}
+            x2={hellZoneX.toFixed(1)}
+            y2={padT + innerH}
+            class="ca-curve-svg__hell-line"
+            stroke-dasharray="4 4"
+          />
+        </g>
+      )}
+
+      {/* Horizontal log ticks */}
+      {yTicks.map((tk) => (
+        <g>
+          <line x1={padL} y1={tk.y.toFixed(1)} x2={W - padR} y2={tk.y.toFixed(1)} class="ca-curve-svg__grid" />
+          <text x={padL - 8} y={(tk.y + 4).toFixed(1)} text-anchor="end" class="ca-curve-svg__axis">
+            {tk.label}
+          </text>
+        </g>
+      ))}
+
+      {/* Area & curve line */}
+      <path d={areaD} fill={`url(#sg-area-${levelId})`} />
+      <path d={lineD} fill="none" class="ca-curve-svg__line" stroke-linejoin="round" stroke-linecap="round" />
+
+      {/* X axis round labels & points */}
+      {renderPoints.map((pt) => (
+        <g>
+          {pt.showX && (
+            <text x={pt.x.toFixed(1)} y={H - 10} text-anchor="middle" class="ca-curve-svg__axis">
+              R{pt.round}
+            </text>
+          )}
+          <circle
+            cx={pt.x.toFixed(1)}
+            cy={pt.y.toFixed(1)}
+            r={pt.is_hell ? 4.5 : 4}
+            class={pt.is_hell ? 'ca-curve-svg__pt ca-curve-svg__pt--hell' : 'ca-curve-svg__pt'}
+          >
+            <title>{`R${pt.round}: ${new Intl.NumberFormat('en-US').format(pt.goal_point)}`}</title>
+          </circle>
+          {pt.showVal && (
+            <text
+              x={pt.x.toFixed(1)}
+              y={(pt.y - 9).toFixed(1)}
+              text-anchor={pt.anchor}
+              class={pt.is_hell ? 'ca-curve-svg__val ca-curve-svg__val--hell' : 'ca-curve-svg__val'}
+            >
+              {fmtShort(pt.goal_point)}
+            </text>
+          )}
+        </g>
+      ))}
+    </svg>
+  </div>
+)}

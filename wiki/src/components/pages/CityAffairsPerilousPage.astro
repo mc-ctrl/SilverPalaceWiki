@@ -6,6 +6,7 @@ import { PageI18nCollector } from '../../data/pageI18n';
 import { cityAffairsData, perilous } from '../../data/cityAffairs';
 import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 import { enemies, enemyName } from '../../data/enemies';
+import { textOf } from '../../data/shared';
 import { assetUrl, enemyHref, moduleHref } from '../../data/paths';
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
 const { path } = Astro.props;
 const ui = UI.zh;
 const p = new PageI18nCollector();
+const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
 
 const enemyById = new Map(enemies.map((e) => [e.id, e]));
 const personalityById = new Map(perilous.personalities.map((pr) => [pr.id, pr]));
@@ -37,12 +39,54 @@ const profilesTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousProfilesTi
 const personalitiesTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousPersonalitiesTitle);
 const linkedEnemiesBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousLinkedEnemies);
 const filterAllBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].filterAll);
+const dangerAllBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousDangerAll);
 const targetColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousTargetCol);
 const regionColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousRegionCol);
 const coordsColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousCoordsCol);
 const rangeColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousRangeCol);
+const subProfColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousSubregionProfilesCol);
+const patrolLoopBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousPatrolLoop);
+const patrolShuttleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousPatrolShuttle);
 const personalitiesColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousPersonalitiesCol);
+const observeColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousObserveCol);
+const chestColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousChestCol);
+const wavesColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousWavesCol);
 const rewardsColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousRewardsCol);
+const transformedTagBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousTransformedTag);
+const soloFightTagBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousSoloFightTag);
+const globalTemplateBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousGlobalTemplateTag);
+const eliteTagBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousEliteTag);
+const normalTagBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousNormalTag);
+
+const barragesTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousBarragesTitle);
+const barragesLeadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousBarragesLead);
+const barrageAllBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousBarrageAll);
+const barrageRedBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousBarrageRed);
+const barrageWhiteBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousBarrageWhite);
+const showBarragesBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousShowBarragesBtn);
+const barrageSearchAttrs = p.bindAttrs({
+  placeholder: (l) => CITY_AFFAIRS_STRINGS[l].perilousBarrageSearchPlaceholder,
+});
+
+const obsCfg = perilous.observe_config;
+const obsRuleBind = p.tf((l) =>
+  CITY_AFFAIRS_STRINGS[l].perilousObserveRuleFmt
+    .replace('{one}', String((obsCfg.one_turn_ms / 1000).toFixed(1)))
+    .replace('{min}', String((obsCfg.turn_min_ms / 1000).toFixed(1)))
+    .replace('{max}', String((obsCfg.turn_max_ms / 1000).toFixed(1)))
+    .replace('{show}', String((obsCfg.barrage_min_show_ms / 1000).toFixed(1))),
+);
+
+const dangerLevels = [1, 2, 3].map((lv) => ({
+  lv,
+  bind: p.tf((l) => CITY_AFFAIRS_STRINGS[l].perilousDangerFmt.replace('{n}', String(lv))),
+}));
+
+const fmtRangePair = (arr: number[]) => {
+  if (!arr || arr.length === 0) return '—';
+  if (arr.length === 1 || arr[0] === arr[1]) return String(arr[0]);
+  return `${arr[0]}–${arr[1]}`;
+};
 
 const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} · ${UI[l].cityAffairsTitle}`);
 ---
@@ -62,6 +106,13 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
     <a class="ca-back-link" href={moduleHref('city-affairs')}>
       <span {...backBind.attrs}>{backBind.text}</span>
     </a>
+    <div class="ca-char-chips">
+      {perilous.chests.map((ch) => (
+        <span class="ca-badge ca-badge--brass mono-num">
+          Lv.{ch.danger_degrees.join('/')} · {ch.stamina_cost} → {fmtNum(ch.coins)}
+        </span>
+      ))}
+    </div>
   </div>
 
   <div class="page-heading">
@@ -122,7 +173,7 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
       </div>
     </section>
 
-    <!-- Shared Filter Bar for Spots & Profiles -->
+    <!-- Shared Filter Bar for Spots & Profiles (Target + Region + Danger) -->
     <div class="ca-toolbar" style="margin-top: 22px;">
       <div class="ca-toolbar__row">
         <div class="ca-pill-group">
@@ -149,9 +200,24 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
           {perilous.spots.length} / {perilous.spots.length}
         </span>
       </div>
+      <div class="ca-toolbar__row">
+        <div class="ca-pill-group">
+          <button type="button" class="ca-pill is-active" data-perilous-danger="">
+            <span {...dangerAllBind.attrs}>{dangerAllBind.text}</span>
+          </button>
+          {dangerLevels.map((dl) => (
+            <button type="button" class="ca-pill" data-perilous-danger={String(dl.lv)}>
+              <span {...dl.bind.attrs}>{dl.bind.text}</span>
+            </button>
+          ))}
+        </div>
+        <span class="ca-count-label" id="ca-perilous-profile-count">
+          {perilous.profiles.length} / {perilous.profiles.length}
+        </span>
+      </div>
     </div>
 
-    <!-- 16 Patrol Spots -->
+    <!-- 16 Patrol Spots (Authoritative SplineDataTable Districts) -->
     <section class="ca-section" style="margin-top: 12px;">
       <div class="ca-section__head">
         <h2 class="ca-section__title" {...spotsTitleBind.attrs}>{spotsTitleBind.text}</h2>
@@ -165,6 +231,7 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
               <th {...regionColBind.attrs}>{regionColBind.text}</th>
               <th {...coordsColBind.attrs}>{coordsColBind.text}</th>
               <th {...rangeColBind.attrs}>{rangeColBind.text}</th>
+              <th {...subProfColBind.attrs}>{subProfColBind.text}</th>
             </tr>
           </thead>
           <tbody>
@@ -186,14 +253,22 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
                     {sBind.text && (
                       <>
                         {' · '}
-                        <span {...sBind.attrs}>{sBind.text}</span>
+                        <strong {...sBind.attrs}>{sBind.text}</strong>
                       </>
                     )}
                   </td>
                   <td class="mono-num">
                     {sp.coords ? sp.coords.map((v) => Math.round(v)).join(', ') : '—'}
                   </td>
-                  <td class="mono-num">{sp.range}</td>
+                  <td>
+                    <span class="ca-badge" {...(sp.is_shuttle ? patrolShuttleBind.attrs : patrolLoopBind.attrs)}>
+                      {sp.is_shuttle ? patrolShuttleBind.text : patrolLoopBind.text}
+                    </span>{' '}
+                    <span class="mono-num">{Math.round(sp.range)}</span>
+                  </td>
+                  <td class="mono-num">
+                    {sp.subregion_profile_ids.length > 0 ? `${sp.subregion_profile_ids.length}` : '—'}
+                  </td>
                 </tr>
               );
             })}
@@ -202,12 +277,12 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
       </div>
     </section>
 
-    <!-- 6 Personalities -->
+    <!-- 6 Personalities & Observe Timing -->
     <section class="ca-section">
       <div class="ca-section__head">
         <h2 class="ca-section__title" {...personalitiesTitleBind.attrs}>{personalitiesTitleBind.text}</h2>
       </div>
-      <div class="ca-char-chips">
+      <div class="ca-char-chips" style="margin-bottom: 8px;">
         {perilous.personalities.map((pr) => {
           const pb = p.t(pr.names);
           return (
@@ -218,9 +293,10 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
           );
         })}
       </div>
+      <div class="ca-ex-card__sub mono-num" {...obsRuleBind.attrs}>{obsRuleBind.text}</div>
     </section>
 
-    <!-- 34 Profiles -->
+    <!-- 34 Profiles (With Danger, Observe Config, Chests & Expandable Battle Waves) -->
     <section class="ca-section">
       <div class="ca-section__head">
         <h2 class="ca-section__title" {...profilesTitleBind.attrs}>{profilesTitleBind.text}</h2>
@@ -232,7 +308,9 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
               <th>ID</th>
               <th {...targetColBind.attrs}>{targetColBind.text}</th>
               <th {...personalitiesColBind.attrs}>{personalitiesColBind.text}</th>
-              <th {...linkedEnemiesBind.attrs}>{linkedEnemiesBind.text}</th>
+              <th {...observeColBind.attrs}>{observeColBind.text}</th>
+              <th {...chestColBind.attrs}>{chestColBind.text}</th>
+              <th {...wavesColBind.attrs}>{wavesColBind.text}</th>
               <th {...rewardsColBind.attrs}>{rewardsColBind.text}</th>
             </tr>
           </thead>
@@ -243,12 +321,29 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
               const dBind = p.tf((l) =>
                 CITY_AFFAIRS_STRINGS[l].perilousDangerFmt.replace('{n}', String(pf.danger_degree)),
               );
+              const tfEnemy = pf.transformed_enemy ? enemyById.get(pf.transformed_enemy.enemy_id) : null;
+              const tfEnemyBind = tfEnemy ? p.tf((l) => enemyName(tfEnemy, l)) : null;
+              const extraWavesBind =
+                pf.battle_waves.length > 0
+                  ? p.tf((l) =>
+                      CITY_AFFAIRS_STRINGS[l].perilousExtraWavesFmt.replace('{n}', String(pf.battle_waves.length)),
+                    )
+                  : null;
               return (
-                <tr data-profile-row data-target={pf.target_key}>
+                <tr
+                  data-profile-row
+                  data-target={pf.target_key}
+                  data-danger={String(pf.danger_degree)}
+                >
                   <td class="mono-num">#{pf.id}</td>
                   <td>
-                    <strong {...tBind.attrs}>{tBind.text}</strong>{' '}
-                    <span class="ca-badge ca-badge--crimson" {...dBind.attrs}>{dBind.text}</span>
+                    <strong {...tBind.attrs}>{tBind.text}</strong>
+                    <div class="ca-ex-card__badges" style="margin-top: 4px;">
+                      <span class="ca-badge ca-badge--crimson" {...dBind.attrs}>{dBind.text}</span>
+                      {!pf.is_regional && (
+                        <span class="ca-badge" {...globalTemplateBind.attrs}>{globalTemplateBind.text}</span>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <div class="ca-char-chips">
@@ -263,19 +358,96 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
                       })}
                     </div>
                   </td>
-                  <td>
-                    <div class="ca-char-chips">
-                      {pf.enemy_ids.map((eid) => {
-                        const en = enemyById.get(eid);
-                        if (!en) return null;
-                        const eb = p.tf((l) => enemyName(en, l));
-                        return (
-                          <a class="ca-chip-link" href={enemyHref(eid)}>
-                            <span {...eb.attrs}>{eb.text}</span>
-                          </a>
-                        );
-                      })}
+                  <td class="mono-num">
+                    <div>{fmtRangePair(pf.observe_turns)}T · {fmtRangePair(pf.turn_barrages)}/T</div>
+                    <div class="ca-ex-card__sub" style="color: #f87171;">
+                      Red: {fmtRangePair(pf.red_barrages)}
                     </div>
+                  </td>
+                  <td class="mono-num">
+                    {pf.stamina_cost != null && pf.reward_coins != null ? (
+                      <span class="ca-badge ca-badge--brass">
+                        {pf.stamina_cost} → {fmtNum(pf.reward_coins)}
+                      </span>
+                    ) : (
+                      <span>—</span>
+                    )}
+                  </td>
+                  <td>
+                    {pf.transformed_enemy ? (
+                      <div class="ca-wave-cell">
+                        <div class="ca-char-chips">
+                          <span class="ca-badge" {...transformedTagBind.attrs}>{transformedTagBind.text}</span>
+                          {tfEnemy && tfEnemyBind ? (
+                            <a class="ca-chip-link" href={enemyHref(tfEnemy.id)}>
+                              <span {...tfEnemyBind.attrs}>{tfEnemyBind.text}</span>
+                            </a>
+                          ) : (
+                            <span class="mono-num">#{pf.transformed_enemy.enemy_id}</span>
+                          )}
+                          <span
+                            class:list={[
+                              'ca-badge',
+                              pf.transformed_enemy.monster_type === 'Elite' && 'ca-badge--crimson',
+                            ]}
+                            {...(pf.transformed_enemy.monster_type === 'Elite'
+                              ? eliteTagBind.attrs
+                              : normalTagBind.attrs)}
+                          >
+                            {pf.transformed_enemy.monster_type === 'Elite' ? eliteTagBind.text : normalTagBind.text}
+                          </span>
+                        </div>
+
+                        {pf.battle_waves.length > 0 && extraWavesBind ? (
+                          <details class="ca-mini-accordion" style="margin-top: 6px;">
+                            <summary>
+                              <span {...extraWavesBind.attrs}>{extraWavesBind.text}</span>
+                            </summary>
+                            <div class="ca-wave-drawer">
+                              {pf.battle_waves.map((w) => {
+                                const wb = p.tf((l) =>
+                                  CITY_AFFAIRS_STRINGS[l].perilousWaveFmt.replace('{n}', String(w.wave)),
+                                );
+                                return (
+                                  <div class="ca-wave-line">
+                                    <span class="ca-badge mono-num" {...wb.attrs}>{wb.text}</span>
+                                    <div class="ca-char-chips">
+                                      {w.enemies.map((we) => {
+                                        const en = enemyById.get(we.enemy_id);
+                                        const eb = en ? p.tf((l) => enemyName(en, l)) : null;
+                                        return (
+                                          <a class="ca-chip-link" href={enemyHref(we.enemy_id)}>
+                                            <span {...(eb?.attrs ?? {})}>{eb?.text ?? `#${we.enemy_id}`}</span>
+                                            <span class="mono-num">×{we.count}</span>
+                                          </a>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </details>
+                        ) : (
+                          <div class="ca-ex-card__sub" style="margin-top: 4px;" {...soloFightTagBind.attrs}>
+                            {soloFightTagBind.text}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div class="ca-char-chips">
+                        {pf.enemy_ids.map((eid) => {
+                          const en = enemyById.get(eid);
+                          if (!en) return null;
+                          const eb = p.tf((l) => enemyName(en, l));
+                          return (
+                            <a class="ca-chip-link" href={enemyHref(eid)}>
+                              <span {...eb.attrs}>{eb.text}</span>
+                            </a>
+                          );
+                        })}
+                      </div>
+                    )}
                   </td>
                   <td>
                     <div class="ca-reward-list">
@@ -288,6 +460,56 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].perilousTitle} ·
           </tbody>
         </table>
       </div>
+    </section>
+
+    <!-- Collapsible 157-Entry Observation Barrage Lexicon (40 Red / 117 White) -->
+    <section class="ca-section" id="barrages">
+      <div class="ca-section__head">
+        <h2 class="ca-section__title" {...barragesTitleBind.attrs}>{barragesTitleBind.text}</h2>
+      </div>
+      <p class="ca-section__lead" {...barragesLeadBind.attrs}>{barragesLeadBind.text}</p>
+
+      <details class="ca-guide-accordion" id="ca-perilous-barrages">
+        <summary><span {...showBarragesBind.attrs}>{showBarragesBind.text}</span></summary>
+        <div style="padding: 14px 16px; border-top: 1px solid var(--line-subtle);">
+          <div class="ca-toolbar" style="margin-bottom: 12px;">
+            <div class="ca-toolbar__row">
+              <div class="ca-pill-group">
+                <button type="button" class="ca-pill is-active" data-barrage-kind="">
+                  <span {...barrageAllBind.attrs}>{barrageAllBind.text}</span>
+                </button>
+                <button type="button" class="ca-pill" data-barrage-kind="red">
+                  <span {...barrageRedBind.attrs}>{barrageRedBind.text}</span>
+                </button>
+                <button type="button" class="ca-pill" data-barrage-kind="white">
+                  <span {...barrageWhiteBind.attrs}>{barrageWhiteBind.text}</span>
+                </button>
+              </div>
+              <input type="search" id="ca-perilous-barrage-q" class="ca-input" {...barrageSearchAttrs} />
+              <span class="ca-count-label" id="ca-perilous-barrage-count">
+                {perilous.barrages.length} / {perilous.barrages.length}
+              </span>
+            </div>
+          </div>
+
+          <div class="ca-barrage-grid">
+            {perilous.barrages.map((b) => {
+              const zhTxt = textOf(b.texts, 'zh');
+              return (
+                <div
+                  class:list={['ca-barrage-chip', b.is_red ? 'ca-barrage-chip--red' : 'ca-barrage-chip--white']}
+                  data-perilous-barrage-id={String(b.id)}
+                  data-kind={b.is_red ? 'red' : 'white'}
+                  data-search={`${b.id} ${zhTxt}`.toLowerCase()}
+                >
+                  <span class="mono-num ca-barrage-chip__id">#{b.id}</span>
+                  <span class="ca-barrage-chip__txt" data-barrage-text>{zhTxt}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </details>
     </section>
   </div>
 </Base>

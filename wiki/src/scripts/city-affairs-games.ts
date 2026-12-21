@@ -16,8 +16,13 @@ interface CoffeeLocaleBundle {
   orders: Array<{ id: number; html: string; plain: string; search: string }>;
 }
 
+interface PerilousLocaleBundle {
+  barrages: Array<{ id: number; isRed: boolean; text: string; search: string }>;
+}
+
 const balatroCache = new Map<Locale, Promise<BalatroLocaleBundle>>();
 const coffeeCache = new Map<Locale, Promise<CoffeeLocaleBundle>>();
+const perilousCache = new Map<Locale, Promise<PerilousLocaleBundle>>();
 
 function currentLang(): Locale {
   return window.__wikiI18n?.lang || (document.documentElement.dataset.lang as Locale) || 'zh';
@@ -55,6 +60,24 @@ function fetchCoffeeLocale(lang: Locale): Promise<CoffeeLocaleBundle> {
         throw err;
       });
     coffeeCache.set(lang, req);
+  }
+  return req;
+}
+
+function fetchPerilousLocale(lang: Locale): Promise<PerilousLocaleBundle> {
+  let req = perilousCache.get(lang);
+  if (!req) {
+    const url = ASSET_MANIFEST.data.cityAffairsPerilous[lang];
+    req = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Failed to fetch cityAffairsPerilous (${res.status}): ${url}`);
+        return res.json() as Promise<PerilousLocaleBundle>;
+      })
+      .catch((err) => {
+        if (perilousCache.get(lang) === req) perilousCache.delete(lang);
+        throw err;
+      });
+    perilousCache.set(lang, req);
   }
   return req;
 }
@@ -371,17 +394,145 @@ export function initCoffeehouse(): void {
   });
 }
 
+export function initCoffeeStageDetail(): void {
+  const root = document.getElementById('ca-coffee-detail-root');
+  if (!root) return;
+
+  // 1. Peak Hours 50-tier score calculator
+  const calc = document.getElementById('ca-coffee-endless-calc');
+  const slider = document.getElementById('ca-coffee-score-slider') as HTMLInputElement | null;
+  const scoreValEl = document.getElementById('ca-coffee-score-val');
+  const boxesValEl = document.getElementById('ca-coffee-boxes-val');
+  const staminaValEl = document.getElementById('ca-coffee-stamina-val');
+  const coinsValEl = document.getElementById('ca-coffee-coins-val');
+  const presetBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-coffee-score-preset]'));
+  const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
+
+  if (calc && slider) {
+    const replayCost = Number(calc.dataset.replayCost || 2);
+    const replayCoins = Number(calc.dataset.replayCoins || 2000);
+    const updateCalc = () => {
+      const score = Math.max(0, Math.min(25000, Number(slider.value || 0)));
+      const boxes = Math.min(50, Math.floor(score / 500));
+      if (scoreValEl) scoreValEl.textContent = fmtNum(score);
+      if (boxesValEl) boxesValEl.textContent = `${boxes} / 50`;
+      if (staminaValEl) staminaValEl.textContent = fmtNum(boxes * replayCost);
+      if (coinsValEl) coinsValEl.textContent = fmtNum(boxes * replayCoins);
+      presetBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.coffeeScorePreset) === score));
+    };
+    slider.addEventListener('input', updateCalc);
+    presetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        slider.value = btn.dataset.coffeeScorePreset || '10000';
+        updateCalc();
+      });
+    });
+    updateCalc();
+  }
+
+  // 2. Lazy-hydrate Peak Hours 3-phase order pools on non-zh locales
+  const orderCards = Array.from(root.querySelectorAll<HTMLElement>('[data-coffee-order-id]'));
+  if (orderCards.length > 0) {
+    let activeLang: Locale = 'zh';
+    let seq = 0;
+    const applyLocale = async (lang: Locale) => {
+      if (lang === activeLang) return;
+      const mySeq = ++seq;
+      try {
+        const bundle = await fetchCoffeeLocale(lang);
+        if (mySeq !== seq) return;
+        const byId = new Map(bundle.orders.map((o) => [String(o.id), o]));
+        for (const card of orderCards) {
+          const entry = byId.get(card.dataset.coffeeOrderId || '');
+          if (!entry) continue;
+          const descEl = card.querySelector<HTMLElement>('[data-order-desc]');
+          if (descEl) descEl.innerHTML = entry.html;
+          card.querySelectorAll<HTMLElement>('[data-order-bean]').forEach((el) => {
+            const nm = bundle.beans[el.dataset.orderBean || ''];
+            if (nm) el.textContent = nm;
+          });
+          card.querySelectorAll<HTMLElement>('[data-order-addin]').forEach((el) => {
+            const nm = bundle.addins[el.dataset.orderAddin || ''];
+            if (nm) el.textContent = nm;
+          });
+        }
+        activeLang = lang;
+      } catch (err) {
+        console.error('[city-affairs-coffee-detail] locale load failed:', lang, err);
+      }
+    };
+    const initLang = currentLang();
+    if (initLang !== 'zh') void applyLocale(initLang);
+    window.addEventListener('wiki:langchange', () => {
+      void applyLocale(currentLang());
+    });
+  }
+}
+
+export function initEquestrianTrackDetail(): void {
+  const root = document.getElementById('ca-eq-detail-root');
+  if (!root) return;
+
+  // 1. SVG Track Legend Filter
+  const svgBox = root.querySelector<HTMLElement>('[data-eq-svg-box]');
+  if (svgBox) {
+    const legendBtns = Array.from(svgBox.querySelectorAll<HTMLButtonElement>('[data-track-legend]'));
+    const markers = Array.from(svgBox.querySelectorAll<SVGGElement>('[data-svg-item-type]'));
+    const applyHighlight = (typeId: string) => {
+      legendBtns.forEach((b) => b.classList.toggle('is-active', (b.dataset.trackLegend || '') === typeId));
+      markers.forEach((m) => {
+        const match = !typeId || m.dataset.svgItemType === typeId;
+        m.classList.toggle('is-dimmed', !match);
+        m.classList.toggle('is-focused', Boolean(typeId && match));
+      });
+    };
+    legendBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyHighlight(btn.dataset.trackLegend || '');
+      });
+    });
+  }
+
+  // 2. Official 4-View Map Gallery Switcher
+  const gallery = root.querySelector<HTMLElement>('[data-eq-gallery]');
+  const mainImg = document.getElementById('ca-eq-gallery-main') as HTMLImageElement | null;
+  if (gallery && mainImg) {
+    const btns = Array.from(gallery.querySelectorAll<HTMLButtonElement>('[data-eq-gallery-btn]'));
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.eqGalleryBtn || '';
+        const url = btn.dataset.eqGalleryUrl || '';
+        if (!url) return;
+        mainImg.src = url;
+        mainImg.dataset.lightboxSrc = url;
+        btns.forEach((b) => b.classList.toggle('is-active', b.dataset.eqGalleryBtn === key));
+      });
+    });
+  }
+}
+
 export function initPerilous(): void {
   const root = document.getElementById('ca-perilous-root');
   if (!root) return;
 
   const targetBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-perilous-target]'));
+  const dangerBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-perilous-danger]'));
   const regionSelect = document.getElementById('ca-perilous-region') as HTMLSelectElement | null;
   const spotRows = Array.from(root.querySelectorAll<HTMLElement>('[data-spot-row]'));
   const spotCountEl = document.getElementById('ca-perilous-spot-count');
   const profileRows = Array.from(root.querySelectorAll<HTMLElement>('[data-profile-row]'));
+  const profileCountEl = document.getElementById('ca-perilous-profile-count');
+
+  const barrageKindBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-barrage-kind]'));
+  const barrageInput = document.getElementById('ca-perilous-barrage-q') as HTMLInputElement | null;
+  const barrageCountEl = document.getElementById('ca-perilous-barrage-count');
+  const barrageChips = Array.from(root.querySelectorAll<HTMLElement>('[data-perilous-barrage-id]'));
 
   let selectedTarget = '';
+  let selectedDanger = '';
+  let selectedBarrageKind = '';
+  let activeLang: Locale = 'zh';
+  let seq = 0;
 
   const applyFilter = () => {
     const reg = regionSelect?.value || '';
@@ -395,8 +546,48 @@ export function initPerilous(): void {
     }
     if (spotCountEl) spotCountEl.textContent = `${shownSpots} / ${spotRows.length}`;
 
+    let shownProfiles = 0;
     for (const row of profileRows) {
-      row.hidden = Boolean(selectedTarget && row.dataset.target !== selectedTarget);
+      const okT = !selectedTarget || row.dataset.target === selectedTarget;
+      const okD = !selectedDanger || row.dataset.danger === selectedDanger;
+      const vis = okT && okD;
+      row.hidden = !vis;
+      if (vis) shownProfiles += 1;
+    }
+    if (profileCountEl) profileCountEl.textContent = `${shownProfiles} / ${profileRows.length}`;
+  };
+
+  const applyBarrageFilter = () => {
+    const q = (barrageInput?.value || '').trim().toLowerCase();
+    let shown = 0;
+    for (const chip of barrageChips) {
+      const okK = !selectedBarrageKind || chip.dataset.kind === selectedBarrageKind;
+      const okQ = !q || (chip.dataset.search || '').includes(q);
+      const vis = okK && okQ;
+      chip.hidden = !vis;
+      if (vis) shown += 1;
+    }
+    if (barrageCountEl) barrageCountEl.textContent = `${shown} / ${barrageChips.length}`;
+  };
+
+  const applyLocale = async (lang: Locale) => {
+    if (lang === activeLang || barrageChips.length === 0) return;
+    const mySeq = ++seq;
+    try {
+      const bundle = await fetchPerilousLocale(lang);
+      if (mySeq !== seq) return;
+      const byId = new Map(bundle.barrages.map((b) => [String(b.id), b]));
+      for (const chip of barrageChips) {
+        const entry = byId.get(chip.dataset.perilousBarrageId || '');
+        if (!entry) continue;
+        const txtEl = chip.querySelector<HTMLElement>('[data-barrage-text]');
+        if (txtEl) txtEl.textContent = entry.text;
+        chip.dataset.search = entry.search;
+      }
+      activeLang = lang;
+      applyBarrageFilter();
+    } catch (err) {
+      console.error('[city-affairs-perilous] locale load failed:', lang, err);
     }
   };
 
@@ -408,7 +599,24 @@ export function initPerilous(): void {
     });
   });
 
+  dangerBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedDanger = btn.dataset.perilousDanger || '';
+      dangerBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+      applyFilter();
+    });
+  });
+
+  barrageKindBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedBarrageKind = btn.dataset.barrageKind || '';
+      barrageKindBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+      applyBarrageFilter();
+    });
+  });
+
   regionSelect?.addEventListener('change', applyFilter);
+  barrageInput?.addEventListener('input', applyBarrageFilter);
 
   const focusHash = () => {
     const hash = window.location.hash.replace(/^#/, '');
@@ -419,5 +627,12 @@ export function initPerilous(): void {
   window.addEventListener('hashchange', focusHash);
 
   applyFilter();
+  applyBarrageFilter();
   focusHash();
+
+  const initLang = currentLang();
+  if (initLang !== 'zh') void applyLocale(initLang);
+  window.addEventListener('wiki:langchange', () => {
+    void applyLocale(currentLang());
+  });
 }

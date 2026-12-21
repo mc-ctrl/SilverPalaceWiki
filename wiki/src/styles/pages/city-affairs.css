@@ -1603,6 +1603,884 @@
     animation: caAnchorPulse 2.4s ease-out;
   }
 
+  /* ========================================================================
+     6. Stage Detail Pages, Pure-Static SVGs, Galleries & Perilous Upgrades
+     ======================================================================== */
+  .ca-detail-pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .ca-detail-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .ca-inline-title-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.14s ease;
+  }
+
+  .ca-inline-title-link:hover {
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .ca-inline-title-link:hover {
+    color: var(--accent-brass);
+  }
+
+  .ca-stage-card__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  .ca-stage-cell-tail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+
+  .ca-detail-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line-brass);
+    background: var(--accent-brass-soft);
+    color: var(--accent-brass-hi);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
+  }
+
+  .ca-detail-cta--sm {
+    padding: 3px 9px;
+    font-size: 0.73rem;
+  }
+
+  :root[data-theme='light'] .ca-detail-cta {
+    color: var(--accent-brass);
+  }
+
+  .ca-detail-cta:hover {
+    border-color: var(--accent-brass);
+    transform: translateY(-1px);
+  }
+
+  .ca-detail-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .ca-detail-card {
+    padding: 16px 18px;
+    background: var(--bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ca-detail-card__title {
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-size: 1.06rem;
+    color: var(--ink-primary);
+  }
+
+  .ca-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+    gap: 10px;
+  }
+
+  .ca-kpi-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+  }
+
+  .ca-kpi-mini {
+    padding: 10px 12px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-m);
+    background: var(--bg-elevated);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ca-kpi-mini--brass {
+    border-color: var(--line-brass);
+    background: linear-gradient(180deg, var(--accent-brass-soft), var(--bg-elevated));
+  }
+
+  .ca-kpi-mini__lbl {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+  }
+
+  .ca-kpi-mini__val {
+    font-size: 1.08rem;
+    color: var(--ink-primary);
+  }
+
+  .ca-star-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ca-star-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    background: var(--bg-elevated);
+    font-size: 0.86rem;
+  }
+
+  .ca-star-num {
+    color: var(--accent-brass-hi);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  :root[data-theme='light'] .ca-star-num {
+    color: var(--accent-brass);
+  }
+
+  .ca-rule-note {
+    padding: 10px 12px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    background: var(--bg-sunken);
+    font-size: 0.83rem;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+  }
+
+  .ca-rule-note p {
+    margin: 6px 0 0;
+  }
+
+  .ca-rule-note__accent {
+    color: var(--accent-brass-hi);
+    font-family: var(--font-mono);
+  }
+
+  :root[data-theme='light'] .ca-rule-note__accent {
+    color: var(--accent-brass);
+  }
+
+  .ca-chip-static {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-elevated);
+    font-size: 0.8rem;
+    color: var(--ink-primary);
+  }
+
+  .ca-chip-static--brass {
+    border-color: var(--line-brass);
+    background: var(--accent-brass-soft);
+  }
+
+  .ca-chip-static img {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .ca-chip-link--danger {
+    border-color: rgba(248, 113, 113, 0.45);
+    background: rgba(248, 113, 113, 0.08);
+  }
+
+  .ca-chip-link.is-current {
+    border-color: var(--accent-brass);
+    background: var(--accent-brass-soft);
+    font-weight: 600;
+    cursor: default;
+  }
+
+  /* Coffee Endless 50-Tier Slider & Grid */
+  .ca-slider-panel {
+    padding: 12px 14px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-m);
+    background: var(--bg-elevated);
+  }
+
+  .ca-slider-panel__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .ca-slider-panel__big {
+    font-size: 1.35rem;
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .ca-slider-panel__big {
+    color: var(--accent-brass);
+  }
+
+  .ca-slider-panel input[type='range'] {
+    width: 100%;
+    accent-color: var(--accent-brass);
+  }
+
+  .ca-tier-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+
+  .ca-tier-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 9px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    background: var(--bg-elevated);
+    font-size: 0.76rem;
+  }
+
+  .ca-tier-chip__sub {
+    color: var(--ink-muted);
+    font-size: 0.7rem;
+  }
+
+  .ca-phase-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ca-phase-summary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Equestrian Track SVG & Legend */
+  .ca-track-svg-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ca-track-svg-frame {
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-m);
+    background: var(--bg-sunken);
+    overflow: hidden;
+  }
+
+  .ca-track-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    color: var(--ink-primary);
+  }
+
+  .ca-track-svg__casing {
+    stroke: var(--line-strong);
+    stroke-width: 16;
+  }
+
+  .ca-track-svg__road {
+    stroke: var(--accent-brass);
+    stroke-opacity: 0.45;
+    stroke-width: 10;
+  }
+
+  .ca-track-svg__centerline {
+    stroke: var(--accent-brass-hi);
+    stroke-width: 2;
+  }
+
+  .ca-track-svg__arrow {
+    fill: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .ca-track-svg__centerline,
+  :root[data-theme='light'] .ca-track-svg__arrow {
+    stroke: var(--accent-brass);
+    fill: var(--accent-brass);
+  }
+
+  .ca-track-svg__start-ring {
+    fill: var(--accent-brass-soft);
+    stroke: var(--accent-brass-hi);
+    stroke-width: 2.5;
+  }
+
+  .ca-track-svg__start-dot {
+    fill: var(--accent-brass-hi);
+  }
+
+  .ca-track-svg__start-lbl {
+    fill: var(--ink-primary);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    paint-order: stroke;
+    stroke: var(--bg-sunken);
+    stroke-width: 4px;
+  }
+
+  .ca-track-svg__marker {
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+
+  .ca-track-svg__marker.is-dimmed {
+    opacity: 0.12;
+  }
+
+  .ca-track-svg__marker.is-focused {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.55));
+  }
+
+  .ca-legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid transparent;
+    flex-shrink: 0;
+  }
+
+  /* Equestrian AI Riders & Rubber Curve */
+  .ca-riders-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+
+  .ca-rider-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+  }
+
+  .ca-rubber-svg {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    background: var(--bg-sunken);
+  }
+
+  .ca-rubber-svg__ref {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+
+  .ca-rubber-svg__lbl {
+    fill: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 9px;
+  }
+
+  .ca-rubber-svg__line {
+    stroke: var(--accent-brass-hi);
+    stroke-width: 2.2;
+  }
+
+  .ca-rubber-svg__line--leader {
+    stroke: #34d399;
+    stroke-width: 2.2;
+  }
+
+  .ca-rubber-svg__pt {
+    fill: var(--bg-surface);
+    stroke: var(--accent-brass-hi);
+    stroke-width: 1.5;
+  }
+
+  :root[data-theme='light'] .ca-rubber-svg__line,
+  :root[data-theme='light'] .ca-rubber-svg__pt {
+    stroke: var(--accent-brass);
+  }
+
+  /* Equestrian 4-View Gallery */
+  .ca-gallery-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    max-height: 440px;
+    padding: 12px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-m);
+    background: var(--bg-sunken);
+    overflow: hidden;
+  }
+
+  .ca-gallery-stage img {
+    max-width: 100%;
+    max-height: 416px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    cursor: zoom-in;
+  }
+
+  .ca-gallery-thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .ca-gallery-thumb {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    background: var(--bg-elevated);
+    color: var(--ink-secondary);
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: border-color 0.14s ease;
+  }
+
+  .ca-gallery-thumb.is-active,
+  .ca-gallery-thumb:hover {
+    border-color: var(--accent-brass);
+    color: var(--ink-primary);
+  }
+
+  .ca-gallery-thumb img {
+    width: 100%;
+    height: 64px;
+    object-fit: contain;
+    background: var(--bg-sunken);
+    border-radius: 4px;
+  }
+
+  .ca-rules-grid,
+  .ca-quest-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+
+  .ca-eq-legend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+
+  .ca-eq-legend-card {
+    padding: 10px 12px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    background: var(--bg-elevated);
+    font-size: 0.84rem;
+  }
+
+  /* Scarlet Gambit Stage Detail */
+  .ca-sg-hero {
+    flex-direction: row;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .ca-sg-hero__back {
+    width: 82px;
+    aspect-ratio: 336 / 512;
+    height: auto;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-brass);
+    background: var(--bg-sunken);
+    object-fit: contain;
+    flex-shrink: 0;
+    cursor: zoom-in;
+  }
+
+  .ca-sg-hero__body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ca-sg-hero__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    line-height: 1.2;
+  }
+
+  .ca-cross-deck-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-m);
+    background: var(--bg-surface);
+  }
+
+  .ca-modifier-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.86rem;
+    color: var(--ink-secondary);
+  }
+
+  .ca-fate-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-brass);
+    border-radius: var(--radius-m);
+    background: var(--accent-brass-soft);
+  }
+
+  .ca-fate-banner__pct {
+    font-size: 1.45rem;
+    color: var(--ink-primary);
+    flex-shrink: 0;
+  }
+
+  .ca-fate-banner__pct.is-hot {
+    color: #f87171;
+  }
+
+  :root[data-theme='light'] .ca-fate-banner__pct.is-hot {
+    color: #b91c1c;
+  }
+
+  .ca-shop-slots {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.82rem;
+    color: var(--ink-secondary);
+  }
+
+  .ca-edition-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ca-edition-bar {
+    display: grid;
+    grid-template-columns: 78px 1fr 48px;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+  }
+
+  .ca-edition-bar__track {
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-sunken);
+    overflow: hidden;
+  }
+
+  .ca-edition-bar__fill {
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--accent-brass);
+  }
+
+  .ca-edition-bar__pct {
+    text-align: right;
+    color: var(--ink-secondary);
+  }
+
+  /* Balatro Score Curve SVG */
+  .ca-curve-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ca-curve-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.78rem;
+    color: var(--ink-secondary);
+  }
+
+  .ca-curve-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ca-curve-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .ca-curve-svg__grid {
+    stroke: var(--line-subtle);
+    stroke-width: 1;
+  }
+
+  .ca-curve-svg__hell-bg {
+    fill: rgba(248, 113, 113, 0.09);
+  }
+
+  .ca-curve-svg__hell-line {
+    stroke: rgba(248, 113, 113, 0.65);
+    stroke-width: 1.5;
+  }
+
+  .ca-curve-svg__line {
+    stroke: var(--accent-brass-hi);
+    stroke-width: 2.5;
+  }
+
+  :root[data-theme='light'] .ca-curve-svg__line {
+    stroke: var(--accent-brass);
+  }
+
+  .ca-curve-svg__pt {
+    fill: var(--bg-surface);
+    stroke: var(--accent-brass-hi);
+    stroke-width: 2;
+  }
+
+  :root[data-theme='light'] .ca-curve-svg__pt {
+    stroke: var(--accent-brass);
+  }
+
+  .ca-curve-svg__pt--hell {
+    stroke: #f87171;
+  }
+
+  .ca-curve-svg__axis {
+    fill: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+
+  .ca-curve-svg__val {
+    fill: var(--ink-primary);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  .ca-curve-svg__val--hell {
+    fill: #f87171;
+  }
+
+  :root[data-theme='light'] .ca-curve-svg__val--hell {
+    fill: #b91c1c;
+  }
+
+  .ca-row-hell {
+    background: rgba(248, 113, 113, 0.05);
+  }
+
+  .ca-first-shops-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .ca-preset-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .ca-poker-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    padding: 3px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-elevated);
+    font-size: 0.76rem;
+    color: var(--ink-primary);
+  }
+
+  .ca-poker-chip.is-red {
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.4);
+  }
+
+  :root[data-theme='light'] .ca-poker-chip.is-red {
+    color: #b91c1c;
+  }
+
+  /* Perilous Waves Drawer & 157 Barrages Grid */
+  .ca-mini-accordion {
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+    background: var(--bg-elevated);
+    padding: 4px 8px;
+    font-size: 0.78rem;
+  }
+
+  .ca-mini-accordion summary {
+    cursor: pointer;
+    color: var(--accent-brass-hi);
+    font-weight: 500;
+  }
+
+  :root[data-theme='light'] .ca-mini-accordion summary {
+    color: var(--accent-brass);
+  }
+
+  .ca-table--compact th,
+  .ca-table--compact td {
+    padding: 4px 8px;
+    font-size: 0.76rem;
+  }
+
+  .ca-wave-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line-subtle);
+  }
+
+  .ca-wave-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ca-barrage-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 8px;
+  }
+
+  .ca-barrage-chip {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-elevated);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .ca-barrage-chip--red {
+    border-color: rgba(248, 113, 113, 0.5);
+    background: rgba(248, 113, 113, 0.08);
+  }
+
+  .ca-barrage-chip--red .ca-barrage-chip__txt {
+    color: #fca5a5;
+  }
+
+  :root[data-theme='light'] .ca-barrage-chip--red .ca-barrage-chip__txt {
+    color: #991b1b;
+  }
+
+  .ca-barrage-chip__id {
+    color: var(--ink-muted);
+    font-size: 0.72rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* Character City Affairs stage shortcut chips */
+  .char-ca-stages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+  }
+
+  .char-ca-stage-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+    color: var(--ink-secondary);
+    font-size: 0.73rem;
+    text-decoration: none;
+    transition: border-color 0.14s ease, color 0.14s ease;
+  }
+
+  .char-ca-stage-chip:hover {
+    border-color: var(--accent-brass);
+    color: var(--ink-primary);
+  }
+
+  @media (max-width: 780px) {
+    .ca-detail-grid-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .ca-sg-hero {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+
   @media (max-width: 640px) {
     .ca-budget-panel {
       position: static;
@@ -1615,7 +2493,9 @@
     .ca-deck-grid,
     .ca-stage-grid,
     .ca-target-grid,
-    .ca-orders-grid {
+    .ca-orders-grid,
+    .ca-riders-grid,
+    .ca-barrage-grid {
       grid-template-columns: 1fr;
     }
   }

@@ -1,0 +1,17 @@
+---
+import CityAffairsScarletGambitStageDetailPage from '../../../../components/pages/CityAffairsScarletGambitStageDetailPage.astro';
+import { balatroAllLevels } from '../../../../data/cityAffairs';
+
+export function getStaticPaths() {
+  return balatroAllLevels.map((level) => ({
+    params: { id: String(level.id) },
+    props: { level },
+  }));
+}
+
+const { level } = Astro.props;
+---
+<CityAffairsScarletGambitStageDetailPage
+  level={level}
+  path={`/city-affairs/scarlet-gambit/stages/${level.id}/`}
+/>

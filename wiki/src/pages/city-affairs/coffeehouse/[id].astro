@@ -1,0 +1,14 @@
+---
+import CityAffairsCoffeehouseDetailPage from '../../../components/pages/CityAffairsCoffeehouseDetailPage.astro';
+import { coffeehouse } from '../../../data/cityAffairs';
+
+export function getStaticPaths() {
+  return coffeehouse.stages.map((stage) => ({
+    params: { id: String(stage.id) },
+    props: { stage },
+  }));
+}
+
+const { stage } = Astro.props;
+---
+<CityAffairsCoffeehouseDetailPage stage={stage} path={`/city-affairs/coffeehouse/${stage.id}/`} />

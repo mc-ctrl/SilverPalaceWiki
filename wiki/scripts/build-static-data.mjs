@@ -213,6 +213,7 @@ const sparrowMailManifest = {};
 const cityAffairsExchangeManifest = {};
 const cityAffairsBalatroManifest = {};
 const cityAffairsCoffeeManifest = {};
+const cityAffairsPerilousManifest = {};
 
 // Build item categories once
 const itemCategoriesMap = new Map();
@@ -764,6 +765,25 @@ for (const lang of LOCALES) {
     keepData,
   );
   cityAffairsCoffeeManifest[lang] = `/data/${caCoffeeFile}`;
+
+  // City Affairs: Perilous 157 observation barrages
+  const prRaw = rawCityAffairs.pursuits?.perilous ?? {};
+  const prBarrages = (prRaw.barrages ?? []).map((b) => {
+    const txt = textOf(b.texts, lang) || `#${b.id}`;
+    return {
+      id: b.id,
+      isRed: Boolean(b.is_red),
+      text: txt,
+      search: `${b.id} ${txt}`.toLowerCase(),
+    };
+  });
+  const caPerilousFile = writeHashed(
+    publicDataDir,
+    `city-affairs-perilous-${lang}`,
+    { barrages: prBarrages },
+    keepData,
+  );
+  cityAffairsPerilousManifest[lang] = `/data/${caPerilousFile}`;
 }
 
 // ---- 2b. Commission dialogue 11-language bucketed chunks (non-zh lazy hydration) ----
@@ -935,7 +955,8 @@ export type ListDataKind =
   | 'sparrowMail'
   | 'cityAffairsExchange'
   | 'cityAffairsBalatro'
-  | 'cityAffairsCoffee';
+  | 'cityAffairsCoffee'
+  | 'cityAffairsPerilous';
 
 export const ASSET_MANIFEST: {
   i18n: Record<Locale, string>;
@@ -958,6 +979,7 @@ export const ASSET_MANIFEST: {
       cityAffairsExchange: cityAffairsExchangeManifest,
       cityAffairsBalatro: cityAffairsBalatroManifest,
       cityAffairsCoffee: cityAffairsCoffeeManifest,
+      cityAffairsPerilous: cityAffairsPerilousManifest,
     },
     dialogues: dialoguesManifest,
     search: searchManifest,

@@ -2,28 +2,42 @@
 import { PageI18nCollector } from '../data/pageI18n';
 import {
   salonByHouseId,
+  equestrianBannedCharSet,
+  equestrianQuestTracksByCharId,
   type SalonCharSkill,
   type BalatroDeck,
 } from '../data/cityAffairs';
 import { CITY_AFFAIRS_STRINGS } from '../data/cityAffairsStrings';
+import { textOf } from '../data/shared';
 import {
   assetUrl,
+  cityAffairsBalatroStageHref,
   cityAffairsDeckAnchorHref,
+  cityAffairsEquestrianTrackHref,
   cityAffairsSalonAnchorHref,
+  cityAffairsSubHref,
 } from '../data/paths';
 
 interface Props {
+  characterId: number;
   salonSkill: SalonCharSkill | null;
   balatroDeck: BalatroDeck | null;
   p: PageI18nCollector;
 }
 
-const { salonSkill, balatroDeck, p } = Astro.props;
+const { characterId, salonSkill, balatroDeck, p } = Astro.props;
 const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
 
 const salon = salonSkill ? (salonByHouseId.get(salonSkill.house_id) ?? null) : null;
+const isEqBanned = equestrianBannedCharSet.has(characterId);
+const eqQuestTracks = equestrianQuestTracksByCharId.get(characterId) ?? [];
+
 const salonLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCharSalonLabel);
 const deckLabelBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCharDeckLabel);
+const eqBannedLblBind = isEqBanned ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCharEqBannedLabel) : null;
+const eqBannedDescBind = isEqBanned ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCharEqBannedDesc) : null;
+const eqQuestLblBind =
+  eqQuestTracks.length > 0 ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCharEqQuestLabel) : null;
 
 const salonNameBind = salon ? p.t(salon.names) : null;
 const salonSkillBind = salonSkill ? p.t(salonSkill.skill_title) : null;
@@ -63,18 +77,22 @@ const deckLevelsBind = balatroDeck
     )}
 
     {balatroDeck && deckNameBind && deckDescBind && deckLevelsBind && (
-      <a class="char-ca-tile" href={cityAffairsDeckAnchorHref(balatroDeck.id)}>
+      <div class="char-ca-tile">
         {balatroDeck.back_icon && (
-          <img
-            class="char-ca-tile__thumb char-ca-tile__thumb--card"
-            src={assetUrl(balatroDeck.back_icon)!}
-            alt=""
-            loading="lazy"
-          />
+          <a href={cityAffairsDeckAnchorHref(balatroDeck.id)} style="flex-shrink: 0;">
+            <img
+              class="char-ca-tile__thumb char-ca-tile__thumb--card"
+              src={assetUrl(balatroDeck.back_icon)!}
+              alt=""
+              loading="lazy"
+            />
+          </a>
         )}
         <div style="flex: 1; min-width: 0;">
           <span class="ca-cross-card__eyebrow" {...deckLabelBind.attrs}>{deckLabelBind.text}</span>
-          <strong class="ca-cross-card__title" {...deckNameBind.attrs}>{deckNameBind.text}</strong>
+          <a class="ca-inline-title-link" href={cityAffairsDeckAnchorHref(balatroDeck.id)}>
+            <strong class="ca-cross-card__title" {...deckNameBind.attrs}>{deckNameBind.text}</strong>
+          </a>
           <div class="ca-ex-card__badges" style="margin-top: 4px;">
             <span class="ca-badge ca-badge--brass" {...deckLevelsBind.attrs}>{deckLevelsBind.text}</span>
             {balatroDeck.require_popularity_level != null && (
@@ -82,8 +100,52 @@ const deckLevelsBind = balatroDeck
             )}
           </div>
           <p class="ca-cross-card__desc" style="margin-top: 6px;" {...deckDescBind.attrs} set:html={deckDescBind.html} />
+          <div class="char-ca-stages">
+            {balatroDeck.levels.map((lv) => {
+              const lvb = p.t(lv.names);
+              return (
+                <a class="char-ca-stage-chip" href={cityAffairsBalatroStageHref(lv.id)}>
+                  <span {...lvb.attrs}>{lvb.text}</span>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    )}
+
+    {isEqBanned && eqBannedLblBind && eqBannedDescBind && (
+      <a class="char-ca-tile" href={cityAffairsSubHref('equestrian')}>
+        <div style="flex: 1; min-width: 0;">
+          <span class="ca-cross-card__eyebrow" style="color: #f87171;" {...eqBannedLblBind.attrs}>
+            {eqBannedLblBind.text}
+          </span>
+          <strong class="ca-cross-card__title" {...p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqTitle).attrs}>
+            {CITY_AFFAIRS_STRINGS.zh.eqTitle}
+          </strong>
+          <span class="ca-cross-card__desc" {...eqBannedDescBind.attrs}>{eqBannedDescBind.text}</span>
         </div>
       </a>
     )}
+
+    {eqQuestTracks.map((qt) => {
+      const qtNameBind = p.t(qt.names);
+      const qtDescBind = p.tf((l) =>
+        CITY_AFFAIRS_STRINGS[l].crossCharEqQuestDescFmt.replace('{track}', textOf(qt.names, l)),
+      );
+      const qtThumb = assetUrl(qt.images.tab ?? qt.map_image);
+      return (
+        <a class="char-ca-tile" href={cityAffairsEquestrianTrackHref(qt.id)}>
+          {qtThumb && <img class="char-ca-tile__thumb" src={qtThumb} alt="" loading="lazy" />}
+          <div style="flex: 1; min-width: 0;">
+            {eqQuestLblBind && (
+              <span class="ca-cross-card__eyebrow" {...eqQuestLblBind.attrs}>{eqQuestLblBind.text}</span>
+            )}
+            <strong class="ca-cross-card__title" {...qtNameBind.attrs}>{qtNameBind.text}</strong>
+            <span class="ca-cross-card__desc" {...qtDescBind.attrs}>{qtDescBind.text}</span>
+          </div>
+        </a>
+      );
+    })}
   </div>
 </div>

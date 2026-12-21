@@ -1,0 +1,158 @@
+---
+import type { EquestrianTrack } from '../data/cityAffairs';
+import { equestrianItemTypeById } from '../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../data/cityAffairsStrings';
+import type { PageI18nCollector } from '../data/pageI18n';
+
+interface Props {
+  track: EquestrianTrack;
+  p: PageI18nCollector;
+}
+
+const { track, p } = Astro.props;
+const geom = track.geometry;
+
+const ITEM_STYLE: Record<number, { color: string; stroke: string; shape: 'circle' | 'diamond' | 'triangle' | 'square' | 'bar' | 'star' }> = {
+  1: { color: '#a78bfa', stroke: '#4c1d95', shape: 'diamond' },
+  2: { color: '#34d399', stroke: '#065f46', shape: 'circle' },
+  3: { color: '#f87171', stroke: '#7f1d1d', shape: 'triangle' },
+  4: { color: '#94a3b8', stroke: '#334155', shape: 'square' },
+  5: { color: '#fbbf24', stroke: '#78350f', shape: 'square' },
+  6: { color: '#38bdf8', stroke: '#0c4a6e', shape: 'circle' },
+  7: { color: '#e5c158', stroke: '#5c4209', shape: 'star' },
+  8: { color: '#e5c158', stroke: '#5c4209', shape: 'square' },
+  9: { color: '#fb923c', stroke: '#7c2d12', shape: 'bar' },
+  10: { color: '#ef4444', stroke: '#7f1d1d', shape: 'bar' },
+};
+
+function itemNameKey(typeId: number): keyof (typeof CITY_AFFAIRS_STRINGS)['zh'] {
+  const key = equestrianItemTypeById.get(typeId)?.key ?? 'props';
+  return `eqItemKey_${key}` as keyof (typeof CITY_AFFAIRS_STRINGS)['zh'];
+}
+
+const pts = geom?.path_points_2d ?? [];
+const pathD =
+  pts.length > 1
+    ? `M ${pts.map(([x, y]) => `${x} ${y}`).join(' L ')}${geom?.is_loop ? ' Z' : ''}`
+    : '';
+
+// Sample ~6 direction arrows along path
+const arrows: Array<{ x: number; y: number; deg: number }> = [];
+if (pts.length >= 12) {
+  const step = Math.max(4, Math.floor(pts.length / 7));
+  for (let i = Math.floor(step / 2); i < pts.length - 1; i += step) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[(i + 1) % pts.length];
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    if (Math.hypot(dx, dy) > 0.5) {
+      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      arrows.push({ x: (x1 + x2) / 2, y: (y1 + y2) / 2, deg });
+    }
+  }
+}
+
+const presentTypeIds = Object.entries(track.item_counts)
+  .map(([k, count]) => ({ typeId: Number(k), count }))
+  .filter((e) => e.count > 0)
+  .sort((a, b) => a.typeId - b.typeId);
+
+const legendHintBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqSvgLegendHint);
+const startLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqSvgStartLabel);
+const filterAllBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].filterAll);
+---
+{geom && pts.length > 1 && (
+  <div class="ca-track-svg-wrap" data-eq-svg-box>
+    <div class="ca-track-svg-frame">
+      <svg
+        class="ca-track-svg"
+        viewBox="0 0 1000 680"
+        role="img"
+        aria-label={track.names.zh ?? `Track ${track.id}`}
+      >
+        <defs>
+          <pattern id={`eq-grid-${track.id}`} width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" stroke-opacity="0.06" stroke-width="1" />
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="1000" height="680" fill={`url(#eq-grid-${track.id})`} />
+
+        <!-- Track outer casing & inner golden ribbon -->
+        <path d={pathD} class="ca-track-svg__casing" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+        <path d={pathD} class="ca-track-svg__road" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+        <path d={pathD} class="ca-track-svg__centerline" fill="none" stroke-linejoin="round" stroke-dasharray="6 10" />
+
+        <!-- Direction arrows -->
+        {arrows.map((a) => (
+          <g transform={`translate(${a.x.toFixed(1)}, ${a.y.toFixed(1)}) rotate(${a.deg.toFixed(1)})`}>
+            <polygon points="-5,-4 7,0 -5,4" class="ca-track-svg__arrow" />
+          </g>
+        ))}
+
+        <!-- Track Object Markers -->
+        {track.item_markers_2d.map((m) => {
+          const st = ITEM_STYLE[m.type] ?? ITEM_STYLE[1];
+          const labelZh = CITY_AFFAIRS_STRINGS.zh[itemNameKey(m.type)] ?? `Type ${m.type}`;
+          return (
+            <g
+              class="ca-track-svg__marker"
+              data-svg-item-type={String(m.type)}
+              transform={`translate(${m.x.toFixed(1)}, ${m.y.toFixed(1)})`}
+            >
+              <title>{labelZh}</title>
+              {st.shape === 'circle' && <circle r="7.5" fill={st.color} stroke={st.stroke} stroke-width="2" />}
+              {st.shape === 'diamond' && (
+                <polygon points="0,-9 9,0 0,9 -9,0" fill={st.color} stroke={st.stroke} stroke-width="2" />
+              )}
+              {st.shape === 'triangle' && (
+                <polygon points="0,-8.5 8.5,7 -8.5,7" fill={st.color} stroke={st.stroke} stroke-width="2" />
+              )}
+              {st.shape === 'square' && (
+                <rect x="-7" y="-7" width="14" height="14" rx="2" fill={st.color} stroke={st.stroke} stroke-width="2" />
+              )}
+              {st.shape === 'bar' && (
+                <rect x="-9" y="-4.5" width="18" height="9" rx="2.5" fill={st.color} stroke={st.stroke} stroke-width="2" />
+              )}
+              {st.shape === 'star' && (
+                <circle r="10" fill={st.color} stroke={st.stroke} stroke-width="2.5" />
+              )}
+            </g>
+          );
+        })}
+
+        <!-- Start / Finish Badge -->
+        <g transform={`translate(${geom.start_point_2d[0].toFixed(1)}, ${geom.start_point_2d[1].toFixed(1)})`}>
+          <circle r="14" class="ca-track-svg__start-ring" />
+          <circle r="6" class="ca-track-svg__start-dot" />
+          <text x="18" y="4" class="ca-track-svg__start-lbl">{startLblBind.text}</text>
+        </g>
+      </svg>
+    </div>
+
+    {presentTypeIds.length > 0 && (
+      <div class="ca-track-svg-legend">
+        <div class="ca-ex-card__sub" style="margin-bottom: 8px;" {...legendHintBind.attrs}>
+          {legendHintBind.text}
+        </div>
+        <div class="ca-pill-group">
+          <button type="button" class="ca-pill is-active" data-track-legend="">
+            <span {...filterAllBind.attrs}>{filterAllBind.text}</span>
+            <span class="mono-num">({track.item_total})</span>
+          </button>
+          {presentTypeIds.map(({ typeId, count }) => {
+            const st = ITEM_STYLE[typeId] ?? ITEM_STYLE[1];
+            const k = itemNameKey(typeId);
+            const nmBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l][k] ?? `Type ${typeId}`);
+            return (
+              <button type="button" class="ca-pill" data-track-legend={String(typeId)}>
+                <span class="ca-legend-dot" style={`background:${st.color}; border-color:${st.stroke};`} />
+                <span {...nmBind.attrs}>{nmBind.text}</span>
+                <span class="mono-num">({count})</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    )}
+  </div>
+)}

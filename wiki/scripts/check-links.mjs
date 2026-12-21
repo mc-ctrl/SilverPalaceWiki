@@ -187,6 +187,7 @@ const manifestUrls = [
   ...(ASSET_MANIFEST.data.cityAffairsExchange ? Object.values(ASSET_MANIFEST.data.cityAffairsExchange) : []),
   ...(ASSET_MANIFEST.data.cityAffairsBalatro ? Object.values(ASSET_MANIFEST.data.cityAffairsBalatro) : []),
   ...(ASSET_MANIFEST.data.cityAffairsCoffee ? Object.values(ASSET_MANIFEST.data.cityAffairsCoffee) : []),
+  ...(ASSET_MANIFEST.data.cityAffairsPerilous ? Object.values(ASSET_MANIFEST.data.cityAffairsPerilous) : []),
   ...(ASSET_MANIFEST.dialogues
     ? Object.values(ASSET_MANIFEST.dialogues).flatMap((byLang) => Object.values(byLang))
     : []),
@@ -1431,7 +1432,13 @@ for (const sampleRoute of [
   'city-affairs/salons/index.html',
   'city-affairs/scarlet-gambit/index.html',
   'city-affairs/coffeehouse/index.html',
+  'city-affairs/coffeehouse/33671005/index.html',
+  'city-affairs/coffeehouse/40000001/index.html',
   'city-affairs/equestrian/index.html',
+  'city-affairs/equestrian/7/index.html',
+  'city-affairs/equestrian/2/index.html',
+  'city-affairs/scarlet-gambit/stages/101/index.html',
+  'city-affairs/scarlet-gambit/stages/108/index.html',
   'city-affairs/perilous/index.html',
   'guides/index.html',
   'guides/mechanics/index.html',
@@ -1445,9 +1452,25 @@ for (const sampleRoute of [
   }
 }
 
-// 3k. City Affairs consistency & cross-module backlink checks
+// 3k. City Affairs consistency, 37 stage detail pages & cross-module backlink checks
 {
-  const rawBalatroTagRe = /<(?:Snow|Flower|Moon|Wind|H_Red_30_A|H_Blue_30_A|H_Yellow_30_A|TarotColor|EnhancementColor|PlanetColor|Colorful|Lucky|hyperlink)\b/i;
+  const rawBalatroTagRe = /(?:<|&lt;)(?:Snow|Flower|Moon|Wind|H_Red_30_A|H_Blue_30_A|H_Yellow_30_A|TarotColor|EnhancementColor|PlanetColor|Colorful|Lucky|Eternal|hyperlink)\b/i;
+  const caDoc = JSON.parse(readFileSync(path.join(outputDir, 'city_affairs.json'), 'utf-8'));
+  const caDetailRoutes = [
+    ...(caDoc.pursuits?.coffeehouse?.stages ?? []).map((s) => `city-affairs/coffeehouse/${s.id}/index.html`),
+    ...(caDoc.pursuits?.equestrian?.tracks ?? []).map((t) => `city-affairs/equestrian/${t.id}/index.html`),
+    ...(caDoc.pursuits?.scarlet_gambit?.decks ?? []).flatMap((d) =>
+      (d.levels ?? []).map((lv) => `city-affairs/scarlet-gambit/stages/${lv.id}/index.html`),
+    ),
+  ];
+  if (caDetailRoutes.length !== 37) {
+    semanticErrors.push(`City Affairs detail route count ${caDetailRoutes.length} != expected 37`);
+  }
+  for (const r of caDetailRoutes) {
+    if (!exactDistFiles.has(r)) {
+      semanticErrors.push(`missing City Affairs detail route: /${r}`);
+    }
+  }
   for (const caRoute of [
     'city-affairs/index.html',
     'city-affairs/exchange/index.html',
@@ -1456,6 +1479,7 @@ for (const sampleRoute of [
     'city-affairs/coffeehouse/index.html',
     'city-affairs/equestrian/index.html',
     'city-affairs/perilous/index.html',
+    ...caDetailRoutes,
   ]) {
     const html = readDistHtml(caRoute);
     if (!html) continue;
@@ -1474,6 +1498,54 @@ for (const sampleRoute of [
       semanticErrors.push(`cityAffairsBalatro (${lang}) leaked unparsed rich-text tag: ${m?.[0]}`);
     }
   }
+  // Check Perilous 12-locale lazy barrage JSONs
+  const perilousManifest = ASSET_MANIFEST.data.cityAffairsPerilous ?? {};
+  if (Object.keys(perilousManifest).length !== 12) {
+    semanticErrors.push(`cityAffairsPerilous locale count ${Object.keys(perilousManifest).length} != expected 12`);
+  }
+  for (const [lang, url] of Object.entries(perilousManifest)) {
+    const full = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(full)) {
+      semanticErrors.push(`missing cityAffairsPerilous JSON (${lang}): ${url}`);
+      continue;
+    }
+    const parsed = JSON.parse(readFileSync(full, 'utf-8'));
+    const list = parsed.barrages ?? [];
+    const redCnt = list.filter((b) => b.isRed).length;
+    if (list.length !== 157 || redCnt !== 40) {
+      semanticErrors.push(`cityAffairsPerilous (${lang}) expected 157 barrages (40 red), got ${list.length} (${redCnt} red)`);
+    }
+  }
+  // Semantic regression checks on the 3 fixed bugs & key detail pages
+  const eqListHtml = readDistHtml('city-affairs/equestrian/index.html') || '';
+  const eqTrack6Html = readDistHtml('city-affairs/equestrian/6/index.html') || '';
+  for (const [rel, h] of [
+    ['city-affairs/equestrian/index.html', eqListHtml],
+    ['city-affairs/equestrian/6/index.html', eqTrack6Html],
+  ]) {
+    if (!h.includes('达成1st奖励')) {
+      semanticErrors.push(`${rel} missing official 1st Place reward label "达成1st奖励"`);
+    }
+    if (/>简单<\/th>|>普通<\/th>|>困难<\/th>/.test(h)) {
+      semanticErrors.push(`${rel} still contains stale difficulty labels (简单/普通/困难)`);
+    }
+  }
+  const coffee400Html = readDistHtml('city-affairs/coffeehouse/40000001/index.html') || '';
+  if (!coffee400Html.includes('25,000') || !coffee400Html.includes('ca-coffee-score-slider')) {
+    semanticErrors.push('city-affairs/coffeehouse/40000001/index.html missing 50-tier cap (25,000) or slider');
+  }
+  const sg108Html = readDistHtml('city-affairs/scarlet-gambit/stages/108/index.html') || '';
+  if (!sg108Html.includes('30%') || !sg108Html.includes('460,000')) {
+    semanticErrors.push('city-affairs/scarlet-gambit/stages/108/index.html missing 30% Fate or 460,000 peak goal');
+  }
+  const sg101Html = readDistHtml('city-affairs/scarlet-gambit/stages/101/index.html') || '';
+  if (!sg101Html.includes('#tarot-8') || !sg101Html.includes('Preset 101')) {
+    semanticErrors.push('city-affairs/scarlet-gambit/stages/101/index.html missing Lv 101 first-run shop or preset deck');
+  }
+  const perilousHtml = readDistHtml('city-affairs/perilous/index.html') || '';
+  if (!perilousHtml.includes('临河区') || !perilousHtml.includes('ca-perilous-barrages')) {
+    semanticErrors.push('city-affairs/perilous/index.html missing authoritative district "临河区" or barrages lexicon');
+  }
   // Check 12-locale search index parity for city-affairs
   let caSearchExpected = null;
   for (const [lang, url] of Object.entries(ASSET_MANIFEST.search)) {
@@ -1491,15 +1563,20 @@ for (const sampleRoute of [
       semanticErrors.push(`search index (${lang}) city-affairs count ${cnt} != zh count ${caSearchExpected}`);
     }
   }
-  if (caSearchExpected !== 138) {
-    semanticErrors.push(`search index city-affairs count ${caSearchExpected} != expected 138`);
+  if (caSearchExpected !== 163) {
+    semanticErrors.push(`search index city-affairs count ${caSearchExpected} != expected 163`);
   }
-  // Spot-check all 7 bidirectional cross-links in built HTML
+  // Spot-check all 7 bidirectional cross-links & new stage/equestrian links in built HTML
   const backlinkChecks = [
     ['items/21100008/index.html', '/city-affairs/'],
     ['items/12053002/index.html', '/city-affairs/exchange/#tab-materials'],
     ['items/32000002/index.html', '/city-affairs/scarlet-gambit/#joker-'],
     ['characters/1504/index.html', 'id="char-city-affairs"'],
+    ['characters/1504/index.html', '/city-affairs/scarlet-gambit/stages/108/'],
+    ['characters/1507/index.html', 'id="char-city-affairs"'],
+    ['characters/1507/index.html', '/city-affairs/equestrian/'],
+    ['characters/1502/index.html', '/city-affairs/equestrian/2/'],
+    ['characters/1001/index.html', '/city-affairs/equestrian/9/'],
     ['acquaintances/index.html', '/city-affairs/exchange/#tab-gifts'],
     ['acquaintances/index.html', '/city-affairs/salons/'],
     ['motives/12053002/index.html', '/city-affairs/exchange/#tab-materials'],

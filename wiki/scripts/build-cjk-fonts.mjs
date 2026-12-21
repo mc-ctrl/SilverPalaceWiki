@@ -258,14 +258,19 @@ if ca_doc:
     for lst_key in ('editions', 'hands', 'buffs', 'jokers', 'tarots', 'planets', 'decks'):
         for row in sg.get(lst_key) or []:
             add_loc(ext, row.get('names'))
+    for dk in sg.get('decks') or []:
+        for lv in dk.get('levels') or []:
+            add_loc(ext, lv.get('names'))
     cf = pursuits.get('coffeehouse') or {}
-    for lst_key in ('stages', 'beans', 'addins', 'flavors'):
+    for lst_key in ('stages', 'beans', 'addins', 'addin_groups', 'flavors'):
         for row in cf.get(lst_key) or []:
             add_loc(ext, row.get('names'))
     eq = pursuits.get('equestrian') or {}
     for lst_key in ('tracks', 'riders'):
         for row in eq.get(lst_key) or []:
             add_loc(ext, row.get('names'))
+    for lbl in ((eq.get('config') or {}).get('place_reward_labels') or {}).values():
+        add_loc(ext, lbl)
     pr = pursuits.get('perilous') or {}
     for lst_key in ('targets', 'personalities'):
         for row in pr.get(lst_key) or []:

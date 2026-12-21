@@ -37,6 +37,8 @@ import { reactorRecommendByCharId } from '../../data/reactor';
 import {
   salonSkillByCharacterId,
   balatroDeckByCharacterId,
+  equestrianBannedCharSet,
+  equestrianQuestTracksByCharId,
 } from '../../data/cityAffairs';
 import { numLocale } from '../../data/attributeRules';
 import { elementByIdNum } from '../../data/elements';
@@ -120,7 +122,9 @@ const hilbertProfile = hilbertCharacterById.get(character.id) ?? null;
 const reactorRecommend = reactorRecommendByCharId.get(character.id) ?? null;
 const caSalonSkill = salonSkillByCharacterId.get(character.id) ?? null;
 const caBalatroDeck = balatroDeckByCharacterId.get(character.id) ?? null;
-const hasCityAffairs = Boolean(caSalonSkill || caBalatroDeck);
+const caEqBanned = equestrianBannedCharSet.has(character.id);
+const caEqQuestTracks = equestrianQuestTracksByCharId.get(character.id) ?? [];
+const hasCityAffairs = Boolean(caSalonSkill || caBalatroDeck || caEqBanned || caEqQuestTracks.length > 0);
 const bioData = character.bio;
 const bioSummaryBind = bioData?.identity
   ? p.tf((l) => stripRichText(textOf(bioData.identity, l)))
@@ -962,7 +966,12 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
       <div class="section-title">
         <h2 data-i18n="navCityAffairs">{ui.navCityAffairs}</h2>
       </div>
-      <CharacterCityAffairsSection salonSkill={caSalonSkill} balatroDeck={caBalatroDeck} p={p} />
+      <CharacterCityAffairsSection
+        characterId={character.id}
+        salonSkill={caSalonSkill}
+        balatroDeck={caBalatroDeck}
+        p={p}
+      />
     </section>
   )}
 

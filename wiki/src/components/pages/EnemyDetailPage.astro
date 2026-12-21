@@ -17,7 +17,7 @@ import {
 import { stripRichText } from '../../data/richText';
 import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
 import { artUrl, enemyHref, moduleHref, cityAffairsTargetAnchorHref } from '../../data/paths';
-import { perilousTargetByEnemyId } from '../../data/cityAffairs';
+import { perilousTargetByEnemyId, perilousEnemyStatsByEnemyId } from '../../data/cityAffairs';
 import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 
 interface Props {
@@ -67,18 +67,26 @@ const enemyLevelData = levels.map((level) => {
   };
 });
 
-const perilousTarget = perilousTargetByEnemyId.get(enemy.id) ?? null;
+const perilousStats = perilousEnemyStatsByEnemyId.get(enemy.id) ?? null;
+const perilousTarget = perilousStats?.target ?? perilousTargetByEnemyId.get(enemy.id) ?? null;
 const caEyebrowBind = perilousTarget ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCardEyebrow) : null;
 const caPerilousTitleBind = perilousTarget
   ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossEnemyPerilousTitle)
   : null;
 const caPerilousDescBind = perilousTarget
-  ? p.tf((l) =>
-      CITY_AFFAIRS_STRINGS[l].crossEnemyPerilousDesc.replace(
-        '{target}',
-        textOf(perilousTarget.names, l),
-      ),
-    )
+  ? perilousStats && perilousStats.profileCount > 0
+    ? p.tf((l) =>
+        CITY_AFFAIRS_STRINGS[l].crossEnemyPerilousMetaFmt
+          .replace('{n}', String(perilousStats.profileCount))
+          .replace('{elite}', String(perilousStats.eliteCount))
+          .replace('{normal}', String(perilousStats.normalCount)),
+      )
+    : p.tf((l) =>
+        CITY_AFFAIRS_STRINGS[l].crossEnemyPerilousDesc.replace(
+          '{target}',
+          textOf(perilousTarget.names, l),
+        ),
+      )
   : null;
 
 p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].siteTitle}`);

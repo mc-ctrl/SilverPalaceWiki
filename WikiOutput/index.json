@@ -111,13 +111,17 @@
     "balatro_buffs": 8,
     "balatro_decks": 6,
     "balatro_levels": 23,
+    "balatro_rounds": 484,
     "balatro_sojourn_levels": 20,
     "coffee_stages": 8,
+    "coffee_timeline_nodes": 68,
     "coffee_orders": 132,
     "equestrian_tracks": 4,
     "equestrian_quest_tracks": 2,
     "equestrian_riders": 21,
+    "equestrian_track_items": 188,
     "perilous_spots": 16,
-    "perilous_profiles": 34
+    "perilous_profiles": 34,
+    "perilous_barrages": 157
   }
 }

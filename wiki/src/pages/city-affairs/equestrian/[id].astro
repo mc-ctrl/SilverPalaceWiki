@@ -1,0 +1,14 @@
+---
+import CityAffairsEquestrianDetailPage from '../../../components/pages/CityAffairsEquestrianDetailPage.astro';
+import { equestrian } from '../../../data/cityAffairs';
+
+export function getStaticPaths() {
+  return equestrian.tracks.map((track) => ({
+    params: { id: String(track.id) },
+    props: { track },
+  }));
+}
+
+const { track } = Astro.props;
+---
+<CityAffairsEquestrianDetailPage track={track} path={`/city-affairs/equestrian/${track.id}/`} />

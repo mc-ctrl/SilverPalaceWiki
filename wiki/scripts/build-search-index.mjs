@@ -503,20 +503,34 @@ export function buildSearchIndexes() {
       const dName = textOf(dk.names, lang) || `#${dk.id}`;
       const cName = getCharName(dk.character_id, lang);
       rows.push([caIdx, dk.id, dName, `${sgLabel} · ${cName}`, 5, 'scarlet-gambit/#deck-', toShortIcon(dk.back_icon)]);
+      for (const lv of dk.levels ?? []) {
+        const lvName = textOf(lv.names, lang) || `#${lv.id}`;
+        rows.push([
+          caIdx,
+          lv.id,
+          lvName,
+          `${sgLabel} · ${cName} · ${dName}`,
+          0,
+          'scarlet-gambit/stages',
+          toShortIcon(dk.back_icon),
+        ]);
+      }
     }
 
-    // Coffeehouse: 8 stages
+    // Coffeehouse: 8 stages (direct detail pages)
     const cfLabel = textOf(caPursuitBySlug.get('coffeehouse')?.titles, lang) || caPack.coffeeTitle;
     for (const st of caCoffee.stages ?? []) {
       const stName = textOf(st.names, lang) || `#${st.id}`;
-      rows.push([caIdx, st.id, stName, cfLabel, 0, 'coffeehouse/#stage-', '']);
+      const modeTag = st.mode === 'endless' ? caPack.coffeeEndlessTag : caPack.coffeeNormalTag;
+      rows.push([caIdx, st.id, stName, `${cfLabel} · ${modeTag}`, 0, 'coffeehouse', '']);
     }
 
-    // Equestrian: 4 standard tracks
+    // Equestrian: 4 standard tracks + 2 quest tracks (direct detail pages)
     const eqLabel = textOf(caPursuitBySlug.get('equestrian')?.titles, lang) || caPack.eqTitle;
-    for (const tr of (caEq.tracks ?? []).filter((x) => !x.is_quest_track)) {
+    for (const tr of caEq.tracks ?? []) {
       const trName = textOf(tr.names, lang) || `#${tr.id}`;
-      rows.push([caIdx, tr.id, trName, eqLabel, 0, 'equestrian/#track-', toShortIcon(tr.map_image)]);
+      const trSub = tr.is_quest_track ? `${eqLabel} · ${caPack.eqQuestTracksTitle}` : eqLabel;
+      rows.push([caIdx, tr.id, trName, trSub, 0, 'equestrian', toShortIcon(tr.map_image)]);
     }
 
     // Perilous: 3 target types

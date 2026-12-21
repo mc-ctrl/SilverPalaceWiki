@@ -1,0 +1,526 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import CityAffairsReplayBadge from '../CityAffairsReplayBadge.astro';
+import BalatroScoreCurveSvg from '../BalatroScoreCurveSvg.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  cityAffairsData,
+  scarletGambit,
+  balatroDeckById,
+  balatroShopById,
+  balatroLevelsByTierKey,
+  balatroJokerById,
+  balatroTarotById,
+  balatroPlanetById,
+  type BalatroPveLevel,
+} from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { characterById, characterName } from '../../data/characters';
+import { textOf } from '../../data/shared';
+import {
+  assetUrl,
+  characterCityAffairsHref,
+  cityAffairsBalatroStageHref,
+  cityAffairsDeckAnchorHref,
+  cityAffairsSubHref,
+  moduleHref,
+} from '../../data/paths';
+
+interface Props {
+  level: BalatroPveLevel;
+  path: string;
+}
+
+const { level, path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const fmtNum = (n: number) => new Intl.NumberFormat('en-US').format(n);
+
+const deck = balatroDeckById.get(level.deck_id)!;
+const ch = characterById.get(level.character_id);
+const chBind = ch ? p.tf((l) => characterName(ch, l)) : null;
+const headUrl = assetUrl(ch?.icons?.head);
+const backUrl = assetUrl(deck.back_icon);
+const dkNameBind = p.t(deck.names);
+const dkDescBind = p.th(deck.descriptions);
+const lvNameBind = p.t(level.names);
+const dkLbAttrs = p.bindAttrs({ 'data-lightbox-caption': deck.names });
+
+const idxInDeck = deck.levels.findIndex((lv) => lv.id === level.id);
+const prevLevel = idxInDeck > 0 ? deck.levels[idxInDeck - 1] : null;
+const nextLevel = idxInDeck >= 0 && idxInDeck < deck.levels.length - 1 ? deck.levels[idxInDeck + 1] : null;
+const sameTierLevels = balatroLevelsByTierKey.get(level.tier_key) ?? [];
+
+const shop = balatroShopById.get(level.shop_id) ?? null;
+const repeatCoinsPerClaim = scarletGambit.const.repeat_coins;
+const initialDiscards = scarletGambit.const.initial_discards + level.discards_modifier;
+
+const modifierCount = (level.modifier_lines.zh ?? []).length;
+const firstShopRounds = level.rounds.filter((r) => r.first_shop_id != null);
+const presetDeckRounds = level.rounds.filter((r) => r.preset_deck_id != null);
+const hasFirstRunTutorial = firstShopRounds.length > 0 || presetDeckRounds.length > 0;
+
+const baseSgHref = cityAffairsSubHref('scarlet-gambit');
+const firstShopCardsByRound = firstShopRounds
+  .map((rd) => {
+    const fs = rd.first_shop_id != null ? balatroShopById.get(rd.first_shop_id) : null;
+    if (!fs) return null;
+    const headBind = p.tf((l) =>
+      CITY_AFFAIRS_STRINGS[l].sgFirstShopRoundFmt
+        .replace('{r}', String(rd.round))
+        .replace('{id}', String(fs.shop_id)),
+    );
+    const cards = fs.guaranteed_cards.map((gc) => {
+      let href = baseSgHref;
+      let iconPath: string | null = null;
+      let nameBind: { text: string; attrs: Record<string, string> } | null = null;
+      if (gc.kind === 'joker') {
+        const jk = balatroJokerById.get(gc.card_id);
+        href = `${baseSgHref}#joker-${gc.card_id}`;
+        iconPath = jk?.icon ?? null;
+        nameBind = jk ? p.t(jk.names) : null;
+      } else if (gc.kind === 'tarot') {
+        const tr = balatroTarotById.get(gc.card_id);
+        href = `${baseSgHref}#tarot-${gc.card_id}`;
+        iconPath = tr?.icon ?? null;
+        nameBind = tr ? p.t(tr.names) : null;
+      } else {
+        const pl = balatroPlanetById.get(gc.card_id);
+        href = `${baseSgHref}#planet-${gc.card_id}`;
+        iconPath = pl?.icon ?? null;
+        nameBind = pl ? p.t(pl.names) : null;
+      }
+      const ed = gc.edition_index > 0 ? scarletGambit.editions[gc.edition_index] : null;
+      const edBind = ed ? p.t(ed.names) : null;
+      return {
+        slotIndex: gc.slot_index,
+        cardId: gc.card_id,
+        href,
+        iconUrl: assetUrl(iconPath),
+        nameBind,
+        edBind,
+      };
+    });
+    return { round: rd.round, shopId: fs.shop_id, headBind, cards };
+  })
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+const SUIT_META: Record<number, { sym: string; isRed: boolean }> = {
+  1: { sym: '♠', isRed: false },
+  2: { sym: '♥', isRed: true },
+  3: { sym: '♦', isRed: true },
+  4: { sym: '♣', isRed: false },
+};
+const RANK_LABEL: Record<number, string> = {
+  1: 'A',
+  11: 'J',
+  12: 'Q',
+  13: 'K',
+};
+const fmtRank = (r: number) => RANK_LABEL[r] ?? String(r);
+
+const backSgBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].backToScarletGambit);
+const prevLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].prevStageLabel);
+const nextLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].nextStageLabel);
+const crossDeckTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgCrossDeckTitle);
+const modifiersTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgModifiersTitle);
+const discardMinusBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgDiscardMinusTag);
+const initialDiscardsBind = p.tf((l) =>
+  CITY_AFFAIRS_STRINGS[l].sgInitialDiscardsFmt.replace('{n}', String(initialDiscards)),
+);
+const roundClueBind = p.tf((l) =>
+  CITY_AFFAIRS_STRINGS[l].sgRoundClueFmt.replace('{n}', String(level.round_clue_reward)),
+);
+const maxRepeatBind = p.tf((l) =>
+  CITY_AFFAIRS_STRINGS[l].sgMaxRepeatFmt
+    .replace('{n}', String(level.max_repeat_claims))
+    .replace('{coins}', fmtNum(level.max_repeat_claims * repeatCoinsPerClaim)),
+);
+const bpLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgBestPointLabel);
+const hellLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgHellRoundLabel);
+const firstClearBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgFirstClearCol);
+const curveTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgCurveTitle);
+const roundsTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRoundsTableTitle);
+const roundColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRoundCol);
+const goalColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgGoalPointCol);
+const clueColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgClueCol);
+const repeatColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRepeatCol);
+const bpColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgBpCol);
+const finaleTagBind = p.t(cityAffairsData.terms.scarlet_finale);
+
+const shopTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgShopTitle);
+const shopSlotsLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgShopSlotsLabel);
+const shopEditionsLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgShopEditionsLabel);
+const shopFateLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgShopFateLabel);
+const fateTermBind = p.t(cityAffairsData.terms.fate);
+const fateDescBind = p.th(cityAffairsData.terms.fate_desc);
+
+const firstRunTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgFirstRunTitle);
+const presetSummaryBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgPresetDecksSummary);
+const roundsLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgRoundsCol);
+const maxGoalLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].sgMaxGoalCol);
+const intrigueTermBind = p.t(cityAffairsData.terms.intrigue);
+
+const pageTitle = p.setTitle(
+  (l) =>
+    `${ch ? `${characterName(ch, l)} · ` : ''}${textOf(level.names, l)} · ${CITY_AFFAIRS_STRINGS[l].sgTitle}`,
+);
+---
+<Base
+  title={`${pageTitle} · ${ui.siteTitle}`}
+  description={`${ch ? `${characterName(ch, 'zh')} · ` : ''}${lvNameBind.text} — ${CITY_AFFAIRS_STRINGS.zh.sgTitle}`}
+  path={path}
+  activeNav="city-affairs"
+  dataGeneratedAt={cityAffairsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.cityAffairsTitle, i18n: 'cityAffairsTitle', href: moduleHref('city-affairs') },
+    {
+      label: CITY_AFFAIRS_STRINGS.zh.sgTitle,
+      tKey: p.keyFn((l) => CITY_AFFAIRS_STRINGS[l].sgTitle),
+      href: `${cityAffairsSubHref('scarlet-gambit')}#decks`,
+    },
+    {
+      label: `${chBind?.text ?? `#${level.character_id}`} · ${lvNameBind.text}`,
+      tKey: p.keyFn((l) => `${ch ? `${characterName(ch, l)} · ` : ''}${textOf(level.names, l)}`),
+    },
+  ]}
+>
+  <div class="ca-back-row">
+    <a class="ca-back-link" href={`${cityAffairsSubHref('scarlet-gambit')}#deck-${deck.id}`}>
+      <span {...backSgBind.attrs}>{backSgBind.text}</span>
+    </a>
+    <div class="ca-detail-pager">
+      {prevLevel && (
+        <a class="ca-chip-link" href={cityAffairsBalatroStageHref(prevLevel.id)}>
+          <span>←</span>
+          <span {...prevLblBind.attrs}>{prevLblBind.text}</span>:
+          <span {...p.t(prevLevel.names).attrs}>{textOf(prevLevel.names, 'zh')}</span>
+        </a>
+      )}
+      {nextLevel && (
+        <a class="ca-chip-link" href={cityAffairsBalatroStageHref(nextLevel.id)}>
+          <span {...nextLblBind.attrs}>{nextLblBind.text}</span>:
+          <span {...p.t(nextLevel.names).attrs}>{textOf(nextLevel.names, 'zh')}</span>
+          <span>→</span>
+        </a>
+      )}
+    </div>
+  </div>
+
+  <!-- Parent Deck & Stage Heading -->
+  <section class="ca-detail-card arch-frame ca-sg-hero">
+    {backUrl && (
+      <img
+        class="ca-sg-hero__back"
+        src={backUrl}
+        alt={dkNameBind.text}
+        loading="lazy"
+        data-lightbox-src={backUrl}
+        data-lightbox-group={`ca-sg-deck-${deck.id}`}
+        {...dkLbAttrs}
+      />
+    )}
+    <div class="ca-sg-hero__body">
+      <div class="ca-detail-badges">
+        <a class="ca-chip-link" href={characterCityAffairsHref(deck.character_id)}>
+          {headUrl && <img src={headUrl} alt="" loading="lazy" />}
+          <span {...(chBind?.attrs ?? {})}>{chBind?.text ?? `#${deck.character_id}`}</span>
+        </a>
+        <a class="ca-chip-link" href={cityAffairsDeckAnchorHref(deck.id)}>
+          <span {...dkNameBind.attrs}>{dkNameBind.text}</span>
+        </a>
+        {level.require_popularity_level != null && (
+          <span class="ca-badge">Lv.{level.require_popularity_level}</span>
+        )}
+        {level.discards_modifier < 0 && (
+          <span class="ca-badge ca-badge--crimson" {...discardMinusBind.attrs}>{discardMinusBind.text}</span>
+        )}
+        <span class:list={['ca-badge mono-num', level.fate_rate > 0 && 'ca-badge--brass']}>
+          <span {...fateTermBind.attrs}>{fateTermBind.text}</span> {level.fate_rate}%
+        </span>
+      </div>
+      <h1 class="ca-sg-hero__title" {...lvNameBind.attrs}>{lvNameBind.text}</h1>
+      <p class="ca-card-item__desc" style="margin: 0;" {...dkDescBind.attrs} set:html={dkDescBind.html} />
+    </div>
+  </section>
+
+  <!-- Same-Tier Cross-Deck Switcher (for Velvet Chamber / Candlelit Dais / Scarlet Depths) -->
+  {sameTierLevels.length > 1 && (
+    <div class="ca-cross-deck-bar">
+      <span class="ca-salon-stat__lbl" {...crossDeckTitleBind.attrs}>{crossDeckTitleBind.text}</span>
+      <div class="ca-char-chips">
+        {sameTierLevels.map((peer) => {
+          const pch = characterById.get(peer.character_id);
+          const pcb = pch ? p.tf((l) => characterName(pch, l)) : null;
+          const pHead = assetUrl(pch?.icons?.head);
+          const isCur = peer.id === level.id;
+          return isCur ? (
+            <span class="ca-chip-link is-current">
+              {pHead && <img src={pHead} alt="" loading="lazy" />}
+              <span {...(pcb?.attrs ?? {})}>{pcb?.text ?? `#${peer.character_id}`}</span>
+            </span>
+          ) : (
+            <a class="ca-chip-link" href={cityAffairsBalatroStageHref(peer.id)}>
+              {pHead && <img src={pHead} alt="" loading="lazy" />}
+              <span {...(pcb?.attrs ?? {})}>{pcb?.text ?? `#${peer.character_id}`}</span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  )}
+
+  <!-- KPI Strip -->
+  <div class="ca-kpi-strip" style="margin-top: 14px;">
+    <div class="ca-kpi-mini">
+      <span class="ca-kpi-mini__lbl" {...roundsLblBind.attrs}>{roundsLblBind.text}</span>
+      <strong class="ca-kpi-mini__val mono-num">{level.round_count}</strong>
+    </div>
+    <div class="ca-kpi-mini ca-kpi-mini--brass">
+      <span class="ca-kpi-mini__lbl" {...maxGoalLblBind.attrs}>{maxGoalLblBind.text}</span>
+      <strong class="ca-kpi-mini__val mono-num">{fmtNum(level.max_goal_point)}</strong>
+    </div>
+    <div class="ca-kpi-mini">
+      <span class="ca-kpi-mini__lbl" {...hellLblBind.attrs}>{hellLblBind.text}</span>
+      <strong class="ca-kpi-mini__val mono-num">{level.hell_start_round > 0 ? `R${level.hell_start_round}` : '—'}</strong>
+    </div>
+    <div class="ca-kpi-mini">
+      <span class="ca-kpi-mini__lbl" {...bpLblBind.attrs}>{bpLblBind.text}</span>
+      <strong class="ca-kpi-mini__val mono-num">{fmtNum(level.best_point)}</strong>
+    </div>
+    <div class="ca-kpi-mini">
+      <span class="ca-kpi-mini__lbl" {...intrigueTermBind.attrs}>{intrigueTermBind.text}</span>
+      <strong class="ca-kpi-mini__val mono-num">+{fmtNum(level.max_bp_exp)}</strong>
+    </div>
+  </div>
+
+  <!-- 2-Col: Rules/Modifiers/Rewards + Shop Rates & Fate -->
+  <div class="ca-detail-grid-2" style="margin-top: 16px;">
+    <section class="ca-detail-card arch-frame">
+      <h2 class="ca-detail-card__title" {...modifiersTitleBind.attrs}>{modifiersTitleBind.text}</h2>
+      <div class="ca-ex-card__badges" style="margin-bottom: 10px;">
+        <span class:list={['ca-badge', level.discards_modifier < 0 && 'ca-badge--crimson']} {...initialDiscardsBind.attrs}>
+          {initialDiscardsBind.text}
+        </span>
+        <span class="ca-badge mono-num" {...roundClueBind.attrs}>{roundClueBind.text}</span>
+        <span class="ca-badge mono-num" {...maxRepeatBind.attrs}>{maxRepeatBind.text}</span>
+      </div>
+
+      {modifierCount > 0 && (
+        <ul class="ca-modifier-list">
+          {Array.from({ length: modifierCount }).map((_, idx) => {
+            const lineBind = p.tf((l) => {
+              const arr = level.modifier_lines[l] ?? level.modifier_lines.zh ?? [];
+              return arr[idx] ?? '';
+            });
+            return (
+              <li>
+                <span {...lineBind.attrs}>{lineBind.text}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div class="ca-salon-stat__lbl" style="margin: 14px 0 6px;" {...firstClearBind.attrs}>
+        {firstClearBind.text}
+      </div>
+      <div class="ca-reward-list" style="margin-bottom: 12px;">
+        {level.rewards.map((rw) => (
+          <ItemLink itemId={rw.item_id} count={rw.count} p={p} />
+        ))}
+      </div>
+
+      <CityAffairsReplayBadge
+        cost={scarletGambit.const.repeat_cost}
+        coins={scarletGambit.const.repeat_coins}
+        p={p}
+      />
+    </section>
+
+    {shop && (
+      <section class="ca-detail-card arch-frame">
+        <h2 class="ca-detail-card__title" {...shopTitleBind.attrs}>{shopTitleBind.text}</h2>
+        <div class="ca-fate-banner">
+          <div>
+            <div class="ca-salon-stat__lbl" {...shopFateLblBind.attrs}>{shopFateLblBind.text}</div>
+            <div class="ca-ex-card__sub" {...fateDescBind.attrs} set:html={fateDescBind.html} />
+          </div>
+          <strong class:list={['ca-fate-banner__pct mono-num', shop.fate_rate > 0 && 'is-hot']}>
+            {shop.fate_rate}%
+          </strong>
+        </div>
+
+        <div class="ca-salon-stat__lbl" style="margin: 12px 0 6px;" {...shopSlotsLblBind.attrs}>
+          {shopSlotsLblBind.text}
+        </div>
+        <ul class="ca-shop-slots">
+          {shop.slots.map((sl) => {
+            const slBind = p.tf((l) => {
+              if (sl.kind === 'mixed' && sl.type_rates) {
+                return CITY_AFFAIRS_STRINGS[l].sgShopSlotMixedFmt
+                  .replace('{idx}', String(sl.slot_index))
+                  .replace('{j}', String(sl.type_rates.joker))
+                  .replace('{p}', String(sl.type_rates.planet))
+                  .replace('{t}', String(sl.type_rates.tarot));
+              }
+              if (sl.kind === 'planet') {
+                return CITY_AFFAIRS_STRINGS[l].sgShopSlotPlanetFmt.replace('{idx}', String(sl.slot_index));
+              }
+              if (sl.kind === 'tarot') {
+                return CITY_AFFAIRS_STRINGS[l].sgShopSlotTarotFmt.replace('{idx}', String(sl.slot_index));
+              }
+              return CITY_AFFAIRS_STRINGS[l].sgShopSlotGuaranteedFmt.replace('{idx}', String(sl.slot_index));
+            });
+            return (
+              <li>
+                <span {...slBind.attrs}>{slBind.text}</span>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div class="ca-salon-stat__lbl" style="margin: 12px 0 6px;" {...shopEditionsLblBind.attrs}>
+          {shopEditionsLblBind.text}
+        </div>
+        <div class="ca-edition-bars">
+          {scarletGambit.editions.map((ed, i) => {
+            const pct = shop.edition_rates[i] ?? 0;
+            const edBind = p.t(ed.names);
+            return (
+              <div class="ca-edition-bar">
+                <span class="ca-edition-bar__name" {...edBind.attrs}>{edBind.text}</span>
+                <div class="ca-edition-bar__track">
+                  <div class="ca-edition-bar__fill" style={`width: ${Math.max(2, pct)}%`} />
+                </div>
+                <span class="ca-edition-bar__pct mono-num">{pct}%</span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    )}
+  </div>
+
+  <!-- Score Curve SVG -->
+  <section class="ca-section">
+    <div class="ca-section__head">
+      <h2 class="ca-section__title" {...curveTitleBind.attrs}>{curveTitleBind.text}</h2>
+    </div>
+    <div class="ca-detail-card arch-frame">
+      <BalatroScoreCurveSvg
+        rounds={level.rounds}
+        hellStartRound={level.hell_start_round}
+        levelId={level.id}
+        p={p}
+      />
+    </div>
+  </section>
+
+  <!-- Complete Per-Round Table -->
+  <section class="ca-section">
+    <div class="ca-section__head">
+      <h2 class="ca-section__title" {...roundsTitleBind.attrs}>{roundsTitleBind.text}</h2>
+    </div>
+    <div class="ca-table-wrap">
+      <table class="ca-table">
+        <thead>
+          <tr>
+            <th {...roundColBind.attrs}>{roundColBind.text}</th>
+            <th {...goalColBind.attrs}>{goalColBind.text}</th>
+            <th {...clueColBind.attrs}>{clueColBind.text}</th>
+            <th {...repeatColBind.attrs}>{repeatColBind.text}</th>
+            <th {...bpColBind.attrs}>{bpColBind.text}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {level.rounds.map((rd) => (
+            <tr class:list={[rd.is_hell && 'ca-row-hell']}>
+              <td class="mono-num">
+                <strong>R{rd.round}</strong>
+                {rd.is_hell && (
+                  <span class="ca-badge ca-badge--crimson" style="margin-left: 6px;" {...finaleTagBind.attrs}>
+                    {finaleTagBind.text}
+                  </span>
+                )}
+              </td>
+              <td class="mono-num"><strong>{fmtNum(rd.goal_point)}</strong></td>
+              <td class="mono-num">+{rd.clue_reward}</td>
+              <td class="mono-num">
+                {rd.repeat_claims > 0
+                  ? `${rd.repeat_claims}× (${fmtNum(rd.repeat_claims * repeatCoinsPerClaim)})`
+                  : '—'}
+              </td>
+              <td class="mono-num">{rd.bp_exp > 0 ? `+${fmtNum(rd.bp_exp)}` : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Lv 101 Exclusive: First-Run Guaranteed Shops & Preset 52-Card Deal Order -->
+  {hasFirstRunTutorial && (
+    <section class="ca-section">
+      <div class="ca-section__head">
+        <h2 class="ca-section__title" {...firstRunTitleBind.attrs}>{firstRunTitleBind.text}</h2>
+      </div>
+
+      <div class="ca-first-shops-grid">
+        {firstShopCardsByRound.map((entry) => (
+          <div class="ca-detail-card arch-frame">
+            <h3 class="ca-detail-card__title" style="font-size: 0.96rem;" {...entry.headBind.attrs}>
+              {entry.headBind.text}
+            </h3>
+            <div class="ca-char-chips" style="gap: 8px;">
+              {entry.cards.map((gc) => (
+                <a class="ca-chip-link" href={gc.href}>
+                  {gc.iconUrl && <img src={gc.iconUrl} alt="" loading="lazy" />}
+                  <span class="mono-num">S{gc.slotIndex}</span>
+                  <span {...(gc.nameBind?.attrs ?? {})}>{gc.nameBind?.text ?? `#${gc.cardId}`}</span>
+                  {gc.edBind && (
+                    <span class="ca-badge ca-badge--brass" {...gc.edBind.attrs}>{gc.edBind.text}</span>
+                  )}
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {presetDeckRounds.length > 0 && (
+        <details class="ca-guide-accordion" style="margin-top: 14px;">
+          <summary><span {...presetSummaryBind.attrs}>{presetSummaryBind.text}</span></summary>
+          <div style="padding: 14px 16px; border-top: 1px solid var(--line-subtle); display: flex; flex-direction: column; gap: 14px;">
+            {presetDeckRounds.map((rd) => {
+              const cards = rd.preset_deck_id != null ? scarletGambit.preset_decks[String(rd.preset_deck_id)] ?? [] : [];
+              const prBind = p.tf((l) =>
+                CITY_AFFAIRS_STRINGS[l].sgPresetRoundFmt
+                  .replace('{r}', String(rd.round))
+                  .replace('{id}', String(rd.preset_deck_id ?? '')),
+              );
+              return (
+                <div>
+                  <div class="ca-salon-stat__lbl" style="margin-bottom: 6px;" {...prBind.attrs}>{prBind.text}</div>
+                  <div class="ca-preset-cards">
+                    {cards.map((c) => {
+                      const sm = SUIT_META[c.suit] ?? SUIT_META[1];
+                      return (
+                        <span class:list={['ca-poker-chip mono-num', sm.isRed && 'is-red']}>
+                          {sm.sym}{fmtRank(c.rank)}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </details>
+      )}
+    </section>
+  )}
+</Base>

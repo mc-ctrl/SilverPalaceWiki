@@ -1,0 +1,541 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import CityAffairsReplayBadge from '../CityAffairsReplayBadge.astro';
+import EquestrianTrackSvg from '../EquestrianTrackSvg.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  cityAffairsData,
+  equestrian,
+  equestrianItemTypeById,
+  type EquestrianTrack,
+  type EquestrianTrackRider,
+} from '../../data/cityAffairs';
+import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
+import { characterById, characterName } from '../../data/characters';
+import { textOf } from '../../data/shared';
+import {
+  assetUrl,
+  characterCityAffairsHref,
+  cityAffairsEquestrianTrackHref,
+  cityAffairsSubHref,
+  moduleHref,
+} from '../../data/paths';
+
+interface Props {
+  track: EquestrianTrack;
+  path: string;
+}
+
+const { track, path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+const fmt1 = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(n);
+
+const trackNameBind = p.t(track.names);
+const descBind = p.t(track.descriptions);
+const tipBind = p.t(track.tips);
+const unlockBind = p.t(track.unlock_tips);
+const lapsBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqLapsFmt.replace('{n}', String(track.laps)));
+
+const trackIdx = equestrian.tracks.findIndex((t) => t.id === track.id);
+const prevTrack = trackIdx > 0 ? equestrian.tracks[trackIdx - 1] : null;
+const nextTrack = trackIdx >= 0 && trackIdx < equestrian.tracks.length - 1 ? equestrian.tracks[trackIdx + 1] : null;
+
+const pacingLeader = track.riders.find((r) => r.is_pacing_leader) ?? track.riders[0] ?? null;
+const mandatoryChar =
+  track.default_rider_character_id != null ? characterById.get(track.default_rider_character_id) : null;
+const mandatoryCharBind = mandatoryChar ? p.tf((l) => characterName(mandatoryChar, l)) : null;
+
+const bannedChars = equestrian.config.banned_character_ids
+  .map((cid) => characterById.get(cid))
+  .filter((c): c is NonNullable<typeof c> => Boolean(c));
+
+const galleryViews = (
+  [
+    { key: 'map', url: assetUrl(track.images.map), labelFn: (l: keyof typeof CITY_AFFAIRS_STRINGS) => CITY_AFFAIRS_STRINGS[l].eqMapViewNormal },
+    { key: 'bg', url: assetUrl(track.images.bg), labelFn: (l: keyof typeof CITY_AFFAIRS_STRINGS) => CITY_AFFAIRS_STRINGS[l].eqMapViewBg },
+    { key: 'ready', url: assetUrl(track.images.ready), labelFn: (l: keyof typeof CITY_AFFAIRS_STRINGS) => CITY_AFFAIRS_STRINGS[l].eqMapViewReady },
+    { key: 'tab', url: assetUrl(track.images.tab), labelFn: (l: keyof typeof CITY_AFFAIRS_STRINGS) => CITY_AFFAIRS_STRINGS[l].eqMapViewTab },
+  ] as const
+).filter((v): v is typeof v & { url: string } => Boolean(v.url));
+
+const itemRows = Object.entries(track.item_counts)
+  .map(([k, count]) => {
+    const id = Number(k);
+    const meta = equestrianItemTypeById.get(id);
+    const itemKey = meta?.key ?? 'props';
+    return { id, key: itemKey, count, buffId: meta?.buff_id ?? 0 };
+  })
+  .filter((r) => r.count > 0)
+  .sort((a, b) => a.id - b.id);
+
+// Build mini SVG coordinates for a rider's rubber-banding curve
+function buildRiderCurveSvg(rider: EquestrianTrackRider) {
+  const W = 240;
+  const H = 92;
+  const padL = 32;
+  const padR = 12;
+  const padT = 12;
+  const padB = 20;
+  const iw = W - padL - padR;
+  const ih = H - padT - padB;
+  const pts = rider.curve.length > 0 ? rider.curve : [{ delta_pct: 0, mult: rider.speed_min }];
+  const minD = Math.min(-5, ...pts.map((pt) => pt.delta_pct));
+  const maxD = Math.max(5, ...pts.map((pt) => pt.delta_pct));
+  const minM = Math.min(0.3, ...pts.map((pt) => pt.mult)) - 0.05;
+  const maxM = Math.max(1.25, ...pts.map((pt) => pt.mult)) + 0.05;
+  const xOf = (d: number) => padL + ((d - minD) / Math.max(1, maxD - minD)) * iw;
+  const yOf = (m: number) => padT + ih - ((m - minM) / Math.max(0.1, maxM - minM)) * ih;
+  const coords =
+    pts.length === 1
+      ? [
+          { x: padL, y: yOf(pts[0].mult), delta_pct: minD, mult: pts[0].mult },
+          { x: W - padR, y: yOf(pts[0].mult), delta_pct: maxD, mult: pts[0].mult },
+        ]
+      : pts.map((pt) => ({ x: xOf(pt.delta_pct), y: yOf(pt.mult), ...pt }));
+  const lineD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+  return {
+    W,
+    H,
+    padL,
+    padR,
+    padT,
+    padB,
+    ih,
+    zeroX: xOf(0),
+    oneY: yOf(1.0),
+    lineD,
+    coords,
+  };
+}
+
+const backEqBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].backToEquestrian);
+const prevLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].prevStageLabel);
+const nextLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].nextStageLabel);
+const questBadgeBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqQuestTracksTitle);
+const lapLenBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqLapLenLabel);
+const totalLenBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqTotalLenLabel);
+const elevBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqElevDeltaLabel);
+const itemTotBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqItemTotalLabel);
+const leaderPaceBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqLeaderPaceLabel);
+const minTimeBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqMinTimeLabel);
+
+const galleryTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqGalleryTitle);
+const svgTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqSvgTitle);
+const ridersTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqRidersSectionTitle);
+const pacingTagBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqPacingLeaderTag);
+const rubberTagBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqRubberRiderTag);
+const speedRangeBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqSpeedRangeLabel);
+const rubberWinBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqRubberWindowLabel);
+const deltaColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqDeltaCol);
+const multColBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqMultCol);
+
+const placeTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqPlaceRewardsTitle);
+const placeHintBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqPlaceRewardsHint);
+const firstPlaceBind = p.t(equestrian.config.place_reward_labels.first);
+const secondPlaceBind = p.t(equestrian.config.place_reward_labels.second);
+const thirdPlaceBind = p.t(equestrian.config.place_reward_labels.third);
+
+const questInfoTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqQuestInfoTitle);
+const questRiderBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqQuestRiderLabel);
+const questAimBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqQuestAimLabel);
+const questTriggersBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqQuestTriggersLabel);
+
+const rulesTitleBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqRulesTitle);
+const bannedLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqBannedCharLabel);
+const hurdleLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqHurdleRuleLabel);
+const hurdleRuleBind = p.tf((l) =>
+  CITY_AFFAIRS_STRINGS[l].eqHurdleRuleFmt
+    .replace('{low}', String(equestrian.config.low_hurdle_cm))
+    .replace('{high}', String(equestrian.config.high_hurdle_cm))
+    .replace('{reset}', String(equestrian.config.item_reset_sec)),
+);
+const speedTiersLblBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].eqSpeedTiersLabel);
+const lbCapAttrs = p.bindAttrs({ 'data-lightbox-caption': track.names });
+
+const pageTitle = p.setTitle(
+  (l) => `${textOf(track.names, l)} · ${CITY_AFFAIRS_STRINGS[l].eqTitle}`,
+);
+---
+<Base
+  title={`${pageTitle} · ${ui.siteTitle}`}
+  description={descBind.text || `${trackNameBind.text} — ${CITY_AFFAIRS_STRINGS.zh.eqTitle}`}
+  path={path}
+  activeNav="city-affairs"
+  dataGeneratedAt={cityAffairsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.cityAffairsTitle, i18n: 'cityAffairsTitle', href: moduleHref('city-affairs') },
+    {
+      label: CITY_AFFAIRS_STRINGS.zh.eqTitle,
+      tKey: p.keyFn((l) => CITY_AFFAIRS_STRINGS[l].eqTitle),
+      href: cityAffairsSubHref('equestrian'),
+    },
+    { label: trackNameBind.text, tKey: p.keyFn((l) => textOf(track.names, l)) },
+  ]}
+>
+  <div class="ca-back-row">
+    <a class="ca-back-link" href={cityAffairsSubHref('equestrian')}>
+      <span {...backEqBind.attrs}>{backEqBind.text}</span>
+    </a>
+    <div class="ca-detail-pager">
+      {prevTrack && (
+        <a class="ca-chip-link" href={cityAffairsEquestrianTrackHref(prevTrack.id)}>
+          <span>←</span>
+          <span {...prevLblBind.attrs}>{prevLblBind.text}</span>:
+          <span {...p.t(prevTrack.names).attrs}>{textOf(prevTrack.names, 'zh')}</span>
+        </a>
+      )}
+      {nextTrack && (
+        <a class="ca-chip-link" href={cityAffairsEquestrianTrackHref(nextTrack.id)}>
+          <span {...nextLblBind.attrs}>{nextLblBind.text}</span>:
+          <span {...p.t(nextTrack.names).attrs}>{textOf(nextTrack.names, 'zh')}</span>
+          <span>→</span>
+        </a>
+      )}
+    </div>
+  </div>
+
+  <div class="page-heading">
+    <div class="ca-detail-badges">
+      <span class="ca-badge ca-badge--brass" {...lapsBind.attrs}>{lapsBind.text}</span>
+      {track.is_quest_track && (
+        <span class="ca-badge ca-badge--crimson" {...questBadgeBind.attrs}>{questBadgeBind.text}</span>
+      )}
+      {unlockBind.text && <span class="ca-badge" {...unlockBind.attrs}>{unlockBind.text}</span>}
+    </div>
+    <h1 {...trackNameBind.attrs}>{trackNameBind.text}</h1>
+    {descBind.text && <p class="lead" {...descBind.attrs}>{descBind.text}</p>}
+    {tipBind.text && <p class="ca-ex-card__sub" style="margin-top: 6px;" {...tipBind.attrs}>{tipBind.text}</p>}
+  </div>
+
+  <div id="ca-eq-detail-root">
+    <!-- KPI Strip -->
+    <div class="ca-kpi-strip">
+      {track.geometry && (
+        <>
+          <div class="ca-kpi-mini">
+            <span class="ca-kpi-mini__lbl" {...lapLenBind.attrs}>{lapLenBind.text}</span>
+            <strong class="ca-kpi-mini__val mono-num">{fmt1(track.geometry.lap_length_m)} m</strong>
+          </div>
+          <div class="ca-kpi-mini ca-kpi-mini--brass">
+            <span class="ca-kpi-mini__lbl" {...totalLenBind.attrs}>{totalLenBind.text}</span>
+            <strong class="ca-kpi-mini__val mono-num">{fmt1(track.geometry.total_length_m)} m</strong>
+          </div>
+          <div class="ca-kpi-mini">
+            <span class="ca-kpi-mini__lbl" {...elevBind.attrs}>{elevBind.text}</span>
+            <strong class="ca-kpi-mini__val mono-num">{fmt1(track.geometry.elevation_delta_m)} m</strong>
+          </div>
+        </>
+      )}
+      <div class="ca-kpi-mini">
+        <span class="ca-kpi-mini__lbl" {...itemTotBind.attrs}>{itemTotBind.text}</span>
+        <strong class="ca-kpi-mini__val mono-num">{track.item_total}</strong>
+      </div>
+      {pacingLeader && (
+        <div class="ca-kpi-mini">
+          <span class="ca-kpi-mini__lbl" {...leaderPaceBind.attrs}>{leaderPaceBind.text}</span>
+          <strong class="ca-kpi-mini__val mono-num">×{pacingLeader.speed_max.toFixed(2)}</strong>
+        </div>
+      )}
+      {track.min_finish_time_sec > 0 && (
+        <div class="ca-kpi-mini">
+          <span class="ca-kpi-mini__lbl" {...minTimeBind.attrs}>{minTimeBind.text}</span>
+          <strong class="ca-kpi-mini__val mono-num">{track.min_finish_time_sec}s</strong>
+        </div>
+      )}
+    </div>
+
+    <!-- Placement Rewards OR Quest Track Settings -->
+    {!track.is_quest_track ? (
+      <section class="ca-section">
+        <div class="ca-detail-card arch-frame">
+          <div class="ca-section__head" style="margin-bottom: 8px;">
+            <h2 class="ca-detail-card__title" style="margin: 0;" {...placeTitleBind.attrs}>{placeTitleBind.text}</h2>
+          </div>
+          <p class="ca-ex-card__sub" style="margin: 0 0 12px;" {...placeHintBind.attrs}>{placeHintBind.text}</p>
+          <div class="ca-table-wrap">
+            <table class="ca-table">
+              <tbody>
+                {(
+                  [
+                    { key: 'first', bind: firstPlaceBind },
+                    { key: 'second', bind: secondPlaceBind },
+                    { key: 'third', bind: thirdPlaceBind },
+                  ] as const
+                ).map(({ key, bind }) => (
+                  <tr>
+                    <th style="width: 140px;" {...bind.attrs}>{bind.text}</th>
+                    <td>
+                      <div class="ca-reward-list">
+                        {track.place_rewards[key].map((rw) => (
+                          <ItemLink itemId={rw.item_id} count={rw.count} p={p} />
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top: 12px;">
+            <CityAffairsReplayBadge cost={track.replay_cost} coins={track.replay_coins} p={p} />
+          </div>
+        </div>
+      </section>
+    ) : (
+      <section class="ca-section">
+        <div class="ca-detail-card arch-frame">
+          <h2 class="ca-detail-card__title" {...questInfoTitleBind.attrs}>{questInfoTitleBind.text}</h2>
+          <div class="ca-quest-meta-grid">
+            {mandatoryChar && mandatoryCharBind && (
+              <div>
+                <div class="ca-salon-stat__lbl" style="margin-bottom: 6px;" {...questRiderBind.attrs}>
+                  {questRiderBind.text}
+                </div>
+                <a class="ca-chip-link" href={characterCityAffairsHref(mandatoryChar.id)}>
+                  {assetUrl(mandatoryChar.icons?.head) && (
+                    <img src={assetUrl(mandatoryChar.icons?.head)!} alt="" loading="lazy" />
+                  )}
+                  <span {...mandatoryCharBind.attrs}>{mandatoryCharBind.text}</span>
+                </a>
+              </div>
+            )}
+            {track.task_aim && (
+              <div>
+                <div class="ca-salon-stat__lbl" style="margin-bottom: 6px;" {...questAimBind.attrs}>
+                  {questAimBind.text}
+                </div>
+                <span class="ca-badge ca-badge--brass" {...p.t(track.task_aim).attrs}>
+                  {textOf(track.task_aim, 'zh')}
+                </span>
+              </div>
+            )}
+            {track.scenario_triggers.length > 0 && (
+              <div>
+                <div class="ca-salon-stat__lbl" style="margin-bottom: 6px;" {...questTriggersBind.attrs}>
+                  {questTriggersBind.text}
+                </div>
+                <div class="ca-char-chips">
+                  {track.scenario_triggers.map((st) => (
+                    <span class="ca-badge mono-num">
+                      {Math.round(st.progress * 100)}% · Scenario #{st.scenario_id}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- Vector Track SVG & Object Breakdown -->
+    {track.geometry && (
+      <section class="ca-section">
+        <div class="ca-section__head">
+          <h2 class="ca-section__title" {...svgTitleBind.attrs}>{svgTitleBind.text}</h2>
+        </div>
+        <div class="ca-detail-card arch-frame">
+          <EquestrianTrackSvg track={track} p={p} />
+
+          {itemRows.length > 0 && (
+            <div class="ca-table-wrap" style="margin-top: 14px;">
+              <table class="ca-table">
+                <tbody>
+                  {itemRows.map((row) => {
+                    const nameKey = `eqItemKey_${row.key}` as keyof (typeof CITY_AFFAIRS_STRINGS)['zh'];
+                    const descKey = `eqItemDesc_${row.key}` as keyof (typeof CITY_AFFAIRS_STRINGS)['zh'];
+                    const nmBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l][nameKey] ?? row.key);
+                    const hasDesc = descKey in CITY_AFFAIRS_STRINGS.zh;
+                    const dBind = hasDesc ? p.tf((l) => CITY_AFFAIRS_STRINGS[l][descKey] ?? '') : null;
+                    return (
+                      <tr>
+                        <th style="width: 190px;" {...nmBind.attrs}>{nmBind.text}</th>
+                        <td class="mono-num" style="width: 72px;"><strong>×{row.count}</strong></td>
+                        <td>{dBind ? <span {...dBind.attrs}>{dBind.text}</span> : <span>—</span>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+    )}
+
+    <!-- Dedicated 3 AI Riders & Rubber-Banding Curves -->
+    {track.riders.length > 0 && (
+      <section class="ca-section">
+        <div class="ca-section__head">
+          <h2 class="ca-section__title" {...ridersTitleBind.attrs}>{ridersTitleBind.text}</h2>
+        </div>
+        <div class="ca-riders-grid">
+          {track.riders.map((rider) => {
+            const nm = p.t(rider.names);
+            const svg = buildRiderCurveSvg(rider);
+            return (
+              <article class="ca-detail-card arch-frame">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <h3 class="ca-card-item__name" style="margin: 0;" {...nm.attrs}>{nm.text}</h3>
+                  {rider.is_pacing_leader ? (
+                    <span class="ca-badge ca-badge--brass" {...pacingTagBind.attrs}>{pacingTagBind.text}</span>
+                  ) : (
+                    <span class="ca-badge" {...rubberTagBind.attrs}>{rubberTagBind.text}</span>
+                  )}
+                </div>
+
+                <div class="ca-rider-stats mono-num">
+                  <div>
+                    <span class="ca-ex-card__sub" {...speedRangeBind.attrs}>{speedRangeBind.text}</span>:{' '}
+                    <strong>{rider.speed_min.toFixed(2)}× – {rider.speed_max.toFixed(2)}×</strong>
+                  </div>
+                  <div>
+                    <span class="ca-ex-card__sub" {...rubberWinBind.attrs}>{rubberWinBind.text}</span>:{' '}
+                    <strong>{Math.round(rider.rubber_start * 100)}% – {Math.round(rider.rubber_end * 100)}%</strong>
+                  </div>
+                </div>
+
+                <svg class="ca-rubber-svg" viewBox={`0 0 ${svg.W} ${svg.H}`} role="img" aria-label={nm.text}>
+                  <line x1={svg.padL} y1={svg.oneY.toFixed(1)} x2={svg.W - svg.padR} y2={svg.oneY.toFixed(1)} class="ca-rubber-svg__ref" stroke-dasharray="3 3" />
+                  <line x1={svg.zeroX.toFixed(1)} y1={svg.padT} x2={svg.zeroX.toFixed(1)} y2={svg.padT + svg.ih} class="ca-rubber-svg__ref" />
+                  <text x={svg.padL - 4} y={(svg.oneY + 3).toFixed(1)} text-anchor="end" class="ca-rubber-svg__lbl">1.0×</text>
+                  <text x={svg.zeroX.toFixed(1)} y={svg.H - 4} text-anchor="middle" class="ca-rubber-svg__lbl">0%</text>
+                  <path d={svg.lineD} fill="none" class={rider.is_pacing_leader ? 'ca-rubber-svg__line ca-rubber-svg__line--leader' : 'ca-rubber-svg__line'} stroke-linejoin="round" />
+                  {svg.coords.map((pt) => (
+                    <circle cx={pt.x.toFixed(1)} cy={pt.y.toFixed(1)} r="3" class="ca-rubber-svg__pt">
+                      <title>{`${pt.delta_pct >= 0 ? '+' : ''}${pt.delta_pct}% → ×${pt.mult}`}</title>
+                    </circle>
+                  ))}
+                </svg>
+
+                {rider.curve.length > 1 && (
+                  <details class="ca-mini-accordion">
+                    <summary class="mono-num">
+                      <span {...deltaColBind.attrs}>{deltaColBind.text}</span> → <span {...multColBind.attrs}>{multColBind.text}</span> ({rider.curve.length})
+                    </summary>
+                    <table class="ca-table ca-table--compact">
+                      <thead>
+                        <tr>
+                          <th {...deltaColBind.attrs}>{deltaColBind.text}</th>
+                          <th {...multColBind.attrs}>{multColBind.text}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rider.curve.map((pt) => (
+                          <tr>
+                            <td class="mono-num">{pt.delta_pct > 0 ? `+${pt.delta_pct}%` : `${pt.delta_pct}%`}</td>
+                            <td class="mono-num"><strong>×{pt.mult.toFixed(2)}</strong></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </details>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    <!-- Official 4-View Track Gallery -->
+    {galleryViews.length > 0 && (
+      <section class="ca-section">
+        <div class="ca-section__head">
+          <h2 class="ca-section__title" {...galleryTitleBind.attrs}>{galleryTitleBind.text}</h2>
+        </div>
+        <div class="ca-detail-card arch-frame" data-eq-gallery>
+          <div class="ca-pill-group" style="margin-bottom: 12px;">
+            {galleryViews.map((v, idx) => {
+              const vb = p.tf(v.labelFn);
+              return (
+                <button
+                  type="button"
+                  class:list={['ca-pill', idx === 0 && 'is-active']}
+                  data-eq-gallery-btn={v.key}
+                  data-eq-gallery-url={v.url}
+                >
+                  <span {...vb.attrs}>{vb.text}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div class="ca-gallery-stage">
+            <img
+              id="ca-eq-gallery-main"
+              src={galleryViews[0].url}
+              alt={trackNameBind.text}
+              loading="lazy"
+              data-lightbox-src={galleryViews[0].url}
+              data-lightbox-group={`ca-eq-track-${track.id}`}
+              {...lbCapAttrs}
+            />
+          </div>
+          <div class="ca-gallery-thumbs">
+            {galleryViews.map((v, idx) => {
+              const vb = p.tf(v.labelFn);
+              return (
+                <button
+                  type="button"
+                  class:list={['ca-gallery-thumb', idx === 0 && 'is-active']}
+                  data-eq-gallery-btn={v.key}
+                  data-eq-gallery-url={v.url}
+                >
+                  <img src={v.url} alt={vb.text} loading="lazy" />
+                  <span {...vb.attrs}>{vb.text}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- General Rules & Banned Character -->
+    <section class="ca-section">
+      <div class="ca-detail-card arch-frame">
+        <h2 class="ca-detail-card__title" {...rulesTitleBind.attrs}>{rulesTitleBind.text}</h2>
+        <div class="ca-rules-grid">
+          <div>
+            <div class="ca-salon-stat__lbl" style="margin-bottom: 6px;" {...bannedLblBind.attrs}>{bannedLblBind.text}</div>
+            <div class="ca-char-chips">
+              {bannedChars.map((ch) => {
+                const cb = p.tf((l) => characterName(ch, l));
+                const head = assetUrl(ch.icons?.head);
+                return (
+                  <a class="ca-chip-link ca-chip-link--danger" href={characterCityAffairsHref(ch.id)}>
+                    {head && <img src={head} alt="" loading="lazy" />}
+                    <span {...cb.attrs}>{cb.text}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <div class="ca-salon-stat__lbl" style="margin-bottom: 6px;" {...hurdleLblBind.attrs}>{hurdleLblBind.text}</div>
+            <div class="mono-num" {...hurdleRuleBind.attrs}>{hurdleRuleBind.text}</div>
+          </div>
+          <div>
+            <div class="ca-salon-stat__lbl" style="margin-bottom: 6px;" {...speedTiersLblBind.attrs}>{speedTiersLblBind.text}</div>
+            <div class="ca-char-chips mono-num">
+              {equestrian.config.speed_tiers.map((st) => (
+                <span class="ca-badge">
+                  T{st.tier}: {st.min}–{st.max != null ? st.max : '∞'}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { initEquestrianTrackDetail } from '../../scripts/city-affairs-games';
+  initEquestrianTrackDetail();
+</script>

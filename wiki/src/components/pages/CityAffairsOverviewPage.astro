@@ -50,7 +50,7 @@ const allRewardBags = [
   ...coffeehouse.stages.flatMap((st) => [st.rank_rewards.S, st.rank_rewards.A, st.rank_rewards.B]),
   ...equestrian.tracks
     .filter((t) => !t.is_quest_track)
-    .flatMap((t) => [t.rewards.easy, t.rewards.normal, t.rewards.hard]),
+    .flatMap((t) => [t.place_rewards.first, t.place_rewards.second, t.place_rewards.third]),
 ];
 
 const totalCrystals = sumItem(allRewardBags, 770002);
@@ -95,10 +95,10 @@ const salonsTermBind = p.t(cityAffairsData.terms.salons);
 const salonsLeadBind = p.tf((l) => CITY_AFFAIRS_STRINGS[l].salonsLead);
 
 const pursuitMeta: Record<string, string> = {
-  'scarlet-gambit': `${scarletGambit.jokers.length} · ${scarletGambit.decks.length} · ${scarletGambit.sojourn.length}`,
+  'scarlet-gambit': `${scarletGambit.jokers.length} · ${scarletGambit.decks.length} · ${scarletGambit.decks.reduce((acc, d) => acc + d.levels.length, 0)}`,
   coffeehouse: `${coffeehouse.stages.length} · ${coffeehouse.orders.length}`,
-  equestrian: `${equestrian.tracks.filter((t) => !t.is_quest_track).length} · ${equestrian.riders.length}`,
-  perilous: `${perilous.targets.length} · ${perilous.spots.length}`,
+  equestrian: `${equestrian.tracks.filter((t) => !t.is_quest_track).length}+${equestrian.tracks.filter((t) => t.is_quest_track).length} · ${cityAffairsData._meta.stats.equestrian_track_items}`,
+  perilous: `${perilous.targets.length} · ${perilous.spots.length} · ${perilous.profiles.length}`,
 };
 
 const pursuitCards = pursuitEntries.map((entry, idx) => ({

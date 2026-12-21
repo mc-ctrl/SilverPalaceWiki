@@ -226,6 +226,18 @@ export function cityAffairsTrackAnchorHref(trackId: number): string {
   return `${siteHref('/city-affairs/equestrian')}#track-${trackId}`;
 }
 
+export function cityAffairsCoffeeStageHref(id: number): string {
+  return siteHref(`/city-affairs/coffeehouse/${id}`);
+}
+
+export function cityAffairsEquestrianTrackHref(id: number): string {
+  return siteHref(`/city-affairs/equestrian/${id}`);
+}
+
+export function cityAffairsBalatroStageHref(id: number): string {
+  return siteHref(`/city-affairs/scarlet-gambit/stages/${id}`);
+}
+
 export function cityAffairsTargetAnchorHref(targetKey: string): string {
   return `${siteHref('/city-affairs/perilous')}#target-${targetKey}`;
 }
