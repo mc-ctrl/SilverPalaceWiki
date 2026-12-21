@@ -14,6 +14,7 @@ import { LOCALES, UI } from '../src/data/i18n.ts';
 import { MEMORY_VAULT_STRINGS } from '../src/data/memoryVaultStrings.ts';
 import { BLESSING_STRINGS } from '../src/data/hotelStrings.ts';
 import { GEM_STRINGS } from '../src/data/hotelExpansionStrings.ts';
+import { DUNGEON_STRINGS } from '../src/data/dungeonStrings.ts';
 import {
   BLESSING_ARCHETYPE_ORDER,
   BLESSING_ROLE_ORDER,
@@ -22,7 +23,7 @@ import {
   summarizeBlessings,
 } from '../src/data/hotelBlessings.ts';
 import { summarizeGems } from '../src/data/hotelVisibility.ts';
-import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
+import { classifyItemVisibility, summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 import {
   buildEquipmentItemGroups,
   buildItemSubMeta,
@@ -525,7 +526,7 @@ for (const lang of LOCALES) {
   );
   blessingsManifest[lang] = `/data/${blessFile}`;
 
-  // Dungeons list localization & search bundle (offloads ~780 KiB from dungeons/index.html)
+  // Dungeons list localization & purpose-driven search bundle (B4 / C2: deduplicated by group & item/enemy IDs)
   const fmtDuration = (sec) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -533,10 +534,12 @@ for (const lang of LOCALES) {
       ? `${m}${uiLang.minutesLabel}`
       : `${m}${uiLang.minutesLabel} ${s}${uiLang.secondsLabel}`;
   };
+  const dunPack = DUNGEON_STRINGS[lang];
   const dunCats = {};
   const dunGroups = {};
   const dunEntries = {};
-  const dunRewardItems = {};
+  const dunItems = {};
+  const dunEnemies = {};
   for (const cat of rawDungeons.Categories ?? []) {
     dunCats[cat.CatID] = {
       name: textOf(cat.TabName, lang) || `Category ${cat.CatID}`,
@@ -549,18 +552,66 @@ for (const lang of LOCALES) {
       };
       for (const dun of grp.Dungeons ?? []) {
         const dName = textOf(dun.Name, lang) || `Dungeon ${dun.ID}`;
-        const dDesc = textOf(dun.Description, lang);
-        dunEntries[dun.ID] = {
-          name: dName,
-          dur: fmtDuration(dun.DungeonTimeSec || 0),
-          search: `${dName} ${dDesc}`.toLowerCase(),
-        };
-        for (const rw of (dun.RewardShow ?? []).slice(0, 5)) {
-          if (!(rw.ItemID in dunRewardItems)) {
-            const it = itemByIdAll.get(rw.ItemID);
-            dunRewardItems[rw.ItemID] = textOf(it?.names, lang) || `Item ${rw.ItemID}`;
+        const limSec = dun.LimitTimeSec ?? dun.DungeonTimeSec ?? 0;
+        const previewIds = [];
+        for (const rw of dun.RewardShow ?? []) {
+          const iid = rw.ItemID;
+          if (!previewIds.includes(iid)) previewIds.push(iid);
+          if (!(iid in dunItems)) {
+            const it = itemByIdAll.get(iid);
+            dunItems[iid] = textOf(it?.names, lang) || `Item ${iid}`;
           }
         }
+        const dropIds = [];
+        for (const dr of dun.RewardDrop ?? []) {
+          const iid = dr.ItemID;
+          const it = itemByIdAll.get(iid);
+          if (!it) continue;
+          const vis = classifyItemVisibility(it);
+          if (vis.status !== 'public' && vis.status !== 'preview_only') continue;
+          if (!dropIds.includes(iid)) dropIds.push(iid);
+          if (!(iid in dunItems)) {
+            dunItems[iid] = textOf(it.names, lang) || `Item ${iid}`;
+          }
+        }
+        const enemyIdsInDun = [];
+        const scaleTags = [];
+        const scaleStatUiKey = {
+          HP: 'statMAXHP',
+          ATK: 'statATK',
+          DEF: 'statDEF',
+          Tenacity: 'statTenacity',
+          MaxStun: 'statMaxStun',
+          Stagger: 'statStagger',
+        };
+        for (const bat of dun.Enemies ?? []) {
+          if (bat?._error) continue;
+          if (scaleTags.length === 0 && bat.AttributeScale?.HasNonDefault) {
+            for (const [k, bp] of Object.entries(bat.AttributeScale.BasisPoints ?? {})) {
+              if (typeof bp === 'number' && bp !== 10000) {
+                const statLbl = uiLang[scaleStatUiKey[k]] || k;
+                const pct = Number((bp / 100).toFixed(2));
+                scaleTags.push(`${statLbl} ${pct}%`);
+              }
+            }
+          }
+          for (const e of bat.Enemies ?? []) {
+            const eid = e.ArcheTypeID ?? e.NPCID;
+            if (!eid) continue;
+            if (!enemyIdsInDun.includes(eid)) enemyIdsInDun.push(eid);
+            if (!(eid in dunEnemies)) {
+              dunEnemies[eid] = textOf(e.Name, lang) || `Enemy ${eid}`;
+            }
+          }
+        }
+        dunEntries[dun.ID] = {
+          name: dName,
+          dur: fmtDuration(limSec),
+          scaleTag: scaleTags.join(' · '),
+          previewIds,
+          dropIds,
+          enemyIds: enemyIdsInDun,
+        };
       }
     }
   }
@@ -571,7 +622,35 @@ for (const lang of LOCALES) {
       categories: dunCats,
       groups: dunGroups,
       dungeons: dunEntries,
-      items: dunRewardItems,
+      items: dunItems,
+      enemies: dunEnemies,
+      labels: {
+        searchPlaceholder: dunPack.searchPlaceholder,
+        resultCountFmt: dunPack.resultCountFmt,
+        noResultsTitle: dunPack.noResultsTitle,
+        noResultsHint: dunPack.noResultsHint,
+        dangerLevelLabel: dunPack.dangerLevelLabel,
+        dangerLevelFmt: dunPack.dangerLevelFmt,
+        dangerLevelAtMostFmt: dunPack.dangerLevelAtMostFmt,
+        allDangerLevels: dunPack.allDangerLevels,
+        vitalityCostLabel: dunPack.vitalityCostLabel,
+        challengeLimitLabel: dunPack.challengeLimitLabel,
+        weeklySharedLimitFmt: dunPack.weeklySharedLimitFmt,
+        dailySharedLimitFmt: dunPack.dailySharedLimitFmt,
+        multiRewardTag: dunPack.multiRewardTag,
+        previewOnlyShort: dunPack.previewOnlyShort,
+        hasDetailShort: dunPack.hasDetailShort,
+        viewCardsLabel: dunPack.viewCardsLabel,
+        viewCompareLabel: dunPack.viewCompareLabel,
+        viewToggleAriaLabel: dunPack.viewToggleAriaLabel,
+        tierColLabel: dunPack.tierColLabel,
+        dataStatusColLabel: dunPack.dataStatusColLabel,
+        groupCountFilteredFmt: dunPack.groupCountFilteredFmt,
+        inspectPortraitFmt: dunPack.inspectPortraitFmt,
+        searchHitPreviewTag: dunPack.searchHitPreviewTag,
+        localeLoadErrorRetainedFmt: dunPack.localeLoadErrorRetainedFmt,
+        rewardsTitle: dunPack.rewardsTitle,
+      },
     },
     keepData,
   );

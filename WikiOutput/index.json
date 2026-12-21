@@ -126,5 +126,8 @@
   },
   "HotelEventCount": 40,
   "HotelTierCount": 3,
-  "HotelDifficultyCount": 16
+  "HotelDifficultyCount": 16,
+  "DungeonDropHasPreview": 156,
+  "DungeonDropHasDetail": 120,
+  "DungeonDropPreviewOnly": 36
 }

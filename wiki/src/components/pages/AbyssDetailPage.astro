@@ -3,17 +3,25 @@ import Base from '../../layouts/Base.astro';
 import AttrLabel from '../AttrLabel.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
-import { UI, fmt, type Strings } from '../../data/i18n';
+import { UI, fmt, type Locale, type Strings } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
   abyssList,
   abyssName,
   textOf,
   roomEnemyName,
-  roomUniqueEnemies,
+  resolveAbyssNpcRouteId,
+  groupRoomEnemies,
+  extractAttributeScale,
+  getScaleEntries,
+  getNonDefaultScaleEntries,
+  formatScalePercent,
+  getUniformResistanceValue,
   abyssEnemyIcon,
+  isAbyssEnemyDataError,
 } from '../../data/abyss';
-import { enemies, enemyIds, enemyRarity, enemyStatIcon, resistanceName } from '../../data/enemies';
+import { DUNGEON_STRINGS, formatLocaleNumber, type ScaleStatKey } from '../../data/dungeons';
+import { enemies, enemyRarity, enemyStatIcon, resistanceName } from '../../data/enemies';
 import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
 import { abyssHref, artUrl, assetUrl, enemyHref, moduleHref } from '../../data/paths';
 
@@ -41,6 +49,36 @@ const fmtTime = (value: string | null): string | null =>
   value ? value.replace(/:\d{2}$/, '') : null;
 const openTime = fmtTime(abyss.StartTime);
 const closeTime = fmtTime(abyss.EndTime);
+
+const bindDs = (pick: (pack: (typeof DUNGEON_STRINGS)['zh']) => string) =>
+  p.tf((l) => pick(DUNGEON_STRINGS[l]));
+
+const spawnRuleLabel = (rule: string, l: Locale): string => {
+  const s = DUNGEON_STRINGS[l];
+  if (rule === 'Formation') return s.spawnRuleFormation;
+  if (rule === 'Sequence') return s.spawnRuleSequence;
+  if (rule === 'Random') return s.spawnRuleRandom;
+  return s.spawnRuleUnknown;
+};
+
+const spawnParamsToggleBind = bindDs((s) => s.spawnParamsToggle);
+const spawnConfigCountNoteBind = bindDs((s) => s.spawnConfigCountNote);
+const uniformResistsExpandBind = bindDs((s) => s.uniformResistsExpandLabel);
+const uniformResistsTemplateNoteBind = bindDs((s) => s.uniformResistsTemplateNote);
+const enemyScaleLabelBind = bindDs((s) => s.enemyScaleLabel);
+const enemyScaleDefaultSummaryBind = bindDs((s) => s.enemyScaleDefaultSummary);
+const enemyScaleExpandBind = bindDs((s) => s.enemyScaleExpandLabel);
+const enemyScaleDefaultNoteBind = bindDs((s) => s.enemyScaleDefaultNote);
+const rosterUnavailableBind = bindDs((s) => s.rosterUnavailableNotice);
+
+const scaleStatMeta: Record<ScaleStatKey, { icon: string | null; i18n: keyof Strings }> = {
+  HP: { icon: enemyStatIcon('HP'), i18n: 'statMAXHP' },
+  ATK: { icon: enemyStatIcon('ATK'), i18n: 'statATK' },
+  DEF: { icon: enemyStatIcon('DEF'), i18n: 'statDEF' },
+  Tenacity: { icon: null, i18n: 'statTenacity' },
+  MaxStun: { icon: null, i18n: 'statMaxStun' },
+  Stagger: { icon: null, i18n: 'statStagger' },
+};
 
 p.setTitle((l) => `${abyssName(abyss, l)} · ${UI[l].abyssTitle} · ${UI[l].siteTitle}`);
 ---
@@ -84,7 +122,7 @@ p.setTitle((l) => `${abyssName(abyss, l)} · ${UI[l].abyssTitle} · ${UI[l].site
   )}
 
   {abyss.StarRewards.length > 0 && (
-    <section>
+    <section class="dun-rewards-section">
       <div class="section-title">
         <h2 data-i18n="starRewardsLabel">{ui.starRewardsLabel}</h2>
       </div>
@@ -162,135 +200,359 @@ p.setTitle((l) => `${abyssName(abyss, l)} · ${UI[l].abyssTitle} · ${UI[l].site
 
             <div class="abyss-rooms">
               <p class="eyebrow"><span data-i18n="roomsLabel">{ui.roomsLabel}</span> ({layer.Rooms.length})</p>
-              {layer.Rooms.map((room) => (
-                <div class="abyss-room">
-                  <p class="abyss-room-title">
-                    #{room.RoomID} · <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {room.MonsterLevelID}
-                    {room.HP > 0 && (
-                      <> · <span data-i18n="roomHpLabel">{ui.roomHpLabel}</span> {numFmt.format(room.HP / 100)}%</>
+              {layer.Rooms.map((room) => {
+                const ed = room.EnemyData;
+                const groupedEnemies = groupRoomEnemies(room);
+                const roomScale = !isAbyssEnemyDataError(ed)
+                  ? extractAttributeScale(ed.AttributeScale, ed.Enemies[0]?.Attributes)
+                  : null;
+                const roomNonDefaultScales = roomScale ? getNonDefaultScaleEntries(roomScale) : [];
+                const roomAllScales = roomScale ? getScaleEntries(roomScale) : [];
+                const roomScaleNoteBind = roomScale?.ScaleID
+                  ? p.tf((l) =>
+                      DUNGEON_STRINGS[l].enemyScaleSourceNoteFmt.replace('{id}', String(roomScale.ScaleID)),
+                    )
+                  : enemyScaleDefaultNoteBind;
+                return (
+                  <div class="abyss-room" data-abyss-room-id={room.RoomID}>
+                    <div class="dun-wave-head">
+                      <p class="abyss-room-title">
+                        #{room.RoomID} · <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {room.MonsterLevelID}
+                        {room.HP > 0 && (
+                          <> · <span data-i18n="roomHpLabel">{ui.roomHpLabel}</span> {numFmt.format(room.HP / 100)}%</>
+                        )}
+                        {room.Energy > 0 && (
+                          <> · <span data-i18n="roomEnergyLabel">{ui.roomEnergyLabel}</span> {numFmt.format(room.Energy / 100)}%</>
+                        )}
+                      </p>
+                      {roomScale && roomNonDefaultScales.length > 0 && (
+                        <div class="dun-scale-pills" data-battle-scale-id={roomScale.ScaleID}>
+                          {roomNonDefaultScales.map((sc) => {
+                            const meta = scaleStatMeta[sc.key];
+                            const pctBind = p.tf((l) => formatScalePercent(sc.bp, l));
+                            return (
+                              <span class:list={['dun-scale-pill', `dun-scale-pill--${sc.dir}`]}>
+                                <span data-i18n={meta.i18n}>{ui[meta.i18n]}</span>{' '}
+                                <span class="mono-num" {...pctBind.attrs}>{pctBind.text}</span>
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                    {isAbyssEnemyDataError(ed) ? (
+                      <div class="notice-callout notice-callout--warn">
+                        <span {...rosterUnavailableBind.attrs}>{rosterUnavailableBind.text}</span>
+                      </div>
+                    ) : (
+                      <>
+                        <ul class="source-list">
+                          {ed.Waves.map((wave) => {
+                            const rules = wave.SpawnRules?.length ? wave.SpawnRules : ['Unknown'];
+                            return (
+                              <li>
+                                <span class="tag"><span data-i18n="waveLabel">{ui.waveLabel}</span> {wave.WaveIndex}</span>
+                                {rules.map((rule) => {
+                                  const rBind = p.tf((l) => spawnRuleLabel(rule, l));
+                                  return <span class="dun-badge dun-badge--rule" {...rBind.attrs}>{rBind.text}</span>;
+                                })}
+                                {wave.NPCs.map((npc) => {
+                                  const eBind = p.tf((l) => roomEnemyName(room, npc.NPCID, l));
+                                  const routeId = resolveAbyssNpcRouteId(room, npc.NPCID, npc.ArcheTypeID);
+                                  const showCount = npc.Count > 0 && npc.CountKind !== 'random_pool';
+                                  return routeId != null ? (
+                                    <a href={enemyHref(routeId)}>
+                                      <span {...eBind.attrs}>{eBind.text}</span>
+                                      {showCount && <> ×{npc.Count}</>}
+                                    </a>
+                                  ) : (
+                                    <span>
+                                      <span {...eBind.attrs}>{eBind.text}</span>
+                                      {showCount && <> ×{npc.Count}</>}
+                                    </span>
+                                  );
+                                })}
+                              </li>
+                            );
+                          })}
+                        </ul>
+
+                        {ed.Waves.some((w) => (w.Devices?.length ?? 0) > 0) && (
+                          <details class="dun-spawn-params">
+                            <summary {...spawnParamsToggleBind.attrs}>{spawnParamsToggleBind.text}</summary>
+                            <p class="dun-spawn-note" {...spawnConfigCountNoteBind.attrs}>{spawnConfigCountNoteBind.text}</p>
+                            <ul class="dun-device-list">
+                              {ed.Waves.flatMap((w) =>
+                                (w.Devices ?? []).map((dev) => {
+                                  const devRuleBind = p.tf((l) => spawnRuleLabel(dev.SpawnRule, l));
+                                  const devLabelBind = bindDs((s) => s.spawnDeviceLabel);
+                                  return (
+                                    <li data-spawn-device-id={dev.SpawnDeviceID}>
+                                      <span class="mono-num">
+                                        W{w.WaveIndex} · <span {...devLabelBind.attrs}>{devLabelBind.text}</span> #{dev.SpawnDeviceID}
+                                      </span>
+                                      {' · '}
+                                      <span {...devRuleBind.attrs}>{devRuleBind.text}</span>
+                                      {dev.Members.length > 0 && (
+                                        <span class="dun-device-members mono-num">
+                                          {' ['}
+                                          {dev.Members.map((m, idx) => (
+                                            <>
+                                              {idx > 0 && ', '}
+                                              #{m.NPCID}
+                                              {m.ArcheTypeID !== m.NPCID && `→${m.ArcheTypeID}`}
+                                              {m.Count != null && m.Count > 0 && ` ×${m.Count}`}
+                                            </>
+                                          ))}
+                                          {']'}
+                                        </span>
+                                      )}
+                                    </li>
+                                  );
+                                }),
+                              )}
+                            </ul>
+                          </details>
+                        )}
+                      </>
                     )}
-                    {room.Energy > 0 && (
-                      <> · <span data-i18n="roomEnergyLabel">{ui.roomEnergyLabel}</span> {numFmt.format(room.Energy / 100)}%</>
-                    )}
-                  </p>
-                  <ul class="source-list">
-                    {room.EnemyData.Waves.map((wave) => (
-                      <li>
-                        <span class="tag"><span data-i18n="waveLabel">{ui.waveLabel}</span> {wave.WaveIndex}</span>
-                        {wave.NPCs.map((npc) => {
-                          const eBind = p.tf((l) => roomEnemyName(room, npc.NPCID, l));
-                          return enemyIds.has(npc.NPCID) ? (
-                            <a href={enemyHref(npc.NPCID)}>
-                              <span {...eBind.attrs}>{eBind.text}</span> ×{npc.Count}
-                            </a>
-                          ) : (
-                            <span><span {...eBind.attrs}>{eBind.text}</span> ×{npc.Count}</span>
+
+                    {groupedEnemies.length > 0 && (
+                      <div class="abyss-enemies">
+                        {groupedEnemies.map((grp) => {
+                          const enemy = grp.primary;
+                          const stats =
+                            enemy.Attributes?.stats_available === false
+                              ? undefined
+                              : enemy.Attributes?.FinalStats;
+                          const statRows: [string | null, string, keyof Strings, number][] = stats
+                            ? ([
+                                [enemyStatIcon('HP'), ui.statMAXHP, 'statMAXHP', stats.HP],
+                                [enemyStatIcon('ATK'), ui.statATK, 'statATK', stats.ATK],
+                                [enemyStatIcon('DEF'), ui.statDEF, 'statDEF', stats.DEF],
+                                [null, ui.statTenacity, 'statTenacity', stats.Tenacity],
+                                [null, ui.statMaxStun, 'statMaxStun', stats.MaxStun],
+                                [null, ui.statStagger, 'statStagger', stats.Stagger],
+                              ] as [string | null, string, keyof Strings, number][]).filter(
+                                ([, , , value]) => value != null,
+                              )
+                            : [];
+                          const resists = enemy.Resistances ? Object.entries(enemy.Resistances) : [];
+                          const uniformRes = getUniformResistanceValue(enemy.Resistances);
+                          const eName = p.tf((l) => roomEnemyName(room, enemy.NPCID, l));
+                          const eKey = p.keyFn((l) => roomEnemyName(room, enemy.NPCID, l));
+                          const uniformSummaryBind =
+                            uniformRes != null
+                              ? p.tf((l) =>
+                                  DUNGEON_STRINGS[l].uniformResistsSummaryFmt.replace(
+                                    '{v}',
+                                    formatLocaleNumber(uniformRes, l, 1),
+                                  ),
+                                )
+                              : null;
+
+                          return (
+                            <div class="abyss-enemy">
+                              <ItemIcon
+                                icon={abyssEnemyIcon(enemy)}
+                                name={eName.text}
+                                nameKey={eKey}
+                                rarity={enemyById.get(enemy.ArcheTypeID) ? enemyRarity(enemyById.get(enemy.ArcheTypeID)!) : 1}
+                                size={64}
+                                square
+                                decorative
+                              />
+                              <div class="abyss-enemy-info">
+                                {grp.routeId != null ? (
+                                  <a href={enemyHref(grp.routeId)} {...eName.attrs}>
+                                    {eName.text}
+                                  </a>
+                                ) : (
+                                  <span {...eName.attrs}>{eName.text}</span>
+                                )}
+                                {enemy.Attributes?.Level != null && (
+                                  <span class="abyss-enemy-level">
+                                    <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {enemy.Attributes.Level}
+                                  </span>
+                                )}
+                              </div>
+                              <div class="abyss-enemy-tables">
+                                {statRows.length > 0 && (
+                                  <table class="attr-table abyss-enemy-stats">
+                                    <thead>
+                                      <tr>
+                                        {statRows.map(([icon, label, i18nKey]) => (
+                                          <th><AttrLabel icon={icon} label={label} i18n={i18nKey} size={20} /></th>
+                                        ))}
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      <tr>
+                                        {statRows.map(([, , , value]) => {
+                                          const vBind = p.tf((l) => formatLocaleNumber(value, l, 0));
+                                          return <td {...vBind.attrs}>{vBind.text}</td>;
+                                        })}
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                )}
+                                {roomScale && roomScale.HasNonDefault ? (
+                                  <div class="dun-scale-block" data-enemy-scale-table data-scale-id={roomScale.ScaleID}>
+                                    <div class="dun-scale-block__head">
+                                      <span class="dun-scale-block__title" {...enemyScaleLabelBind.attrs}>
+                                        {enemyScaleLabelBind.text}
+                                      </span>
+                                      <span class="dun-scale-block__id mono-num">Scale #{roomScale.ScaleID}</span>
+                                    </div>
+                                    <div class="table-scroll">
+                                      <table class="attr-table abyss-enemy-scales">
+                                        <thead>
+                                          <tr>
+                                            {roomAllScales.map((sc) => {
+                                              const meta = scaleStatMeta[sc.key];
+                                              return (
+                                                <th>
+                                                  <AttrLabel icon={meta.icon} label={ui[meta.i18n]} i18n={meta.i18n} size={18} />
+                                                </th>
+                                              );
+                                            })}
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          <tr>
+                                            {roomAllScales.map((sc) => {
+                                              const pctBind = p.tf((l) => formatScalePercent(sc.bp, l));
+                                              return (
+                                                <td
+                                                  class:list={[
+                                                    sc.dir === 'up' && 'dun-scale-val--up',
+                                                    sc.dir === 'down' && 'dun-scale-val--down',
+                                                  ]}
+                                                  data-scale-stat={sc.key}
+                                                  {...pctBind.attrs}
+                                                >
+                                                  {pctBind.text}
+                                                </td>
+                                              );
+                                            })}
+                                          </tr>
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                    <p class="dun-resist-note" {...roomScaleNoteBind.attrs}>{roomScaleNoteBind.text}</p>
+                                  </div>
+                                ) : roomScale ? (
+                                  <details class="dun-resist-fold dun-scale-fold" data-enemy-scale-default>
+                                    <summary>
+                                      <span {...enemyScaleDefaultSummaryBind.attrs}>{enemyScaleDefaultSummaryBind.text}</span>
+                                      <span class="dun-resist-fold__cue" {...enemyScaleExpandBind.attrs}>
+                                        {enemyScaleExpandBind.text}
+                                      </span>
+                                    </summary>
+                                    <div class="table-scroll">
+                                      <table class="attr-table abyss-enemy-scales">
+                                        <thead>
+                                          <tr>
+                                            {roomAllScales.map((sc) => {
+                                              const meta = scaleStatMeta[sc.key];
+                                              return (
+                                                <th>
+                                                  <AttrLabel icon={meta.icon} label={ui[meta.i18n]} i18n={meta.i18n} size={18} />
+                                                </th>
+                                              );
+                                            })}
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          <tr>
+                                            {roomAllScales.map((sc) => {
+                                              const pctBind = p.tf((l) => formatScalePercent(sc.bp, l));
+                                              return <td data-scale-stat={sc.key} {...pctBind.attrs}>{pctBind.text}</td>;
+                                            })}
+                                          </tr>
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                    <p class="dun-resist-note" {...roomScaleNoteBind.attrs}>{roomScaleNoteBind.text}</p>
+                                  </details>
+                                ) : null}
+                                {resists.length > 0 && uniformSummaryBind ? (
+                                  <details class="dun-resist-fold">
+                                    <summary>
+                                      <span {...uniformSummaryBind.attrs}>{uniformSummaryBind.text}</span>
+                                      <span class="dun-resist-fold__cue" {...uniformResistsExpandBind.attrs}>
+                                        {uniformResistsExpandBind.text}
+                                      </span>
+                                    </summary>
+                                    <div class="table-scroll">
+                                      <table class="attr-table abyss-enemy-resists">
+                                        <thead>
+                                          <tr>
+                                            {resists.map(([key]) => (
+                                              <th>
+                                                <AttrLabel
+                                                  icon={elementResistanceIcon(key)}
+                                                  label={resistanceName(key, 'zh')}
+                                                  tKey={p.keyFn((l) => resistanceName(key, l))}
+                                                  size={20}
+                                                  color={elementResistanceColor(key)}
+                                                />
+                                              </th>
+                                            ))}
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          <tr>
+                                            {resists.map(([, value]) => {
+                                              const rvBind = p.tf((l) => `${formatLocaleNumber(value, l, 1)}%`);
+                                              return <td {...rvBind.attrs}>{rvBind.text}</td>;
+                                            })}
+                                          </tr>
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                    <p class="dun-resist-note" {...uniformResistsTemplateNoteBind.attrs}>
+                                      {uniformResistsTemplateNoteBind.text}
+                                    </p>
+                                  </details>
+                                ) : resists.length > 0 ? (
+                                  <div class="table-scroll">
+                                    <table class="attr-table abyss-enemy-resists">
+                                      <thead>
+                                        <tr>
+                                          {resists.map(([key]) => (
+                                            <th>
+                                              <AttrLabel
+                                                icon={elementResistanceIcon(key)}
+                                                label={resistanceName(key, 'zh')}
+                                                tKey={p.keyFn((l) => resistanceName(key, l))}
+                                                size={20}
+                                                color={elementResistanceColor(key)}
+                                              />
+                                            </th>
+                                          ))}
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        <tr>
+                                          {resists.map(([, value]) => {
+                                            const rvBind = p.tf((l) => `${formatLocaleNumber(value, l, 1)}%`);
+                                            return <td {...rvBind.attrs}>{rvBind.text}</td>;
+                                          })}
+                                        </tr>
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                ) : null}
+                              </div>
+                            </div>
                           );
                         })}
-                      </li>
-                    ))}
-                  </ul>
-                  {roomUniqueEnemies(room).length > 0 && (
-                    <div class="abyss-enemies">
-                      {roomUniqueEnemies(room).map((enemy) => {
-                        const stats =
-                          enemy.Attributes?.stats_available === false
-                            ? undefined
-                            : enemy.Attributes?.FinalStats;
-                        const statRows: [string | null, string, keyof Strings, number][] = stats
-                          ? ([
-                              [enemyStatIcon('HP'), ui.statMAXHP, 'statMAXHP', stats.HP],
-                              [enemyStatIcon('ATK'), ui.statATK, 'statATK', stats.ATK],
-                              [enemyStatIcon('DEF'), ui.statDEF, 'statDEF', stats.DEF],
-                              [null, ui.statTenacity, 'statTenacity', stats.Tenacity],
-                              [null, ui.statMaxStun, 'statMaxStun', stats.MaxStun],
-                              [null, ui.statStagger, 'statStagger', stats.Stagger],
-                            ] as [string | null, string, keyof Strings, number][]).filter(
-                              ([, , , value]) => value != null,
-                            )
-                          : [];
-                        const resists = enemy.Resistances ? Object.entries(enemy.Resistances) : [];
-                        const eName = p.tf((l) => roomEnemyName(room, enemy.ArcheTypeID, l));
-                        const eKey = p.keyFn((l) => roomEnemyName(room, enemy.ArcheTypeID, l));
-                        return (
-                          <div class="abyss-enemy">
-                            <ItemIcon
-                              icon={abyssEnemyIcon(enemy)}
-                              name={eName.text}
-                              nameKey={eKey}
-                              rarity={enemyById.get(enemy.ArcheTypeID) ? enemyRarity(enemyById.get(enemy.ArcheTypeID)!) : 1}
-                              size={64}
-                              square
-                            />
-                            <div class="abyss-enemy-info">
-                              {enemyIds.has(enemy.ArcheTypeID) ? (
-                                <a href={enemyHref(enemy.ArcheTypeID)} {...eName.attrs}>
-                                  {eName.text}
-                                </a>
-                              ) : (
-                                <span {...eName.attrs}>{eName.text}</span>
-                              )}
-                              {enemy.Attributes?.Level != null && (
-                                <span class="abyss-enemy-level">
-                                  <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {enemy.Attributes.Level}
-                                </span>
-                              )}
-                            </div>
-                            <div class="abyss-enemy-tables">
-                              {statRows.length > 0 && (
-                                <table class="attr-table abyss-enemy-stats">
-                                  <thead>
-                                    <tr>
-                                      {statRows.map(([icon, label, i18nKey]) => (
-                                        <th><AttrLabel icon={icon} label={label} i18n={i18nKey} size={20} /></th>
-                                      ))}
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    <tr>
-                                      {statRows.map(([, , , value]) => (
-                                        <td>{numFmt.format(value)}</td>
-                                      ))}
-                                    </tr>
-                                  </tbody>
-                                </table>
-                              )}
-                              {resists.length > 0 && (
-                                <table class="attr-table abyss-enemy-resists">
-                                  <thead>
-                                    <tr>
-                                      {resists.map(([key]) => (
-                                        <th>
-                                          <AttrLabel
-                                            icon={elementResistanceIcon(key)}
-                                            label={resistanceName(key, 'zh')}
-                                            tKey={p.keyFn((l) => resistanceName(key, l))}
-                                            size={20}
-                                            color={elementResistanceColor(key)}
-                                          />
-                                        </th>
-                                      ))}
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    <tr>
-                                      {resists.map(([key, value]) => (
-                                        <td style={elementResistanceColor(key) ? `color: ${elementResistanceColor(key)}` : undefined}>
-                                          {numFmt.format(value)}%
-                                        </td>
-                                      ))}
-                                    </tr>
-                                  </tbody>
-                                </table>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </details>

@@ -3,21 +3,36 @@ import Base from '../../layouts/Base.astro';
 import AttrLabel from '../AttrLabel.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
-import { UI, fmt, type Locale, type Strings } from '../../data/i18n';
+import { UI, type Locale, type Strings } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
-  dungeonList,
+  DUNGEON_STRINGS,
+  dungeonContextById,
   dungeonName,
+  categoryName,
+  groupName,
+  dungeonLimitTimeSec,
   textOf,
   battleEnemyName,
-  battleUniqueEnemies,
+  resolveBattleNpcRouteId,
+  groupBattleEnemies,
+  getUniformResistanceValue,
+  extractAttributeScale,
+  getScaleEntries,
+  getNonDefaultScaleEntries,
+  formatScalePercent,
   dungeonEnemyIcon,
   getDungeonRewardDisplay,
   rewardItemName,
+  formatLocaleNumber,
+  formatDropOdds,
+  formatWeightedBreakdown,
+  isDungeonBattleError,
+  type ScaleStatKey,
 } from '../../data/dungeons';
-import { enemies, enemyIds, enemyRarity, enemyStatIcon, resistanceName } from '../../data/enemies';
+import { enemies, enemyRarity, enemyStatIcon, resistanceName } from '../../data/enemies';
 import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
-import { assetUrl, dungeonHref, enemyHref, moduleHref } from '../../data/paths';
+import { assetUrl, dungeonHref, dungeonsListHref, enemyHref, moduleHref } from '../../data/paths';
 
 interface Props {
   path: string;
@@ -26,44 +41,161 @@ interface Props {
 
 const { path, id } = Astro.props;
 const ui = UI.zh;
+const dsZh = DUNGEON_STRINGS.zh;
 const p = new PageI18nCollector();
 
-const index = dungeonList.findIndex((entry) => entry.ID === id);
-const dun = dungeonList[index];
-const prev = index > 0 ? dungeonList[index - 1] : null;
-const next = index < dungeonList.length - 1 ? dungeonList[index + 1] : null;
+const ctx = dungeonContextById.get(id)!;
+const { category, group, dungeon: dun, prevInGroup, nextInGroup } = ctx;
 
 const name = p.tf((l) => dungeonName(dun, l));
 const nameKey = p.keyFn((l) => dungeonName(dun, l));
+const catNameBind = p.tf((l) => categoryName(category, l));
+const catNameKey = p.keyFn((l) => categoryName(category, l));
+const grpNameBind = p.tf((l) => groupName(group, l));
+const grpNameKey = p.keyFn((l) => groupName(group, l));
 const descZh = textOf(dun.Description, 'zh');
 const descBind = descZh ? p.t(dun.Description) : null;
-const numFmt = new Intl.NumberFormat('zh-CN');
 const enemyById = new Map(enemies.map((enemy) => [enemy.id, enemy]));
 const bgUrl = assetUrl(dun.Background);
 const rewardDisplay = getDungeonRewardDisplay(dun);
+const hasRawAudit =
+  rewardDisplay.rawAuditInternalAndUnresolved.length > 0 ||
+  rewardDisplay.rawAuditZeroOdds.length > 0;
+const rawAuditTotal =
+  rewardDisplay.rawAuditInternalAndUnresolved.length +
+  rewardDisplay.rawAuditZeroOdds.length;
 const hasAnyRewards =
   rewardDisplay.firstPass.length > 0 ||
   rewardDisplay.preview.length > 0 ||
   rewardDisplay.activeDrops.length > 0 ||
-  rewardDisplay.zeroOdds.length > 0;
+  hasRawAudit;
+
 const fmtDuration = (sec: number, l: Locale): string => {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return s === 0 ? `${m}${UI[l].minutesLabel}` : `${m}${UI[l].minutesLabel} ${s}${UI[l].secondsLabel}`;
 };
-const durationBind = p.tf((l) => fmtDuration(dun.DungeonTimeSec, l));
+const limitTimeSec = dungeonLimitTimeSec(dun);
+const durationBind = p.tf((l) => fmtDuration(limitTimeSec, l));
+
+// C2: 独立静态 SEO 摘要（区分同组各阶推荐等级、危情门槛、精力与资料状态）
+const seoParts = [
+  `${name.text}（${catNameBind.text} · ${grpNameBind.text}）`,
+  `${ui.recommendLevelLabel} ${dun.RecommendLevel}`,
+  dun.DangerLevel != null ? dsZh.dangerLevelFmt.replace('{n}', String(dun.DangerLevel)) : null,
+  dun.VitalityCost != null ? `${dsZh.vitalityCostLabel} ${dun.VitalityCost}` : null,
+  rewardDisplay.dataStatus === 'detail' ? dsZh.hasDetailShort : dsZh.previewOnlyShort,
+].filter(Boolean);
+const seoDescription = seoParts.join(' · ');
+
+// B2: 汇总已核实文案的前置条件（去重，不展示无文案的功能事件 ID，后者归入技术溯源）
+const verifiedPrereqs = (() => {
+  const seen = new Set<number>();
+  const list: Array<{ ConditionID: number; Text: Record<string, string> }> = [];
+  for (const scope of ['Group', 'Type'] as const) {
+    for (const uc of dun.UnlockConditions?.[scope] ?? []) {
+      if (uc.VerifiedText && uc.Text && !seen.has(uc.ConditionID)) {
+        seen.add(uc.ConditionID);
+        list.push({ ConditionID: uc.ConditionID, Text: uc.Text });
+      }
+    }
+  }
+  return list;
+})();
+
+const unverifiedPrereqIds = (() => {
+  const seen = new Set<number>();
+  for (const scope of ['Stage', 'Group', 'Type'] as const) {
+    for (const uc of dun.UnlockConditions?.[scope] ?? []) {
+      if (!uc.VerifiedText) seen.add(uc.ConditionID);
+    }
+  }
+  return [...seen];
+})();
+
+// 12 语标签绑定器
+const bindDs = (pick: (pack: typeof dsZh) => string) => p.tf((l) => pick(DUNGEON_STRINGS[l]));
+
+const spawnRuleLabel = (rule: string, l: Locale): string => {
+  const s = DUNGEON_STRINGS[l];
+  if (rule === 'Formation') return s.spawnRuleFormation;
+  if (rule === 'Sequence') return s.spawnRuleSequence;
+  if (rule === 'Random') return s.spawnRuleRandom;
+  return s.spawnRuleUnknown;
+};
+
+const rewardsTitleBind = bindDs((s) => s.rewardsTitle);
+const clientPreviewBind = bindDs((s) => s.clientPreviewLabel);
+const dropTableRefBind = bindDs((s) => s.dropTableRefLabel);
+const dropTableRefNoteBind = bindDs((s) => s.dropTableRefNote);
+const previewOnlyBannerBind = bindDs((s) => s.previewOnlyBanner);
+const previewOnlyBadgeBind = bindDs((s) => s.previewOnlyBadge);
+const dropOnlyBadgeBind = bindDs((s) => s.dropOnlyBadge);
+const rawAuditSummaryBind = bindDs((s) => s.rawAuditSummary);
+const rawAuditInternalHeadingBind = bindDs((s) => s.rawAuditInternalHeading);
+const rawAuditInternalNoteBind = bindDs((s) => s.rawAuditInternalNote);
+const rawAuditUnresolvedBadgeBind = bindDs((s) => s.rawAuditUnresolvedBadge);
+const rawAuditInternalBoxBadgeBind = bindDs((s) => s.rawAuditInternalBoxBadge);
+const rawAuditZeroHeadingBind = bindDs((s) => s.rawAuditZeroHeading);
+const rawAuditZeroNoteBind = bindDs((s) => s.rawAuditZeroNote);
+const groupWeightRatioNoteBind = bindDs((s) => s.groupWeightRatioNote);
+const crossGroupWeightNoteBind = bindDs((s) => s.crossGroupWeightNote);
+const vitalityCostLabelBind = bindDs((s) => s.vitalityCostLabel);
+const challengeLimitLabelBind = bindDs((s) => s.challengeLimitLabel);
+const multiRewardTagBind = bindDs((s) => s.multiRewardTag);
+const repeatSupportTagBind = bindDs((s) => s.repeatSupportTag);
+const prereqLabelBind = bindDs((s) => s.prereqLabel);
+const spawnParamsToggleBind = bindDs((s) => s.spawnParamsToggle);
+const spawnConfigCountNoteBind = bindDs((s) => s.spawnConfigCountNote);
+const uniformResistsExpandBind = bindDs((s) => s.uniformResistsExpandLabel);
+const uniformResistsTemplateNoteBind = bindDs((s) => s.uniformResistsTemplateNote);
+const enemyScaleLabelBind = bindDs((s) => s.enemyScaleLabel);
+const enemyScaleDefaultSummaryBind = bindDs((s) => s.enemyScaleDefaultSummary);
+const enemyScaleExpandBind = bindDs((s) => s.enemyScaleExpandLabel);
+const enemyScaleDefaultNoteBind = bindDs((s) => s.enemyScaleDefaultNote);
+const techProvenanceToggleBind = bindDs((s) => s.techProvenanceToggle);
+
+const scaleStatMeta: Record<ScaleStatKey, { icon: string | null; i18n: keyof Strings }> = {
+  HP: { icon: enemyStatIcon('HP'), i18n: 'statMAXHP' },
+  ATK: { icon: enemyStatIcon('ATK'), i18n: 'statATK' },
+  DEF: { icon: enemyStatIcon('DEF'), i18n: 'statDEF' },
+  Tenacity: { icon: null, i18n: 'statTenacity' },
+  MaxStun: { icon: null, i18n: 'statMaxStun' },
+  Stagger: { icon: null, i18n: 'statStagger' },
+};
+const rosterUnavailableBind = bindDs((s) => s.rosterUnavailableNotice);
+const backToGroupBind = bindDs((s) => s.backToGroupLabel);
+const prevTierBind = bindDs((s) => s.prevTierLabel);
+const nextTierBind = bindDs((s) => s.nextTierLabel);
+
+const dangerTagBind =
+  dun.DangerLevel != null
+    ? p.tf((l) => DUNGEON_STRINGS[l].dangerLevelFmt.replace('{n}', String(dun.DangerLevel)))
+    : null;
+const limitRuleTagBind =
+  dun.LimitRule && dun.LimitRule.LimitParam > 0 && dun.LimitRule.LimitTypeKey === 'week'
+    ? p.tf((l) =>
+        DUNGEON_STRINGS[l].weeklySharedLimitFmt.replace('{n}', String(dun.LimitRule!.LimitParam)),
+      )
+    : dun.LimitRule && dun.LimitRule.LimitParam > 0 && dun.LimitRule.LimitTypeKey === 'day'
+      ? p.tf((l) =>
+          DUNGEON_STRINGS[l].dailySharedLimitFmt.replace('{n}', String(dun.LimitRule!.LimitParam)),
+        )
+      : null;
 
 p.setTitle((l) => `${dungeonName(dun, l)} · ${UI[l].dungeonsTitle} · ${UI[l].siteTitle}`);
 ---
 <Base
   title={`${name.text} · ${ui.dungeonsTitle}`}
-  description={descZh || ui.dungeonsTitle}
+  description={seoDescription}
   path={path}
   activeNav="dungeons"
   ogImage={bgUrl}
   i18n={p}
   breadcrumbs={[
     { label: ui.dungeonsTitle, i18n: 'dungeonsTitle', href: moduleHref('dungeons') },
+    { label: catNameBind.text, tKey: catNameKey, href: dungeonsListHref({ cat: category.CatID }) },
+    { label: grpNameBind.text, tKey: grpNameKey, href: dungeonsListHref({ group: group.GroupID }) },
     { label: name.text, tKey: nameKey },
   ]}
 >
@@ -89,17 +221,86 @@ p.setTitle((l) => `${dungeonName(dun, l)} · ${UI[l].dungeonsTitle} · ${UI[l].s
     <div class="scene-hero__inner">
       <div class="scene-hero__seal">{dun.DifficultLabel || '?'}</div>
       <div class="scene-hero__body">
-        <span class="char-stage-folio">DUNGEON NO. {dun.ID}</span>
+        <span class="char-stage-folio">
+          <span {...catNameBind.attrs}>{catNameBind.text}</span> · <span {...grpNameBind.attrs}>{grpNameBind.text}</span>
+        </span>
         <h1 {...name.attrs}>{name.text}</h1>
         <div class="scene-hero__tags">
-          {dun.DifficultLabel && <span class="tag"><span data-i18n="difficultyLabel">{ui.difficultyLabel}</span> {dun.DifficultLabel}</span>}
+          {dun.DifficultLabel && (
+            <span class="tag"><span data-i18n="difficultyLabel">{ui.difficultyLabel}</span> {dun.DifficultLabel}</span>
+          )}
+          {dangerTagBind && (
+            <span class="tag tag--accent" {...dangerTagBind.attrs}>{dangerTagBind.text}</span>
+          )}
           <span class="tag"><span data-i18n="recommendLevelLabel">{ui.recommendLevelLabel}</span> {dun.RecommendLevel}</span>
           <span class="tag"><span data-i18n="monsterLevelLabel">{ui.monsterLevelLabel}</span> {dun.MonsterLevel}</span>
-          <span class="tag"><span data-i18n="dungeonTimeLabel">{ui.dungeonTimeLabel}</span> <span {...durationBind.attrs}>{durationBind.text}</span></span>
+          {dun.VitalityCost != null && (
+            <span class="tag tag--vitality">
+              <span {...vitalityCostLabelBind.attrs}>{vitalityCostLabelBind.text}</span> {dun.VitalityCost}
+            </span>
+          )}
+          {limitTimeSec > 0 && (
+            <span class="tag">
+              <span {...challengeLimitLabelBind.attrs}>{challengeLimitLabelBind.text}</span>{' '}
+              <span {...durationBind.attrs}>{durationBind.text}</span>
+            </span>
+          )}
+          {dun.MultiReward != null && dun.MultiReward >= 2 && (
+            <span class="tag" {...multiRewardTagBind.attrs}>{multiRewardTagBind.text}</span>
+          )}
+          {dun.RepeatSupport === true && (
+            <span class="tag" {...repeatSupportTagBind.attrs}>{repeatSupportTagBind.text}</span>
+          )}
+          {limitRuleTagBind && (
+            <span class="tag tag--warn" {...limitRuleTagBind.attrs}>{limitRuleTagBind.text}</span>
+          )}
         </div>
+        {verifiedPrereqs.length > 0 && (
+          <div class="dun-hero-prereq">
+            <span class="dun-hero-prereq__label" {...prereqLabelBind.attrs}>{prereqLabelBind.text}</span>
+            {verifiedPrereqs.map((uc) => {
+              const ucBind = p.th(uc.Text);
+              return <span class="dun-hero-prereq__text" {...ucBind.attrs} set:html={ucBind.html} />;
+            })}
+          </div>
+        )}
       </div>
     </div>
   </div>
+
+  {group.Dungeons.length > 1 && (
+    <nav
+      class="dun-tier-strip"
+      {...p.bindAttrs({ 'aria-label': (l) => DUNGEON_STRINGS[l].inGroupTierNavLabel })}
+    >
+      {group.Dungeons.map((tier) => {
+        const isCurrent = tier.ID === dun.ID;
+        const tierDanger =
+          tier.DangerLevel != null
+            ? p.tf((l) => DUNGEON_STRINGS[l].dangerLevelFmt.replace('{n}', String(tier.DangerLevel)))
+            : null;
+        return (
+          <a
+            href={dungeonHref(tier.ID)}
+            class:list={['dun-tier-pill', isCurrent && 'is-active']}
+            aria-current={isCurrent ? 'page' : undefined}
+          >
+            <span class="dun-tier-pill__roman">{tier.DifficultLabel || tier.Difficult}</span>
+            <span class="dun-tier-pill__meta">
+              {tierDanger ? (
+                <span {...tierDanger.attrs}>{tierDanger.text}</span>
+              ) : (
+                <>Lv.{tier.RecommendLevel}</>
+              )}
+            </span>
+          </a>
+        );
+      })}
+      <a class="dun-tier-strip__group" href={dungeonsListHref({ group: group.GroupID, view: 'table' })}>
+        <span {...backToGroupBind.attrs}>{backToGroupBind.text}</span> →
+      </a>
+    </nav>
+  )}
 
   {descBind && (
     <section>
@@ -111,27 +312,39 @@ p.setTitle((l) => `${dungeonName(dun, l)} · ${UI[l].dungeonsTitle} · ${UI[l].s
   )}
 
   {hasAnyRewards && (
-    <section>
+    <section class="dun-rewards-section">
       <div class="section-title">
-        <h2 data-i18n="rewardPreviewLabel">{ui.rewardPreviewLabel}</h2>
+        <h2 {...rewardsTitleBind.attrs}>{rewardsTitleBind.text}</h2>
       </div>
+
+      {rewardDisplay.dataStatus === 'preview_only' && (
+        <div class="notice-callout notice-callout--info" style="margin-bottom: 12px" data-dun-preview-only-banner>
+          <span {...previewOnlyBannerBind.attrs}>{previewOnlyBannerBind.text}</span>
+        </div>
+      )}
+
       {rewardDisplay.conflicts.length > 0 && (
         <div class="notice-callout notice-callout--warn" style="margin-bottom: 12px">
           <strong data-i18n="dropConflictNotice">{ui.dropConflictNotice}</strong>
           <ul class="drop-conflict-list">
             {rewardDisplay.conflicts.map((cf) => {
               const cfName = p.tf((l) => rewardItemName(cf.ItemID, l));
+              const cfPrevNum = p.tf((l) => formatLocaleNumber(cf.PreviewCount, l, 0));
+              const cfDropNum = p.tf((l) => formatLocaleNumber(cf.DropCount, l, 0));
               return (
                 <li>
                   <span {...cfName.attrs}>{cfName.text}</span>：
-                  <span data-i18n="dropSourcePreview">{ui.dropSourcePreview}</span> ×{numFmt.format(cf.PreviewCount)} /{' '}
-                  <span data-i18n="dropSourceDropTable">{ui.dropSourceDropTable}</span> ×{numFmt.format(cf.DropCount)}
+                  <span data-i18n="dropSourcePreview">{ui.dropSourcePreview}</span> ×
+                  <span {...cfPrevNum.attrs}>{cfPrevNum.text}</span> /{' '}
+                  <span data-i18n="dropSourceDropTable">{ui.dropSourceDropTable}</span> ×
+                  <span {...cfDropNum.attrs}>{cfDropNum.text}</span>
                 </li>
               );
             })}
           </ul>
         </div>
       )}
+
       {rewardDisplay.firstPass.length > 0 && (
         <div class="card" style="margin-bottom: 12px">
           <p class="eyebrow" style="margin-bottom: 10px" data-i18n="firstPassRewardLabel">{ui.firstPassRewardLabel}</p>
@@ -142,31 +355,23 @@ p.setTitle((l) => `${dungeonName(dun, l)} · ${UI[l].dungeonsTitle} · ${UI[l].s
           </div>
         </div>
       )}
+
       {rewardDisplay.preview.length > 0 && (
-        <div class="card">
-          <p class="eyebrow" style="margin-bottom: 10px" data-i18n="rewardPreviewLabel">{ui.rewardPreviewLabel}</p>
+        <div class="card" data-dun-rewards-preview>
+          <p class="eyebrow" style="margin-bottom: 10px" {...clientPreviewBind.attrs}>{clientPreviewBind.text}</p>
           <div class="star-reward-items">
             {rewardDisplay.preview.map((rw) => (
-              <div class:list={['dungeon-drop-item', rewardDisplay.conflictByItemId.has(rw.itemId) && 'dungeon-drop-item--conflict']}>
+              <div
+                class:list={[
+                  'dungeon-drop-item',
+                  rewardDisplay.conflictByItemId.has(rw.itemId) && 'dungeon-drop-item--conflict',
+                ]}
+                data-reward-item-id={rw.itemId}
+              >
                 <ItemLink itemId={rw.itemId} p={p} count={rw.countText} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      {rewardDisplay.activeDrops.length > 0 && (
-        <div class="card" style="margin-top: 12px">
-          <p class="eyebrow" style="margin-bottom: 10px" data-i18n="clearRewardLabel">{ui.clearRewardLabel}</p>
-          <div class="star-reward-items">
-            {rewardDisplay.activeDrops.map((dr) => (
-              <div class:list={['dungeon-drop-item', rewardDisplay.conflictByItemId.has(dr.itemId) && 'dungeon-drop-item--conflict']}>
-                <ItemLink itemId={dr.itemId} p={p} count={dr.countText} />
-                {dr.oddsText && (
-                  <span class:list={['dungeon-drop-odds', dr.kind === 'fixed' && 'dungeon-drop-odds--guaranteed']}>{dr.oddsText}</span>
-                )}
-                {dr.kind === 'weighted' && (
-                  <span class="dungeon-drop-odds" title={dr.weightDetail ?? undefined} data-i18n="dropWeightedLabel">
-                    {ui.dropWeightedLabel}
+                {rw.oneSidedPreviewOnly && (
+                  <span class="dun-badge dun-badge--preview" {...previewOnlyBadgeBind.attrs}>
+                    {previewOnlyBadgeBind.text}
                   </span>
                 )}
               </div>
@@ -174,19 +379,161 @@ p.setTitle((l) => `${dungeonName(dun, l)} · ${UI[l].dungeonsTitle} · ${UI[l].s
           </div>
         </div>
       )}
-      {rewardDisplay.zeroOdds.length > 0 && (
-        <details class="drop-zero-details" style="margin-top: 12px">
+
+      {rewardDisplay.activeDrops.length > 0 && (
+        <div class="card" style="margin-top: 12px" data-dun-rewards-drop-ref>
+          <div class="dun-reward-card-head">
+            <p class="eyebrow" {...dropTableRefBind.attrs}>{dropTableRefBind.text}</p>
+            <span class="dun-reward-source-note" {...dropTableRefNoteBind.attrs}>{dropTableRefNoteBind.text}</span>
+          </div>
+          <div class="star-reward-items">
+            {rewardDisplay.activeDrops.map((dr) => {
+              const oddsBind = dr.odds != null ? p.tf((l) => formatDropOdds(dr.odds, l)) : null;
+              const weightDetailBind =
+                dr.kind === 'weighted' && dr.weightedItem
+                  ? p.tf((l) => formatWeightedBreakdown(dr.weightedItem!, l) ?? '')
+                  : null;
+              return (
+                <div
+                  class:list={[
+                    'dungeon-drop-item',
+                    rewardDisplay.conflictByItemId.has(dr.itemId) && 'dungeon-drop-item--conflict',
+                  ]}
+                  data-drop-item-id={dr.itemId}
+                  data-drop-kind={dr.kind}
+                >
+                  <ItemLink itemId={dr.itemId} p={p} count={dr.countText} />
+                  {dr.oneSidedDropOnly && (
+                    <span class="dun-badge dun-badge--drop-only" {...dropOnlyBadgeBind.attrs}>
+                      {dropOnlyBadgeBind.text}
+                    </span>
+                  )}
+                  {oddsBind && (
+                    <span
+                      class:list={['dungeon-drop-odds', dr.kind === 'fixed' && 'dungeon-drop-odds--guaranteed']}
+                      {...oddsBind.attrs}
+                    >
+                      {oddsBind.text}
+                    </span>
+                  )}
+                  {dr.kind === 'weighted' && weightDetailBind && dr.canNormalizePercent && (
+                    <details class="dun-weight-details">
+                      <summary class="dungeon-drop-odds dun-weight-summary">
+                        <span data-i18n="dropWeightedLabel">{ui.dropWeightedLabel}</span>
+                      </summary>
+                      <div class="dun-weight-body">
+                        <span class="dun-weight-note" {...groupWeightRatioNoteBind.attrs}>{groupWeightRatioNoteBind.text}</span>
+                        <span class="mono-num" {...weightDetailBind.attrs}>{weightDetailBind.text}</span>
+                      </div>
+                    </details>
+                  )}
+                  {dr.kind === 'weighted' && weightDetailBind && !dr.canNormalizePercent && (
+                    <div class="dun-weight-cross-group" data-cross-group-weight>
+                      <span class="dun-badge dun-badge--warn" {...crossGroupWeightNoteBind.attrs}>
+                        {crossGroupWeightNoteBind.text}
+                      </span>
+                      <span class="mono-num dun-weight-raw" {...weightDetailBind.attrs}>{weightDetailBind.text}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {hasRawAudit && (
+        <details class="drop-zero-details drop-audit-details" style="margin-top: 12px" data-dun-raw-audit>
           <summary>
-            <span data-i18n="dropZeroOddsLabel">{ui.dropZeroOddsLabel}</span>
-            <span class="mono-num"> ({rewardDisplay.zeroOdds.length})</span>
+            <span {...rawAuditSummaryBind.attrs}>{rawAuditSummaryBind.text}</span>
+            <span class="mono-num"> ({rawAuditTotal})</span>
           </summary>
-          <div class="star-reward-items" style="margin-top: 10px">
-            {rewardDisplay.zeroOdds.map((dr) => (
-              <div class="dungeon-drop-item dungeon-drop-item--zero">
-                <ItemLink itemId={dr.itemId} p={p} count={dr.countText} />
-                <span class="dungeon-drop-odds">0%</span>
+          <div class="drop-audit-body">
+            {rewardDisplay.rawAuditInternalAndUnresolved.length > 0 && (
+              <div class="drop-audit-sub" data-dun-raw-internal>
+                <p class="eyebrow" {...rawAuditInternalHeadingBind.attrs}>{rawAuditInternalHeadingBind.text}</p>
+                <p class="drop-audit-note" {...rawAuditInternalNoteBind.attrs}>{rawAuditInternalNoteBind.text}</p>
+                <div class="drop-audit-list">
+                  {rewardDisplay.rawAuditInternalAndUnresolved.map((rec) => {
+                    const oddsBind = rec.odds != null ? p.tf((l) => formatDropOdds(rec.odds, l)) : null;
+                    const provBind = p.tf((l) =>
+                      DUNGEON_STRINGS[l].provenanceRowFmt
+                        .replace('{drop}', String(rec.dropId ?? '—'))
+                        .replace('{group}', String(rec.groupId ?? '—'))
+                        .replace('{row}', String(rec.rowId ?? '—')),
+                    );
+                    return (
+                      <div class="drop-audit-row" data-audit-item-id={rec.itemId} data-audit-row-id={rec.rowId ?? undefined}>
+                        <div class="drop-audit-row__main">
+                          {rec.hasRoute ? (
+                            <ItemLink itemId={rec.itemId} p={p} count={rec.countText} />
+                          ) : (
+                            <span class="item-link dun-unresolved-item">
+                              <span class="item-link-name mono-num">Item {rec.itemId}</span>
+                              {rec.countText && <span class="item-link-count">× {rec.countText}</span>}
+                            </span>
+                          )}
+                          {oddsBind && (
+                            <span
+                              class:list={[
+                                'dungeon-drop-odds',
+                                rec.odds != null && rec.odds >= 10000 && 'dungeon-drop-odds--guaranteed',
+                              ]}
+                              {...oddsBind.attrs}
+                            >
+                              {oddsBind.text}
+                            </span>
+                          )}
+                          {rec.category === 'unresolved_id' ? (
+                            <span class="dun-badge dun-badge--warn" {...rawAuditUnresolvedBadgeBind.attrs}>
+                              {rawAuditUnresolvedBadgeBind.text}
+                            </span>
+                          ) : (
+                            <span class="dun-badge dun-badge--muted" {...rawAuditInternalBoxBadgeBind.attrs}>
+                              {rawAuditInternalBoxBadgeBind.text}
+                            </span>
+                          )}
+                        </div>
+                        <span class="drop-audit-row__prov mono-num" {...provBind.attrs}>{provBind.text}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            ))}
+            )}
+
+            {rewardDisplay.rawAuditZeroOdds.length > 0 && (
+              <div class="drop-audit-sub" data-dun-raw-zero>
+                <p class="eyebrow" {...rawAuditZeroHeadingBind.attrs}>{rawAuditZeroHeadingBind.text}</p>
+                <p class="drop-audit-note" {...rawAuditZeroNoteBind.attrs}>{rawAuditZeroNoteBind.text}</p>
+                <div class="drop-audit-list">
+                  {rewardDisplay.rawAuditZeroOdds.map((rec) => {
+                    const provBind = p.tf((l) =>
+                      DUNGEON_STRINGS[l].provenanceRowFmt
+                        .replace('{drop}', String(rec.dropId ?? '—'))
+                        .replace('{group}', String(rec.groupId ?? '—'))
+                        .replace('{row}', String(rec.rowId ?? '—')),
+                    );
+                    return (
+                      <div class="drop-audit-row drop-audit-row--zero" data-audit-item-id={rec.itemId} data-audit-row-id={rec.rowId ?? undefined}>
+                        <div class="drop-audit-row__main">
+                          {rec.hasRoute ? (
+                            <ItemLink itemId={rec.itemId} p={p} count={rec.countText} />
+                          ) : (
+                            <span class="item-link dun-unresolved-item">
+                              <span class="item-link-name mono-num">Item {rec.itemId}</span>
+                              {rec.countText && <span class="item-link-count">× {rec.countText}</span>}
+                            </span>
+                          )}
+                          <span class="dungeon-drop-odds">0%</span>
+                        </div>
+                        <span class="drop-audit-row__prov mono-num" {...provBind.attrs}>{provBind.text}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </details>
       )}
@@ -199,180 +546,491 @@ p.setTitle((l) => `${dungeonName(dun, l)} · ${UI[l].dungeonsTitle} · ${UI[l].s
         <h2 data-i18n="enemyRosterLabel">{ui.enemyRosterLabel}</h2>
       </div>
       <div class="abyss-layers-list">
-        {dun.Enemies.map((battle) => (
-          <div class="abyss-layer">
-            <div class="abyss-layer-summary">
-              <span class="abyss-layer-title">
-                <span data-i18n="dungeonsTitle">{ui.dungeonsTitle}</span> #{battle.BattleID}
-                <span class="abyss-stars">
-                  {battle.Waves.reduce((s, w) => s + w.TotalEnemies, 0)}
+        {dun.Enemies.map((battle) => {
+          if (isDungeonBattleError(battle)) {
+            return (
+              <div class="notice-callout notice-callout--warn" data-dun-roster-error>
+                <span {...rosterUnavailableBind.attrs}>{rosterUnavailableBind.text}</span>
+              </div>
+            );
+          }
+
+          const targetBind =
+            battle.BattleTarget && Object.values(battle.BattleTarget).some(Boolean)
+              ? p.t(battle.BattleTarget)
+              : null;
+          const totalWavesBind =
+            battle.Waves.length > 1
+              ? p.tf((l) =>
+                  DUNGEON_STRINGS[l].totalWavesFmt.replace('{n}', String(battle.Waves.length)),
+                )
+              : null;
+          const groupedEnemies = groupBattleEnemies(battle);
+          const battleScale = extractAttributeScale(battle.AttributeScale, battle.Enemies[0]?.Attributes);
+          const nonDefaultScales = getNonDefaultScaleEntries(battleScale);
+          const allScaleEntries = getScaleEntries(battleScale);
+          const scaleSourceNoteBind = battleScale.ScaleID
+            ? p.tf((l) =>
+                DUNGEON_STRINGS[l].enemyScaleSourceNoteFmt.replace('{id}', String(battleScale.ScaleID)),
+              )
+            : enemyScaleDefaultNoteBind;
+
+          return (
+            <div class="abyss-layer">
+              <div class="abyss-layer-summary dun-battle-head">
+                <span class="abyss-layer-title">
+                  {targetBind ? (
+                    <span {...targetBind.attrs}>{targetBind.text}</span>
+                  ) : (
+                    <span {...name.attrs}>{name.text}</span>
+                  )}
                 </span>
-              </span>
-              {battle.Waves.length > 1 && (
-                <span
-                  class="abyss-layer-meta"
-                  data-i18n="totalLayersLabel"
-                  data-i18n-vars={JSON.stringify({ n: battle.Waves.length })}
-                >
-                  {fmt(ui.totalLayersLabel, { n: battle.Waves.length })}
-                </span>
-              )}
-            </div>
-            <div class="abyss-layer-content">
-              <div class="abyss-rooms">
-                <p class="eyebrow" data-i18n="enemyRosterLabel">{ui.enemyRosterLabel}</p>
-                {battle.Waves.map((wave) => (
-                  <div class="abyss-room">
-                    <p class="abyss-room-title">
-                      <span data-i18n="waveLabel">{ui.waveLabel}</span> {wave.WaveIndex}
-                      {wave.NPCs.length > 0 && (
-                        <> · <span data-i18n="totalLabel">{ui.totalLabel}</span> {wave.TotalEnemies}</>
-                      )}
-                    </p>
-                    <ul class="source-list">
-                      {wave.NPCs.map((npc) => {
-                        const eBind = p.tf((l) => battleEnemyName(battle, npc.NPCID, l));
+                <div class="dun-battle-head-meta">
+                  {nonDefaultScales.length > 0 && (
+                    <div class="dun-scale-pills" data-battle-scale-id={battleScale.ScaleID}>
+                      {nonDefaultScales.map((sc) => {
+                        const meta = scaleStatMeta[sc.key];
+                        const pctBind = p.tf((l) => formatScalePercent(sc.bp, l));
                         return (
-                          <li>
-                            {enemyIds.has(npc.NPCID) ? (
-                              <a href={enemyHref(npc.NPCID)}>
-                                <span {...eBind.attrs}>{eBind.text}</span> ×{npc.Count}
-                              </a>
-                            ) : (
-                              <span><span {...eBind.attrs}>{eBind.text}</span> ×{npc.Count}</span>
-                            )}
-                          </li>
+                          <span class:list={['dun-scale-pill', `dun-scale-pill--${sc.dir}`]}>
+                            <span data-i18n={meta.i18n}>{ui[meta.i18n]}</span>{' '}
+                            <span class="mono-num" {...pctBind.attrs}>{pctBind.text}</span>
+                          </span>
                         );
                       })}
-                    </ul>
-                  </div>
-                ))}
+                    </div>
+                  )}
+                  {totalWavesBind && (
+                    <span class="abyss-layer-meta" {...totalWavesBind.attrs}>{totalWavesBind.text}</span>
+                  )}
+                </div>
               </div>
 
-              {battleUniqueEnemies(battle).length > 0 && (
-                <div class="abyss-enemies">
-                  {battleUniqueEnemies(battle).map((enemy) => {
-                    const stats =
-                      enemy.Attributes?.stats_available === false
-                        ? undefined
-                        : enemy.Attributes?.FinalStats;
-                    const statRows: [string | null, string, keyof Strings, number][] = stats
-                      ? ([
-                          [enemyStatIcon('HP'), ui.statMAXHP, 'statMAXHP', stats.HP],
-                          [enemyStatIcon('ATK'), ui.statATK, 'statATK', stats.ATK],
-                          [enemyStatIcon('DEF'), ui.statDEF, 'statDEF', stats.DEF],
-                          [null, ui.statTenacity, 'statTenacity', stats.Tenacity],
-                          [null, ui.statMaxStun, 'statMaxStun', stats.MaxStun],
-                          [null, ui.statStagger, 'statStagger', stats.Stagger],
-                        ] as [string | null, string, keyof Strings, number][]).filter(
-                          ([, , , value]) => value != null,
-                        )
-                      : [];
-                    const resists = enemy.Resistances ? Object.entries(enemy.Resistances) : [];
-                    const eName = p.tf((l) => battleEnemyName(battle, enemy.ArcheTypeID, l));
-                    const eKey = p.keyFn((l) => battleEnemyName(battle, enemy.ArcheTypeID, l));
+              <div class="abyss-layer-content">
+                <div class="abyss-rooms">
+                  {battle.Waves.map((wave) => {
+                    const rules = wave.SpawnRules?.length ? wave.SpawnRules : ['Unknown'];
+                    const devices = wave.Devices ?? [];
                     return (
-                      <div class="abyss-enemy">
-                        <ItemIcon
-                          icon={dungeonEnemyIcon(enemy)}
-                          name={eName.text}
-                          nameKey={eKey}
-                          rarity={enemyById.get(enemy.ArcheTypeID) ? enemyRarity(enemyById.get(enemy.ArcheTypeID)!) : 1}
-                          size={64}
-                          square
-                        />
-                        <div class="abyss-enemy-info">
-                          {enemyIds.has(enemy.ArcheTypeID) ? (
-                            <a href={enemyHref(enemy.ArcheTypeID)} {...eName.attrs}>
-                              {eName.text}
-                            </a>
-                          ) : (
-                            <span {...eName.attrs}>{eName.text}</span>
-                          )}
-                          {enemy.Attributes?.Level != null && (
-                            <span class="abyss-enemy-level">
-                              <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {enemy.Attributes.Level}
-                            </span>
-                          )}
+                      <div class="abyss-room" data-wave-index={wave.WaveIndex}>
+                        <div class="dun-wave-head">
+                          <p class="abyss-room-title">
+                            <span data-i18n="waveLabel">{ui.waveLabel}</span> {wave.WaveIndex}
+                          </p>
+                          <div class="dun-wave-rules">
+                            {rules.map((rule) => {
+                              const rBind = p.tf((l) => spawnRuleLabel(rule, l));
+                              return <span class="dun-badge dun-badge--rule" {...rBind.attrs}>{rBind.text}</span>;
+                            })}
+                          </div>
                         </div>
-                        <div class="abyss-enemy-tables">
-                          {statRows.length > 0 && (
-                            <table class="attr-table abyss-enemy-stats">
-                              <thead>
-                                <tr>
-                                  {statRows.map(([icon, label, i18nKey]) => (
-                                    <th><AttrLabel icon={icon} label={label} i18n={i18nKey} size={20} /></th>
-                                  ))}
-                                </tr>
-                              </thead>
-                              <tbody>
-                                <tr>
-                                  {statRows.map(([, , , value]) => (
-                                    <td>{numFmt.format(value)}</td>
-                                  ))}
-                                </tr>
-                              </tbody>
-                            </table>
-                          )}
-                          {resists.length > 0 && (
-                            <table class="attr-table abyss-enemy-resists">
-                              <thead>
-                                <tr>
-                                  {resists.map(([key]) => (
-                                    <th>
-                                      <AttrLabel
-                                        icon={elementResistanceIcon(key)}
-                                        label={resistanceName(key, 'zh')}
-                                        tKey={p.keyFn((l) => resistanceName(key, l))}
-                                        size={20}
-                                        color={elementResistanceColor(key)}
-                                      />
-                                    </th>
-                                  ))}
-                                </tr>
-                              </thead>
-                              <tbody>
-                                <tr>
-                                  {resists.map(([key, value]) => (
-                                    <td style={elementResistanceColor(key) ? `color: ${elementResistanceColor(key)}` : undefined}>
-                                      {numFmt.format(value)}%
-                                    </td>
-                                  ))}
-                                </tr>
-                              </tbody>
-                            </table>
-                          )}
-                        </div>
+                        <ul class="source-list">
+                          {wave.NPCs.map((npc) => {
+                            const eBind = p.tf((l) => battleEnemyName(battle, npc.NPCID, l));
+                            const routeId = resolveBattleNpcRouteId(battle, npc.NPCID, npc.ArcheTypeID);
+                            const showCount = npc.Count > 0 && npc.CountKind !== 'random_pool';
+                            return (
+                              <li data-wave-npc-id={npc.NPCID} data-wave-arch-id={npc.ArcheTypeID ?? undefined}>
+                                {routeId != null ? (
+                                  <a href={enemyHref(routeId)}>
+                                    <span {...eBind.attrs}>{eBind.text}</span>
+                                    {showCount && <> ×{npc.Count}</>}
+                                  </a>
+                                ) : (
+                                  <span>
+                                    <span {...eBind.attrs}>{eBind.text}</span>
+                                    {showCount && <> ×{npc.Count}</>}
+                                  </span>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+
+                        {devices.length > 0 && (
+                          <details class="dun-spawn-params">
+                            <summary {...spawnParamsToggleBind.attrs}>{spawnParamsToggleBind.text}</summary>
+                            <p class="dun-spawn-note" {...spawnConfigCountNoteBind.attrs}>{spawnConfigCountNoteBind.text}</p>
+                            <ul class="dun-device-list">
+                              {devices.map((dev) => {
+                                const devRuleBind = p.tf((l) => spawnRuleLabel(dev.SpawnRule, l));
+                                const devLabelBind = bindDs((s) => s.spawnDeviceLabel);
+                                const useBind = p.tf((l) =>
+                                  DUNGEON_STRINGS[l].spawnUseTimesFmt.replace('{n}', String(dev.UseTimes)),
+                                );
+                                const firstBind =
+                                  dev.FirstCreateCount > 0
+                                    ? p.tf((l) =>
+                                        DUNGEON_STRINGS[l].spawnFirstCountFmt.replace('{n}', String(dev.FirstCreateCount)),
+                                      )
+                                    : null;
+                                const suppBind =
+                                  dev.SupplementCount > 0
+                                    ? p.tf((l) =>
+                                        DUNGEON_STRINGS[l].spawnSupplementFmt
+                                          .replace('{n}', String(dev.SupplementCount))
+                                          .replace('{max}', String(dev.MaxSupplementTimes)),
+                                      )
+                                    : null;
+                                return (
+                                  <li data-spawn-device-id={dev.SpawnDeviceID}>
+                                    <span class="mono-num">
+                                      <span {...devLabelBind.attrs}>{devLabelBind.text}</span> #{dev.SpawnDeviceID}
+                                    </span>
+                                    {' · '}
+                                    <span {...devRuleBind.attrs}>{devRuleBind.text}</span>
+                                    {' · '}
+                                    <span {...useBind.attrs}>{useBind.text}</span>
+                                    {firstBind && (
+                                      <> · <span {...firstBind.attrs}>{firstBind.text}</span></>
+                                    )}
+                                    {suppBind && (
+                                      <> · <span {...suppBind.attrs}>{suppBind.text}</span></>
+                                    )}
+                                    {dev.Members.length > 0 && (
+                                      <span class="dun-device-members mono-num">
+                                        {' ['}
+                                        {dev.Members.map((m, idx) => (
+                                          <>
+                                            {idx > 0 && ', '}
+                                            #{m.NPCID}
+                                            {m.ArcheTypeID !== m.NPCID && `→${m.ArcheTypeID}`}
+                                            {m.Count != null && m.Count > 0 && ` ×${m.Count}`}
+                                          </>
+                                        ))}
+                                        {']'}
+                                      </span>
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </details>
+                        )}
                       </div>
                     );
                   })}
                 </div>
-              )}
+
+                {groupedEnemies.length > 0 && (
+                  <div class="abyss-enemies">
+                    {groupedEnemies.map((grp) => {
+                      const enemy = grp.primary;
+                      const stats =
+                        enemy.Attributes?.stats_available === false
+                          ? undefined
+                          : enemy.Attributes?.FinalStats;
+                      const statRows: [string | null, string, keyof Strings, number][] = stats
+                        ? ([
+                            [enemyStatIcon('HP'), ui.statMAXHP, 'statMAXHP', stats.HP],
+                            [enemyStatIcon('ATK'), ui.statATK, 'statATK', stats.ATK],
+                            [enemyStatIcon('DEF'), ui.statDEF, 'statDEF', stats.DEF],
+                            [null, ui.statTenacity, 'statTenacity', stats.Tenacity],
+                            [null, ui.statMaxStun, 'statMaxStun', stats.MaxStun],
+                            [null, ui.statStagger, 'statStagger', stats.Stagger],
+                          ] as [string | null, string, keyof Strings, number][]).filter(
+                            ([, , , value]) => value != null,
+                          )
+                        : [];
+                      const resists = enemy.Resistances ? Object.entries(enemy.Resistances) : [];
+                      const uniformRes = getUniformResistanceValue(enemy.Resistances);
+                      const eName = p.tf((l) => battleEnemyName(battle, enemy.NPCID, l));
+                      const eKey = p.keyFn((l) => battleEnemyName(battle, enemy.NPCID, l));
+                      const uniformSummaryBind =
+                        uniformRes != null
+                          ? p.tf((l) =>
+                              DUNGEON_STRINGS[l].uniformResistsSummaryFmt.replace(
+                                '{v}',
+                                formatLocaleNumber(uniformRes, l, 1),
+                              ),
+                            )
+                          : null;
+                      const multiInstancesBind =
+                        grp.members.length > 1
+                          ? p.tf((l) =>
+                              DUNGEON_STRINGS[l].sameNameInstancesFmt.replace(
+                                '{n}',
+                                String(grp.members.length),
+                              ),
+                            )
+                          : null;
+
+                      return (
+                        <div class="abyss-enemy" data-enemy-arch-id={enemy.ArcheTypeID}>
+                          <ItemIcon
+                            icon={dungeonEnemyIcon(enemy)}
+                            name={eName.text}
+                            nameKey={eKey}
+                            rarity={
+                              enemyById.get(enemy.ArcheTypeID)
+                                ? enemyRarity(enemyById.get(enemy.ArcheTypeID)!)
+                                : 1
+                            }
+                            size={64}
+                            square
+                            decorative
+                          />
+                          <div class="abyss-enemy-info">
+                            {grp.routeId != null ? (
+                              <a href={enemyHref(grp.routeId)} {...eName.attrs}>
+                                {eName.text}
+                              </a>
+                            ) : (
+                              <span {...eName.attrs}>{eName.text}</span>
+                            )}
+                            {enemy.Attributes?.Level != null && (
+                              <span class="abyss-enemy-level">
+                                <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {enemy.Attributes.Level}
+                              </span>
+                            )}
+                            {multiInstancesBind && (
+                              <details class="dun-instance-list">
+                                <summary {...multiInstancesBind.attrs}>{multiInstancesBind.text}</summary>
+                                <ul>
+                                  {grp.members.map((m) => {
+                                    const mRoute = resolveBattleNpcRouteId(battle, m.NPCID, m.ArcheTypeID);
+                                    const devs = m.SpawnDeviceIDs?.length ? m.SpawnDeviceIDs.join(', ') : '—';
+                                    return (
+                                      <li class="mono-num">
+                                        NPC #{m.NPCID} ·{' '}
+                                        {mRoute != null ? (
+                                          <a href={enemyHref(mRoute)}>ArcheType #{m.ArcheTypeID}</a>
+                                        ) : (
+                                          <span>ArcheType #{m.ArcheTypeID}</span>
+                                        )}
+                                        {' · '}Dev {devs}
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                              </details>
+                            )}
+                          </div>
+                          <div class="abyss-enemy-tables">
+                            {statRows.length > 0 && (
+                              <table class="attr-table abyss-enemy-stats">
+                                <thead>
+                                  <tr>
+                                    {statRows.map(([icon, label, i18nKey]) => (
+                                      <th><AttrLabel icon={icon} label={label} i18n={i18nKey} size={20} /></th>
+                                    ))}
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  <tr>
+                                    {statRows.map(([, , , value]) => {
+                                      const vBind = p.tf((l) => formatLocaleNumber(value, l, 0));
+                                      return <td {...vBind.attrs}>{vBind.text}</td>;
+                                    })}
+                                  </tr>
+                                </tbody>
+                              </table>
+                            )}
+                            {battleScale.HasNonDefault ? (
+                              <div class="dun-scale-block" data-enemy-scale-table data-scale-id={battleScale.ScaleID}>
+                                <div class="dun-scale-block__head">
+                                  <span class="dun-scale-block__title" {...enemyScaleLabelBind.attrs}>
+                                    {enemyScaleLabelBind.text}
+                                  </span>
+                                  <span class="dun-scale-block__id mono-num">Scale #{battleScale.ScaleID}</span>
+                                </div>
+                                <div class="table-scroll">
+                                  <table class="attr-table abyss-enemy-scales">
+                                    <thead>
+                                      <tr>
+                                        {allScaleEntries.map((sc) => {
+                                          const meta = scaleStatMeta[sc.key];
+                                          return (
+                                            <th>
+                                              <AttrLabel icon={meta.icon} label={ui[meta.i18n]} i18n={meta.i18n} size={18} />
+                                            </th>
+                                          );
+                                        })}
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      <tr>
+                                        {allScaleEntries.map((sc) => {
+                                          const pctBind = p.tf((l) => formatScalePercent(sc.bp, l));
+                                          return (
+                                            <td
+                                              class:list={[
+                                                sc.dir === 'up' && 'dun-scale-val--up',
+                                                sc.dir === 'down' && 'dun-scale-val--down',
+                                              ]}
+                                              data-scale-stat={sc.key}
+                                              {...pctBind.attrs}
+                                            >
+                                              {pctBind.text}
+                                            </td>
+                                          );
+                                        })}
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                </div>
+                                <p class="dun-resist-note" {...scaleSourceNoteBind.attrs}>{scaleSourceNoteBind.text}</p>
+                              </div>
+                            ) : (
+                              <details class="dun-resist-fold dun-scale-fold" data-enemy-scale-default>
+                                <summary>
+                                  <span {...enemyScaleDefaultSummaryBind.attrs}>{enemyScaleDefaultSummaryBind.text}</span>
+                                  <span class="dun-resist-fold__cue" {...enemyScaleExpandBind.attrs}>
+                                    {enemyScaleExpandBind.text}
+                                  </span>
+                                </summary>
+                                <div class="table-scroll">
+                                  <table class="attr-table abyss-enemy-scales">
+                                    <thead>
+                                      <tr>
+                                        {allScaleEntries.map((sc) => {
+                                          const meta = scaleStatMeta[sc.key];
+                                          return (
+                                            <th>
+                                              <AttrLabel icon={meta.icon} label={ui[meta.i18n]} i18n={meta.i18n} size={18} />
+                                            </th>
+                                          );
+                                        })}
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      <tr>
+                                        {allScaleEntries.map((sc) => {
+                                          const pctBind = p.tf((l) => formatScalePercent(sc.bp, l));
+                                          return <td data-scale-stat={sc.key} {...pctBind.attrs}>{pctBind.text}</td>;
+                                        })}
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                </div>
+                                <p class="dun-resist-note" {...scaleSourceNoteBind.attrs}>{scaleSourceNoteBind.text}</p>
+                              </details>
+                            )}
+                            {resists.length > 0 && uniformSummaryBind ? (
+                              <details class="dun-resist-fold">
+                                <summary>
+                                  <span {...uniformSummaryBind.attrs}>{uniformSummaryBind.text}</span>
+                                  <span class="dun-resist-fold__cue" {...uniformResistsExpandBind.attrs}>
+                                    {uniformResistsExpandBind.text}
+                                  </span>
+                                </summary>
+                                <div class="table-scroll">
+                                  <table class="attr-table abyss-enemy-resists">
+                                    <thead>
+                                      <tr>
+                                        {resists.map(([key]) => (
+                                          <th>
+                                            <AttrLabel
+                                              icon={elementResistanceIcon(key)}
+                                              label={resistanceName(key, 'zh')}
+                                              tKey={p.keyFn((l) => resistanceName(key, l))}
+                                              size={20}
+                                              color={elementResistanceColor(key)}
+                                            />
+                                          </th>
+                                        ))}
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      <tr>
+                                        {resists.map(([, value]) => {
+                                          const rvBind = p.tf((l) => `${formatLocaleNumber(value, l, 1)}%`);
+                                          return <td {...rvBind.attrs}>{rvBind.text}</td>;
+                                        })}
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                </div>
+                                <p class="dun-resist-note" {...uniformResistsTemplateNoteBind.attrs}>
+                                  {uniformResistsTemplateNoteBind.text}
+                                </p>
+                              </details>
+                            ) : resists.length > 0 ? (
+                              <div class="table-scroll">
+                                <table class="attr-table abyss-enemy-resists">
+                                  <thead>
+                                    <tr>
+                                      {resists.map(([key]) => (
+                                        <th>
+                                          <AttrLabel
+                                            icon={elementResistanceIcon(key)}
+                                            label={resistanceName(key, 'zh')}
+                                            tKey={p.keyFn((l) => resistanceName(key, l))}
+                                            size={20}
+                                            color={elementResistanceColor(key)}
+                                          />
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    <tr>
+                                      {resists.map(([, value]) => {
+                                        const rvBind = p.tf((l) => `${formatLocaleNumber(value, l, 1)}%`);
+                                        return <td {...rvBind.attrs}>{rvBind.text}</td>;
+                                      })}
+                                    </tr>
+                                  </tbody>
+                                </table>
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <details class="dun-tech-provenance">
+                  <summary {...techProvenanceToggleBind.attrs}>{techProvenanceToggleBind.text}</summary>
+                  <div class="dun-tech-provenance__body mono-num">
+                    <span>DungeonID: {dun.ID}</span>
+                    <span>BattleID: {battle.BattleID}</span>
+                    <span>BattleFieldID: {battle.BattleFieldID ?? battle.BattleID}</span>
+                    <span>ScaleID: {battleScale.ScaleID || 'default (100%)'}</span>
+                    {battle.SpawnDeviceGroupKey && <span>SpawnGroup: {battle.SpawnDeviceGroupKey}</span>}
+                    {dun.MapID > 0 && <span>MapID: {dun.MapID}</span>}
+                    {dun.RawDungeonTime != null && <span>RawDungeonTime: {dun.RawDungeonTime}</span>}
+                    {dun.RewardDropIDs && dun.RewardDropIDs.length > 0 && (
+                      <span>RewardDropIDs: {dun.RewardDropIDs.join(', ')}</span>
+                    )}
+                    {unverifiedPrereqIds.length > 0 && (
+                      <span>UnlockConditionIDs: {unverifiedPrereqIds.join(', ')}</span>
+                    )}
+                  </div>
+                </details>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   )}
 
-  <nav class="pager">
-    {prev && (() => {
-      const prevName = p.tf((l) => dungeonName(prev, l));
+  <nav class="pager dun-pager">
+    {prevInGroup ? (() => {
+      const prevName = p.tf((l) => dungeonName(prevInGroup, l));
       return (
-        <a href={dungeonHref(prev.ID)}>
-          <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+        <a href={dungeonHref(prevInGroup.ID)}>
+          <span class="dir" {...prevTierBind.attrs}>{prevTierBind.text}</span>
           <span class="pg-name" {...prevName.attrs}>{prevName.text}</span>
         </a>
       );
-    })()}
-    {next && (() => {
-      const nextName = p.tf((l) => dungeonName(next, l));
+    })() : <span class="dun-pager__spacer" aria-hidden="true" />}
+
+    <a class="dun-pager__back" href={dungeonsListHref({ group: group.GroupID })}>
+      <span class="dir" {...backToGroupBind.attrs}>{backToGroupBind.text}</span>
+      <span class="pg-name" {...grpNameBind.attrs}>{grpNameBind.text}</span>
+    </a>
+
+    {nextInGroup ? (() => {
+      const nextName = p.tf((l) => dungeonName(nextInGroup, l));
       return (
-        <a href={dungeonHref(next.ID)} style="text-align: right">
-          <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+        <a href={dungeonHref(nextInGroup.ID)} style="text-align: right">
+          <span class="dir" {...nextTierBind.attrs}>{nextTierBind.text}</span>
           <span class="pg-name" {...nextName.attrs}>{nextName.text}</span>
         </a>
       );
-    })()}
+    })() : <span class="dun-pager__spacer" aria-hidden="true" />}
   </nav>
 </Base>

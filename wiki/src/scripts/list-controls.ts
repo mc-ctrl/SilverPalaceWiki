@@ -65,7 +65,7 @@ export function scrollToListResults(anchor: HTMLElement | null | undefined): voi
 
 export interface ListStatusBanner {
   showLoading: () => void;
-  showError: (onRetry: () => void) => void;
+  showError: (onRetry: () => void, customMessage?: string) => void;
   clear: () => void;
 }
 
@@ -78,13 +78,13 @@ export function createListStatusBanner(el: HTMLElement | null): ListStatusBanner
       el.textContent = ui?.loadingDataLabel || '正在加载数据…';
       el.hidden = false;
     },
-    showError(onRetry: () => void) {
+    showError(onRetry: () => void, customMessage?: string) {
       if (!el) return;
       const ui = window.__wikiI18n?.ui;
       el.className = 'list-status-banner list-status-banner--error';
       el.textContent = '';
       const msg = document.createElement('span');
-      msg.textContent = ui?.dataLoadErrorNotice || '更新失败，请重试';
+      msg.textContent = customMessage || ui?.dataLoadErrorNotice || '更新失败，请重试';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn list-retry-btn';

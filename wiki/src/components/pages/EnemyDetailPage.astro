@@ -18,12 +18,20 @@ import { stripRichText } from '../../data/richText';
 import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
 import {
   artUrl,
+  dungeonHref,
+  dungeonsListHref,
   enemyHref,
   moduleHref,
   cityAffairsTargetAnchorHref,
   hotelEventHref,
   hotelTierAnchorHref,
 } from '../../data/paths';
+import {
+  DUNGEON_STRINGS,
+  categoryName,
+  groupName,
+  dungeonAppearancesByEnemyId,
+} from '../../data/dungeons';
 import { perilousTargetByEnemyId, perilousEnemyStatsByEnemyId } from '../../data/cityAffairs';
 import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 import { hotelRefsOfEnemy } from '../../data/hotel';
@@ -65,6 +73,10 @@ const hotelTierRoleBind =
   hotelEnemyRefs.tiers.length > 0 ? p.tf((l) => HOTEL_NEW_STRINGS[l].crossEnemyTierRole) : null;
 const hotelEventRoleBind =
   hotelEnemyRefs.events.length > 0 ? p.tf((l) => HOTEL_NEW_STRINGS[l].crossEnemyEventRole) : null;
+
+const dungeonAppearances = dungeonAppearancesByEnemyId(enemy.id);
+const dunAppearEyebrowBind =
+  dungeonAppearances.length > 0 ? p.tf((l) => DUNGEON_STRINGS[l].enemyDungeonSectionTitle) : null;
 
 const statRows: StatRowDef[] = [
   { icon: enemy.stat_icons?.HP ?? null, label: ui.statMAXHP, i18n: 'statMAXHP' },
@@ -188,6 +200,33 @@ p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].si
           {hotelEventRoleBind && (
             <span class="ca-cross-card__desc" {...hotelEventRoleBind.attrs}>{hotelEventRoleBind.text}</span>
           )}
+        </span>
+        <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+      </a>
+    );
+  })}
+
+  {dunAppearEyebrowBind && dungeonAppearances.map((app) => {
+    const grpTitleBind = p.tf((l) => groupName(app.group, l));
+    const tiersText =
+      app.tierLabels.length > 1
+        ? `${app.tierLabels[0]}–${app.tierLabels[app.tierLabels.length - 1]}`
+        : (app.tierLabels[0] ?? '');
+    const appDescBind = p.tf((l) =>
+      DUNGEON_STRINGS[l].enemyDungeonGroupDescFmt
+        .replace('{cat}', categoryName(app.category, l))
+        .replace('{tiers}', tiersText),
+    );
+    const targetHref =
+      app.dungeons.length === 1
+        ? dungeonHref(app.dungeons[0].ID)
+        : dungeonsListHref({ group: app.group.GroupID });
+    return (
+      <a class="ca-cross-card" href={targetHref} data-enemy-dungeon-group={app.group.GroupID}>
+        <span>
+          <span class="ca-cross-card__eyebrow" {...dunAppearEyebrowBind.attrs}>{dunAppearEyebrowBind.text}</span>
+          <strong class="ca-cross-card__title" {...grpTitleBind.attrs}>{grpTitleBind.text}</strong>
+          <span class="ca-cross-card__desc" {...appDescBind.attrs}>{appDescBind.text}</span>
         </span>
         <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
       </a>

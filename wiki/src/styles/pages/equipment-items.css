@@ -791,6 +791,12 @@
     font-size: 11.5px;
     border: 1px solid var(--line-subtle);
     background: var(--bg-sunken);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .item-dungeon-weight-detail {
+    color: var(--ink-secondary);
   }
 
   .item-dungeon-level {

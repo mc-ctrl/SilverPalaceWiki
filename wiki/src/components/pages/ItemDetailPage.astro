@@ -22,6 +22,7 @@ import {
   itemHref,
   moduleHref,
   dungeonHref,
+  dungeonsListHref,
   assetUrl,
   characterHref,
   acquaintanceHref,
@@ -53,10 +54,14 @@ import {
   equipName,
 } from '../../data/equipment';
 import {
+  DUNGEON_STRINGS,
   dungeonsDroppingItem,
   dungeonName,
   categoryName,
   groupName,
+  formatDropOdds,
+  formatWeightedBreakdown,
+  verifiedDungeonGroupForItemSource,
 } from '../../data/dungeons';
 import {
   reactorCatalystById,
@@ -301,10 +306,24 @@ const caDecorMetaBind = caDecorInfo
 
 const sources = item.sources ?? [];
 const dungeonSources = dungeonsDroppingItem(item.id);
-const activeDungeonSources = dungeonSources.filter((s) => s.conditions.length > 0);
-const zeroOnlyDungeonSources = dungeonSources.filter(
-  (s) => s.conditions.length === 0 && s.zeroOddsConditions.length > 0,
-);
+const detailDungeonSources = dungeonSources.filter((s) => s.tier === 'detail');
+const previewOnlyDungeonSources = dungeonSources.filter((s) => s.tier === 'preview_only');
+const zeroDungeonSources = dungeonSources.filter((s) => s.zeroOddsConditions.length > 0);
+const hasMixedZeroSources = zeroDungeonSources.some((s) => s.tier === 'detail');
+const itemDunDetailHeadingBind = detailDungeonSources.length > 0
+  ? p.tf((l) => DUNGEON_STRINGS[l].itemSourcesDetailHeading)
+  : null;
+const itemDunPreviewHeadingBind = previewOnlyDungeonSources.length > 0
+  ? p.tf((l) => DUNGEON_STRINGS[l].itemSourcesPreviewHeading)
+  : null;
+const itemDunPreviewNoteBind = previewOnlyDungeonSources.length > 0
+  ? p.tf((l) => DUNGEON_STRINGS[l].itemSourcesPreviewNote)
+  : null;
+const itemMixedZeroNoteBind = hasMixedZeroSources
+  ? p.tf((l) => DUNGEON_STRINGS[l].itemMixedZeroNote)
+  : null;
+const itemGroupWeightNoteBind = p.tf((l) => DUNGEON_STRINGS[l].groupWeightRatioNote);
+const itemCrossWeightNoteBind = p.tf((l) => DUNGEON_STRINGS[l].crossGroupWeightNote);
 const numFmt = new Intl.NumberFormat('zh-CN');
 
 p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTitle}`);
@@ -958,15 +977,22 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
       <h2 data-i18n="sourcesLabel">{ui.sourcesLabel}</h2>
     </div>
 
-    {activeDungeonSources.length > 0 && (
-      <div style="margin-bottom: 22px">
-        <p class="eyebrow" style="margin-bottom: 12px" data-i18n="dungeonSourcesLabel">{ui.dungeonSourcesLabel}</p>
+    {detailDungeonSources.length > 0 && itemDunDetailHeadingBind && (
+      <div style="margin-bottom: 22px" data-item-dungeon-detail>
+        <p class="eyebrow" style="margin-bottom: 12px" {...itemDunDetailHeadingBind.attrs}>{itemDunDetailHeadingBind.text}</p>
         <div class="item-dungeon-grid">
-          {activeDungeonSources.map((source) => {
+          {detailDungeonSources.map((source) => {
             const catGroup = p.tf((l) => `${categoryName(source.category, l)} · ${groupName(source.group, l)}`);
             const dunName = p.tf((l) => dungeonName(source.dungeon, l));
+            const dangerBind = source.dungeon.DangerLevel != null
+              ? p.tf((l) => DUNGEON_STRINGS[l].dangerLevelFmt.replace('{n}', String(source.dungeon.DangerLevel)))
+              : null;
             return (
-              <a class="item-dungeon-card" href={dungeonHref(source.dungeon.ID)}>
+              <a
+                class="item-dungeon-card"
+                href={dungeonHref(source.dungeon.ID)}
+                data-source-dungeon-id={source.dungeon.ID}
+              >
                 <div class="item-dungeon-top">
                   {source.category.TabIcon && (
                     <span
@@ -984,31 +1010,58 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
                   <span class="item-dungeon-badge item-dungeon-level">
                     <span data-i18n="recommendLevelPrefix">{ui.recommendLevelPrefix}</span> {source.dungeon.RecommendLevel}
                   </span>
-                  {source.conditions.map((cond) => (
-                    <span
-                      class:list={[
-                        'item-dungeon-badge',
-                        cond.kind === 'preview' ? 'item-dungeon-preview-tag' : 'item-dungeon-odds',
-                      ]}
-                      title={cond.weightDetail ?? undefined}
-                    >
-                      {cond.kind === 'first_pass' && <span data-i18n="firstPassRewardLabel">{ui.firstPassRewardLabel}</span>}
-                      {cond.kind === 'preview' && <span data-i18n="dropSourcePreview">{ui.dropSourcePreview}</span>}
-                      {(cond.kind === 'fixed' || cond.kind === 'probability') && (
-                        <>
-                          <span data-i18n="dropSourceDropTable">{ui.dropSourceDropTable}</span>
-                          {cond.oddsText && <> · {cond.oddsText}</>}
-                        </>
-                      )}
-                      {cond.kind === 'weighted' && (
-                        <>
-                          <span data-i18n="dropSourceDropTable">{ui.dropSourceDropTable}</span> ·{' '}
-                          <span data-i18n="dropWeightedLabel">{ui.dropWeightedLabel}</span>
-                        </>
-                      )}
-                      {cond.countText && <span class="item-dungeon-cond-count"> ×{cond.countText}</span>}
-                    </span>
-                  ))}
+                  {dangerBind && (
+                    <span class="item-dungeon-badge item-dungeon-level" {...dangerBind.attrs}>{dangerBind.text}</span>
+                  )}
+                  {source.conditions.map((cond) => {
+                    const oddsBind =
+                      (cond.kind === 'fixed' || cond.kind === 'probability') && cond.odds != null
+                        ? p.tf((l) => formatDropOdds(cond.odds, l))
+                        : null;
+                    const weightBind =
+                      cond.kind === 'weighted' && cond.weightedItem
+                        ? p.tf((l) => formatWeightedBreakdown(cond.weightedItem!, l) ?? '')
+                        : null;
+                    return (
+                      <span
+                        class:list={[
+                          'item-dungeon-badge',
+                          cond.kind === 'preview' ? 'item-dungeon-preview-tag' : 'item-dungeon-odds',
+                        ]}
+                      >
+                        {cond.kind === 'first_pass' && <span data-i18n="firstPassRewardLabel">{ui.firstPassRewardLabel}</span>}
+                        {cond.kind === 'preview' && <span data-i18n="dropSourcePreview">{ui.dropSourcePreview}</span>}
+                        {(cond.kind === 'fixed' || cond.kind === 'probability') && (
+                          <>
+                            <span data-i18n="dropSourceDropTable">{ui.dropSourceDropTable}</span>
+                            {oddsBind && <> · <span {...oddsBind.attrs}>{oddsBind.text}</span></>}
+                          </>
+                        )}
+                        {cond.kind === 'weighted' && cond.canNormalizePercent && (
+                          <>
+                            <span data-i18n="dropSourceDropTable">{ui.dropSourceDropTable}</span> ·{' '}
+                            <span data-i18n="dropWeightedLabel">{ui.dropWeightedLabel}</span>
+                          </>
+                        )}
+                        {cond.kind === 'weighted' && !cond.canNormalizePercent && (
+                          <>
+                            <span data-i18n="dropSourceDropTable">{ui.dropSourceDropTable}</span> ·{' '}
+                            <span {...itemCrossWeightNoteBind.attrs}>{itemCrossWeightNoteBind.text}</span>
+                          </>
+                        )}
+                        {cond.countText && <span class="item-dungeon-cond-count"> ×{cond.countText}</span>}
+                        {cond.kind === 'weighted' && weightBind && (
+                          <span class="item-dungeon-weight-detail">
+                            {' — '}
+                            {cond.canNormalizePercent && (
+                              <><span {...itemGroupWeightNoteBind.attrs}>{itemGroupWeightNoteBind.text}</span>: </>
+                            )}
+                            <span class="mono-num" {...weightBind.attrs}>{weightBind.text}</span>
+                          </span>
+                        )}
+                      </span>
+                    );
+                  })}
                   {source.conflict && (
                     <span class="item-dungeon-badge item-dungeon-conflict" data-i18n="dropConflictNotice">
                       {ui.dropConflictNotice}
@@ -1022,18 +1075,78 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
       </div>
     )}
 
-    {zeroOnlyDungeonSources.length > 0 && (
-      <details class="drop-zero-details" style="margin-bottom: 22px">
+    {previewOnlyDungeonSources.length > 0 && itemDunPreviewHeadingBind && itemDunPreviewNoteBind && (
+      <div style="margin-bottom: 22px" data-item-dungeon-preview-only>
+        <p class="eyebrow" style="margin-bottom: 6px" {...itemDunPreviewHeadingBind.attrs}>{itemDunPreviewHeadingBind.text}</p>
+        <p class="drop-audit-note" style="margin-bottom: 12px" {...itemDunPreviewNoteBind.attrs}>{itemDunPreviewNoteBind.text}</p>
+        <div class="item-dungeon-grid">
+          {previewOnlyDungeonSources.map((source) => {
+            const catGroup = p.tf((l) => `${categoryName(source.category, l)} · ${groupName(source.group, l)}`);
+            const dunName = p.tf((l) => dungeonName(source.dungeon, l));
+            const dangerBind = source.dungeon.DangerLevel != null
+              ? p.tf((l) => DUNGEON_STRINGS[l].dangerLevelFmt.replace('{n}', String(source.dungeon.DangerLevel)))
+              : null;
+            return (
+              <a
+                class="item-dungeon-card"
+                href={dungeonHref(source.dungeon.ID)}
+                data-source-dungeon-id={source.dungeon.ID}
+              >
+                <div class="item-dungeon-top">
+                  {source.category.TabIcon && (
+                    <span
+                      class="tint-icon item-dungeon-tint"
+                      style={`--icon-src: url('${assetUrl(source.category.TabIcon)}')`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div class="item-dungeon-titles">
+                    <span class="item-dungeon-cat" {...catGroup.attrs}>{catGroup.text}</span>
+                    <span class="item-dungeon-name" {...dunName.attrs}>{dunName.text}</span>
+                  </div>
+                </div>
+                <div class="item-dungeon-meta">
+                  <span class="item-dungeon-badge item-dungeon-level">
+                    <span data-i18n="recommendLevelPrefix">{ui.recommendLevelPrefix}</span> {source.dungeon.RecommendLevel}
+                  </span>
+                  {dangerBind && (
+                    <span class="item-dungeon-badge item-dungeon-level" {...dangerBind.attrs}>{dangerBind.text}</span>
+                  )}
+                  {source.conditions.map((cond) => (
+                    <span class="item-dungeon-badge item-dungeon-preview-tag">
+                      <span data-i18n="dropSourcePreview">{ui.dropSourcePreview}</span>
+                      {cond.countText && <span class="item-dungeon-cond-count"> ×{cond.countText}</span>}
+                    </span>
+                  ))}
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    )}
+
+    {zeroDungeonSources.length > 0 && (
+      <details class="drop-zero-details" style="margin-bottom: 22px" data-item-dungeon-zero>
         <summary>
           <span data-i18n="dropZeroOddsLabel">{ui.dropZeroOddsLabel}</span>
-          <span class="mono-num"> ({zeroOnlyDungeonSources.length})</span>
+          <span class="mono-num"> ({zeroDungeonSources.length})</span>
         </summary>
+        {itemMixedZeroNoteBind && (
+          <p class="drop-audit-note" style="margin: 10px 0 0" {...itemMixedZeroNoteBind.attrs}>
+            {itemMixedZeroNoteBind.text}
+          </p>
+        )}
         <div class="item-dungeon-grid" style="margin-top: 12px">
-          {zeroOnlyDungeonSources.map((source) => {
+          {zeroDungeonSources.map((source) => {
             const catGroup = p.tf((l) => `${categoryName(source.category, l)} · ${groupName(source.group, l)}`);
             const dunName = p.tf((l) => dungeonName(source.dungeon, l));
             return (
-              <a class="item-dungeon-card item-dungeon-card--zero" href={dungeonHref(source.dungeon.ID)}>
+              <a
+                class="item-dungeon-card item-dungeon-card--zero"
+                href={dungeonHref(source.dungeon.ID)}
+                data-source-dungeon-id={source.dungeon.ID}
+              >
                 <div class="item-dungeon-top">
                   <div class="item-dungeon-titles">
                     <span class="item-dungeon-cat" {...catGroup.attrs}>{catGroup.text}</span>
@@ -1042,9 +1155,10 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
                 </div>
                 <div class="item-dungeon-meta">
                   {source.zeroOddsConditions.map((cond) => (
-                    <span class="item-dungeon-badge item-dungeon-odds">
+                    <span class="item-dungeon-badge item-dungeon-odds" data-zero-row-id={cond.rowId ?? undefined}>
                       <span data-i18n="dropSourceDropTable">{ui.dropSourceDropTable}</span> · 0%
                       {cond.countText && <span class="item-dungeon-cond-count"> ×{cond.countText}</span>}
+                      {cond.rowId != null && <span class="mono-num"> (Row #{cond.rowId})</span>}
                     </span>
                   ))}
                 </div>
@@ -1057,18 +1171,23 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
 
     {sources.length > 0 && (
       <div>
-        {activeDungeonSources.length > 0 && <p class="eyebrow" style="margin-bottom: 10px" data-i18n="sourcesLabel">{ui.sourcesLabel}</p>}
+        {(detailDungeonSources.length > 0 || previewOnlyDungeonSources.length > 0) && (
+          <p class="eyebrow" style="margin-bottom: 10px" data-i18n="sourcesLabel">{ui.sourcesLabel}</p>
+        )}
         <ul class="source-list">
           {sources.map((source) => {
             const srcName = p.th(source.names);
+            const verifiedDunGroup = verifiedDungeonGroupForItemSource(source.id);
             const jumpHref =
               source.id === 13404
                 ? cityAffairsSubHref('exchange')
                 : source.id === 13402
                   ? moduleHref('city-affairs')
-                  : null;
+                  : verifiedDunGroup != null
+                    ? dungeonsListHref({ group: verifiedDunGroup })
+                    : null;
             return (
-              <li>
+              <li data-item-source-id={source.id}>
                 {jumpHref ? (
                   <a href={jumpHref} style="color: var(--accent-brass-hi); text-decoration: none;">
                     <span {...srcName.attrs} set:html={srcName.html} /> →

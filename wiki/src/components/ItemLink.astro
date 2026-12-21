@@ -24,7 +24,7 @@ const formattedCount =
 ---
 {item ? (
   <a class="item-link" href={canonicalItemHref(itemId)}>
-    {icon && <ItemIcon icon={icon} name={name} nameKey={nameKey} rarity={rarity} size={48} />}
+    {icon && <ItemIcon icon={icon} name={name} nameKey={nameKey} rarity={rarity} size={48} decorative />}
     <span class="item-link-name" data-t={nameKey !== undefined ? String(nameKey) : undefined}>{name}</span>
     {showCount && <span class="item-link-count">× {formattedCount}</span>}
   </a>

@@ -166,6 +166,25 @@ export function dungeonHref(id: number): string {
   return siteHref(`/dungeons/${id}`);
 }
 
+export function dungeonsListHref(opts?: {
+  cat?: number | null;
+  group?: number | null;
+  difficulty?: number | null;
+  danger?: number | null;
+  view?: 'cards' | 'table' | null;
+}): string {
+  const base = siteHref('/dungeons');
+  if (!opts) return base;
+  const params = new URLSearchParams();
+  if (opts.cat != null) params.set('cat', String(opts.cat));
+  if (opts.group != null) params.set('group', String(opts.group));
+  if (opts.difficulty != null) params.set('difficulty', String(opts.difficulty));
+  if (opts.danger != null) params.set('danger', String(opts.danger));
+  if (opts.view === 'table') params.set('view', 'table');
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
+}
+
 export function hotelHref(
   kind: 'talents' | 'gems' | 'blessings' | 'relics' | 'events',
   id: string | number,

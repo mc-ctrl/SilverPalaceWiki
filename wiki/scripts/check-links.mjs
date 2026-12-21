@@ -22,6 +22,7 @@ import {
 import { groupSubEquipment } from '../src/data/subEquipmentGroups.ts';
 import { groupMainEquipment } from '../src/data/mainEquipmentGroups.ts';
 import { summarizeCommissions } from '../src/data/commissionCatalog.ts';
+import { ITEM_SOURCE_TO_DUNGEON_GROUP } from '../src/data/dungeonStrings.ts';
 
 const distRoot = fileURLToPath(new URL('../dist', import.meta.url));
 const outputDir = fileURLToPath(new URL('../../WikiOutput', import.meta.url));
@@ -1273,6 +1274,13 @@ function readDistHtml(rel) {
   return readFileSync(full, 'utf-8');
 }
 
+const extractBlock = (html, startMarker, endMarker) => {
+  const s = html.indexOf(startMarker);
+  if (s < 0) return '';
+  const e = endMarker ? html.indexOf(endMarker, s + startMarker.length) : -1;
+  return e >= 0 ? html.slice(s, e) : html.slice(s);
+};
+
 const d201011 = readDistHtml('dungeons/201011/index.html');
 if (d201011) {
   if (!d201011.includes('预览与掉落表不一致')) {
@@ -1283,24 +1291,218 @@ if (d201011) {
   if (!enArr.includes('Ounce') || !enArr.includes('Reputation')) {
     semanticErrors.push('dungeons/201011 page-i18n.en missing Ounce or Reputation');
   }
+  for (const eid of [32001, 32002, 32003]) {
+    if (!d201011.includes(`href="/enemies/${eid}/"`)) {
+      semanticErrors.push(`dungeons/201011 missing Formation enemy link /enemies/${eid}/`);
+    }
+  }
+  if (/总计\s*3\b/.test(d201011)) {
+    semanticErrors.push('dungeons/201011 still displays misleading "总计 3"');
+  }
 }
 
 const d204012 = readDistHtml('dungeons/204012/index.html');
 const i81403001 = readDistHtml('items/81403001/index.html');
-if (d204012 && (!d204012.includes('100%') || !d204012.includes('25%'))) {
-  semanticErrors.push('dungeons/204012 missing split 100% / 25% drop probabilities');
+if (d204012) {
+  const dropRefBlock = extractBlock(d204012, 'data-dun-rewards-drop-ref', 'data-dun-raw-audit');
+  const rawAuditBlock = extractBlock(d204012, 'data-dun-raw-audit', '</section>');
+  if (dropRefBlock.includes('81403001')) {
+    semanticErrors.push('dungeons/204012 leaks internal drop box 81403001 into main drop-table reference');
+  }
+  if (!rawAuditBlock.includes('data-audit-item-id="81403001" data-audit-row-id="552"') || !rawAuditBlock.includes('data-audit-item-id="81403001" data-audit-row-id="553"')) {
+    semanticErrors.push('dungeons/204012 raw audit missing split rows 552 and 553 for 81403001');
+  }
+  if (!rawAuditBlock.includes('100%') || !rawAuditBlock.includes('25%')) {
+    semanticErrors.push('dungeons/204012 raw audit missing 100% / 25% probabilities for 81403001');
+  }
 }
-if (i81403001 && (!i81403001.includes('100%') || !i81403001.includes('25%'))) {
-  semanticErrors.push('items/81403001 missing split 100% / 25% drop probabilities');
+if (i81403001) {
+  const card204012 = extractBlock(i81403001, 'data-source-dungeon-id="204012"', '</a>');
+  if (!card204012 || !card204012.includes('100%') || !card204012.includes('25%')) {
+    semanticErrors.push('items/81403001 card for 204012 missing split 100% / 25% drop probabilities');
+  }
+}
+
+const i81401001 = readDistHtml('items/81401001/index.html');
+if (i81401001) {
+  const zeroBlock = extractBlock(i81401001, 'data-item-dungeon-zero', '</details>');
+  if (!zeroBlock.includes('data-source-dungeon-id="204012"') || !zeroBlock.includes('data-zero-row-id="550"')) {
+    semanticErrors.push('items/81401001 missing mixed 0% row 550 from dungeon 204012 in zero-odds drawer');
+  }
+}
+
+const d204015 = readDistHtml('dungeons/204015/index.html');
+if (d204015) {
+  const mainDropBlock = extractBlock(d204015, 'data-dun-rewards-drop-ref', 'data-dun-raw-audit');
+  const rawAuditBlock = extractBlock(d204015, 'data-dun-raw-audit', '</section>');
+  if (mainDropBlock.includes('8180')) {
+    semanticErrors.push('dungeons/204015 leaks unresolved 818… bare ID into main drop-table reference');
+  }
+  if (/href="\/items\/818\d+/.test(d204015)) {
+    semanticErrors.push('dungeons/204015 fabricates broken link for unresolved 818… ID');
+  }
+  const unresolvedMatches = rawAuditBlock.match(/data-audit-item-id="818\d+"/g) || [];
+  if (unresolvedMatches.length !== 6) {
+    semanticErrors.push(`dungeons/204015 raw audit expected 6 unresolved 818… rows, got ${unresolvedMatches.length}`);
+  }
+}
+
+const d206013 = readDistHtml('dungeons/206013/index.html');
+const d206023 = readDistHtml('dungeons/206023/index.html');
+const i11740001 = readDistHtml('items/11740001/index.html');
+if (d206013) {
+  const crossBlock = extractBlock(d206013, 'data-cross-group-weight', '</div>');
+  if (!crossBlock) {
+    semanticErrors.push('dungeons/206013 missing cross-group weight block');
+  } else if (crossBlock.includes('70%') || crossBlock.includes('30%')) {
+    semanticErrors.push('dungeons/206013 still infers unverified 70% / 30% across groups');
+  }
+}
+if (d206023 && (!d206023.includes('70%') || !d206023.includes('30%'))) {
+  semanticErrors.push('dungeons/206023 single-group weight missing 70% / 30% breakdown');
+}
+if (i11740001) {
+  const card206013 = extractBlock(i11740001, 'data-source-dungeon-id="206013"', '</a>');
+  if (!card206013) {
+    semanticErrors.push('items/11740001 missing source card for dungeon 206013');
+  } else if (card206013.includes('70%') || card206013.includes('30%')) {
+    semanticErrors.push('items/11740001 card for 206013 still infers unverified 70% / 30%');
+  }
+  if (!i11740001.includes('href="/dungeons/?group=20601"')) {
+    semanticErrors.push('items/11740001 missing verified natural-language source link to /dungeons/?group=20601');
+  }
+}
+
+const d206065 = readDistHtml('dungeons/206065/index.html');
+if (d206065) {
+  const prevBlock = extractBlock(d206065, 'data-dun-rewards-preview', 'data-dun-rewards-drop-ref');
+  const dropBlock = extractBlock(d206065, 'data-dun-rewards-drop-ref', '</section>');
+  if (!prevBlock.includes('data-reward-item-id="1"') || !prevBlock.includes('仅预览')) {
+    semanticErrors.push('dungeons/206065 missing one-sided preview badge for Ounce (item 1)');
+  }
+  if (dropBlock.includes('data-drop-item-id="1"')) {
+    semanticErrors.push('dungeons/206065 improperly placed Ounce into drop-table reference');
+  }
 }
 
 const d201016 = readDistHtml('dungeons/201016/index.html');
+const d201036 = readDistHtml('dungeons/201036/index.html');
+const d204071 = readDistHtml('dungeons/204071/index.html');
+const d204081 = readDistHtml('dungeons/204081/index.html');
 const i72010013 = readDistHtml('items/72010013/index.html');
+for (const [did, html] of [['201016', d201016], ['201036', d201036], ['204071', d204071], ['204081', d204081]]) {
+  if (html) {
+    if (!html.includes('data-dun-preview-only-banner')) {
+      semanticErrors.push(`dungeons/${did} missing preview-only banner`);
+    }
+    if (html.includes('data-dun-rewards-drop-ref')) {
+      semanticErrors.push(`dungeons/${did} should not render drop-table reference card`);
+    }
+  }
+}
 if (d201016 && /×\s*0\b/.test(d201016)) {
   semanticErrors.push('dungeons/201016 still renders ×0 count');
 }
 if (i72010013 && /×\s*0\b/.test(i72010013)) {
   semanticErrors.push('items/72010013 still renders ×0 count');
+}
+if (d204081 && /href="\/equipment\/suit\/1[456]\//.test(d204081)) {
+  semanticErrors.push('dungeons/204081 fabricates link to unlisted suit 14–16');
+}
+
+const d202011 = readDistHtml('dungeons/202011/index.html');
+if (d202011) {
+  for (const sdid of [2020010011, 2020010012, 2020010013, 2020010014]) {
+    if (!d202011.includes(`data-spawn-device-id="${sdid}"`)) {
+      semanticErrors.push(`dungeons/202011 missing per-device attribution ${sdid}`);
+    }
+  }
+  const enemyCardMatches = d202011.match(/class="abyss-enemy"/g) || [];
+  if (enemyCardMatches.length !== 1) {
+    semanticErrors.push(`dungeons/202011 expected 1 collapsed Cinderella enemy card, got ${enemyCardMatches.length}`);
+  }
+  if (!d202011.includes('每周共享 3 次领奖') || !d202011.includes('重案追踪-焚尽灰姑娘')) {
+    semanticErrors.push('dungeons/202011 missing verified weekly shared limit or prerequisite text');
+  }
+}
+
+const d203051 = readDistHtml('dungeons/203051/index.html');
+if (d203051 && !d203051.includes('href="/enemies/35004/"')) {
+  semanticErrors.push('dungeons/203051 missing ArcheType wave link /enemies/35004/');
+}
+
+// C1 跨模块反查检查：13 套套装页、43 名敌人代表样本、18 条物品自然语言来源（含 20304→20306 错位校验）
+for (let suitId = 1; suitId <= 13; suitId++) {
+  const sHtml = readDistHtml(`equipment/suit/${suitId}/index.html`);
+  if (sHtml && !sHtml.includes('data-suit-dungeon-sources')) {
+    semanticErrors.push(`equipment/suit/${suitId} missing dungeon group backlink section`);
+  }
+}
+const e32001 = readDistHtml('enemies/32001/index.html');
+if (e32001 && !e32001.includes('data-enemy-dungeon-group="20101"')) {
+  semanticErrors.push('enemies/32001 missing dungeon appearance backlink to group 20101');
+}
+if (existsSync(path.join(outputDir, 'dungeons_wiki_data.json')) && existsSync(path.join(outputDir, 'items.json'))) {
+  const rawDuns = JSON.parse(readFileSync(path.join(outputDir, 'dungeons_wiki_data.json'), 'utf-8'));
+  const rawItems = JSON.parse(readFileSync(path.join(outputDir, 'items.json'), 'utf-8')).items || [];
+  const grpNameById = new Map();
+  for (const cat of rawDuns.Categories || []) {
+    for (const g of cat.Groups || []) {
+      grpNameById.set(g.GroupID, (g.GroupName?.zh || '').trim());
+    }
+  }
+  for (const [sidStr, gid] of Object.entries(ITEM_SOURCE_TO_DUNGEON_GROUP)) {
+    const sid = Number(sidStr);
+    const gname = grpNameById.get(gid);
+    if (!gname) {
+      semanticErrors.push(`ITEM_SOURCE_TO_DUNGEON_GROUP[${sid}] points to missing group ${gid}`);
+      continue;
+    }
+    const sampleItem = rawItems.find((it) => (it.sources || []).some((s) => s.id === sid));
+    if (sampleItem) {
+      const srcObj = sampleItem.sources.find((s) => s.id === sid);
+      const zhSrc = srcObj?.names?.zh || '';
+      if (!zhSrc.includes(`【${gname}】`)) {
+        semanticErrors.push(`ITEM_SOURCE_TO_DUNGEON_GROUP[${sid}] mismatch: source=${zhSrc} vs group ${gid} (${gname})`);
+      }
+      const itemHtml = readDistHtml(`items/${sampleItem.id}/index.html`);
+      if (itemHtml && !itemHtml.includes(`href="/dungeons/?group=${gid}"`)) {
+        semanticErrors.push(`items/${sampleItem.id} missing verified link /dungeons/?group=${gid} for source #${sid}`);
+      }
+    }
+  }
+}
+
+// 深渊 Formation 修复、波次链接与 C_MonsterAttributeScaleTable 属性倍率回归
+const d203021 = readDistHtml('dungeons/203021/index.html');
+if (d201011 && (!d201011.includes('data-scale-id="204"') || !d201011.includes('70%'))) {
+  semanticErrors.push('dungeons/201011 missing C_MonsterAttributeScaleTable #204 (ATK 70%) display');
+}
+if (d203021 && (!d203021.includes('data-scale-id="1006"') || !d203021.includes('160%'))) {
+  semanticErrors.push('dungeons/203021 missing C_MonsterAttributeScaleTable #1006 (HP 160%) display');
+}
+if (d204012 && !d204012.includes('data-enemy-scale-default')) {
+  semanticErrors.push('dungeons/204012 missing default 100% enemy scale fold');
+}
+const ab2000 = readDistHtml('abyss/2000/index.html');
+if (ab2000) {
+  if (!ab2000.includes('href="/enemies/37001/"')) {
+    semanticErrors.push('abyss/2000 missing fixed Formation/ArcheType enemy link /enemies/37001/');
+  }
+  if (!ab2000.includes('data-scale-id="2058"') || !ab2000.includes('400%')) {
+    semanticErrors.push('abyss/2000 missing C_MonsterAttributeScaleTable #2058 (MaxStun 400%) display');
+  }
+}
+const ab3000 = readDistHtml('abyss/3000/index.html');
+if (ab3000) {
+  for (const eid of [30010, 30001, 72001]) {
+    if (!ab3000.includes(`href="/enemies/${eid}/"`)) {
+      semanticErrors.push(`abyss/3000 missing fixed Formation/ArcheType enemy link /enemies/${eid}/`);
+    }
+  }
+  if (!ab3000.includes('data-scale-id="2081"') || !ab3000.includes('683.6%') || !ab3000.includes('data-scale-id="2082"') || !ab3000.includes('450.68%')) {
+    semanticErrors.push('abyss/3000 missing C_MonsterAttributeScaleTable #2081/#2082 HP multipliers');
+  }
 }
 
 const i72205015 = readDistHtml('items/72205015/index.html');
