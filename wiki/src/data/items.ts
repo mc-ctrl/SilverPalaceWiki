@@ -117,9 +117,9 @@ const visibility = summarizeItemVisibility(sortedRawItems, {
   collapsedVariantIds: collapsedEquipmentVariantIds,
 });
 
-/** 全部可路由物品（2,148 件，已按 ID 预排序，排除“作废”与 1,332 个已并入规范页的非默认装备变体） */
+/** 全部可路由物品（2,149 件，已按 ID 预排序，排除“作废”与 1,332 个已并入规范页的非默认装备变体） */
 export const allRoutableItems: Item[] = visibility.routableItems;
-/** 默认公开展示的物品集合（1,322 件，已按 ID 预排序，供列表、首页统计、搜索与站点地图统一消费） */
+/** 默认公开展示的物品集合（1,323 件，已按 ID 预排序，供列表、首页统计、搜索与站点地图统一消费） */
 export const publicItems: Item[] = visibility.publicItems;
 export const itemVisibilitySummary: ItemVisibilitySummary = visibility.summary;
 

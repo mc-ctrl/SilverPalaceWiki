@@ -69,6 +69,11 @@ const item = itemById.get(id)!;
 const visibility = itemVisibilityOf(item);
 const isPublic = visibility.status === 'public';
 const isPreviewOnly = visibility.status === 'preview_only';
+// UseType 28 stores the pick count followed by (item ID, quantity) pairs.
+const params = item.params ?? [];
+const choices = isPublic && item.use_type === 28 && params[0] === 1 && params.length % 2 === 1
+  ? params.slice(1).flatMap((itemId, i) => i % 2 === 0 ? [{ itemId, count: params[i + 2] }] : [])
+  : [];
 const pubIdx = publicItemIndexById.get(id);
 const prev = pubIdx != null && pubIdx > 0 ? publicItems[pubIdx - 1] : null;
 const next = pubIdx != null && pubIdx < publicItems.length - 1 ? publicItems[pubIdx + 1] : null;
@@ -387,6 +392,18 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
         descBind && <p class="prose" {...descBind.attrs} set:html={descBind.html} />
       )}
     </section>
+  )}
+
+  {choices.length > 0 && (
+    <div class="card star-reward-items">
+      {choices.map(({ itemId, count }) => <ItemLink itemId={itemId} count={count} p={p} />)}
+    </div>
+  )}
+
+  {item.use_type === 19 && item.id === 21100009 && params[0] > 0 && (
+    <div class="card">
+      <ItemLink itemId={21100011} count={params[0]} p={p} />
+    </div>
   )}
 
   {bgBind && (

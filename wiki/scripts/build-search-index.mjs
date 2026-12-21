@@ -292,7 +292,7 @@ export function buildSearchIndexes() {
       rows.push([reactorIdx, c.id, name, subParts.join(' · '), c.rarity, '', toShortIcon(c.icon)]);
     }
 
-    // items (1,322 public items with 12-lang disambiguation subLabel)
+    // items (1,323 public items with 12-lang disambiguation subLabel)
     const itemsIdx = modIdxOf('items');
     for (const item of items) {
       const name = textOf(item.names, lang) || `Item ${item.id}`;

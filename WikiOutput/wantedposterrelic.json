@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-17T12:31:21+0800",
+    "generated_at": "2026-12-21T11:40:17+0800",
     "description": "Structured Wanted Poster Relic (纪念品) data for Release wiki consumption (12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/c/wantedposterrelic.json",
@@ -766,7 +766,7 @@
             "ja": "この記念品を獲得した時点で、宿泊招待券を<Highlight>100</>獲得し、その時点で所持している記念品1個につき、さらに<Highlight>100</>獲得する。",
             "de": "Beim Erhalt dieses Andenkens erhältst du sofort <Highlight>100</> Aufenthaltsgutscheine. Für jedes weitere Andenken, das du aktuell besitzt, erhältst du zusätzlich <Highlight>100</> Aufenthaltsgutscheine.",
             "es": "Al obtener este Recuerdo, recibes de inmediato <Highlight>100</> Vales de cortesía. Cada Recuerdo adicional que tengas te da otros <Highlight>100</>.",
-            "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
+            "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> bons d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> bons d'hospitalité de plus.",
             "id": "Setelah mendapat Memento ini, kamu akan langsung mendapat <Highlight>100</> Hospitality Voucher dan tambahan <Highlight>100</> Hospitality Voucher untuk setiap 1 Memento yang dimiliki saat ini.",
             "pt": "Ao adquirir esta Recordação, você recebe imediatamente <Highlight>100</> Vales de Hospedagem. Cada Recordação adicional que você possui atualmente aumenta seu saldo de Vales de Hospedagem em <Highlight>100</>.",
             "ru": "При получении этого сувенира мгновенно даются купоны гостеприимства (<Highlight>100</>). За каждый другой имеющийся сувенир дается еще <Highlight>100</>.",
@@ -1214,7 +1214,7 @@
             "fr": "Octroie <Highlight>100</> bons d'hospitalité au début du combat.",
             "id": "Ketika pertempuran dimulai, mendapat tambahan <Highlight>100</> Hospitality Voucher.",
             "pt": "Você recebe <Highlight>100</> Vales de Hospedagem no início da batalha.",
-            "ru": "В начале боя вы получаете <Highlight>100</> 100|plural(one=купон,few=купона,many=купонов,other=купона) гостеприимства.",
+            "ru": "В начале боя вы получаете <Highlight>100</> купонов гостеприимства.",
             "th": "เมื่อเริ่มการต่อสู้ จะได้รับบัตรกำนัลเข้าพักเพิ่ม <Highlight>100</> ใบ"
           },
           "brief_descriptions": {
@@ -2972,7 +2972,7 @@
             "fr": "Octroie <Highlight>1</> sélections de souvenirs après avoir dépensé <Highlight>400</> bons d'hospitalité au total.",
             "id": "Setelah Hospitality Voucher yang dikonsumsi mencapai <Highlight>400</> lembar, akan memicu <Highlight>1</> kali pilihan Memento.",
             "pt": "Após gastar um total de <Highlight>400</> Vales de Hospedagem, você recebe <Highlight>1</> oportunidades de escolher uma Recordação.",
-            "ru": "После траты <Highlight>400</> 400|plural(one=купона,few=купонов,many=купонов,other=купонов) гостеприимства дается <Highlight>1</> 1|plural(one=выбор,few=выбора,many=выборов,other=выбора) сувенира.",
+            "ru": "После траты <Highlight>400</> купонов гостеприимства дается <Highlight>1</> выбор сувенира.",
             "th": "หลังใช้บัตรกำนัลเข้าพักสะสมครบ <Highlight>400</> ใบ จะเปิดให้เลือกของที่ระลึก <Highlight>1</> ครั้ง"
           },
           "brief_descriptions": {
@@ -3050,7 +3050,7 @@
             "ja": "この記念品を獲得した時点で、宿泊招待券を<Highlight>100</>獲得し、その時点で所持している記念品1個につき、さらに<Highlight>100</>獲得する。",
             "de": "Beim Erhalt dieses Andenkens erhältst du sofort <Highlight>100</> Aufenthaltsgutscheine. Für jedes weitere Andenken, das du aktuell besitzt, erhältst du zusätzlich <Highlight>100</> Aufenthaltsgutscheine.",
             "es": "Al obtener este Recuerdo, recibes de inmediato <Highlight>100</> Vales de cortesía. Cada Recuerdo adicional que tengas te da otros <Highlight>100</>.",
-            "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
+            "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> bons d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> bons d'hospitalité de plus.",
             "id": "Setelah mendapat Memento ini, kamu akan langsung mendapat <Highlight>100</> Hospitality Voucher dan tambahan <Highlight>100</> Hospitality Voucher untuk setiap 1 Memento yang dimiliki saat ini.",
             "pt": "Ao adquirir esta Recordação, você recebe imediatamente <Highlight>100</> Vales de Hospedagem. Cada Recordação adicional que você possui atualmente aumenta seu saldo de Vales de Hospedagem em <Highlight>100</>.",
             "ru": "При получении этого сувенира мгновенно даются купоны гостеприимства (<Highlight>100</>). За каждый другой имеющийся сувенир дается еще <Highlight>100</>.",
@@ -3863,7 +3863,7 @@
             "fr": "Multiplie la limite de cumuls de dégâts sur la durée par <Highlight>2</>.",
             "id": "Limit tumpukan DoT bertambah menjadi <Highlight>2</> kali lipat dari limit semula.",
             "pt": "Aumenta o limite de acúmulos de Dano Contínuo para <Highlight>2</> vezes o limite original.",
-            "ru": "Увеличивает предел уровней периодического урона в <Highlight>2</> 2|plural(one=раз,few=раза,many=раз,other=раза) от исходного.",
+            "ru": "Увеличивает предел уровней периодического урона в <Highlight>2</> раза от исходного.",
             "th": "จำนวนชั้นสะสมสูงสุดของ DMG ต่อเนื่องเพิ่มขึ้นเป็น <Highlight>2</> เท่า"
           },
           "brief_descriptions": {
@@ -3943,7 +3943,7 @@
             "fr": "Chaque déclenchement de quête compte pour <Highlight>2</> déclenchements.",
             "id": "Setelah mendapat Memento ini, setiap memicu misi akan dianggap memicu <Highlight>2</> kali.",
             "pt": "Cada ativação de uma missão conta como <Highlight>2</> ativações.",
-            "ru": "Каждое срабатывание задания засчитывается как <Highlight>2</> 2|plural(one=срабатывание,few=срабатывания,many=срабатываний,other=срабатывания).",
+            "ru": "Каждое срабатывание задания засчитывается как <Highlight>2</> срабатывания.",
             "th": "หลังได้รับของที่ระลึกนี้ ภารกิจที่ถูกเรียกใช้จะนับเป็น <Highlight>2</> ครั้ง"
           },
           "brief_descriptions": {
@@ -4890,7 +4890,7 @@
         "ja": "この記念品を獲得した時点で、宿泊招待券を<Highlight>100</>獲得し、その時点で所持している記念品1個につき、さらに<Highlight>100</>獲得する。",
         "de": "Beim Erhalt dieses Andenkens erhältst du sofort <Highlight>100</> Aufenthaltsgutscheine. Für jedes weitere Andenken, das du aktuell besitzt, erhältst du zusätzlich <Highlight>100</> Aufenthaltsgutscheine.",
         "es": "Al obtener este Recuerdo, recibes de inmediato <Highlight>100</> Vales de cortesía. Cada Recuerdo adicional que tengas te da otros <Highlight>100</>.",
-        "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
+        "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> bons d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> bons d'hospitalité de plus.",
         "id": "Setelah mendapat Memento ini, kamu akan langsung mendapat <Highlight>100</> Hospitality Voucher dan tambahan <Highlight>100</> Hospitality Voucher untuk setiap 1 Memento yang dimiliki saat ini.",
         "pt": "Ao adquirir esta Recordação, você recebe imediatamente <Highlight>100</> Vales de Hospedagem. Cada Recordação adicional que você possui atualmente aumenta seu saldo de Vales de Hospedagem em <Highlight>100</>.",
         "ru": "При получении этого сувенира мгновенно даются купоны гостеприимства (<Highlight>100</>). За каждый другой имеющийся сувенир дается еще <Highlight>100</>.",
@@ -6459,7 +6459,7 @@
         "fr": "Octroie <Highlight>100</> bons d'hospitalité au début du combat.",
         "id": "Ketika pertempuran dimulai, mendapat tambahan <Highlight>100</> Hospitality Voucher.",
         "pt": "Você recebe <Highlight>100</> Vales de Hospedagem no início da batalha.",
-        "ru": "В начале боя вы получаете <Highlight>100</> 100|plural(one=купон,few=купона,many=купонов,other=купона) гостеприимства.",
+        "ru": "В начале боя вы получаете <Highlight>100</> купонов гостеприимства.",
         "th": "เมื่อเริ่มการต่อสู้ จะได้รับบัตรกำนัลเข้าพักเพิ่ม <Highlight>100</> ใบ"
       },
       "brief_descriptions": {
@@ -6539,7 +6539,7 @@
         "fr": "Octroie <Highlight>1</> sélections de souvenirs après avoir dépensé <Highlight>400</> bons d'hospitalité au total.",
         "id": "Setelah Hospitality Voucher yang dikonsumsi mencapai <Highlight>400</> lembar, akan memicu <Highlight>1</> kali pilihan Memento.",
         "pt": "Após gastar um total de <Highlight>400</> Vales de Hospedagem, você recebe <Highlight>1</> oportunidades de escolher uma Recordação.",
-        "ru": "После траты <Highlight>400</> 400|plural(one=купона,few=купонов,many=купонов,other=купонов) гостеприимства дается <Highlight>1</> 1|plural(one=выбор,few=выбора,many=выборов,other=выбора) сувенира.",
+        "ru": "После траты <Highlight>400</> купонов гостеприимства дается <Highlight>1</> выбор сувенира.",
         "th": "หลังใช้บัตรกำนัลเข้าพักสะสมครบ <Highlight>400</> ใบ จะเปิดให้เลือกของที่ระลึก <Highlight>1</> ครั้ง"
       },
       "brief_descriptions": {
@@ -7158,7 +7158,7 @@
         "ja": "この記念品を獲得した時点で、宿泊招待券を<Highlight>100</>獲得し、その時点で所持している記念品1個につき、さらに<Highlight>100</>獲得する。",
         "de": "Beim Erhalt dieses Andenkens erhältst du sofort <Highlight>100</> Aufenthaltsgutscheine. Für jedes weitere Andenken, das du aktuell besitzt, erhältst du zusätzlich <Highlight>100</> Aufenthaltsgutscheine.",
         "es": "Al obtener este Recuerdo, recibes de inmediato <Highlight>100</> Vales de cortesía. Cada Recuerdo adicional que tengas te da otros <Highlight>100</>.",
-        "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> 100|plural(one=bon,other=bons) d'hospitalité de plus.",
+        "fr": "L'obtention de ce souvenir vous octroie immédiatement <Highlight>100</> bons d'hospitalité. Chaque souvenir supplémentaire actuellement en votre possession octroie <Highlight>100</> bons d'hospitalité de plus.",
         "id": "Setelah mendapat Memento ini, kamu akan langsung mendapat <Highlight>100</> Hospitality Voucher dan tambahan <Highlight>100</> Hospitality Voucher untuk setiap 1 Memento yang dimiliki saat ini.",
         "pt": "Ao adquirir esta Recordação, você recebe imediatamente <Highlight>100</> Vales de Hospedagem. Cada Recordação adicional que você possui atualmente aumenta seu saldo de Vales de Hospedagem em <Highlight>100</>.",
         "ru": "При получении этого сувенира мгновенно даются купоны гостеприимства (<Highlight>100</>). За каждый другой имеющийся сувенир дается еще <Highlight>100</>.",
@@ -8052,7 +8052,7 @@
         "fr": "Multiplie la limite de cumuls de dégâts sur la durée par <Highlight>2</>.",
         "id": "Limit tumpukan DoT bertambah menjadi <Highlight>2</> kali lipat dari limit semula.",
         "pt": "Aumenta o limite de acúmulos de Dano Contínuo para <Highlight>2</> vezes o limite original.",
-        "ru": "Увеличивает предел уровней периодического урона в <Highlight>2</> 2|plural(one=раз,few=раза,many=раз,other=раза) от исходного.",
+        "ru": "Увеличивает предел уровней периодического урона в <Highlight>2</> раза от исходного.",
         "th": "จำนวนชั้นสะสมสูงสุดของ DMG ต่อเนื่องเพิ่มขึ้นเป็น <Highlight>2</> เท่า"
       },
       "brief_descriptions": {
@@ -8132,7 +8132,7 @@
         "fr": "Chaque déclenchement de quête compte pour <Highlight>2</> déclenchements.",
         "id": "Setelah mendapat Memento ini, setiap memicu misi akan dianggap memicu <Highlight>2</> kali.",
         "pt": "Cada ativação de uma missão conta como <Highlight>2</> ativações.",
-        "ru": "Каждое срабатывание задания засчитывается как <Highlight>2</> 2|plural(one=срабатывание,few=срабатывания,many=срабатываний,other=срабатывания).",
+        "ru": "Каждое срабатывание задания засчитывается как <Highlight>2</> срабатывания.",
         "th": "หลังได้รับของที่ระลึกนี้ ภารกิจที่ถูกเรียกใช้จะนับเป็น <Highlight>2</> ครั้ง"
       },
       "brief_descriptions": {

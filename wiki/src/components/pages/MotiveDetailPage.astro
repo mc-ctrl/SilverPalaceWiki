@@ -564,6 +564,7 @@ const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
               <tr>
                 <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
                 <th data-i18n="expLabel">{ui.expLabel}</th>
+                <th data-i18n="recycleExpLabel">{ui.recycleExpLabel}</th>
                 <th data-i18n="cumulativeExpLabel">{ui.cumulativeExpLabel}</th>
                 <th {...currencyBind.attrs}>{currencyBind.text}</th>
               </tr>
@@ -578,6 +579,7 @@ const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
                 >
                   <th>{row.Level}</th>
                   <td class="mono-num">{numFmt.format(row.MaxExp)}</td>
+                  <td class="mono-num">{numFmt.format(row.RecycleExp)}</td>
                   <td class="mono-num">{numFmt.format(cumulativeExp[rowIndex])}</td>
                   <td class="mono-num">{numFmt.format(row.Money)}</td>
                 </tr>

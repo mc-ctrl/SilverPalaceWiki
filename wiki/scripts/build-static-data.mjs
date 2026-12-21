@@ -222,7 +222,7 @@ const itemCategories = [...itemCategoriesMap.values()].sort((a, b) =>
 
 for (const lang of LOCALES) {
   const uiLang = UI[lang];
-  // Items list dataset (1,322 public items with 93 collapsed equipment canonical groups + disambiguation subMeta)
+  // Items list dataset (1,323 public items with 93 collapsed equipment canonical groups + disambiguation subMeta)
   const itemRows = items.map((item) => {
     const group = equipItemGrouping.equipmentItemGroupByCanonicalId.get(item.id);
     const subMeta = buildItemSubMeta(item, lang, uiLang, getCharName, textOf);

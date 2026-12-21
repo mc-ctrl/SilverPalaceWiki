@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-17T12:31:01+0800",
+    "generated_at": "2026-12-21T11:42:17+0800",
     "description": "Structured Motive (exclusive weapon) data for Release wiki consumption (12 languages, break skins included)",
     "source_files": [
       "Data/TableData/Binary/Client/p/motivetable.json (P_MotiveTable)",
@@ -53,1206 +53,1446 @@
       {
         "Level": 1,
         "MaxExp": 400,
-        "Money": 100
+        "Money": 100,
+        "RecycleExp": 1600
       },
       {
         "Level": 2,
         "MaxExp": 550,
-        "Money": 130
+        "Money": 130,
+        "RecycleExp": 1920
       },
       {
         "Level": 3,
         "MaxExp": 700,
-        "Money": 170
+        "Money": 170,
+        "RecycleExp": 2360
       },
       {
         "Level": 4,
         "MaxExp": 850,
-        "Money": 200
+        "Money": 200,
+        "RecycleExp": 2920
       },
       {
         "Level": 5,
         "MaxExp": 1000,
-        "Money": 240
+        "Money": 240,
+        "RecycleExp": 3600
       },
       {
         "Level": 6,
         "MaxExp": 1150,
-        "Money": 280
+        "Money": 280,
+        "RecycleExp": 4400
       },
       {
         "Level": 7,
         "MaxExp": 1300,
-        "Money": 310
+        "Money": 310,
+        "RecycleExp": 5320
       },
       {
         "Level": 8,
         "MaxExp": 1450,
-        "Money": 350
+        "Money": 350,
+        "RecycleExp": 6360
       },
       {
         "Level": 9,
         "MaxExp": 1600,
-        "Money": 380
+        "Money": 380,
+        "RecycleExp": 7520
       },
       {
         "Level": 10,
         "MaxExp": 2000,
-        "Money": 480
+        "Money": 480,
+        "RecycleExp": 8800
       },
       {
         "Level": 11,
         "MaxExp": 2150,
-        "Money": 520
+        "Money": 520,
+        "RecycleExp": 10400
       },
       {
         "Level": 12,
         "MaxExp": 2300,
-        "Money": 550
+        "Money": 550,
+        "RecycleExp": 12120
       },
       {
         "Level": 13,
         "MaxExp": 2450,
-        "Money": 590
+        "Money": 590,
+        "RecycleExp": 13960
       },
       {
         "Level": 14,
         "MaxExp": 2600,
-        "Money": 620
+        "Money": 620,
+        "RecycleExp": 15920
       },
       {
         "Level": 15,
         "MaxExp": 2750,
-        "Money": 660
+        "Money": 660,
+        "RecycleExp": 18000
       },
       {
         "Level": 16,
         "MaxExp": 2900,
-        "Money": 700
+        "Money": 700,
+        "RecycleExp": 20200
       },
       {
         "Level": 17,
         "MaxExp": 3050,
-        "Money": 730
+        "Money": 730,
+        "RecycleExp": 22520
       },
       {
         "Level": 18,
         "MaxExp": 3200,
-        "Money": 770
+        "Money": 770,
+        "RecycleExp": 24960
       },
       {
         "Level": 19,
         "MaxExp": 3350,
-        "Money": 800
+        "Money": 800,
+        "RecycleExp": 27520
       },
       {
         "Level": 20,
         "MaxExp": 4000,
-        "Money": 960
+        "Money": 960,
+        "RecycleExp": 30200
       },
       {
         "Level": 21,
         "MaxExp": 4400,
-        "Money": 1060
+        "Money": 1060,
+        "RecycleExp": 33400
       },
       {
         "Level": 22,
         "MaxExp": 4800,
-        "Money": 1150
+        "Money": 1150,
+        "RecycleExp": 36920
       },
       {
         "Level": 23,
         "MaxExp": 5200,
-        "Money": 1250
+        "Money": 1250,
+        "RecycleExp": 40760
       },
       {
         "Level": 24,
         "MaxExp": 5600,
-        "Money": 1340
+        "Money": 1340,
+        "RecycleExp": 44920
       },
       {
         "Level": 25,
         "MaxExp": 6000,
-        "Money": 1440
+        "Money": 1440,
+        "RecycleExp": 49400
       },
       {
         "Level": 26,
         "MaxExp": 6400,
-        "Money": 1540
+        "Money": 1540,
+        "RecycleExp": 54200
       },
       {
         "Level": 27,
         "MaxExp": 6800,
-        "Money": 1630
+        "Money": 1630,
+        "RecycleExp": 59320
       },
       {
         "Level": 28,
         "MaxExp": 7200,
-        "Money": 1730
+        "Money": 1730,
+        "RecycleExp": 64760
       },
       {
         "Level": 29,
         "MaxExp": 7600,
-        "Money": 1820
+        "Money": 1820,
+        "RecycleExp": 70520
       },
       {
         "Level": 30,
         "MaxExp": 8000,
-        "Money": 1920
+        "Money": 1920,
+        "RecycleExp": 76600
       },
       {
         "Level": 31,
         "MaxExp": 9075,
-        "Money": 2180
+        "Money": 2180,
+        "RecycleExp": 83000
       },
       {
         "Level": 32,
         "MaxExp": 10150,
-        "Money": 2440
+        "Money": 2440,
+        "RecycleExp": 90260
       },
       {
         "Level": 33,
         "MaxExp": 11225,
-        "Money": 2690
+        "Money": 2690,
+        "RecycleExp": 98380
       },
       {
         "Level": 34,
         "MaxExp": 12300,
-        "Money": 2950
+        "Money": 2950,
+        "RecycleExp": 107360
       },
       {
         "Level": 35,
         "MaxExp": 13375,
-        "Money": 3210
+        "Money": 3210,
+        "RecycleExp": 117200
       },
       {
         "Level": 36,
         "MaxExp": 14450,
-        "Money": 3470
+        "Money": 3470,
+        "RecycleExp": 127900
       },
       {
         "Level": 37,
         "MaxExp": 15525,
-        "Money": 3730
+        "Money": 3730,
+        "RecycleExp": 139460
       },
       {
         "Level": 38,
         "MaxExp": 16600,
-        "Money": 3980
+        "Money": 3980,
+        "RecycleExp": 151880
       },
       {
         "Level": 39,
         "MaxExp": 17675,
-        "Money": 4240
+        "Money": 4240,
+        "RecycleExp": 165160
       },
       {
         "Level": 40,
         "MaxExp": 20000,
-        "Money": 4800
+        "Money": 4800,
+        "RecycleExp": 179300
       },
       {
         "Level": 41,
         "MaxExp": 20700,
-        "Money": 4970
+        "Money": 4970,
+        "RecycleExp": 195300
       },
       {
         "Level": 42,
         "MaxExp": 21400,
-        "Money": 5140
+        "Money": 5140,
+        "RecycleExp": 211860
       },
       {
         "Level": 43,
         "MaxExp": 22100,
-        "Money": 5300
+        "Money": 5300,
+        "RecycleExp": 228980
       },
       {
         "Level": 44,
         "MaxExp": 22800,
-        "Money": 5470
+        "Money": 5470,
+        "RecycleExp": 246660
       },
       {
         "Level": 45,
         "MaxExp": 23500,
-        "Money": 5640
+        "Money": 5640,
+        "RecycleExp": 264900
       },
       {
         "Level": 46,
         "MaxExp": 24200,
-        "Money": 5810
+        "Money": 5810,
+        "RecycleExp": 283700
       },
       {
         "Level": 47,
         "MaxExp": 24900,
-        "Money": 5980
+        "Money": 5980,
+        "RecycleExp": 303060
       },
       {
         "Level": 48,
         "MaxExp": 25600,
-        "Money": 6140
+        "Money": 6140,
+        "RecycleExp": 322980
       },
       {
         "Level": 49,
         "MaxExp": 26300,
-        "Money": 6310
+        "Money": 6310,
+        "RecycleExp": 343460
       },
       {
         "Level": 50,
         "MaxExp": 30000,
-        "Money": 7200
+        "Money": 7200,
+        "RecycleExp": 364500
       },
       {
         "Level": 51,
         "MaxExp": 30550,
-        "Money": 7330
+        "Money": 7330,
+        "RecycleExp": 388500
       },
       {
         "Level": 52,
         "MaxExp": 31100,
-        "Money": 7460
+        "Money": 7460,
+        "RecycleExp": 412940
       },
       {
         "Level": 53,
         "MaxExp": 31650,
-        "Money": 7600
+        "Money": 7600,
+        "RecycleExp": 437820
       },
       {
         "Level": 54,
         "MaxExp": 32200,
-        "Money": 7730
+        "Money": 7730,
+        "RecycleExp": 463140
       },
       {
         "Level": 55,
         "MaxExp": 32750,
-        "Money": 7860
+        "Money": 7860,
+        "RecycleExp": 488900
       },
       {
         "Level": 56,
         "MaxExp": 33300,
-        "Money": 7990
+        "Money": 7990,
+        "RecycleExp": 515100
       },
       {
         "Level": 57,
         "MaxExp": 33850,
-        "Money": 8120
+        "Money": 8120,
+        "RecycleExp": 541740
       },
       {
         "Level": 58,
         "MaxExp": 34400,
-        "Money": 8260
+        "Money": 8260,
+        "RecycleExp": 568820
       },
       {
         "Level": 59,
         "MaxExp": 34950,
-        "Money": 8390
+        "Money": 8390,
+        "RecycleExp": 596340
       },
       {
         "Level": 60,
         "MaxExp": 40000,
-        "Money": 9600
+        "Money": 9600,
+        "RecycleExp": 624300
       },
       {
         "Level": 61,
         "MaxExp": 41400,
-        "Money": 9940
+        "Money": 9940,
+        "RecycleExp": 656300
       },
       {
         "Level": 62,
         "MaxExp": 42800,
-        "Money": 10270
+        "Money": 10270,
+        "RecycleExp": 689420
       },
       {
         "Level": 63,
         "MaxExp": 44200,
-        "Money": 10610
+        "Money": 10610,
+        "RecycleExp": 723660
       },
       {
         "Level": 64,
         "MaxExp": 45600,
-        "Money": 10940
+        "Money": 10940,
+        "RecycleExp": 759020
       },
       {
         "Level": 65,
         "MaxExp": 47000,
-        "Money": 11280
+        "Money": 11280,
+        "RecycleExp": 795500
       },
       {
         "Level": 66,
         "MaxExp": 48400,
-        "Money": 11620
+        "Money": 11620,
+        "RecycleExp": 833100
       },
       {
         "Level": 67,
         "MaxExp": 49800,
-        "Money": 11950
+        "Money": 11950,
+        "RecycleExp": 871820
       },
       {
         "Level": 68,
         "MaxExp": 51200,
-        "Money": 12290
+        "Money": 12290,
+        "RecycleExp": 911660
       },
       {
         "Level": 69,
         "MaxExp": 52600,
-        "Money": 12620
+        "Money": 12620,
+        "RecycleExp": 952620
       },
       {
         "Level": 70,
         "MaxExp": 60000,
-        "Money": 14400
+        "Money": 14400,
+        "RecycleExp": 994700
       },
       {
         "Level": 71,
         "MaxExp": 61200,
-        "Money": 14690
+        "Money": 14690,
+        "RecycleExp": 1042700
       },
       {
         "Level": 72,
         "MaxExp": 62400,
-        "Money": 14980
+        "Money": 14980,
+        "RecycleExp": 1091660
       },
       {
         "Level": 73,
         "MaxExp": 63600,
-        "Money": 15260
+        "Money": 15260,
+        "RecycleExp": 1141580
       },
       {
         "Level": 74,
         "MaxExp": 64800,
-        "Money": 15550
+        "Money": 15550,
+        "RecycleExp": 1192460
       },
       {
         "Level": 75,
         "MaxExp": 66000,
-        "Money": 15840
+        "Money": 15840,
+        "RecycleExp": 1244300
       },
       {
         "Level": 76,
         "MaxExp": 67200,
-        "Money": 16130
+        "Money": 16130,
+        "RecycleExp": 1297100
       },
       {
         "Level": 77,
         "MaxExp": 68400,
-        "Money": 16420
+        "Money": 16420,
+        "RecycleExp": 1350860
       },
       {
         "Level": 78,
         "MaxExp": 69600,
-        "Money": 16700
+        "Money": 16700,
+        "RecycleExp": 1405580
       },
       {
         "Level": 79,
         "MaxExp": 70800,
-        "Money": 16990
+        "Money": 16990,
+        "RecycleExp": 1461260
       },
       {
         "Level": 80,
         "MaxExp": 0,
-        "Money": 0
+        "Money": 0,
+        "RecycleExp": 1517900
       }
     ],
     "4": [
       {
         "Level": 1,
         "MaxExp": 600,
-        "Money": 150
+        "Money": 150,
+        "RecycleExp": 12000
       },
       {
         "Level": 2,
         "MaxExp": 850,
-        "Money": 200
+        "Money": 200,
+        "RecycleExp": 12480
       },
       {
         "Level": 3,
         "MaxExp": 1050,
-        "Money": 260
+        "Money": 260,
+        "RecycleExp": 13160
       },
       {
         "Level": 4,
         "MaxExp": 1300,
-        "Money": 300
+        "Money": 300,
+        "RecycleExp": 14000
       },
       {
         "Level": 5,
         "MaxExp": 1500,
-        "Money": 360
+        "Money": 360,
+        "RecycleExp": 15040
       },
       {
         "Level": 6,
         "MaxExp": 1750,
-        "Money": 420
+        "Money": 420,
+        "RecycleExp": 16240
       },
       {
         "Level": 7,
         "MaxExp": 1950,
-        "Money": 470
+        "Money": 470,
+        "RecycleExp": 17640
       },
       {
         "Level": 8,
         "MaxExp": 2200,
-        "Money": 530
+        "Money": 530,
+        "RecycleExp": 19200
       },
       {
         "Level": 9,
         "MaxExp": 2400,
-        "Money": 570
+        "Money": 570,
+        "RecycleExp": 20960
       },
       {
         "Level": 10,
         "MaxExp": 3000,
-        "Money": 720
+        "Money": 720,
+        "RecycleExp": 22880
       },
       {
         "Level": 11,
         "MaxExp": 3250,
-        "Money": 780
+        "Money": 780,
+        "RecycleExp": 25280
       },
       {
         "Level": 12,
         "MaxExp": 3450,
-        "Money": 830
+        "Money": 830,
+        "RecycleExp": 27880
       },
       {
         "Level": 13,
         "MaxExp": 3700,
-        "Money": 890
+        "Money": 890,
+        "RecycleExp": 30640
       },
       {
         "Level": 14,
         "MaxExp": 3900,
-        "Money": 930
+        "Money": 930,
+        "RecycleExp": 33600
       },
       {
         "Level": 15,
         "MaxExp": 4150,
-        "Money": 990
+        "Money": 990,
+        "RecycleExp": 36720
       },
       {
         "Level": 16,
         "MaxExp": 4350,
-        "Money": 1050
+        "Money": 1050,
+        "RecycleExp": 40040
       },
       {
         "Level": 17,
         "MaxExp": 4600,
-        "Money": 1100
+        "Money": 1100,
+        "RecycleExp": 43520
       },
       {
         "Level": 18,
         "MaxExp": 4800,
-        "Money": 1160
+        "Money": 1160,
+        "RecycleExp": 47200
       },
       {
         "Level": 19,
         "MaxExp": 5050,
-        "Money": 1200
+        "Money": 1200,
+        "RecycleExp": 51040
       },
       {
         "Level": 20,
         "MaxExp": 6000,
-        "Money": 1440
+        "Money": 1440,
+        "RecycleExp": 55080
       },
       {
         "Level": 21,
         "MaxExp": 6600,
-        "Money": 1590
+        "Money": 1590,
+        "RecycleExp": 59880
       },
       {
         "Level": 22,
         "MaxExp": 7200,
-        "Money": 1730
+        "Money": 1730,
+        "RecycleExp": 65160
       },
       {
         "Level": 23,
         "MaxExp": 7800,
-        "Money": 1880
+        "Money": 1880,
+        "RecycleExp": 70920
       },
       {
         "Level": 24,
         "MaxExp": 8400,
-        "Money": 2010
+        "Money": 2010,
+        "RecycleExp": 77160
       },
       {
         "Level": 25,
         "MaxExp": 9000,
-        "Money": 2160
+        "Money": 2160,
+        "RecycleExp": 83880
       },
       {
         "Level": 26,
         "MaxExp": 9600,
-        "Money": 2310
+        "Money": 2310,
+        "RecycleExp": 91080
       },
       {
         "Level": 27,
         "MaxExp": 10200,
-        "Money": 2450
+        "Money": 2450,
+        "RecycleExp": 98760
       },
       {
         "Level": 28,
         "MaxExp": 10800,
-        "Money": 2600
+        "Money": 2600,
+        "RecycleExp": 106920
       },
       {
         "Level": 29,
         "MaxExp": 11400,
-        "Money": 2730
+        "Money": 2730,
+        "RecycleExp": 115560
       },
       {
         "Level": 30,
         "MaxExp": 12000,
-        "Money": 2880
+        "Money": 2880,
+        "RecycleExp": 124680
       },
       {
         "Level": 31,
         "MaxExp": 13650,
-        "Money": 3270
+        "Money": 3270,
+        "RecycleExp": 134280
       },
       {
         "Level": 32,
         "MaxExp": 15250,
-        "Money": 3660
+        "Money": 3660,
+        "RecycleExp": 145200
       },
       {
         "Level": 33,
         "MaxExp": 16850,
-        "Money": 4040
+        "Money": 4040,
+        "RecycleExp": 157400
       },
       {
         "Level": 34,
         "MaxExp": 18450,
-        "Money": 4430
+        "Money": 4430,
+        "RecycleExp": 170880
       },
       {
         "Level": 35,
         "MaxExp": 20100,
-        "Money": 4820
+        "Money": 4820,
+        "RecycleExp": 185640
       },
       {
         "Level": 36,
         "MaxExp": 21700,
-        "Money": 5210
+        "Money": 5210,
+        "RecycleExp": 201720
       },
       {
         "Level": 37,
         "MaxExp": 23300,
-        "Money": 5600
+        "Money": 5600,
+        "RecycleExp": 219080
       },
       {
         "Level": 38,
         "MaxExp": 24900,
-        "Money": 5970
+        "Money": 5970,
+        "RecycleExp": 237720
       },
       {
         "Level": 39,
         "MaxExp": 26550,
-        "Money": 6360
+        "Money": 6360,
+        "RecycleExp": 257640
       },
       {
         "Level": 40,
         "MaxExp": 30000,
-        "Money": 7200
+        "Money": 7200,
+        "RecycleExp": 278880
       },
       {
         "Level": 41,
         "MaxExp": 31050,
-        "Money": 7460
+        "Money": 7460,
+        "RecycleExp": 302880
       },
       {
         "Level": 42,
         "MaxExp": 32100,
-        "Money": 7710
+        "Money": 7710,
+        "RecycleExp": 327720
       },
       {
         "Level": 43,
         "MaxExp": 33150,
-        "Money": 7950
+        "Money": 7950,
+        "RecycleExp": 353400
       },
       {
         "Level": 44,
         "MaxExp": 34200,
-        "Money": 8210
+        "Money": 8210,
+        "RecycleExp": 379920
       },
       {
         "Level": 45,
         "MaxExp": 35250,
-        "Money": 8460
+        "Money": 8460,
+        "RecycleExp": 407280
       },
       {
         "Level": 46,
         "MaxExp": 36300,
-        "Money": 8720
+        "Money": 8720,
+        "RecycleExp": 435480
       },
       {
         "Level": 47,
         "MaxExp": 37350,
-        "Money": 8970
+        "Money": 8970,
+        "RecycleExp": 464520
       },
       {
         "Level": 48,
         "MaxExp": 38400,
-        "Money": 9210
+        "Money": 9210,
+        "RecycleExp": 494400
       },
       {
         "Level": 49,
         "MaxExp": 39450,
-        "Money": 9470
+        "Money": 9470,
+        "RecycleExp": 525120
       },
       {
         "Level": 50,
         "MaxExp": 45000,
-        "Money": 10800
+        "Money": 10800,
+        "RecycleExp": 556680
       },
       {
         "Level": 51,
         "MaxExp": 45850,
-        "Money": 11000
+        "Money": 11000,
+        "RecycleExp": 592680
       },
       {
         "Level": 52,
         "MaxExp": 46650,
-        "Money": 11190
+        "Money": 11190,
+        "RecycleExp": 629360
       },
       {
         "Level": 53,
         "MaxExp": 47500,
-        "Money": 11400
+        "Money": 11400,
+        "RecycleExp": 666680
       },
       {
         "Level": 54,
         "MaxExp": 48300,
-        "Money": 11600
+        "Money": 11600,
+        "RecycleExp": 704680
       },
       {
         "Level": 55,
         "MaxExp": 49150,
-        "Money": 11790
+        "Money": 11790,
+        "RecycleExp": 743320
       },
       {
         "Level": 56,
         "MaxExp": 49950,
-        "Money": 11990
+        "Money": 11990,
+        "RecycleExp": 782640
       },
       {
         "Level": 57,
         "MaxExp": 50800,
-        "Money": 12180
+        "Money": 12180,
+        "RecycleExp": 822600
       },
       {
         "Level": 58,
         "MaxExp": 51600,
-        "Money": 12390
+        "Money": 12390,
+        "RecycleExp": 863240
       },
       {
         "Level": 59,
         "MaxExp": 52450,
-        "Money": 12590
+        "Money": 12590,
+        "RecycleExp": 904520
       },
       {
         "Level": 60,
         "MaxExp": 60000,
-        "Money": 14400
+        "Money": 14400,
+        "RecycleExp": 946480
       },
       {
         "Level": 61,
         "MaxExp": 62100,
-        "Money": 14910
+        "Money": 14910,
+        "RecycleExp": 994480
       },
       {
         "Level": 62,
         "MaxExp": 64200,
-        "Money": 15410
+        "Money": 15410,
+        "RecycleExp": 1044160
       },
       {
         "Level": 63,
         "MaxExp": 66300,
-        "Money": 15920
+        "Money": 15920,
+        "RecycleExp": 1095520
       },
       {
         "Level": 64,
         "MaxExp": 68400,
-        "Money": 16410
+        "Money": 16410,
+        "RecycleExp": 1148560
       },
       {
         "Level": 65,
         "MaxExp": 70500,
-        "Money": 16920
+        "Money": 16920,
+        "RecycleExp": 1203280
       },
       {
         "Level": 66,
         "MaxExp": 72600,
-        "Money": 17430
+        "Money": 17430,
+        "RecycleExp": 1259680
       },
       {
         "Level": 67,
         "MaxExp": 74700,
-        "Money": 17930
+        "Money": 17930,
+        "RecycleExp": 1317760
       },
       {
         "Level": 68,
         "MaxExp": 76800,
-        "Money": 18440
+        "Money": 18440,
+        "RecycleExp": 1377520
       },
       {
         "Level": 69,
         "MaxExp": 78900,
-        "Money": 18930
+        "Money": 18930,
+        "RecycleExp": 1438960
       },
       {
         "Level": 70,
         "MaxExp": 90000,
-        "Money": 21600
+        "Money": 21600,
+        "RecycleExp": 1502080
       },
       {
         "Level": 71,
         "MaxExp": 91800,
-        "Money": 22040
+        "Money": 22040,
+        "RecycleExp": 1574080
       },
       {
         "Level": 72,
         "MaxExp": 93600,
-        "Money": 22470
+        "Money": 22470,
+        "RecycleExp": 1647520
       },
       {
         "Level": 73,
         "MaxExp": 95400,
-        "Money": 22890
+        "Money": 22890,
+        "RecycleExp": 1722400
       },
       {
         "Level": 74,
         "MaxExp": 97200,
-        "Money": 23330
+        "Money": 23330,
+        "RecycleExp": 1798720
       },
       {
         "Level": 75,
         "MaxExp": 99000,
-        "Money": 23760
+        "Money": 23760,
+        "RecycleExp": 1876480
       },
       {
         "Level": 76,
         "MaxExp": 100800,
-        "Money": 24200
+        "Money": 24200,
+        "RecycleExp": 1955680
       },
       {
         "Level": 77,
         "MaxExp": 102600,
-        "Money": 24630
+        "Money": 24630,
+        "RecycleExp": 2036320
       },
       {
         "Level": 78,
         "MaxExp": 104400,
-        "Money": 25050
+        "Money": 25050,
+        "RecycleExp": 2118400
       },
       {
         "Level": 79,
         "MaxExp": 106200,
-        "Money": 25490
+        "Money": 25490,
+        "RecycleExp": 2201920
       },
       {
         "Level": 80,
         "MaxExp": 0,
-        "Money": 0
+        "Money": 0,
+        "RecycleExp": 2286880
       }
     ],
     "5": [
       {
         "Level": 1,
         "MaxExp": 800,
-        "Money": 200
+        "Money": 200,
+        "RecycleExp": 30000
       },
       {
         "Level": 2,
         "MaxExp": 1100,
-        "Money": 260
+        "Money": 260,
+        "RecycleExp": 30640
       },
       {
         "Level": 3,
         "MaxExp": 1400,
-        "Money": 340
+        "Money": 340,
+        "RecycleExp": 31520
       },
       {
         "Level": 4,
         "MaxExp": 1700,
-        "Money": 400
+        "Money": 400,
+        "RecycleExp": 32640
       },
       {
         "Level": 5,
         "MaxExp": 2000,
-        "Money": 480
+        "Money": 480,
+        "RecycleExp": 34000
       },
       {
         "Level": 6,
         "MaxExp": 2300,
-        "Money": 560
+        "Money": 560,
+        "RecycleExp": 35600
       },
       {
         "Level": 7,
         "MaxExp": 2600,
-        "Money": 620
+        "Money": 620,
+        "RecycleExp": 37440
       },
       {
         "Level": 8,
         "MaxExp": 2900,
-        "Money": 700
+        "Money": 700,
+        "RecycleExp": 39520
       },
       {
         "Level": 9,
         "MaxExp": 3200,
-        "Money": 760
+        "Money": 760,
+        "RecycleExp": 41840
       },
       {
         "Level": 10,
         "MaxExp": 4000,
-        "Money": 960
+        "Money": 960,
+        "RecycleExp": 44400
       },
       {
         "Level": 11,
         "MaxExp": 4300,
-        "Money": 1040
+        "Money": 1040,
+        "RecycleExp": 47600
       },
       {
         "Level": 12,
         "MaxExp": 4600,
-        "Money": 1100
+        "Money": 1100,
+        "RecycleExp": 51040
       },
       {
         "Level": 13,
         "MaxExp": 4900,
-        "Money": 1180
+        "Money": 1180,
+        "RecycleExp": 54720
       },
       {
         "Level": 14,
         "MaxExp": 5200,
-        "Money": 1240
+        "Money": 1240,
+        "RecycleExp": 58640
       },
       {
         "Level": 15,
         "MaxExp": 5500,
-        "Money": 1320
+        "Money": 1320,
+        "RecycleExp": 62800
       },
       {
         "Level": 16,
         "MaxExp": 5800,
-        "Money": 1400
+        "Money": 1400,
+        "RecycleExp": 67200
       },
       {
         "Level": 17,
         "MaxExp": 6100,
-        "Money": 1460
+        "Money": 1460,
+        "RecycleExp": 71840
       },
       {
         "Level": 18,
         "MaxExp": 6400,
-        "Money": 1540
+        "Money": 1540,
+        "RecycleExp": 76720
       },
       {
         "Level": 19,
         "MaxExp": 6700,
-        "Money": 1600
+        "Money": 1600,
+        "RecycleExp": 81840
       },
       {
         "Level": 20,
         "MaxExp": 8000,
-        "Money": 1920
+        "Money": 1920,
+        "RecycleExp": 87200
       },
       {
         "Level": 21,
         "MaxExp": 8800,
-        "Money": 2120
+        "Money": 2120,
+        "RecycleExp": 93600
       },
       {
         "Level": 22,
         "MaxExp": 9600,
-        "Money": 2300
+        "Money": 2300,
+        "RecycleExp": 100640
       },
       {
         "Level": 23,
         "MaxExp": 10400,
-        "Money": 2500
+        "Money": 2500,
+        "RecycleExp": 108320
       },
       {
         "Level": 24,
         "MaxExp": 11200,
-        "Money": 2680
+        "Money": 2680,
+        "RecycleExp": 116640
       },
       {
         "Level": 25,
         "MaxExp": 12000,
-        "Money": 2880
+        "Money": 2880,
+        "RecycleExp": 125600
       },
       {
         "Level": 26,
         "MaxExp": 12800,
-        "Money": 3080
+        "Money": 3080,
+        "RecycleExp": 135200
       },
       {
         "Level": 27,
         "MaxExp": 13600,
-        "Money": 3260
+        "Money": 3260,
+        "RecycleExp": 145440
       },
       {
         "Level": 28,
         "MaxExp": 14400,
-        "Money": 3460
+        "Money": 3460,
+        "RecycleExp": 156320
       },
       {
         "Level": 29,
         "MaxExp": 15200,
-        "Money": 3640
+        "Money": 3640,
+        "RecycleExp": 167840
       },
       {
         "Level": 30,
         "MaxExp": 16000,
-        "Money": 3840
+        "Money": 3840,
+        "RecycleExp": 180000
       },
       {
         "Level": 31,
         "MaxExp": 18150,
-        "Money": 4360
+        "Money": 4360,
+        "RecycleExp": 192800
       },
       {
         "Level": 32,
         "MaxExp": 20300,
-        "Money": 4880
+        "Money": 4880,
+        "RecycleExp": 207320
       },
       {
         "Level": 33,
         "MaxExp": 22450,
-        "Money": 5380
+        "Money": 5380,
+        "RecycleExp": 223560
       },
       {
         "Level": 34,
         "MaxExp": 24600,
-        "Money": 5900
+        "Money": 5900,
+        "RecycleExp": 241520
       },
       {
         "Level": 35,
         "MaxExp": 26750,
-        "Money": 6420
+        "Money": 6420,
+        "RecycleExp": 261200
       },
       {
         "Level": 36,
         "MaxExp": 28900,
-        "Money": 6940
+        "Money": 6940,
+        "RecycleExp": 282600
       },
       {
         "Level": 37,
         "MaxExp": 31050,
-        "Money": 7460
+        "Money": 7460,
+        "RecycleExp": 305720
       },
       {
         "Level": 38,
         "MaxExp": 33200,
-        "Money": 7960
+        "Money": 7960,
+        "RecycleExp": 330560
       },
       {
         "Level": 39,
         "MaxExp": 35350,
-        "Money": 8480
+        "Money": 8480,
+        "RecycleExp": 357120
       },
       {
         "Level": 40,
         "MaxExp": 40000,
-        "Money": 9600
+        "Money": 9600,
+        "RecycleExp": 385400
       },
       {
         "Level": 41,
         "MaxExp": 41400,
-        "Money": 9940
+        "Money": 9940,
+        "RecycleExp": 417400
       },
       {
         "Level": 42,
         "MaxExp": 42800,
-        "Money": 10280
+        "Money": 10280,
+        "RecycleExp": 450520
       },
       {
         "Level": 43,
         "MaxExp": 44200,
-        "Money": 10600
+        "Money": 10600,
+        "RecycleExp": 484760
       },
       {
         "Level": 44,
         "MaxExp": 45600,
-        "Money": 10940
+        "Money": 10940,
+        "RecycleExp": 520120
       },
       {
         "Level": 45,
         "MaxExp": 47000,
-        "Money": 11280
+        "Money": 11280,
+        "RecycleExp": 556600
       },
       {
         "Level": 46,
         "MaxExp": 48400,
-        "Money": 11620
+        "Money": 11620,
+        "RecycleExp": 594200
       },
       {
         "Level": 47,
         "MaxExp": 49800,
-        "Money": 11960
+        "Money": 11960,
+        "RecycleExp": 632920
       },
       {
         "Level": 48,
         "MaxExp": 51200,
-        "Money": 12280
+        "Money": 12280,
+        "RecycleExp": 672760
       },
       {
         "Level": 49,
         "MaxExp": 52600,
-        "Money": 12620
+        "Money": 12620,
+        "RecycleExp": 713720
       },
       {
         "Level": 50,
         "MaxExp": 60000,
-        "Money": 14400
+        "Money": 14400,
+        "RecycleExp": 755800
       },
       {
         "Level": 51,
         "MaxExp": 61100,
-        "Money": 14660
+        "Money": 14660,
+        "RecycleExp": 803800
       },
       {
         "Level": 52,
         "MaxExp": 62200,
-        "Money": 14920
+        "Money": 14920,
+        "RecycleExp": 852680
       },
       {
         "Level": 53,
         "MaxExp": 63300,
-        "Money": 15200
+        "Money": 15200,
+        "RecycleExp": 902440
       },
       {
         "Level": 54,
         "MaxExp": 64400,
-        "Money": 15460
+        "Money": 15460,
+        "RecycleExp": 953080
       },
       {
         "Level": 55,
         "MaxExp": 65500,
-        "Money": 15720
+        "Money": 15720,
+        "RecycleExp": 1004600
       },
       {
         "Level": 56,
         "MaxExp": 66600,
-        "Money": 15980
+        "Money": 15980,
+        "RecycleExp": 1057000
       },
       {
         "Level": 57,
         "MaxExp": 67700,
-        "Money": 16240
+        "Money": 16240,
+        "RecycleExp": 1110280
       },
       {
         "Level": 58,
         "MaxExp": 68800,
-        "Money": 16520
+        "Money": 16520,
+        "RecycleExp": 1164440
       },
       {
         "Level": 59,
         "MaxExp": 69900,
-        "Money": 16780
+        "Money": 16780,
+        "RecycleExp": 1219480
       },
       {
         "Level": 60,
         "MaxExp": 80000,
-        "Money": 19200
+        "Money": 19200,
+        "RecycleExp": 1275400
       },
       {
         "Level": 61,
         "MaxExp": 82800,
-        "Money": 19880
+        "Money": 19880,
+        "RecycleExp": 1339400
       },
       {
         "Level": 62,
         "MaxExp": 85600,
-        "Money": 20540
+        "Money": 20540,
+        "RecycleExp": 1405640
       },
       {
         "Level": 63,
         "MaxExp": 88400,
-        "Money": 21220
+        "Money": 21220,
+        "RecycleExp": 1474120
       },
       {
         "Level": 64,
         "MaxExp": 91200,
-        "Money": 21880
+        "Money": 21880,
+        "RecycleExp": 1544840
       },
       {
         "Level": 65,
         "MaxExp": 94000,
-        "Money": 22560
+        "Money": 22560,
+        "RecycleExp": 1617800
       },
       {
         "Level": 66,
         "MaxExp": 96800,
-        "Money": 23240
+        "Money": 23240,
+        "RecycleExp": 1693000
       },
       {
         "Level": 67,
         "MaxExp": 99600,
-        "Money": 23900
+        "Money": 23900,
+        "RecycleExp": 1770440
       },
       {
         "Level": 68,
         "MaxExp": 102400,
-        "Money": 24580
+        "Money": 24580,
+        "RecycleExp": 1850120
       },
       {
         "Level": 69,
         "MaxExp": 105200,
-        "Money": 25240
+        "Money": 25240,
+        "RecycleExp": 1932040
       },
       {
         "Level": 70,
         "MaxExp": 120000,
-        "Money": 28800
+        "Money": 28800,
+        "RecycleExp": 2016200
       },
       {
         "Level": 71,
         "MaxExp": 122400,
-        "Money": 29380
+        "Money": 29380,
+        "RecycleExp": 2112200
       },
       {
         "Level": 72,
         "MaxExp": 124800,
-        "Money": 29960
+        "Money": 29960,
+        "RecycleExp": 2210120
       },
       {
         "Level": 73,
         "MaxExp": 127200,
-        "Money": 30520
+        "Money": 30520,
+        "RecycleExp": 2309960
       },
       {
         "Level": 74,
         "MaxExp": 129600,
-        "Money": 31100
+        "Money": 31100,
+        "RecycleExp": 2411720
       },
       {
         "Level": 75,
         "MaxExp": 132000,
-        "Money": 31680
+        "Money": 31680,
+        "RecycleExp": 2515400
       },
       {
         "Level": 76,
         "MaxExp": 134400,
-        "Money": 32260
+        "Money": 32260,
+        "RecycleExp": 2621000
       },
       {
         "Level": 77,
         "MaxExp": 136800,
-        "Money": 32840
+        "Money": 32840,
+        "RecycleExp": 2728520
       },
       {
         "Level": 78,
         "MaxExp": 139200,
-        "Money": 33400
+        "Money": 33400,
+        "RecycleExp": 2837960
       },
       {
         "Level": 79,
         "MaxExp": 141600,
-        "Money": 33980
+        "Money": 33980,
+        "RecycleExp": 2949320
       },
       {
         "Level": 80,
         "MaxExp": 0,
-        "Money": 0
+        "Money": 0,
+        "RecycleExp": 3062600
       }
     ]
   },

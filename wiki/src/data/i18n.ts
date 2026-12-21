@@ -217,6 +217,7 @@ export interface Strings {
   mainNotRefined: string;
   levelUpCostLabel: string;
   expLabel: string;
+  recycleExpLabel: string;
   cumulativeExpLabel: string;
   totalLabel: string;
   materialConversionLabel: string;
@@ -770,6 +771,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: '主属性不随精炼变化',
     levelUpCostLabel: '升级消耗',
     expLabel: '经验',
+    recycleExpLabel: '回收经验',
     cumulativeExpLabel: '累计经验',
     totalLabel: '总计',
     materialConversionLabel: '经验材料换算',
@@ -1281,6 +1283,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: 'Main attribute is unaffected by refinement',
     levelUpCostLabel: 'Level-Up Cost',
     expLabel: 'EXP',
+    recycleExpLabel: 'Recovered EXP',
     cumulativeExpLabel: 'Cumulative EXP',
     totalLabel: 'Total',
     materialConversionLabel: 'EXP Material Conversion',
@@ -1792,6 +1795,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: '메인 속성은 정제에 영향받지 않습니다',
     levelUpCostLabel: '레벨업 비용',
     expLabel: '경험치',
+    recycleExpLabel: '회수 경험치',
     cumulativeExpLabel: '누적 경험치',
     totalLabel: '합계',
     materialConversionLabel: '경험치 재료 환산',
@@ -2303,6 +2307,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: '主屬性不隨精煉變化',
     levelUpCostLabel: '升級消耗',
     expLabel: '經驗',
+    recycleExpLabel: '回收經驗',
     cumulativeExpLabel: '累計經驗',
     totalLabel: '總計',
     materialConversionLabel: '經驗材料換算',
@@ -2814,6 +2819,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: 'メイン属性は精錬の影響を受けません',
     levelUpCostLabel: 'レベルアップ消費',
     expLabel: '経験値',
+    recycleExpLabel: '回収経験値',
     cumulativeExpLabel: '累計経験値',
     totalLabel: '合計',
     materialConversionLabel: '経験素材換算',
@@ -3325,6 +3331,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: 'Das Hauptattribut ändert sich durch Verfeinerung nicht',
     levelUpCostLabel: 'Stufenaufstiegskosten',
     expLabel: 'EP',
+    recycleExpLabel: 'Zurückgewonnene EP',
     cumulativeExpLabel: 'Gesamt-EP',
     totalLabel: 'Gesamt',
     materialConversionLabel: 'EP-Materialumrechnung',
@@ -3836,6 +3843,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: 'El atributo principal no cambia al refinar',
     levelUpCostLabel: 'Coste de nivel',
     expLabel: 'EXP',
+    recycleExpLabel: 'EXP recuperada',
     cumulativeExpLabel: 'EXP acumulada',
     totalLabel: 'Total',
     materialConversionLabel: 'Conversión de materiales de EXP',
@@ -4347,6 +4355,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: "L'attribut principal n'est pas affecté par le raffinement",
     levelUpCostLabel: 'Coût de niveau',
     expLabel: 'EXP',
+    recycleExpLabel: 'EXP récupérée',
     cumulativeExpLabel: 'EXP cumulée',
     totalLabel: 'Total',
     materialConversionLabel: "Conversion des matériaux d'EXP",
@@ -4858,6 +4867,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: 'Atribut utama tidak berubah oleh refinement',
     levelUpCostLabel: 'Biaya Naik Level',
     expLabel: 'EXP',
+    recycleExpLabel: 'EXP yang diperoleh kembali',
     cumulativeExpLabel: 'EXP Kumulatif',
     totalLabel: 'Total',
     materialConversionLabel: 'Konversi Material EXP',
@@ -5369,6 +5379,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: 'O atributo principal não muda com o refinamento',
     levelUpCostLabel: 'Custo de Nível',
     expLabel: 'EXP',
+    recycleExpLabel: 'EXP recuperada',
     cumulativeExpLabel: 'EXP Acumulada',
     totalLabel: 'Total',
     materialConversionLabel: 'Conversão de Materiais de EXP',
@@ -5880,6 +5891,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: 'Основной параметр не меняется при закалке',
     levelUpCostLabel: 'Затраты на уровень',
     expLabel: 'Опыт',
+    recycleExpLabel: 'Возвращаемый опыт',
     cumulativeExpLabel: 'Суммарный опыт',
     totalLabel: 'Итого',
     materialConversionLabel: 'Пересчёт материалов опыта',
@@ -6391,6 +6403,7 @@ export const UI: Record<Locale, Strings> = {
     mainNotRefined: 'ค่าสถานะหลักไม่เปลี่ยนแปลงจากการขัดเกลา',
     levelUpCostLabel: 'ค่าอัปเลเวล',
     expLabel: 'EXP',
+    recycleExpLabel: 'EXP ที่ได้รับคืน',
     cumulativeExpLabel: 'EXP สะสม',
     totalLabel: 'รวม',
     materialConversionLabel: 'การคำนวณวัสดุ EXP',

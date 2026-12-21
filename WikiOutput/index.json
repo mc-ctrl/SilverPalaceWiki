@@ -13,8 +13,8 @@
   "ElementCount": 7,
   "IdentityCount": 6,
   "TagCount": 11,
-  "ItemCount": 3485,
-  "ItemUiRowCount": 3176,
+  "ItemCount": 3486,
+  "ItemUiRowCount": 3177,
   "ItemTypeRowCount": 47,
   "AchievementCount": 265,
   "AchievementCategoryCount": 5,
@@ -61,7 +61,7 @@
       "source_covered_count": 21,
       "legacy_cbt_count": 17
     },
-    "generated_at": "2026-12-19T22:29:42+0800"
+    "generated_at": "2026-12-21T11:41:26+0800"
   },
   "memory_vault": {
     "file": "memory_vault.json",
@@ -94,6 +94,6 @@
         "stone": 6
       }
     },
-    "generated_at": "2026-12-19T22:03:07+0800"
+    "generated_at": "2026-12-21T11:41:28+0800"
   }
 }

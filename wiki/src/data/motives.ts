@@ -69,11 +69,15 @@ export interface Motive {
   RefineGrowth: MotiveRefineGrowth[];
 }
 
+export interface MotiveLevelCost extends LevelUpCostRow {
+  RecycleExp: number;
+}
+
 export interface MotivesData {
   _meta: { schema_version: string; generated_at: string };
   display_name: LocalizedText;
   stats: Record<string, number | Record<string, number>>;
-  level_up_costs: Record<string, LevelUpCostRow[]>;
+  level_up_costs: Record<string, MotiveLevelCost[]>;
   exp_materials: ExpMaterial[];
   motives: Motive[];
 }
@@ -83,7 +87,7 @@ export const motivesData = loadWikiJson<MotivesData>('motives.json');
 export const motiveExpMaterials = motivesData.exp_materials;
 
 /** 动机升级消耗（按稀有度），未收录时返回空数组 */
-export function motiveLevelUpCosts(motive: Motive): LevelUpCostRow[] {
+export function motiveLevelUpCosts(motive: Motive): MotiveLevelCost[] {
   return motivesData.level_up_costs[String(motive.Rare)] ?? [];
 }
 

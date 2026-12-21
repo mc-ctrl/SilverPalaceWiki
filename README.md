@@ -21,10 +21,10 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 | Module | Route | Scope |
 |---|---|---|
 | **Characters** | `/characters/` | 21 playable characters, Lv.1–80 stats & breakthroughs, skills & hidden hit frames, personas, skins, signature Motives, **Reactor recommended catalysts**, and **Hilbert's Hotel character profiles & assist skills** |
-| **Motives** | `/motives/` | 72 Motives with Lv.1–80 growth, refinement curves, and Breakthrough 7 flip-card skins & lore |
+| **Motives** | `/motives/` | 72 Motives with Lv.1–80 growth and recovered EXP, refinement curves, and Breakthrough 7 flip-card skins & lore |
 | **Equipment** | `/equipment/` | 64 Implements (covering 1,280 Lv.20–70 × 1–5★ variants with live tier switchers, 0–5 refine sliders & comparison matrices), 29 Epiphanies (covering 145 active 1–5★ variants with rarity & 0–5 study switchers, unified matrices, dual-pool Addenda ending effects with pity rules & epilogues), and 13 Suit sets |
 | **Reactor** | `/reactor/` | 21 active regular-squad catalysts, `1+2+4` additive power & Crisis Level scaling rules, 5 synergy archetypes, 21/21 verified acquisition sources, character Quick-Equip links, and an interactive **4-character Team Power & Quick-Equip Simulator** |
-| **Items** | `/items/` | 1,322 public items (93 collapsed canonical equipment mirrors with live tier/rarity & variant ID switchers, disambiguated affinity/stabilizer/hotel-ticket labels, and structured acquisition sources; 96 dungeon previews & 347 legacy/internal entries cleanly archived under `noindex`) |
+| **Items** | `/items/` | 1,323 public items (93 collapsed canonical equipment mirrors with live tier/rarity & variant ID switchers, disambiguated affinity/stabilizer/hotel-ticket labels, and structured acquisition sources; 96 dungeon previews & 347 legacy/internal entries cleanly archived under `noindex`) |
 | **Enemies** | `/enemies/` | 102 enemy profiles with types, lore descriptions, and armor/resistance metadata |
 | **Thought Experiment** | `/abyss/` | 3 themes, 24 layers, 44 rooms, and star-tier rewards |
 | **Challenges** | `/dungeons/` | 156 stages across 5 categories with verified enemy waves and split drop-rate tables |
@@ -38,7 +38,7 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 
 ## Architecture Highlights
 
-- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (3,826 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
+- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (3,827 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
   1. Content-hashed global UI dictionaries (`/i18n/{lang}.<hash>.json`),
   2. Minimal per-page differential translation payloads (`<script id="page-i18n" type="application/json">`),
   3. On-demand hashed list/dialogue payloads (`/data/*-{lang}.<hash>.json`), including 220 bucketed commission-dialogue chunks.
