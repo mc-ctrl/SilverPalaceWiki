@@ -8,8 +8,8 @@
       "dateFrom": "2026-12-21",
       "dateTo": "2026-12-21",
       "headline": {
-        "zh": "同步公测 1.0.0.36 数据，陆续上线城中动向（含 37 个关卡详情页）、雀鸟邮件、独立同谋大厅与希尔伯特旅馆 8 大馆区全面升级。",
-        "en": "Synced Release 1.0.0.36 data and rolled out City Affairs (with 37 stage pages), Sparrow Mail, the standalone Acquaintances hub, and the 8-wing Hilbert's Hotel overhaul."
+        "zh": "同步公测 1.0.0.36 数据，陆续上线城中动向（含 37 个关卡详情页）、雀鸟邮件、独立同谋大厅、希尔伯特旅馆 8 大馆区与更新日志模块，并完成历练与假想实验模块重构升级。",
+        "en": "Synced Release 1.0.0.36 data, launched City Affairs (with 37 stage pages), Sparrow Mail, the standalone Acquaintances hub, the 8-wing Hilbert's Hotel overhaul, and the Changelog module, and rebuilt Challenges & Thought Experiment."
       }
     },
     {
@@ -64,6 +64,97 @@
     }
   ],
   "entries": [
+    {
+      "id": "2026-12-21-dungeons-abyss-overhaul",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-21",
+      "type": "refactor",
+      "modules": [
+        "dungeons",
+        "abyss",
+        "items",
+        "equipment",
+        "enemies"
+      ],
+      "title": {
+        "zh": "重构升级历练与假想实验模块：补齐敌方关卡属性倍率、刷怪规则与六阶对比表",
+        "en": "Challenges & Thought Experiment Overhaul: Stage Stat Multipliers, Spawn Rules & 6-Tier Matrices"
+      },
+      "summary": {
+        "zh": "全面重构历练 156 关列表与详情页并升级假想实验战斗视图，补齐敌方关卡属性倍率、编队/波次/随机刷怪规则与同组六阶对比表，治理掉落参考口径并打通物品/套装/敌人三向反查。",
+        "en": "Overhauled all 156 Challenges and Thought Experiment combat views with stage enemy stat multipliers, Formation/Sequence/Random spawn rules, 6-tier comparison tables, cleaner drop-reference framing, and 3-way cross-module backlinks."
+      },
+      "highlights": [
+        {
+          "zh": "历练总览与详情页全面升级：新增卡片 / 同组六阶对比表双视图切换、精力/危情等级/每周共享限次/推荐等级多维展示与同组跨阶导航条。",
+          "en": "Upgraded Challenges hub and detail pages with Card / 6-Tier Comparison Table toggles, Vitality, Crisis Level, shared weekly limits, and intra-group tier navigation."
+        },
+        {
+          "zh": "敌方阵容与战斗视图升级：历练（24 关专属倍率 + 132 关标准 100%）与假想实验（44 房间全覆盖）同步接入关卡生命/攻击/防御/破韧等属性倍率展示，并按编队 / 顺序波次 / 随机池准确还原刷怪规则与装甲抗性。",
+          "en": "Upgraded enemy rosters across Challenges (24 scaled + 132 standard stages) and Thought Experiment (all 44 rooms) with stage HP/ATK/DEF/Toughness multipliers, accurate Formation/Sequence/Random spawn rules, and armor resistance tables."
+        },
+        {
+          "zh": "掉落明细口径治理与去噪：明确区分「客户端奖励预览」与「历史掉落配置参考」（120 关附参考明细、36 关清晰标注仅预览），将内部随机箱与未收录条目隔离至可折叠参考区并规避不可归一化权重误算。",
+          "en": "Clarified drop references by separating client reward previews from historical drop-configuration rows (120 with references, 36 preview-only), isolating internal random boxes and unlisted entries into collapsible reference drawers."
+        },
+        {
+          "zh": "打通跨模块双向反查：物品页、套装页与敌人详情页同步接入历练关卡出处与出没反链，12 语文案全面脱敏且通过 360px 窄屏与暗/亮双主题验收。",
+          "en": "Added bidirectional backlinks from Items, Equipment Suits, and Enemies back to Challenge stages, with fully sanitized 12-language copy verified across 360px viewports and dark/light themes."
+        }
+      ],
+      "links": [
+        { "href": "/dungeons/", "moduleKey": "dungeons" },
+        { "href": "/abyss/", "moduleKey": "abyss" },
+        { "href": "/enemies/", "moduleKey": "enemies" },
+        { "href": "/items/", "moduleKey": "items" }
+      ],
+      "commits": [
+        {
+          "hash": "4b1dc013db894ab19c4130a32849aa9bce2112b6",
+          "short": "4b1dc01",
+          "committedAt": "2026-12-21T23:25:36+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-changelog-module",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-21",
+      "type": "feature",
+      "modules": [],
+      "title": {
+        "zh": "新增「更新日志」模块：按公测版本里程碑归档全站双语动态",
+        "en": "Launched Changelog Module: Bilingual Version-Milestone Update Timeline"
+      },
+      "summary": {
+        "zh": "全新上线站内更新日志归档页与首页「最近更新」自动摘要，支持按版本里程碑、变更类型、关联模块与关键词筛选，并接入侧边栏「站点动态」分组与 12 语检索。",
+        "en": "Launched the dedicated Changelog timeline and automated homepage Recent Updates digest, with version milestones, type/module/keyword filters, sidebar Site Activity navigation, and 12-language search."
+      },
+      "highlights": [
+        {
+          "zh": "按公测游戏版本里程碑（v1.0.0.17 → v1.0.0.36）倒序归档全站历史更新，提供中英双语正文即时切换与低调 GitHub Commit 溯源链接。",
+          "en": "Archives site updates grouped by game release milestones (v1.0.0.17 → v1.0.0.36) with instant bilingual switching and subtle GitHub commit links."
+        },
+        {
+          "zh": "支持变更类型胶囊、关联模块筛选、实时关键词搜索及 URL 参数回显，桌面端配备粘性版本跳转目录，移动端支持折叠切换。",
+          "en": "Supports category pills, module filters, live keyword search with URL sync, sticky desktop milestone navigation, and a collapsible mobile TOC."
+        },
+        {
+          "zh": "侧边栏新增「站点动态」分组，页脚版本号改为可点击直链，首页底部自动展示最新 5 条公开更新摘要，并轻量接入 Ctrl+K 全站 12 语检索。",
+          "en": "Added the sidebar Site Activity group, clickable footer version links, a 5-entry Recent Updates panel on the homepage, and lightweight Ctrl+K 12-language search integration."
+        }
+      ],
+      "links": [
+        { "href": "/changelog/", "label": { "zh": "更新日志", "en": "Changelog" } }
+      ],
+      "commits": [
+        {
+          "hash": "573caa301f6beff25583cce278963f8e8f971c29",
+          "short": "573caa3",
+          "committedAt": "2026-12-21T21:03:17+08:00"
+        }
+      ]
+    },
     {
       "id": "2026-12-21-hilbert-hotel-8-wings",
       "gameVersion": "1.0.0.36",
