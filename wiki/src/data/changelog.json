@@ -8,8 +8,8 @@
       "dateFrom": "2026-12-21",
       "dateTo": "2026-12-22",
       "headline": {
-        "zh": "同步公测 1.0.0.36 数据，上线城中动向、雀鸟邮件、独立同谋大厅、希尔伯特旅馆 8 大馆区与更新日志模块，并完成历练、假想实验、角色/动机及装备全模块重构升级。",
-        "en": "Synced Release 1.0.0.36 data, launched City Affairs, Sparrow Mail, the standalone Acquaintances hub, the 8-wing Hilbert's Hotel overhaul, and Changelog, and rebuilt Challenges, Thought Experiment, Characters & Motives, and Equipment."
+        "zh": "同步公测 1.0.0.36 数据，上线教程百科、城中动向、雀鸟邮件、独立同谋大厅、希尔伯特旅馆 8 大馆区与更新日志模块，并完成角色本性展示及历练、假想实验、动机、装备全模块重构升级。",
+        "en": "Synced Release 1.0.0.36 data, launched Tutorials, City Affairs, Sparrow Mail, the standalone Acquaintances hub, the 8-wing Hilbert's Hotel overhaul, and Changelog, and rebuilt Character Psyche, Challenges, Thought Experiment, Motives, and Equipment."
       }
     },
     {
@@ -64,6 +64,54 @@
     }
   ],
   "entries": [
+    {
+      "id": "2026-12-22-tutorials-encyclopedia",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-22",
+      "type": "feature",
+      "modules": [
+        "tutorials",
+        "guides",
+        "hotel",
+        "city-affairs",
+        "equipment",
+        "characters"
+      ],
+      "title": {
+        "zh": "上线教程百科模块：110 条 233 页全 12 语图文与三端按键说明、Ctrl+K 分标题直达与 34 条跨模块双向互链",
+        "en": "Launched Tutorials Encyclopedia: 110 Entries (233 Pages) with 12-Language 3-Device Controls, Ctrl+K Step Anchors & 34 Bidirectional Cross-Module Links"
+      },
+      "summary": {
+        "zh": "新增「教程百科」（/tutorials/）独立模块并纳入侧栏「攻略研究」与首页资料总览，完整收录当前版本 4 大分类 110 条教程（233 公开页，含 122 张保留透明圆角的游戏原配图与 111 页纯文字演示说明）；自研独立三端按键富文本引擎并在 13 个差异页提供键鼠/手柄/触屏切换，同时打通 Ctrl+K 差异分标题直达锚点与 34 条教程 ↔ 21 个站内资料页的显式双向互链。",
+        "en": "Launched the standalone Tutorials Encyclopedia (/tutorials/) integrated into the Research sidebar group and homepage archive: 110 entries across 4 categories (233 public pages, including 122 original transparent-corner images with Lightbox zoom and 111 clean text-guide pages for in-game video demos); added a dedicated 3-device control parser with Keyboard/Controller/Touch switching on all 13 differing steps, Ctrl+K sub-title deep-link search, and 34 verified bidirectional cross-links across 21 wiki pages."
+      },
+      "highlights": [
+        {
+          "zh": "110 条教程 233 页图文与分步阅读器：目录页支持全部 / 探索(37) / 系统(18) / 战斗(13) / 玩法(42) 分类与关键词检索（匹配条目标题、分标题与编号）并双向同步 URL；详情页单页 SSR 输出全部步骤（无脚本与打印完整可读）、JS 渐进增强为分步阅读器，122 张原配图保留透明圆角并支持灯箱放大，111 个演示视频页零媒体网络请求、自动扩宽正文并附浏览奖励互链。",
+          "en": "110 tutorials (233 pages) with progressive step reader: catalog supports category & keyword filtering (titles, step titles, IDs) synced to URL query; detail pages SSR all steps for no-JS/print readability and progressively enhance into a step-by-step reader with #step-* hash history, transparent-corner Lightbox images (122 pages), zero-network-request text layouts for video pages (111 pages), and in-game reading reward links."
+        },
+        {
+          "zh": "独立三端按键引擎与 8,388 组单测护航：针对 13 个存在三端操作差异的步骤页提供统一「键鼠 / 手柄 / 触屏」切换器（localStorage 跨页记忆，切语保步），全量涉及的 7 个动作键与 4 个固定按键按 12 语语义渲染为 <kbd> 胶囊并消歧「钩索操作」；新增 tutorials.test.mjs 校验 233 页 × 12 语 × 3 设备 = 8,388 组文本零标签泄露与零空操作词。",
+          "en": "Dedicated 3-device rich-text parser backed by 8,388 automated test cases: all 13 device-differing steps expose a unified Keyboard & Mouse / Controller / Touch switcher persisted via localStorage; all 7 action keys and 4 fixed keys render as 12-language contextual <kbd> chips (with explicit Grapple disambiguation), verified across 233 pages × 12 locales × 3 devices with zero tag leaks."
+        },
+        {
+          "zh": "Ctrl+K 差异分标题直达与 34 条跨模块双向互链：全站搜索索引新增 110 条主结果及 15 条差异步骤直达锚点（如搜「易伤效果」直达 #step-2006252、「处决时刻」直达 #step-2006253）；基于正文逐条核实的单一映射表在假想实验、反应釜、装备、动机、角色、同谋、雀鸟邮件、委托、希尔伯特旅馆（含 5 子页）、城中动向（含 5 子页）及战斗机制导论共 21 页双向接入「游戏内教程」入口条，并同步更新中英文 README。",
+          "en": "Ctrl+K sub-title deep links & 34 bidirectional cross-links: 12-language search indexes now route distinct step titles directly to #step-* anchors (e.g. Vulnerability Effect & Execution Time); mounted verified Related Tutorials strips across 21 module pages (Thought Experiment, Reactor, Equipment, Motives, Characters, Acquaintances, Sparrow Mail, Commissions, Hilbert's Hotel + 5 wings, City Affairs + 5 sub-pages, and Combat Guide) and updated the bilingual READMEs."
+        }
+      ],
+      "links": [
+        { "href": "/tutorials/", "moduleKey": "tutorials" },
+        { "href": "/tutorials/200625/#step-2006252", "moduleKey": "tutorials" },
+        { "href": "/tutorials/200012/", "moduleKey": "tutorials" }
+      ],
+      "commits": [
+        {
+          "hash": "0d3393f545b6127e9d0daca592dc9afcaf5aa859",
+          "short": "0d3393f",
+          "committedAt": "2026-12-22T15:01:52+08:00"
+        }
+      ]
+    },
     {
       "id": "2026-12-22-character-persona-showcase",
       "gameVersion": "1.0.0.36",
@@ -1270,6 +1318,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "59b075c8d63f13955e244a801254541d5c7f2c6d",
+      "short": "59b075c",
+      "reason": "Changelog sync commit only"
+    },
     {
       "hash": "c6bf3bca52d99ba76c1d7abe96bb81c950026e9b",
       "short": "c6bf3bc",
