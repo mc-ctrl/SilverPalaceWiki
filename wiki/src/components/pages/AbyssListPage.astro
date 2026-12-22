@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import ItemIcon from '../ItemIcon.astro';
 import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
@@ -41,6 +42,8 @@ const subtitleVars = { n: abyssList.length, layer: totalLayers };
       {fmt(ui.abyssSubtitle, subtitleVars)}
     </p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="abyss" p={p} />
 
   <div class="abyss-grid">
     {abyssList.map((abyss) => {

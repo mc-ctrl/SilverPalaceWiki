@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import EquipmentCard from '../EquipmentCard.astro';
 import FilterPills from '../FilterPills.astro';
 import ViewToggle from '../ViewToggle.astro';
@@ -133,6 +134,8 @@ const initialMainCards = mainSummaries.map((summary) => {
       {fmt(ui.equipmentSubtitle, { sub: subTotal, main: mainTotal, suit: suitTotal })}
     </p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="equipment" p={p} />
 
   <div
     class="equip-tabs"

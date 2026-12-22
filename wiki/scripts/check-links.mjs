@@ -2463,6 +2463,145 @@ for (const sampleRoute of [
       }
     }
   }
+
+  // 9) Track B Tutorials Encyclopedia gates (110 detail + 1 list = 111 HTML, 233 steps, 122 images, 0 video/.usm, 13 device-diff, cross-links & search anchors)
+  const tutListHtml = readDistHtml('tutorials/index.html') || '';
+  if (!tutListHtml) {
+    semanticErrors.push('missing dist/tutorials/index.html');
+  } else {
+    const rowCount = (tutListHtml.match(/class="tut-row"/g) || []).length;
+    if (rowCount !== 110) {
+      semanticErrors.push(`tutorials/index.html expected 110 rows, got ${rowCount}`);
+    }
+  }
+  const tutDetailFiles = htmlFiles
+    .map((f) => path.relative(distRoot, f).replace(/\\/g, '/'))
+    .filter((rel) => /^tutorials\/\d+\/index\.html$/.test(rel));
+  if (tutDetailFiles.length !== 110) {
+    semanticErrors.push(`expected 110 tutorials detail HTML files, got ${tutDetailFiles.length}`);
+  }
+  let totalTutSteps = 0;
+  let totalTutDeviceSwitches = 0;
+  const tutReferencedImages = new Set();
+  for (const rel of tutDetailFiles) {
+    const html = readDistHtml(rel) || '';
+    const vis = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+    const stepMatches = vis.match(/id="step-\d+"/g) || [];
+    totalTutSteps += stepMatches.length;
+    totalTutDeviceSwitches += (vis.match(/data-tut-device-switch\b/g) || []).length;
+    if (/<video\b/i.test(vis) || /\.usm\b/i.test(vis)) {
+      semanticErrors.push(`${rel} must not contain <video> or .usm references in v1`);
+    }
+    if (/&lt;\/?(?:InputTypeOnly|RickTextImage_Input|Gender)\b|<(?:InputTypeOnly|RickTextImage_Input|Gender)\b|&lt;img\s+id=|<img\s+id=/i.test(vis)) {
+      semanticErrors.push(`${rel} leaked raw input control or gender tag`);
+    }
+    for (const m of vis.matchAll(/\/icons\/BeginnerSteer_image\/[^"']+\.webp/g)) {
+      tutReferencedImages.add(m[0]);
+    }
+  }
+  if (totalTutSteps !== 233) {
+    semanticErrors.push(`tutorials expected 233 #step-* anchors across 110 pages, got ${totalTutSteps}`);
+  }
+  if (totalTutDeviceSwitches !== 13) {
+    semanticErrors.push(`tutorials expected 13 device-switch steps across 110 pages, got ${totalTutDeviceSwitches}`);
+  }
+  if (tutReferencedImages.size !== 122) {
+    semanticErrors.push(`tutorials expected 122 unique BeginnerSteer_image WebPs, got ${tutReferencedImages.size}`);
+  }
+
+  // Spot-check key tutorial edge cases
+  const t200012 = (readDistHtml('tutorials/200012/index.html') || '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  if (!t200012.includes('tut-video-note') || !t200012.includes('<kbd class="tut-kbd">漂移</kbd>') || t200012.includes('tut-media-img')) {
+    semanticErrors.push('tutorials/200012/index.html failed pure-video + Drift kbd regression check');
+  }
+  const t200625 = (readDistHtml('tutorials/200625/index.html') || '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  if (
+    !t200625.includes('id="step-2006251"') ||
+    !t200625.includes('id="step-2006252"') ||
+    !t200625.includes('id="step-2006253"') ||
+    !t200625.includes('img_xinshou_tu_tutorial_dizziness_02.webp') ||
+    (t200625.match(/class="tut-video-note"/g) || []).length !== 2
+  ) {
+    semanticErrors.push('tutorials/200625/index.html failed mixed-media 3-step check');
+  }
+  const t20035 = readDistHtml('tutorials/20035/index.html') || '';
+  if (!(t20035.indexOf('id="step-2003512"') > 0 && t20035.indexOf('id="step-2003512"') < t20035.indexOf('id="step-2003511"'))) {
+    semanticErrors.push('tutorials/20035/index.html failed Page order check (2003512 must precede 2003511)');
+  }
+  const t200522 = (readDistHtml('tutorials/200522/index.html') || '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  if (!t200522.includes('id="step-2005212"') || !t200522.includes('第 1 页 / 共 1 页')) {
+    semanticErrors.push('tutorials/200522/index.html failed single-page source_page=2 display check');
+  }
+  const t200911 = (readDistHtml('tutorials/200911/index.html') || '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  if (!t200911.includes('<kbd class="tut-kbd">钩索操作</kbd>') || t200911.includes('>退出</kbd>')) {
+    semanticErrors.push('tutorials/200911/index.html failed SpecialMoveAction grapple disambiguation check');
+  }
+
+  // Verify all 12 search indexes have 0 raw tutorial tag leaks, and zh includes direct sub-title anchor hits for 200625
+  let zhTutSearchCount = 0;
+  for (const [lang, searchPath] of Object.entries(ASSET_MANIFEST.search || {})) {
+    const sFile = path.join(distRoot, searchPath.replace(/^\//, ''));
+    if (!existsSync(sFile)) continue;
+    const sData = JSON.parse(readFileSync(sFile, 'utf-8'));
+    const tutModIdx = (sData.m || []).indexOf('tutorials');
+    const tutRows = (sData.r || []).filter((r) => r[0] === tutModIdx);
+    if (tutRows.length < 110) {
+      semanticErrors.push(`search index (${lang}) tutorials rows expected >= 110, got ${tutRows.length}`);
+    }
+    for (const r of tutRows) {
+      const joined = `${r[2] || ''} ${r[3] || ''}`;
+      if (/<(?:InputTypeOnly|RickTextImage_Input|Gender|Highlight|S_Increase22)\b|<img\s+id=/i.test(joined)) {
+        semanticErrors.push(`search index (${lang}) tutorial row ${r[1]} leaked raw tag: ${joined.slice(0, 80)}`);
+      }
+    }
+    if (lang === 'zh') {
+      zhTutSearchCount = tutRows.length;
+      const hasVulnerable = tutRows.some((r) => r[1] === 'step-2006252' && r[5] === '200625/#' && r[2] === '易伤效果');
+      const hasExecute = tutRows.some((r) => r[1] === 'step-2006253' && r[5] === '200625/#' && r[2] === '处决时刻');
+      if (!hasVulnerable || !hasExecute) {
+        semanticErrors.push('zh search index missing direct step anchor hits for 200625 (易伤效果 / 处决时刻)');
+      }
+    }
+  }
+  console.log(`[check-links] tutorials: 110 detail + 1 list HTML, ${totalTutSteps} steps, ${tutReferencedImages.size} images, ${zhTutSearchCount} zh search rows`);
+
+  // Exhaustive bidirectional cross-module link verification (all 34 tutorials <-> 21 routes)
+  const crossRouteMap = [
+    ['abyss/index.html', '/abyss/', [20020]],
+    ['reactor/index.html', '/reactor/', [200404, 200628]],
+    ['equipment/index.html', '/equipment/', [200534, 200535, 200811]],
+    ['motives/index.html', '/motives/', [200183, 200184, 200529]],
+    ['characters/index.html', '/characters/', [200181, 200182, 200185]],
+    ['acquaintances/index.html', '/acquaintances/', [200627, 200634, 200635, 200638]],
+    ['sparrow-mail/index.html', '/sparrow-mail/', [200618]],
+    ['commissions/index.html', '/commissions/', [200619]],
+    ['hotel/index.html', '/hotel/', [200187, 200188, 200190, 200191, 200192, 200193, 200194, 200195, 200196, 200197, 200198, 200199]],
+    ['hotel/talents/index.html', '/hotel/talents/', [200187]],
+    ['hotel/rewards/index.html', '/hotel/rewards/', [200188]],
+    ['hotel/events/index.html', '/hotel/events/', [200193]],
+    ['hotel/gems/index.html', '/hotel/gems/', [200195, 200199]],
+    ['hotel/tiers/index.html', '/hotel/tiers/', [200198]],
+    ['city-affairs/index.html', '/city-affairs/', [200501]],
+    ['city-affairs/equestrian/index.html', '/city-affairs/equestrian/', [200607]],
+    ['city-affairs/coffeehouse/index.html', '/city-affairs/coffeehouse/', [200521]],
+    ['city-affairs/scarlet-gambit/index.html', '/city-affairs/scarlet-gambit/', [200601, 200636]],
+    ['city-affairs/exchange/index.html', '/city-affairs/exchange/', [200602]],
+    ['city-affairs/salons/index.html', '/city-affairs/salons/', [200711, 200712, 200713, 200916]],
+    ['guides/mechanics/combat-guide/index.html', '/guides/mechanics/combat-guide/', [200625, 200626]],
+  ];
+  for (const [modFile, modHrefStr, tutIds] of crossRouteMap) {
+    const mHtml = readDistHtml(modFile) || '';
+    for (const tid of tutIds) {
+      const tutHrefStr = `/tutorials/${tid}/`;
+      const tHtml = readDistHtml(`tutorials/${tid}/index.html`) || '';
+      if (!mHtml.includes(`href="${tutHrefStr}"`)) {
+        semanticErrors.push(`${modFile} missing reverse tutorial link ${tutHrefStr}`);
+      }
+      if (!tHtml.includes(`href="${modHrefStr}"`)) {
+        semanticErrors.push(`tutorials/${tid}/index.html missing related module link ${modHrefStr}`);
+      }
+    }
+  }
 }
 
 // 4. Deployment compliance gates (total files & max single file size)

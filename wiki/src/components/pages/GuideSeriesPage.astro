@@ -1,6 +1,7 @@
 ---
 import 'katex/dist/katex.min.css';
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
@@ -105,6 +106,8 @@ const firstPart = series.parts[0];
       <span data-i18n="guideEditionFallbackZhtw">{ui.guideEditionFallbackZhtw}</span>
     </p>
   </header>
+
+  {series.slug === 'combat-guide' && <RelatedTutorialsStrip routeKey="combat-guide" p={p} />}
 
   <!-- Bilingual Preface (Greeting + Reading Conventions + Three Principles) -->
   <section class="guide-prose guide-prose--preface">

@@ -1,0 +1,181 @@
+---
+import Base from '../../layouts/Base.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  tutorialsData,
+  tutorialCategories,
+  tutorialEntries,
+  tutorialStats,
+  tutorialEntryTitle,
+  tutorialSubTitles,
+  tutorialCategoryName,
+} from '../../data/tutorials';
+import { TUTORIAL_STRINGS } from '../../data/tutorialStrings';
+import { assetUrl, moduleIcon, tutorialHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+}
+
+const { path } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const navIcon = moduleIcon('tutorials');
+p.setTitle((l) => `${UI[l].navTutorials} · ${UI[l].siteTitle}`);
+
+const subtitleBind = p.tf((l) =>
+  TUTORIAL_STRINGS[l].catalogSubtitleFmt
+    .replace('{entries}', String(tutorialStats.entry_count))
+    .replace('{pages}', String(tutorialStats.page_count))
+    .replace('{images}', String(tutorialStats.image_page_count)),
+);
+const statPagesBind = p.tf((l) => TUTORIAL_STRINGS[l].statPagesLabel);
+const statImagesBind = p.tf((l) => TUTORIAL_STRINGS[l].statImagesLabel);
+const allCatBind = p.tf((l) => TUTORIAL_STRINGS[l].allCategoriesLabel);
+const searchInputAttrs = p.bindAttrs({
+  placeholder: (l) => TUTORIAL_STRINGS[l].searchPlaceholder,
+  'aria-label': (l) => TUTORIAL_STRINGS[l].searchPlaceholder,
+});
+const resetBind = p.tf((l) => TUTORIAL_STRINGS[l].resetFiltersLabel);
+const emptyBind = p.tf((l) => TUTORIAL_STRINGS[l].emptyStateText);
+const countFmtKey = p.keyFn((l) => TUTORIAL_STRINGS[l].countSummaryFmt);
+const initialCountText = TUTORIAL_STRINGS.zh.countSummaryFmt
+  .replace('{shown}', String(tutorialEntries.length))
+  .replace('{total}', String(tutorialEntries.length));
+---
+
+<Base
+  title={ui.navTutorials}
+  titleI18n="navTutorials"
+  description={subtitleBind.text}
+  path={path}
+  activeNav="tutorials"
+  dataGeneratedAt={tutorialsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[{ label: ui.navTutorials, i18n: 'navTutorials' }]}
+>
+  <header class="tut-hero arch-frame">
+    <div class="tut-hero__main">
+      {navIcon && (
+        <span class="tut-hero__emblem" aria-hidden="true">
+          <span class="tint-icon" style={`--icon-src: url('${navIcon}')`} />
+        </span>
+      )}
+      <div class="tut-hero__copy">
+        <h1 class="tut-hero__title" data-i18n="navTutorials">{ui.navTutorials}</h1>
+        <p class="tut-hero__lead" {...subtitleBind.attrs}>{subtitleBind.text}</p>
+      </div>
+    </div>
+    <dl class="tut-hero__stats">
+      <div>
+        <dt class="mono-num">{tutorialStats.entry_count}</dt>
+        <dd data-i18n="navTutorials">{ui.navTutorials}</dd>
+      </div>
+      <div>
+        <dt class="mono-num">{tutorialStats.page_count}</dt>
+        <dd {...statPagesBind.attrs}>{statPagesBind.text}</dd>
+      </div>
+      <div>
+        <dt class="mono-num">{tutorialStats.image_page_count}</dt>
+        <dd {...statImagesBind.attrs}>{statImagesBind.text}</dd>
+      </div>
+    </dl>
+  </header>
+
+  <section class="tut-catalog" data-tut-list-root data-total={String(tutorialEntries.length)} data-count-fmt={TUTORIAL_STRINGS.zh.countSummaryFmt} data-count-fmt-key={countFmtKey !== undefined ? String(countFmtKey) : undefined}>
+    <div class="tut-filter-bar">
+      <div class="tut-cat-pills" role="group" aria-label="Categories">
+        <button type="button" class="tut-cat-pill active" data-tut-cat="" aria-pressed="true">
+          <span {...allCatBind.attrs}>{allCatBind.text}</span>
+          <span class="tut-cat-pill__count mono-num">{tutorialStats.entry_count}</span>
+        </button>
+        {tutorialCategories.map((cat) => {
+          const catNameBind = p.tf((l) => tutorialCategoryName(cat.id, l));
+          const catIconUrl = assetUrl(cat.icon);
+          return (
+            <button type="button" class="tut-cat-pill" data-tut-cat={String(cat.id)} aria-pressed="false">
+              {catIconUrl && (
+                <img class="tut-cat-pill__icon" src={catIconUrl} alt="" width="18" height="18" loading="lazy" decoding="async" />
+              )}
+              <span {...catNameBind.attrs}>{catNameBind.text}</span>
+              <span class="tut-cat-pill__count mono-num">{cat.entry_count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div class="tut-search-row">
+        <input
+          type="search"
+          class="filter-input tut-search-input"
+          data-tut-search
+          {...searchInputAttrs}
+        />
+        <span class="tut-count-summary mono-num" data-tut-count>{initialCountText}</span>
+        <button type="button" class="tut-reset-btn" data-tut-reset hidden>
+          <span {...resetBind.attrs}>{resetBind.text}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="tut-list" data-tut-list>
+      {tutorialEntries.map((entry) => {
+        const cat = tutorialCategories.find((c) => c.id === entry.category_id);
+        const catIconUrl = cat ? assetUrl(cat.icon) : null;
+        const catNameBind = p.tf((l) => tutorialCategoryName(entry.category_id, l));
+        const titleBind = p.tf((l) => tutorialEntryTitle(entry, l));
+        const subTitlesZh = tutorialSubTitles(entry, 'zh');
+        const hasSubs = subTitlesZh.length > 0;
+        const subsBind = hasSubs ? p.tf((l) => tutorialSubTitles(entry, l).join(' · ')) : null;
+        const metaBind = p.tf((l) => {
+          const pack = TUTORIAL_STRINGS[l];
+          return entry.image_count > 0
+            ? pack.pagesAndImagesFmt
+                .replace('{pages}', String(entry.steps.length))
+                .replace('{images}', String(entry.image_count))
+            : pack.pagesTextOnlyFmt.replace('{pages}', String(entry.steps.length));
+        });
+        return (
+          <a
+            class="tut-row"
+            href={tutorialHref(entry.id)}
+            data-tut-row
+            data-cat={String(entry.category_id)}
+            data-id={String(entry.id)}
+          >
+            <span class="tut-row__icon-wrap" aria-hidden="true">
+              {catIconUrl && (
+                <img class="tut-row__icon" src={catIconUrl} alt="" width="24" height="24" loading="lazy" decoding="async" />
+              )}
+            </span>
+            <span class="tut-row__body">
+              <span class="tut-row__title-line">
+                <span class="tut-row__title" data-tut-row-title {...titleBind.attrs}>{titleBind.text}</span>
+                <span class="tut-row__cat" {...catNameBind.attrs}>{catNameBind.text}</span>
+              </span>
+              {subsBind && (
+                <span class="tut-row__subs" data-tut-row-subs {...subsBind.attrs}>{subsBind.text}</span>
+              )}
+            </span>
+            <span class:list={['tut-row__meta', 'mono-num', entry.image_count > 0 ? 'has-img' : 'is-text-only']} {...metaBind.attrs}>
+              {metaBind.text}
+            </span>
+          </a>
+        );
+      })}
+    </div>
+
+    <div class="tut-empty" data-tut-empty hidden>
+      <p {...emptyBind.attrs}>{emptyBind.text}</p>
+      <button type="button" class="tut-reset-btn" data-tut-empty-reset>
+        <span {...resetBind.attrs}>{resetBind.text}</span>
+      </button>
+    </div>
+  </section>
+
+  <script>
+    import '../../scripts/tutorials-list';
+  </script>
+</Base>

@@ -36,6 +36,7 @@ import {
 import { elementByIdNum } from '../../data/elements';
 import { LAUNCH_SPOTLIGHT, MECHANICS_ARCHIVE } from '../../data/spotlight';
 import { TOTAL_GUIDE_ARTICLES } from '../../data/guides';
+import { tutorialEntries, tutorialStats } from '../../data/tutorials';
 import {
   MODULE_NAV_LABEL_KEY,
   changelogVersions,
@@ -105,7 +106,8 @@ const totalEntries =
   publicCommissions.length +
   memoryVaultTotal +
   sparrowMailLetters.length +
-  cityAffairsUniqueEntries;
+  cityAffairsUniqueEntries +
+  tutorialEntries.length;
 
 const syncDate = LATEST_DATA_GENERATED_AT.slice(0, 10);
 const recentUpdates = recentChangelogEntries(5);
@@ -307,6 +309,17 @@ const archiveModules: ArchiveModule[] = [
     descKey: 'guidesModuleDesc',
     descVars: { n: TOTAL_GUIDE_ARTICLES },
     count: TOTAL_GUIDE_ARTICLES,
+  },
+  {
+    key: 'tutorials',
+    labelKey: 'navTutorials',
+    descKey: 'tutorialsModuleDesc',
+    descVars: {
+      n: tutorialEntries.length,
+      cat: tutorialStats.category_count,
+      pages: tutorialStats.page_count,
+    },
+    count: tutorialEntries.length,
   },
 ];
 ---

@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import ItemLink from '../ItemLink.astro';
 import { UI } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
@@ -159,6 +160,8 @@ p.setTitle((l) => `${UI[l].cityAffairsTitle} · ${UI[l].siteTitle}`);
     </div>
     <p class="lead" {...overviewSubBind.attrs}>{overviewSubBind.text}</p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="city-affairs" p={p} />
 
   <!-- Top KPI strip -->
   <div class="ca-kpi-strip">

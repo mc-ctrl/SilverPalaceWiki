@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import ItemLink from '../ItemLink.astro';
 import CityAffairsReplayBadge from '../CityAffairsReplayBadge.astro';
 import { UI } from '../../data/i18n';
@@ -144,6 +145,8 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].sgTitle} · ${UI[
     <h1 {...titleBind.attrs}>{titleBind.text}</h1>
     <p class="lead" {...leadBind.attrs}>{leadBind.text}</p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="city-affairs-scarlet-gambit" p={p} />
 
   <div class="ca-replay-bar--standalone">
     <CityAffairsReplayBadge

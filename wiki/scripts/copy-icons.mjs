@@ -95,6 +95,7 @@ const plainJsonFiles = [
   { file: 'memory_vault.json', ue: false },
   { file: 'reactor.json', ue: false },
   { file: 'sparrow_mail.json', ue: false },
+  { file: 'tutorials.json', ue: false },
   { file: 'wantedposterbless.json', ue: false },
   { file: 'wantedposterrelic.json', ue: false },
   { file: 'wpgem.json', ue: false },
@@ -170,6 +171,7 @@ const hardcodedIcons = [
   ['Title/icon_title_affinity.png', 'Title/icon_title_affinity.png'],
   ['Title/icon_title_Carrier_Pigeon.png', 'Title/icon_title_Carrier_Pigeon.png'],
   ['Title/T_Title_Character_Constellation.png', 'Title/T_Title_Character_Constellation.png'],
+  ['Menu/icon_menu_tutorial.png', 'Menu/icon_menu_tutorial.png'],
   ['Sprites/CommonSubModule/LetterUI/T_LetterUI_Img_Sealing_Wax.png', 'sprites/CommonSubModule/LetterUI/T_LetterUI_Img_Sealing_Wax.png'],
   ['Sprites/CommonSubModule/LetterUI/T_LetterUI_Stamp_01.png', 'sprites/CommonSubModule/LetterUI/T_LetterUI_Stamp_01.png'],
   ['Sprites/CommonSubModule/CharacterShow/Tab/icon_role_nengli_01.png', 'sprites/CommonSubModule/CharacterShow/Tab/icon_role_nengli_01.png'],
@@ -271,6 +273,8 @@ const DISPLAY_RULES = [
   { prefix: 'Character/CharacterBust_HUD/', maxWidth: 320, quality: 85, alpha: true },
   { prefix: 'EnemyBust/', maxWidth: 480, quality: 86, alpha: true },
   { prefix: 'GameDungeonBG/', maxWidth: 1920, quality: 84, alpha: false },
+  // 教程百科原配图（101/122 张含透明圆角，必须保留 alpha 通道，保留至 1280px 清晰小字）
+  { prefix: 'BeginnerSteer_image/', maxWidth: 1280, quality: 86, alpha: true },
   { prefix: 'CompendiumUI/', maxWidth: 960, quality: 86, alpha: true },
   // Mid-size artwork icons
   { prefix: 'sprites/CommonSubModule/MapUI/HorseMap/', maxWidth: 960, quality: 86, alpha: true },

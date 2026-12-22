@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import { LOCALES, UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
@@ -105,6 +106,8 @@ const calcJson = JSON.stringify(calcPayload).replace(/</g, '\\u003c');
     <h1 {...headingBind.attrs}>{headingBind.text}</h1>
     <p class="lead" {...subtitleBind.attrs}>{subtitleBind.text}</p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="hotel-rewards" p={p} />
 
   <!-- 1. Season Battle Pass (30 Levels) -->
   <section class="hotel-section" id="battle-pass">

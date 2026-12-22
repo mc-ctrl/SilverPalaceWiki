@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import FilterPills from '../FilterPills.astro';
 import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
@@ -79,6 +80,8 @@ for (const gem of publicGems) {
     <h1 data-i18n="gemSection">{ui.gemSection}</h1>
     <p class="lead" {...subtitleBind.attrs}>{subtitleBind.text}</p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="hotel-gems" p={p} />
 
   <form
     id="cat-filter-form"

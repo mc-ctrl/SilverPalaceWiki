@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import { UI, type Strings } from '../../data/i18n';
 import { PageI18nCollector, type TextBinding } from '../../data/pageI18n';
 import {
@@ -139,6 +140,8 @@ const countsLine = wings
       ))}
     </p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="hotel" p={p} maxInline={4} />
 
   <div class="hotel-quick-tiers arch-frame">
     <span class="hotel-quick-tiers__label" {...quickTiersBind.attrs}>{quickTiersBind.text}</span>

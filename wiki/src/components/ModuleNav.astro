@@ -25,6 +25,7 @@ import { memoryVaultTotal } from '../data/memoryVault';
 import { sparrowMailLetters } from '../data/sparrowMail';
 import { cityAffairsNavCount } from '../data/cityAffairs';
 import { TOTAL_GUIDE_ARTICLES } from '../data/guides';
+import { tutorialEntries } from '../data/tutorials';
 import { changelogEntries } from '../data/changelog';
 import { moduleHref, moduleIcon } from '../data/paths';
 
@@ -84,6 +85,7 @@ const navGroups: Array<{
     labelKey: 'navGroupResearch',
     items: [
       { key: 'guides', labelKey: 'navGuides', count: TOTAL_GUIDE_ARTICLES },
+      { key: 'tutorials', labelKey: 'navTutorials', count: tutorialEntries.length },
     ],
   },
   {

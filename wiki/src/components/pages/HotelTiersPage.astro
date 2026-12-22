@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import HotelScalingCurveSvg from '../HotelScalingCurveSvg.astro';
 import { UI } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
@@ -84,6 +85,8 @@ const legendIcons = mapEventIcons.filter((m) => [1, 2, 3, 4, 6, 8].includes(m.id
     <h1 {...headingBind.attrs}>{headingBind.text}</h1>
     <p class="lead" {...subtitleBind.attrs}>{subtitleBind.text}</p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="hotel-tiers" p={p} />
 
   <!-- Quick Jump Strip -->
   <nav class="hotel-anchor-nav arch-frame" aria-label="Hotel Tiers Navigation">

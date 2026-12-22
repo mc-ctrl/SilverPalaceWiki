@@ -1,0 +1,339 @@
+---
+import Base from '../../layouts/Base.astro';
+import ItemLink from '../ItemLink.astro';
+import { UI } from '../../data/i18n';
+import { PageI18nCollector } from '../../data/pageI18n';
+import {
+  tutorialsData,
+  tutorialById,
+  tutorialCategoryById,
+  tutorialEntries,
+  tutorialCategoryName,
+  tutorialEntryTitle,
+  tutorialStepTitle,
+  tutorialStepHtml,
+  tutorialStepHasDeviceDiff,
+  type TutorialEntry,
+} from '../../data/tutorials';
+import { TUTORIAL_INPUT_DEVICES } from '../../data/tutorialRichText';
+import { TUTORIAL_STRINGS } from '../../data/tutorialStrings';
+import { getRelatedModulesForTutorial } from '../../data/tutorialCrossLinks';
+import { itemById } from '../../data/items';
+import { assetUrl, moduleHref, moduleIcon, tutorialHref } from '../../data/paths';
+
+interface Props {
+  path: string;
+  id: number;
+}
+
+const { path, id } = Astro.props;
+const ui = UI.zh;
+const p = new PageI18nCollector();
+
+const entry: TutorialEntry = tutorialById.get(id)!;
+const category = tutorialCategoryById.get(entry.category_id);
+const catIconUrl = category ? assetUrl(category.icon) : null;
+const navIcon = moduleIcon('tutorials');
+
+const entryIndex = tutorialEntries.findIndex((e) => e.id === id);
+const prevEntry = entryIndex > 0 ? tutorialEntries[entryIndex - 1] : null;
+const nextEntry = entryIndex < tutorialEntries.length - 1 ? tutorialEntries[entryIndex + 1] : null;
+
+const titleBind = p.tf((l) => tutorialEntryTitle(entry, l));
+const catNameBind = p.tf((l) => tutorialCategoryName(entry.category_id, l));
+p.setTitle((l) => `${tutorialEntryTitle(entry, l)} · ${UI[l].navTutorials} · ${UI[l].siteTitle}`);
+
+const backCatBind = p.tf((l) =>
+  TUTORIAL_STRINGS[l].backToCategoryFmt.replace('{cat}', tutorialCategoryName(entry.category_id, l)),
+);
+const prevStepBind = p.tf((l) => TUTORIAL_STRINGS[l].prevStepLabel);
+const nextStepBind = p.tf((l) => TUTORIAL_STRINGS[l].nextStepLabel);
+const stepsNavAttrs = p.bindAttrs({
+  'aria-label': (l) => TUTORIAL_STRINGS[l].stepsListAriaLabel,
+});
+const deviceGroupAttrs = p.bindAttrs({
+  'aria-label': (l) => TUTORIAL_STRINGS[l].deviceGroupLabel,
+});
+const devKbBind = p.tf((l) => TUTORIAL_STRINGS[l].deviceKeyboard);
+const devGpBind = p.tf((l) => TUTORIAL_STRINGS[l].deviceGamepad);
+const devTcBind = p.tf((l) => TUTORIAL_STRINGS[l].deviceTouch);
+const videoNoteBind = p.tf((l) => TUTORIAL_STRINGS[l].videoTextOnlyNote);
+const rewardLabelBind = p.tf((l) => TUTORIAL_STRINGS[l].viewRewardLabel);
+const rewardNoteBind = p.tf((l) => TUTORIAL_STRINGS[l].viewRewardOnceNote);
+const relatedHeadingBind = p.tf((l) => TUTORIAL_STRINGS[l].relatedModulesHeading);
+const zoomAttrs = p.bindAttrs({
+  'aria-label': (l) => TUTORIAL_STRINGS[l].zoomImageLabel,
+  title: (l) => TUTORIAL_STRINGS[l].zoomImageLabel,
+});
+
+const relatedModules = getRelatedModulesForTutorial(entry.id);
+const validRewards = entry.rewards.filter((rw) => itemById.has(rw.id));
+const totalSteps = entry.steps.length;
+
+const preparedSteps = entry.steps.map((step, idx) => {
+  const stepTitleBind = p.tf((l) => tutorialStepTitle(step, l));
+  const counterBind = p.tf((l) =>
+    TUTORIAL_STRINGS[l].stepCounterFmt
+      .replace('{cur}', String(idx + 1))
+      .replace('{total}', String(totalSteps)),
+  );
+  const hasDiff = tutorialStepHasDeviceDiff(step);
+  const imageUrl = step.media.kind === 'image' && step.media.image ? assetUrl(step.media.image) : null;
+  const devicePanes = hasDiff
+    ? TUTORIAL_INPUT_DEVICES.map((dev) => ({
+        device: dev,
+        bind: p.rawHtmlFn((l) => tutorialStepHtml(step, l, dev)),
+      }))
+    : null;
+  const singleBind = hasDiff ? null : p.rawHtmlFn((l) => tutorialStepHtml(step, l, 'keyboard'));
+
+  const initialCaption = `${tutorialEntryTitle(entry, 'zh')} · ${tutorialStepTitle(step, 'zh')} (${idx + 1}/${totalSteps})`;
+  return {
+    step,
+    idx,
+    numLabel: String(idx + 1).padStart(2, '0'),
+    isFirst: idx === 0,
+    stepTitleBind,
+    counterBind,
+    hasDiff,
+    imageUrl,
+    devicePanes,
+    singleBind,
+    initialCaption,
+  };
+});
+
+const prevEntryBind = prevEntry ? p.tf((l) => tutorialEntryTitle(prevEntry, l)) : null;
+const nextEntryBind = nextEntry ? p.tf((l) => tutorialEntryTitle(nextEntry, l)) : null;
+const catNameKey = p.keyFn((l) => tutorialCategoryName(entry.category_id, l));
+const entryTitleKey = p.keyFn((l) => tutorialEntryTitle(entry, l));
+---
+
+<Base
+  title={`${titleBind.text} · ${ui.navTutorials}`}
+  description={titleBind.text}
+  path={path}
+  activeNav="tutorials"
+  dataGeneratedAt={tutorialsData._meta.generated_at}
+  i18n={p}
+  breadcrumbs={[
+    { label: ui.navTutorials, href: moduleHref('tutorials'), i18n: 'navTutorials' },
+    { label: catNameBind.text, href: `${moduleHref('tutorials')}?cat=${entry.category_id}`, tKey: catNameKey },
+    { label: titleBind.text, tKey: entryTitleKey },
+  ]}
+>
+  <header class="tut-detail-bar">
+    <div class="tut-detail-bar__left">
+      {navIcon && (
+        <span class="tint-icon tut-detail-bar__icon" style={`--icon-src: url('${navIcon}')`} aria-hidden="true" />
+      )}
+      <span class="tut-detail-bar__cat">
+        {catIconUrl && (
+          <img src={catIconUrl} alt="" width="18" height="18" loading="lazy" decoding="async" />
+        )}
+        <span {...catNameBind.attrs}>{catNameBind.text}</span>
+      </span>
+      <span class="tut-detail-bar__id mono-num">#{entry.id}</span>
+    </div>
+    <a class="tut-back-link" href={`${moduleHref('tutorials')}?cat=${entry.category_id}`}>
+      <span {...backCatBind.attrs}>{backCatBind.text}</span>
+      <span aria-hidden="true">↗</span>
+    </a>
+  </header>
+
+  <div
+    class:list={['tut-reader', totalSteps === 1 && 'tut-reader--single']}
+    data-tut-reader
+    data-entry-title-zh={titleBind.text}
+    data-entry-title-key={entryTitleKey !== undefined ? String(entryTitleKey) : undefined}
+  >
+    <aside class="tut-aside-head">
+      <div class="tut-aside__head">
+        <h1 class="tut-aside__title" {...titleBind.attrs}>{titleBind.text}</h1>
+      </div>
+
+      {totalSteps > 1 && (
+        <div
+          class="tut-steps-nav"
+          role="tablist"
+          aria-orientation="vertical"
+          {...stepsNavAttrs}
+          data-tut-tablist
+        >
+          {preparedSteps.map((st) => (
+            <button
+              type="button"
+              role="tab"
+              class:list={['tut-steps-nav__btn', st.isFirst && 'is-active']}
+              data-tut-step-btn={String(st.step.id)}
+              data-tut-idx={String(st.idx)}
+              aria-selected={st.isFirst ? 'true' : 'false'}
+              aria-controls={`step-${st.step.id}`}
+              tabindex={st.isFirst ? '0' : '-1'}
+            >
+              <span class="tut-steps-nav__num mono-num">{st.numLabel}</span>
+              <span class="tut-steps-nav__name" {...st.stepTitleBind.attrs}>{st.stepTitleBind.text}</span>
+              <span class="tut-steps-nav__pip" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+    </aside>
+
+    {(validRewards.length > 0 || relatedModules.length > 0) && (
+      <aside class="tut-aside-meta">
+        {validRewards.length > 0 && (
+          <div class="tut-aside__card tut-reward-card">
+            <p class="tut-aside__card-label" {...rewardLabelBind.attrs}>{rewardLabelBind.text}</p>
+            <div class="tut-reward-list">
+              {validRewards.map((rw) => (
+                <ItemLink itemId={rw.id} count={rw.count} p={p} />
+              ))}
+            </div>
+            <p class="tut-aside__card-note" {...rewardNoteBind.attrs}>{rewardNoteBind.text}</p>
+          </div>
+        )}
+
+        {relatedModules.length > 0 && (
+          <div class="tut-aside__card tut-related-card">
+            <p class="tut-aside__card-label" {...relatedHeadingBind.attrs}>{relatedHeadingBind.text}</p>
+            <div class="tut-related-links">
+              {relatedModules.map((mod) => {
+                const modBind = p.tf((l) => mod.label(l));
+                return (
+                  <a class="tut-related-link" href={mod.href}>
+                    <span {...modBind.attrs}>{modBind.text}</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </aside>
+    )}
+
+    <div class="tut-stage">
+      <div class="tut-steps" data-tut-steps>
+        {preparedSteps.map((st) => (
+          <article
+            id={`step-${st.step.id}`}
+            class:list={['tut-step', st.isFirst && 'is-active']}
+            data-tut-step={String(st.step.id)}
+            data-tut-idx={String(st.idx)}
+            data-media-kind={st.step.media.kind}
+            tabindex="-1"
+          >
+            {st.imageUrl && (
+              <div class="tut-step__media">
+                <button
+                  type="button"
+                  class="tut-media-btn"
+                  data-tut-lightbox-btn
+                  data-lightbox-src={st.imageUrl}
+                  data-lightbox-original={st.imageUrl}
+                  data-lightbox-caption={st.initialCaption}
+                  {...zoomAttrs}
+                >
+                  <img
+                    class="tut-media-img"
+                    src={st.imageUrl}
+                    alt=""
+                    loading={st.isFirst ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                  <span class="tut-media-zoom" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="9" cy="9" r="5.5" />
+                      <path d="M13.2 13.2 17 17" />
+                      <path d="M9 6.8v4.4M6.8 9h4.4" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+            )}
+
+            <div class="tut-step__content">
+              <p class="tut-step__counter mono-num" {...st.counterBind.attrs}>{st.counterBind.text}</p>
+              <h2 class="tut-step__title" data-tut-step-title {...st.stepTitleBind.attrs}>
+                {st.stepTitleBind.text}
+              </h2>
+
+              {st.hasDiff && st.devicePanes ? (
+                <>
+                  <div class="tut-device-switch" role="group" {...deviceGroupAttrs} data-tut-device-switch>
+                    <button type="button" class="tut-device-btn active" data-tut-device-btn="keyboard" aria-pressed="true">
+                      <span {...devKbBind.attrs}>{devKbBind.text}</span>
+                    </button>
+                    <button type="button" class="tut-device-btn" data-tut-device-btn="gamepad" aria-pressed="false">
+                      <span {...devGpBind.attrs}>{devGpBind.text}</span>
+                    </button>
+                    <button type="button" class="tut-device-btn" data-tut-device-btn="touch" aria-pressed="false">
+                      <span {...devTcBind.attrs}>{devTcBind.text}</span>
+                    </button>
+                  </div>
+                  {st.devicePanes.map((pane) => (
+                    <div
+                      class="prose tut-step__prose"
+                      data-tut-device-pane={pane.device}
+                      hidden={pane.device !== 'keyboard'}
+                      {...pane.bind.attrs}
+                      set:html={pane.bind.html}
+                    />
+                  ))}
+                </>
+              ) : (
+                st.singleBind && (
+                  <div
+                    class="prose tut-step__prose"
+                    {...st.singleBind.attrs}
+                    set:html={st.singleBind.html}
+                  />
+                )
+              )}
+
+              {st.step.media.kind === 'video' && (
+                <p class="tut-video-note" {...videoNoteBind.attrs}>{videoNoteBind.text}</p>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {totalSteps > 1 && (
+        <div class="tut-step-pager" data-tut-step-pager hidden>
+          <button type="button" class="tut-step-pager__btn" data-tut-prev disabled>
+            <span aria-hidden="true">‹</span>
+            <span {...prevStepBind.attrs}>{prevStepBind.text}</span>
+            <span class="tut-step-pager__name" data-tut-prev-name />
+          </button>
+          <button type="button" class="tut-step-pager__btn tut-step-pager__btn--next" data-tut-next>
+            <span class="tut-step-pager__name" data-tut-next-name />
+            <span {...nextStepBind.attrs}>{nextStepBind.text}</span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+      )}
+    </div>
+  </div>
+
+  <nav class="pager">
+    {prevEntry && prevEntryBind && (
+      <a href={tutorialHref(prevEntry.id)}>
+        <span class="dir" data-i18n="prevLabel">{ui.prevLabel}</span>
+        <span class="pg-name" {...prevEntryBind.attrs}>{prevEntryBind.text}</span>
+      </a>
+    )}
+    {nextEntry && nextEntryBind && (
+      <a href={tutorialHref(nextEntry.id)} style="text-align: right">
+        <span class="dir" data-i18n="nextLabel">{ui.nextLabel}</span>
+        <span class="pg-name" {...nextEntryBind.attrs}>{nextEntryBind.text}</span>
+      </a>
+    )}
+  </nav>
+
+  <script>
+    import '../../scripts/tabs-a11y';
+    import '../../scripts/tutorial-detail';
+  </script>
+</Base>

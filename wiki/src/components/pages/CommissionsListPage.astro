@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import FilterPills, { type FilterPillOption } from '../FilterPills.astro';
 import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
@@ -72,6 +73,8 @@ const milestoneBind = p.tf((l) => COMMISSION_STRINGS[l].milestoneBadge);
       {fmt(ui.commissionsSubtitle, subtitleVars)}
     </p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="commissions" p={p} />
 
   <form class="arch-filter" role="search" data-cm-filter>
     <div class="arch-filter__top">

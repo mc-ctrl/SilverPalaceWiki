@@ -82,6 +82,7 @@ export const CHANGELOG_MODULE_ORDER: readonly string[] = [
   'sparrow-mail',
   'city-affairs',
   'guides',
+  'tutorials',
 ];
 
 export const MODULE_NAV_LABEL_KEY: Record<string, keyof Strings> = {
@@ -101,6 +102,7 @@ export const MODULE_NAV_LABEL_KEY: Record<string, keyof Strings> = {
   'sparrow-mail': 'navSparrowMail',
   'city-affairs': 'navCityAffairs',
   guides: 'navGuides',
+  tutorials: 'navTutorials',
 };
 
 /**

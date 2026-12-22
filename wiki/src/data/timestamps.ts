@@ -41,6 +41,7 @@ export const MODULE_GENERATED_AT: Record<string, string> = {
   'memory-vault': readGeneratedAt('memory_vault.json'),
   'sparrow-mail': readGeneratedAt('sparrow_mail.json'),
   'city-affairs': readGeneratedAt('city_affairs.json'),
+  tutorials: readGeneratedAt('tutorials.json'),
   changelog: latestChangelogEntry?.date ?? '',
 };
 

@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import ViewToggle from '../ViewToggle.astro';
 import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
@@ -111,6 +112,8 @@ p.setTitle((l) => `${UI[l].sparrowMailTitle} · ${UI[l].siteTitle}`);
       </a>
     </div>
   </header>
+
+  <RelatedTutorialsStrip routeKey="sparrow-mail" p={p} />
 
   <div class="sm-filter-bar">
     <div class="sm-filter-row">

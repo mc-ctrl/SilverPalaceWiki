@@ -75,6 +75,7 @@ const MODULE_NAV_KEY: Record<string, keyof Strings> = {
   'sparrow-mail': 'navSparrowMail',
   'city-affairs': 'navCityAffairs',
   guides: 'navGuides',
+  tutorials: 'navTutorials',
   commissions: 'navCommissions',
   changelog: 'navChangelog',
 };
@@ -95,6 +96,7 @@ const MODULE_ZH_FALLBACK: Record<string, string> = {
   'sparrow-mail': '雀鸟邮件',
   'city-affairs': '城中动向',
   guides: '攻略',
+  tutorials: '教程百科',
   commissions: '委托',
   changelog: '更新日志',
 };
@@ -107,6 +109,7 @@ const MODULE_WEIGHT: Record<string, number> = {
   reactor: 7,
   equipment: 6,
   enemies: 5,
+  tutorials: 5,
   dungeons: 4,
   abyss: 4,
   'sparrow-mail': 4,

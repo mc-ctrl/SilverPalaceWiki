@@ -21,7 +21,7 @@ npm run build         # Full prebuild + astro build + check-links.mjs + unit tes
 npm run preview       # Preview dist/ locally
 npm run check:links   # Run strict case-sensitive link, i18n bounds, semantic & CF Pages gate checks
 npm run sync:changelog # Inspect local git log and append draft changelog skeletons (--write / --ignore)
-npm run test          # Run rich-text parser unit tests
+npm run test          # Run unit tests (rich-text, cultivation, equipment & tutorial 3-device parser)
 ```
 
 ## Key Maintainer Conventions

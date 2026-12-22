@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import FilterPills from '../FilterPills.astro';
 import ViewToggle from '../ViewToggle.astro';
 import { UI, fmt } from '../../data/i18n';
@@ -95,6 +96,8 @@ const searchPhAttrs = p.bindAttrs({
       {fmt(ui.charactersSubtitle, { n: total })}
     </p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="characters" p={p} />
 
   <form id="ch-filter-form" class="arch-filter" role="search" data-character-filter>
     <div class="arch-filter__top">

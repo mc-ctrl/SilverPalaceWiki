@@ -129,5 +129,7 @@
   "HotelDifficultyCount": 16,
   "DungeonDropHasPreview": 156,
   "DungeonDropHasDetail": 120,
-  "DungeonDropPreviewOnly": 36
+  "DungeonDropPreviewOnly": 36,
+  "TutorialCount": 110,
+  "TutorialPageCount": 233
 }

@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripRichText } from '../src/data/richText.ts';
+import { stripTutorialRichText } from '../src/data/tutorialRichText.ts';
 import { LOCALES, UI } from '../src/data/i18n.ts';
 import { MEMORY_VAULT_STRINGS } from '../src/data/memoryVaultStrings.ts';
 import { CITY_AFFAIRS_STRINGS } from '../src/data/cityAffairsStrings.ts';
@@ -98,6 +99,7 @@ export function buildSearchIndexes() {
     'sparrow-mail',
     'city-affairs',
     'guides',
+    'tutorials',
     ...(includeCommissions ? ['commissions'] : []),
     'changelog',
   ];
@@ -215,6 +217,13 @@ export function buildSearchIndexes() {
   const smLetters = [...(rawSparrowMail.letters ?? [])];
 
   const rawCityAffairs = readJson('city_affairs.json');
+
+  const rawTutorials = readJson('tutorials.json');
+  const tutCatById = new Map((rawTutorials.categories ?? []).map((c) => [c.id, c]));
+  const tutTexts = rawTutorials.texts ?? {};
+  const tutEntries = [...(rawTutorials.entries ?? [])].sort(
+    (a, b) => a.category_id - b.category_id || a.id - b.id,
+  );
 
   let commissionPlacements = [];
   let taskTypeById = new Map();
@@ -638,6 +647,46 @@ export function buildSearchIndexes() {
           `${combatGuide.column}/${combatGuide.slug}`,
           '',
         ]);
+      }
+    }
+
+    // 9b: tutorials (110 catalog entries + direct anchor hits for distinct step sub-titles)
+    const tutModIdx = modules.indexOf('tutorials');
+    if (tutModIdx >= 0) {
+      const tutText = (tid) => {
+        const loc = tutTexts[String(tid)];
+        if (!loc) return '';
+        const raw = loc[lang]?.trim() || loc.zh?.trim() || '';
+        return stripTutorialRichText(raw, lang, 'keyboard');
+      };
+      for (const entry of tutEntries) {
+        const cat = tutCatById.get(entry.category_id);
+        const catName = textOf(cat?.names, lang);
+        const catIcon = toShortIcon(cat?.icon);
+        const mainTitle = tutText(entry.title_id) || `Tutorial ${entry.id}`;
+        const distinctSubSteps = [];
+        const seenTitles = new Set([mainTitle]);
+        for (const step of entry.steps ?? []) {
+          const stTitle = tutText(step.title_id);
+          if (stTitle && !seenTitles.has(stTitle)) {
+            seenTitles.add(stTitle);
+            distinctSubSteps.push({ step, title: stTitle });
+          }
+        }
+        const subParts = [catName, `${(entry.steps ?? []).length}p`, ...distinctSubSteps.map((x) => x.title)].filter(Boolean);
+        rows.push([tutModIdx, entry.id, mainTitle, subParts.join(' · '), 0, '', catIcon]);
+
+        for (const { step, title: stTitle } of distinctSubSteps) {
+          rows.push([
+            tutModIdx,
+            `step-${step.id}`,
+            stTitle,
+            [mainTitle, catName].filter(Boolean).join(' · '),
+            0,
+            `${entry.id}/#`,
+            catIcon,
+          ]);
+        }
       }
     }
 

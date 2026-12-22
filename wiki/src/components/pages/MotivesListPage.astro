@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import FilterPills from '../FilterPills.astro';
 import ViewToggle from '../ViewToggle.astro';
 import { UI, fmt } from '../../data/i18n';
@@ -70,6 +71,8 @@ const souvenirLabelBind = p.tf((l) => motiveTypeLabel(2, l));
       {fmt(ui.motivesSubtitle, { n: total })}
     </p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="motives" p={p} />
 
   <form id="mv-filter-form" class="arch-filter" role="search" data-motives-filter>
     <div class="arch-filter__top">

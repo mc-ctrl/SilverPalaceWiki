@@ -20,7 +20,7 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 
 | Module | Route | Scope |
 |---|---|---|
-| **Characters** | `/characters/` | 21 playable characters with 86-state Lv.1–80 stats (panel integer / exact value toggle), interactive cultivation delta planner, skill multipliers & attack poise/stun/buildup parameters, talent backlinks, personas, outfits, same-identity Motives, **Reactor recommended catalysts**, **Hilbert's Hotel character profiles & assist skills**, and **City Affairs Intel Zone skills & Scarlet Gambit decks** |
+| **Characters** | `/characters/` | 21 playable characters with 86-state Lv.1–80 stats (panel integer / exact value toggle), interactive cultivation delta planner, skill multipliers & attack poise/stun/buildup parameters, talent backlinks, **Psyche showcase** (79 transparent diamond artworks w/ Lightbox full-res zoom, gold/silver Roman badges, Step-by-Step / Compare All 6 dual views & per-stage `#char-persona-1..6` deep links), outfits, same-identity Motives, **Reactor recommended catalysts**, **Hilbert's Hotel character profiles & assist skills**, and **City Affairs Intel Zone skills & Scarlet Gambit decks** |
 | **Acquaintances** | `/acquaintances/` | Standalone hub for all 19 non-protagonist Acquaintances (4 hash tabs: `#roster`, `#gifts` 27-gift bidirectional matrix, `#gallery` 9 Silvernia Ramble spots + 7 Rendezvous quests + 24 dual-protagonist Memoir CGs, `#rules` 9 daily Trust EXP activities + 5 Detective Office spots + 5 official rules) and 19 dedicated dossiers |
 | **Motives** | `/motives/` | 72 Motives (70 Normal + 2 Deep Motives) with Lv.1–80 panel/exact growth, cultivation delta planner & recovered EXP (Deep Motives cap at Ascension 6 / Resonation 1 and are non-consumable), full 12-language Resonation effects synced with sub-stats, up to Ascension 7 Heart Mystery art & lore, plus matching-character and bundle source backlinks |
 | **Equipment** | `/equipment/` | 64 Implements (covering 1,280 Lv.20–70 × 1–5★ variants with panel/exact toggle, 0–5 refine sliders, dynamic salvage refund & comparison matrices), 29 Epiphanies (covering 145 active 1–5★ variants with rarity & 0–5 study switchers, unified matrices, dual-pool Addenda conditional probabilities, pity rules, interactive epilogues & Hilbert's Hotel 5★ source binding), and 16 four-piece Suit sets (official ensemble icons, dungeon previews & client auto-equip references) |
@@ -36,13 +36,14 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 | **Sparrow Mail** | `/sparrow-mail/` | 36 live 12-language letters (Personal 25 / Archive 8 / Records 3, with 47 player replies, 40 character follow-up branches, 3 wax-sealed dispatches, and live protagonist perspective switching), cross-linked with Acquaintances, 14 Commissions, 19 special-letter Items, Hilbert's Hotel, and City Affairs |
 | **City Affairs** | `/city-affairs/` | 44 dedicated pages (7 hubs + 37 stage detail pages) covering Popularity Lv.1–10 rewards & Free Time rules, **Curio Exchange** (Shop 302 · 71 items + interactive **Budget Checklist**), **Intel Zone** (4 salons, 15 character skills + **Output & Security Estimator**), **Scarlet Gambit** (72 Informants w/ 5-edition price toggle, 18 Tarots, 9 Lagers, 8 Buffs, 9 Poker Hands w/ Lv.1–20 slider, 20 Sojourn levels, and **23 stage detail pages** w/ SVG score curves, 484 round breakdowns, Tableside Shop Fate odds & cross-deck switchers), **Coffeehouse** (**8 stage detail pages** w/ exact spawn timelines, scoring formula, 50-tier Peak Hours calculator & 132 searchable orders), **Royal Equestrian Tournament** (**6 track detail pages** w/ interactive SVG layouts, 1st/2nd/3rd placement rewards, 4-view map galleries & AI rubber-banding curves), and **Uncover the Perilous Personage** (authoritative districts, expandable battle waves, chest coin yields & 157 observation barrages); bidirectionally cross-linked across 7 existing modules |
 | **Mechanics Guides** | `/guides/` | Bilingual (CN / EN) Combat Mechanics & Data Monograph with SSR KaTeX formulas and lossless diagrams |
+| **Tutorials** | `/tutorials/` | 110 in-game tutorials across 4 categories (Explore 37 / System 18 / Combat 13 / Gameplay 42), 233 pages (122 original transparent-corner images w/ Lightbox zoom + 111 text-guide video pages), 3-device control switcher (Keyboard & Mouse / Controller / Touch w/ 12-language semantic `<kbd>` chips on all 13 differing pages), Ctrl+K sub-title `#step-*` deep links, and 34 verified bidirectional cross-module links across 21 wiki pages |
 | **Changelog** | `/changelog/` | Game-version milestone timeline (`v1.0.0.17` → `v1.0.0.36`) with bilingual summaries, category/module/keyword filters, GitHub commit references, and an automated homepage digest |
 
 ---
 
 ## Architecture Highlights
 
-- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (3,943 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
+- **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (4,057 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
   1. Content-hashed global UI dictionaries (`/i18n/{lang}.<hash>.json`),
   2. Minimal per-page differential translation payloads (`<script id="page-i18n" type="application/json">`),
   3. On-demand hashed list/dialogue payloads (`/data/*-{lang}.<hash>.json`), including 48 City Affairs lazy bundles and 220 bucketed commission-dialogue chunks.
@@ -61,7 +62,7 @@ This open-source repository tracks the static website source, build/verification
 ├── LICENSE                  # GPL-3.0 license (applies to original website code & scripts)
 ├── README.md                # English documentation
 ├── README.zh-CN.md          # Simplified Chinese documentation
-├── WikiOutput/              # 19 canonical structured JSON datasets (+ index.json) consumed by Astro
+├── WikiOutput/              # 20 canonical structured JSON datasets (+ index.json) consumed by Astro
 │   ├── index.json
 │   ├── characters.json
 │   ├── reactor.json
@@ -71,6 +72,7 @@ This open-source repository tracks the static website source, build/verification
 │   ├── hotel.json
 │   ├── commissions.json
 │   ├── commissions_dialogues.json
+│   ├── tutorials.json
 │   └── ...
 └── wiki/                    # Astro 5 static site project
     ├── astro.config.mjs
@@ -118,7 +120,7 @@ Note that `copy-icons.mjs`, `sync-guides.mjs`, and `build-cjk-fonts.mjs` automat
 
 ## Contributing
 
-Contributions are welcome for frontend improvements, accessibility, styling, multi-language UI translations (`wiki/src/data/i18n.ts`, `wiki/src/data/dungeonStrings.ts`, `wiki/src/data/hotelStrings.ts`, `wiki/src/data/commissionStrings.ts`, `wiki/src/data/cityAffairsStrings.ts`, and `wiki/src/data/changelogStrings.ts`), and bug/mechanics corrections.
+Contributions are welcome for frontend improvements, accessibility, styling, multi-language UI translations (`wiki/src/data/i18n.ts`, `wiki/src/data/characterMotiveStrings.ts`, `wiki/src/data/dungeonStrings.ts`, `wiki/src/data/hotelStrings.ts`, `wiki/src/data/commissionStrings.ts`, `wiki/src/data/cityAffairsStrings.ts`, `wiki/src/data/tutorialStrings.ts`, and `wiki/src/data/changelogStrings.ts`), and bug/mechanics corrections.
 
 Before opening a pull request, please verify from inside `wiki/`:
 

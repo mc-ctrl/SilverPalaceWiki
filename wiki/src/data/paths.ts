@@ -89,6 +89,7 @@ export function moduleIcon(key: string): string | null {
     'sparrow-mail': '/icons/Title/icon_title_Carrier_Pigeon.png',
     'city-affairs': '/icons/Title/icon_title_IntelligenceCenter.png',
     guides: '/icons/Title/icon_title_tutorial.png',
+    tutorials: '/icons/Menu/icon_menu_tutorial.png',
   };
   return icons[key] ? assetUrl(icons[key])! : null;
 }
@@ -310,6 +311,14 @@ export function acquaintanceGiftsHref(id: number): string {
 
 export function sparrowMailHref(id: number): string {
   return siteHref(`/sparrow-mail/${id}`);
+}
+
+export function tutorialHref(id: number): string {
+  return siteHref(`/tutorials/${id}`);
+}
+
+export function tutorialStepHref(id: number, stepId: number): string {
+  return `${siteHref(`/tutorials/${id}`)}#step-${stepId}`;
 }
 
 export function characterSubHref(id: number, kind: 'talents'): string {

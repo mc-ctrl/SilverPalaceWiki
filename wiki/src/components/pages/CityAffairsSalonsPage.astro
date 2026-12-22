@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import ItemLink from '../ItemLink.astro';
 import { UI } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
@@ -92,6 +93,8 @@ const pageTitle = p.setTitle((l) => `${CITY_AFFAIRS_STRINGS[l].salonsTitle} · $
     <h1 {...titleBind.attrs}>{titleBind.text}</h1>
     <p class="lead" {...leadBind.attrs}>{leadBind.text}</p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="city-affairs-salons" p={p} />
 
   <div id="ca-salons-root">
     <!-- Calculator -->

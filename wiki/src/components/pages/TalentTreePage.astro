@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import ItemIcon from '../ItemIcon.astro';
 import EquipmentCard from '../EquipmentCard.astro';
 import { UI } from '../../data/i18n';
@@ -71,6 +72,8 @@ const freeResetBind = p.tf((l) => HOTEL_NEW_STRINGS[l].talentFreeResetNote);
     <p class="eyebrow">HILBERT HOTEL · SCHEMATIC</p>
     <h1 data-i18n="talentSection">{ui.talentSection}</h1>
   </div>
+
+  <RelatedTutorialsStrip routeKey="hotel-talents" p={p} />
 
   <div class="hotel-summary-strip arch-frame">
     <div class="hotel-summary-strip__cell">

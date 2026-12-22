@@ -1,0 +1,68 @@
+---
+import type { PageI18nCollector } from '../data/pageI18n';
+import { tutorialById, tutorialEntryTitle } from '../data/tutorials';
+import { TUTORIAL_STRINGS } from '../data/tutorialStrings';
+import { getRelatedTutorialsForRoute, type TutorialRouteKey } from '../data/tutorialCrossLinks';
+import { moduleIcon, tutorialHref } from '../data/paths';
+
+interface Props {
+  routeKey: TutorialRouteKey;
+  p: PageI18nCollector;
+  maxInline?: number;
+}
+
+const { routeKey, p, maxInline = 4 } = Astro.props;
+
+const tutorialIds = getRelatedTutorialsForRoute(routeKey).filter((id) => tutorialById.has(id));
+const headingBind = p.tf((l) => TUTORIAL_STRINGS[l].inGameTutorialsHeading);
+const navIcon = moduleIcon('tutorials');
+
+const inlineIds = tutorialIds.slice(0, maxInline);
+const extraIds = tutorialIds.slice(maxInline);
+const moreBind =
+  extraIds.length > 0
+    ? p.tf((l) => TUTORIAL_STRINGS[l].moreTutorialsSummaryFmt.replace('{n}', String(extraIds.length)))
+    : null;
+---
+
+{tutorialIds.length > 0 && (
+  <aside class="tut-strip" data-related-tutorials={routeKey}>
+    <div class="tut-strip__head">
+      {navIcon && (
+        <span class="tint-icon tut-strip__icon" style={`--icon-src: url('${navIcon}')`} aria-hidden="true" />
+      )}
+      <span class="tut-strip__label" {...headingBind.attrs}>{headingBind.text}</span>
+    </div>
+    <div class="tut-strip__links">
+      {inlineIds.map((id) => {
+        const entry = tutorialById.get(id)!;
+        const titleBind = p.tf((l) => tutorialEntryTitle(entry, l));
+        return (
+          <a class="tut-strip__pill" href={tutorialHref(id)}>
+            <span {...titleBind.attrs}>{titleBind.text}</span>
+            <span class="tut-strip__arrow" aria-hidden="true">→</span>
+          </a>
+        );
+      })}
+      {extraIds.length > 0 && moreBind && (
+        <details class="tut-strip__more">
+          <summary class="tut-strip__more-btn">
+            <span {...moreBind.attrs}>{moreBind.text}</span>
+          </summary>
+          <div class="tut-strip__more-list">
+            {extraIds.map((id) => {
+              const entry = tutorialById.get(id)!;
+              const titleBind = p.tf((l) => tutorialEntryTitle(entry, l));
+              return (
+                <a class="tut-strip__pill" href={tutorialHref(id)}>
+                  <span {...titleBind.attrs}>{titleBind.text}</span>
+                  <span class="tut-strip__arrow" aria-hidden="true">→</span>
+                </a>
+              );
+            })}
+          </div>
+        </details>
+      )}
+    </div>
+  </aside>
+)}

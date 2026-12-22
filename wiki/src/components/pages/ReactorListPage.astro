@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import RelatedTutorialsStrip from '../RelatedTutorialsStrip.astro';
 import ViewToggle from '../ViewToggle.astro';
 import { UI } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
@@ -145,6 +146,8 @@ p.setTitle((l) => `${UI[l].reactorTitle} · ${UI[l].siteTitle}`);
     </div>
     <p class="lead" data-i18n="reactorSubtitle">{ui.reactorSubtitle}</p>
   </div>
+
+  <RelatedTutorialsStrip routeKey="reactor" p={p} />
 
   <div class="rx-disambig arch-frame">
     <p class="rx-disambig__lead" {...disambigLeadBind.attrs}>{disambigLeadBind.text}</p>

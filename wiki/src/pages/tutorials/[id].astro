@@ -1,0 +1,18 @@
+---
+import TutorialDetailPage from '../../components/pages/TutorialDetailPage.astro';
+import { tutorialEntries } from '../../data/tutorials';
+
+export function getStaticPaths() {
+  return tutorialEntries.map((entry) => ({
+    params: { id: String(entry.id) },
+    props: { id: entry.id },
+  }));
+}
+
+interface Props {
+  id: number;
+}
+
+const { id } = Astro.props;
+---
+<TutorialDetailPage path={`/tutorials/${id}/`} id={id} />
