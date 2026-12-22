@@ -6,10 +6,10 @@
       "version": "1.0.0.36",
       "anchor": "v-1-0-0-36",
       "dateFrom": "2026-12-21",
-      "dateTo": "2026-12-21",
+      "dateTo": "2026-12-22",
       "headline": {
-        "zh": "同步公测 1.0.0.36 数据，陆续上线城中动向（含 37 个关卡详情页）、雀鸟邮件、独立同谋大厅、希尔伯特旅馆 8 大馆区与更新日志模块，并完成历练与假想实验模块重构升级。",
-        "en": "Synced Release 1.0.0.36 data, launched City Affairs (with 37 stage pages), Sparrow Mail, the standalone Acquaintances hub, the 8-wing Hilbert's Hotel overhaul, and the Changelog module, and rebuilt Challenges & Thought Experiment."
+        "zh": "同步公测 1.0.0.36 数据，上线城中动向、雀鸟邮件、独立同谋大厅、希尔伯特旅馆 8 大馆区与更新日志模块，并完成历练、假想实验及角色/动机全模块重构升级。",
+        "en": "Synced Release 1.0.0.36 data, launched City Affairs, Sparrow Mail, the standalone Acquaintances hub, the 8-wing Hilbert's Hotel overhaul, and Changelog, and rebuilt Challenges, Thought Experiment, and Characters & Motives."
       }
     },
     {
@@ -64,6 +64,57 @@
     }
   ],
   "entries": [
+    {
+      "id": "2026-12-22-characters-motives-overhaul",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-22",
+      "type": "refactor",
+      "modules": [
+        "characters",
+        "motives",
+        "items",
+        "guides"
+      ],
+      "title": {
+        "zh": "重构升级角色与动机模块：统一属性与数值口径、新增养成差额计算器、补全深层动机与 12 语共感",
+        "en": "Characters & Motives Overhaul: Unified Stat Rules, Cultivation Planner, Deep Motives & 12-Language Resonation"
+      },
+      "summary": {
+        "zh": "全面重构 21 名实装角色（含天赋页）与 72 件动机的数据结构与交互体验：默认对齐游戏面板取整并提供计算原值切换，新增养成差额规划器与最优经验换算，补齐深层动机 6 阶上限与 12 语共感效果，修正天赋/本性异常属性与时装标签，并打通物品页双向反查与全站搜索同 ID 合并。",
+        "en": "Rebuilt all 21 playable Characters (including Talent trees) and 72 Motives: aligned default stats to in-game panel rounding with an exact-value toggle, added a Cultivation Delta Planner with optimal EXP conversion, separated Deep Motives with full 12-language Resonation copy, fixed attribute/outfit labels, and connected bidirectional item backlinks and deduplicated global search."
+      },
+      "highlights": [
+        {
+          "zh": "数值与属性口径全站统一：滑块严格按等级与突破/升格阶联合查表，默认展示面板整数并支持一键切换 4 位计算原值与多语本地化格式；修正「击破增势」平值（50 点）与「谐振抗性穿透」（+8% / +15%）全 12 语显示，时装标签精准区分「无法用于战斗」与「含入战及变身特效」。",
+          "en": "Unified stat & attribute precision: sliders resolve exact (tier, level) boundaries with a panel-integer vs. 4-decimal exact toggle and locale-aware number formatting; fixed Break Exploit (+50 flat) and Resonance RES Penetration (+8% / +15%) across all 12 languages, and aligned outfit badges strictly to in-game rules."
+        },
+        {
+          "zh": "新增养成差额计算器与动作化突破表：角色与动机详情页内置「当前 → 目标」差额计算器（角色支持 17 个技能/属性天赋节点合并统计），采用最优溢出经验书换算，突破/升格表补全危情等级门槛并保留动机 6→7 钥匙解锁步骤。",
+          "en": "Added interactive Cultivation Delta Planner & action-step ascension tables: calculates net EXP, Ounces, optimal EXP books, and merged breakthrough + 17-node talent materials, with Crisis Level gates and the 6→7 Motive skin-key step preserved."
+        },
+        {
+          "zh": "深层动机与 12 语共感补全：正式区分 2 件「深层动机」（升格封顶 6 阶、共感封顶 1 阶、不可消耗/分解且隐藏回收经验），补齐全部 72 件动机的 12 语共感效果与 Hero 1–5 阶副属性实时联动，并同步收窄战斗机制导论表述。",
+          "en": "Separated 2 Deep Motives (capped at Ascension 6 / Resonation 1, non-consumable/non-decomposable, no recycle EXP), localized all 72 Motives' Resonation effects across 12 languages with live Hero 1–5 sub-stat sync, and aligned the Combat Mechanics Guide."
+        },
+        {
+          "zh": "检索、跨模块反查与无障碍全面增强：角色技能滑块默认落点 Lv.10 并与天赋节点双向直链，角色/动机列表支持编号、技能名、懒加载 12 语共感/简介搜索与 URL 筛选持久化；物品页补齐动机、双主角特质与 3 个自选礼盒反查，全站搜索合并同 ID 动机与物品，同时通过 1,392 组合窄屏零溢出、键盘页签与无 JS 降级验收。",
+          "en": "Enhanced search, cross-links & accessibility: skills default to Lv.10 with bidirectional talent links; Character & Motive lists support ID, skill-name, and lazy 12-language effect/lore search with URL sync; Items link back to Motives, protagonist traits, and 3 choice boxes; global search merges same-ID Motive/Item hits; verified zero overflow across 1,392 narrow-screen combos, ARIA keyboard tabs, and no-JS fallback."
+        }
+      ],
+      "links": [
+        { "href": "/characters/", "moduleKey": "characters" },
+        { "href": "/motives/", "moduleKey": "motives" },
+        { "href": "/items/", "moduleKey": "items" },
+        { "href": "/guides/", "moduleKey": "guides" }
+      ],
+      "commits": [
+        {
+          "hash": "789b3bd18944d5c3d2e6e2645618e5120d623c5f",
+          "short": "789b3bd",
+          "committedAt": "2026-12-22T10:52:15+08:00"
+        }
+      ]
+    },
     {
       "id": "2026-12-21-dungeons-abyss-overhaul",
       "gameVersion": "1.0.0.36",
@@ -1089,6 +1140,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "cb094a8b46184ae6fad32d338326c79438875e10",
+      "short": "cb094a8",
+      "reason": "Changelog sync commit only"
+    },
     {
       "hash": "9d1925e730c7d6dce83e6f3c5979b881326a8761",
       "short": "9d1925e",
