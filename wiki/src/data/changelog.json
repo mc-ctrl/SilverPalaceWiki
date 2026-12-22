@@ -8,8 +8,8 @@
       "dateFrom": "2026-12-21",
       "dateTo": "2026-12-22",
       "headline": {
-        "zh": "同步公测 1.0.0.36 数据，上线城中动向、雀鸟邮件、独立同谋大厅、希尔伯特旅馆 8 大馆区与更新日志模块，并完成历练、假想实验及角色/动机全模块重构升级。",
-        "en": "Synced Release 1.0.0.36 data, launched City Affairs, Sparrow Mail, the standalone Acquaintances hub, the 8-wing Hilbert's Hotel overhaul, and Changelog, and rebuilt Challenges, Thought Experiment, and Characters & Motives."
+        "zh": "同步公测 1.0.0.36 数据，上线城中动向、雀鸟邮件、独立同谋大厅、希尔伯特旅馆 8 大馆区与更新日志模块，并完成历练、假想实验、角色/动机及装备全模块重构升级。",
+        "en": "Synced Release 1.0.0.36 data, launched City Affairs, Sparrow Mail, the standalone Acquaintances hub, the 8-wing Hilbert's Hotel overhaul, and Changelog, and rebuilt Challenges, Thought Experiment, Characters & Motives, and Equipment."
       }
     },
     {
@@ -64,6 +64,57 @@
     }
   ],
   "entries": [
+    {
+      "id": "2026-12-22-equipment-overhaul",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-22",
+      "type": "refactor",
+      "modules": [
+        "equipment",
+        "items",
+        "characters",
+        "guides"
+      ],
+      "title": {
+        "zh": "重构升级装备模块：补齐 16 套行装官方立绘与数据闭环、统一面板/计算原值口径、新增动态分解与自动穿戴反查",
+        "en": "Equipment Overhaul: Complete 16 Implement Sets with Official Art, Panel/Exact Stat Toggle, Dynamic Decomposition & Auto-Equip Cross-References"
+      },
+      "summary": {
+        "zh": "全面重构 64 组行装、29 组启示与 16 套行装套装的数据闭环与查数体验：补齐 14–16 号套装并换用官方组合立绘、移除 2 件套误标，统一默认面板截断与一键计算原值切换，新增精炼/研读材料费用、动态分解返还（含启示累计附记次数 N）、旅馆 5★ 精准来源与 21 名角色双向自动穿戴参考，并打通 8 位编号直达、Ctrl+K 单行合并与双语机制导论口径同步。",
+        "en": "Rebuilt all 64 Implement groups, 29 Epiphany groups, and 16 Implement Sets: completed Sets 14–16 with official ensemble artwork and accurate 4-piece rules, unified panel truncation with a one-click exact-value toggle, added live refinement/study costs, dynamic decomposition refunds (including Epiphany Addenda count N), 5★-bound Hilbert's Hotel sources, bidirectional Auto-Equip Top 3 references across 21 playable Characters, exact 8-digit ID lookup with deduplicated Ctrl+K search, and synchronized bilingual guide terminology."
+      },
+      "highlights": [
+        {
+          "zh": "16 套行装完整闭环与官方立绘：补全 14 号「街头泥土联盟」、15 号「天生银汤匙」与 16 号「群花与命运」三套四件套数据与关联历练副本入口，全部 16 套换用官方历练预览组合立绘（校准 14↔16 交叉映射）并移除 2 件套误标，96 件套装预览物品全部连通对应套装详情页。",
+          "en": "Complete 16 Implement Sets with official artwork: added Sets 14–16 with accurate 4-piece effects and Challenge backlinks, replaced repeated placeholder icons with official ensemble art across all 16 sets (verifying the 14↔16 mapping), removed erroneous 2-piece badges, and linked all 96 preview items to their Set pages."
+        },
+        {
+          "zh": "数值、分解与养成费用全链路对齐：列表卡与详情页默认采用实机面板口径（定值向下取整、百分比截断至两位小数），详情页支持一键切换「计算原值」同步刷新查数区与对照矩阵并随语言动态格式化；滑块下方新增精炼/研读材料条件与盎司费用，分解返还随滑块实时拆分「基础 + 养成增量」，启示页另增历史累计附记次数 N 步进器按 30% 向上取整合并汇总。",
+          "en": "Aligned stat precision, decomposition & upgrade costs: default display matches in-game panel truncation with a one-click Exact Value toggle updating both stat cards and comparison matrices in locale-aware formats; added live refinement/study material rules and Ounce costs beneath sliders, dynamic Base + Upgrade decomposition breakdowns, and a transient Addenda count (N) stepper merging 30% ceil refunds on Epiphanies."
+        },
+        {
+          "zh": "精准来源绑定、双向自动穿戴参考与附记续篇联动：21 件旅馆启示来源精确绑定 5★ 规格（切至 1–4★ 时提示并提供一键切回 5★ 按钮），64 件行装详情页与 93 件规范装备物品页全面共享历练/旅馆来源并补齐全 12 语漏译；接入 21 名公开角色「客户端自动穿戴参考」Top 3 双向反查，详情页按查数优先重排并默认折叠背景与续篇，支持附记效果 ↔ 对应续篇双向自动展开定位。",
+          "en": "Precise sources, bidirectional Auto-Equip & Addenda-to-Episode jumps: bound Hilbert's Hotel rewards strictly to 5★ variants (with a one-click Switch to 5★ button on 1–4★), shared Challenge/Hotel sources across all 93 canonical equipment Item pages with full 12-language localization, added bidirectional Client Auto-Equip Top 3 references across 21 Characters, reordered detail pages for quick stat lookup with collapsible lore, and linked Addenda rows bidirectionally to backstory episodes."
+        },
+        {
+          "zh": "完整 8 位编号检索、状态同步与体验加固：支持在装备列表与 Ctrl+K 全站搜索精准定位全部现行及旧档 8 位装备编号并单行合并同模板装备与物品；详情页精炼/研读等级同步至 URL 且与物品页无损往返，列表页支持筛选/档位持久化、套装 12 语搜索、日语 17 项属性消歧、慢网竞态防护与重试恢复，404 客户端回退升级为严格合法白名单，同步修订双语《数据机制导论》现行版本口径。",
+          "en": "Exact 8-digit ID lookup, state persistence & accessibility: Equipment lists and Ctrl+K global search resolve every active and legacy 8-digit ID directly to its target tier and merge matching Equipment/Item rows; refinement/study levels sync via URL across Item-page roundtrips; lists add URL persistence, 12-language Set search, Japanese 17-stat disambiguation, race-safe async loading, ARIA keyboard tabs, no-JS fallback, strict 404 whitelisting, and aligned bilingual Combat Mechanics Guide copy."
+        }
+      ],
+      "links": [
+        { "href": "/equipment/", "moduleKey": "equipment" },
+        { "href": "/items/", "moduleKey": "items" },
+        { "href": "/characters/", "moduleKey": "characters" },
+        { "href": "/guides/", "moduleKey": "guides" }
+      ],
+      "commits": [
+        {
+          "hash": "d151c25b6d7d980e2a73d6013e686d9c0a0e8dd4",
+          "short": "d151c25",
+          "committedAt": "2026-12-22T12:17:43+08:00"
+        }
+      ]
+    },
     {
       "id": "2026-12-22-character-gacha-portraits",
       "gameVersion": "1.0.0.36",
@@ -1177,6 +1228,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "20b9b082eae015c81dd9377deda8a6d2fc549563",
+      "short": "20b9b08",
+      "reason": "Changelog sync commit only"
+    },
     {
       "hash": "3736287b8c4767eb3dc6982e507ec9dc23764783",
       "short": "3736287",
