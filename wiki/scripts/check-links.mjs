@@ -2176,6 +2176,28 @@ for (const sampleRoute of [
     if (!c1001Html.includes('data-cultivation-planner')) {
       semanticErrors.push('characters/1001/index.html missing CultivationPlanner');
     }
+    if (
+      !c1001Html.includes('data-type="character_portrait"') ||
+      !c1001Html.includes('T_CharacterPortrait_1001.webp') ||
+      !c1001Html.includes('T_CharacterPortrait_1001-full.webp')
+    ) {
+      semanticErrors.push('characters/1001/index.html missing T_CharacterPortrait stage view or full lightbox asset');
+    }
+    // Verify all 21 playable character pages render their T_CharacterPortrait gacha splash art
+    const charDetailFiles = htmlFiles
+      .map((f) => path.relative(distRoot, f).replace(/\\/g, '/'))
+      .filter((rel) => /^characters\/\d+\/index\.html$/.test(rel));
+    for (const rel of charDetailFiles) {
+      const cid = rel.split('/')[1];
+      const html = readDistHtml(rel) || '';
+      if (
+        !html.includes('data-type="character_portrait"') ||
+        !html.includes(`T_CharacterPortrait_${cid}.webp`) ||
+        !html.includes(`T_CharacterPortrait_${cid}-full.webp`)
+      ) {
+        semanticErrors.push(`${rel} missing T_CharacterPortrait_${cid} view/lightbox`);
+      }
+    }
     const pi1001 = extractPageI18n(c1001Html);
     const de1001 = JSON.stringify(pi1001?.de || []);
     const fr1001 = JSON.stringify(pi1001?.fr || []);

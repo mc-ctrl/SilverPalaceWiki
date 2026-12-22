@@ -264,6 +264,7 @@ const skillsPayload = character.skills.map((skill) => ({
 type AssetLabelKey = Extract<
   keyof Strings,
   | 'assetReveal'
+  | 'assetGachaPortrait'
   | 'assetSkinIllustration'
   | 'assetTrialImg'
   | 'assetCardLarge'
@@ -354,6 +355,15 @@ const buildStageViews = (
               original: fullArtUrl(icons.character_img)!,
             }
           : null,
+        icons?.character_portrait && icons.character_portrait !== icons.character_img
+          ? {
+              type: 'character_portrait',
+              labelKey: 'assetGachaPortrait',
+              label: ui.assetGachaPortrait,
+              src: optArtUrl(icons.character_portrait)!,
+              original: fullArtUrl(icons.character_portrait)!,
+            }
+          : null,
         icons?.trial_img
           ? {
               type: 'trial_img',
@@ -420,6 +430,13 @@ const buildSkinGalleryItems = (skin: CharacterSkin): GalleryItem[] => {
         { src: skin.icons?.card, labelKey: 'assetCard' },
         { src: skin.icons?.card_large, labelKey: 'assetCardLarge' },
         { src: skin.icons?.character_img, labelKey: 'assetReveal' },
+        {
+          src:
+            skin.icons?.character_portrait && skin.icons.character_portrait !== skin.icons.character_img
+              ? skin.icons.character_portrait
+              : null,
+          labelKey: 'assetGachaPortrait',
+        },
         { src: skin.icons?.trial_img, labelKey: 'assetTrialImg' },
         { src: skin.icons?.portrait, labelKey: 'assetPortrait' },
         { src: skin.icons?.team_head, labelKey: 'assetTeamHead' },
@@ -445,6 +462,27 @@ const buildSkinGalleryItems = (skin: CharacterSkin): GalleryItem[] => {
       }),
     }));
 };
+
+const fallbackGalleryItems: GalleryItem[] = (
+  [
+    { src: character.icons?.head ?? null, label: ui.assetHead, labelI18n: 'assetHead' },
+    { src: character.icons?.card ?? null, label: ui.assetCard, labelI18n: 'assetCard' },
+    { src: character.icons?.card_large ?? null, label: ui.assetCardLarge, labelI18n: 'assetCardLarge' },
+    { src: character.icons?.character_img ?? null, label: ui.assetReveal, labelI18n: 'assetReveal' },
+    {
+      src:
+        character.icons?.character_portrait &&
+        character.icons.character_portrait !== character.icons?.character_img
+          ? character.icons.character_portrait
+          : null,
+      label: ui.assetGachaPortrait,
+      labelI18n: 'assetGachaPortrait',
+    },
+    { src: character.icons?.trial_img ?? null, label: ui.assetTrialImg, labelI18n: 'assetTrialImg' },
+    { src: character.icons?.portrait ?? null, label: ui.assetPortrait, labelI18n: 'assetPortrait' },
+    { src: character.icons?.team_head ?? null, label: ui.assetTeamHead, labelI18n: 'assetTeamHead' },
+  ] satisfies GalleryItem[]
+).filter((item) => Boolean(item.src));
 
 const totalStageViews = stageSkinGroups.reduce((sum, g) => sum + g.views.length, 0);
 const prevBind = prev ? p.tf((l) => characterName(prev, l)) : null;
@@ -1389,23 +1427,15 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         <summary>
           <span
             data-i18n="showArtworkGalleryLabel"
-            data-i18n-vars={JSON.stringify({ n: 7 })}
+            data-i18n-vars={JSON.stringify({ n: fallbackGalleryItems.length })}
           >
-            {fmt(ui.showArtworkGalleryLabel, { n: 7 })}
+            {fmt(ui.showArtworkGalleryLabel, { n: fallbackGalleryItems.length })}
           </span>
         </summary>
         <MaterialGallery
           group={`char-materials-${character.id}`}
           deferLoad
-          items={[
-            { src: character.icons?.head ?? null, label: ui.assetHead, labelI18n: 'assetHead' },
-            { src: character.icons?.card ?? null, label: ui.assetCard, labelI18n: 'assetCard' },
-            { src: character.icons?.card_large ?? null, label: ui.assetCardLarge, labelI18n: 'assetCardLarge' },
-            { src: character.icons?.character_img ?? null, label: ui.assetReveal, labelI18n: 'assetReveal' },
-            { src: character.icons?.trial_img ?? null, label: ui.assetTrialImg, labelI18n: 'assetTrialImg' },
-            { src: character.icons?.portrait ?? null, label: ui.assetPortrait, labelI18n: 'assetPortrait' },
-            { src: character.icons?.team_head ?? null, label: ui.assetTeamHead, labelI18n: 'assetTeamHead' },
-          ]}
+          items={fallbackGalleryItems}
         />
       </details>
     )}

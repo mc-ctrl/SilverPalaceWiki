@@ -260,6 +260,7 @@ export interface Strings {
   assetHead: string;
   assetCard: string;
   assetReveal: string;
+  assetGachaPortrait: string;
   assetPortrait: string;
   assetTeamHead: string;
   assetSurface: string;
@@ -661,6 +662,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: '头像',
     assetCard: '胸像',
     assetReveal: '立绘',
+    assetGachaPortrait: '抽卡立绘',
     assetPortrait: '纵向立绘',
     assetTeamHead: '队伍头像',
     assetSurface: '卡面',
@@ -1191,6 +1193,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: 'Avatar',
     assetCard: 'Bust',
     assetReveal: 'Illustration',
+    assetGachaPortrait: 'Gacha Art',
     assetPortrait: 'Portrait',
     assetTeamHead: 'Team Avatar',
     assetSurface: 'Card Art',
@@ -1721,6 +1724,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: '아바타',
     assetCard: '흉상',
     assetReveal: '일러스트',
+    assetGachaPortrait: '뽑기 일러스트',
     assetPortrait: '세로 일러스트',
     assetTeamHead: '파티 아이콘',
     assetSurface: '카드 일러스트',
@@ -2251,6 +2255,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: '頭像',
     assetCard: '胸像',
     assetReveal: '立繪',
+    assetGachaPortrait: '抽卡立繪',
     assetPortrait: '縱向立繪',
     assetTeamHead: '隊伍頭像',
     assetSurface: '卡面',
@@ -2781,6 +2786,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: 'アバター',
     assetCard: '胸像',
     assetReveal: 'イラスト',
+    assetGachaPortrait: 'ガチャ立ち絵',
     assetPortrait: '縦イラスト',
     assetTeamHead: 'パーティーアイコン',
     assetSurface: 'カード絵',
@@ -3311,6 +3317,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: 'Avatar',
     assetCard: 'Porträtbüste',
     assetReveal: 'Illustration',
+    assetGachaPortrait: 'Gacha-Art',
     assetPortrait: 'Hochformat',
     assetTeamHead: 'Team-Avatar',
     assetSurface: 'Kartenmotiv',
@@ -3841,6 +3848,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: 'Avatar',
     assetCard: 'Busto',
     assetReveal: 'Ilustración',
+    assetGachaPortrait: 'Arte de gacha',
     assetPortrait: 'Retrato',
     assetTeamHead: 'Avatar de equipo',
     assetSurface: 'Carta',
@@ -4371,6 +4379,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: 'Avatar',
     assetCard: 'Buste',
     assetReveal: 'Illustration',
+    assetGachaPortrait: 'Art gacha',
     assetPortrait: 'Portrait',
     assetTeamHead: "Avatar d'équipe",
     assetSurface: 'Carte',
@@ -4901,6 +4910,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: 'Avatar',
     assetCard: 'Potret Dada',
     assetReveal: 'Ilustrasi',
+    assetGachaPortrait: 'Seni Gacha',
     assetPortrait: 'Potret',
     assetTeamHead: 'Avatar Tim',
     assetSurface: 'Kartu',
@@ -5431,6 +5441,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: 'Avatar',
     assetCard: 'Busto',
     assetReveal: 'Ilustração',
+    assetGachaPortrait: 'Arte Gacha',
     assetPortrait: 'Retrato',
     assetTeamHead: 'Avatar de Equipe',
     assetSurface: 'Carta',
@@ -5961,6 +5972,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: 'Аватар',
     assetCard: 'Бюст',
     assetReveal: 'Иллюстрация',
+    assetGachaPortrait: 'Гача-арт',
     assetPortrait: 'Портрет',
     assetTeamHead: 'Аватар отряда',
     assetSurface: 'Карта',
@@ -6491,6 +6503,7 @@ export const UI: Record<Locale, Strings> = {
     assetHead: 'อวาตาร์',
     assetCard: 'ภาพครึ่งตัว',
     assetReveal: 'ภาพเต็มตัว',
+    assetGachaPortrait: 'ภาพกาชา',
     assetPortrait: 'ภาพแนวตั้ง',
     assetTeamHead: 'ไอคอนทีม',
     assetSurface: 'หน้าการ์ด',

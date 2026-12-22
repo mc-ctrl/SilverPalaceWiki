@@ -79,6 +79,7 @@
   }
 
   .char-stage-art img.char-view-img[data-type='character_img'],
+  .char-stage-art img.char-view-img[data-type='character_portrait'],
   .char-stage-art img.char-view-img[data-type='unlock_illustration'],
   .char-stage-art img.char-view-img[data-type='trial_img'],
   .char-stage-art img.char-view-img[data-type='portrait'] {
