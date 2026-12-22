@@ -366,6 +366,7 @@ export interface Strings {
   motiveSkinInitialLabel: string;
   motiveSkinBreakLabel: string;
   motiveSkinBreakUnlockNote: string;
+  motiveSkinBreakIconNote: string;
   motiveSkinBreakTierBadge: string;
   motiveSkinLoreLabel: string;
   dropSourcePreview: string;
@@ -901,6 +902,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: '初始',
     motiveSkinBreakLabel: '心谜揭示',
     motiveSkinBreakUnlockNote: '心谜揭示后，将解锁新的卡面',
+    motiveSkinBreakIconNote: '心谜揭示后，动机属性提升，并解锁新图标',
     motiveSkinBreakTierBadge: '升格 {n} 阶解锁',
     motiveSkinLoreLabel: '心谜揭示记述',
     dropSourcePreview: '奖励预览',
@@ -1434,6 +1436,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: 'Initial',
     motiveSkinBreakLabel: 'Enigma Resolution',
     motiveSkinBreakUnlockNote: 'Enigma Resolution unlocks new card artwork.',
+    motiveSkinBreakIconNote: 'Enigma Resolution boosts the Motive’s stats and unlocks a new icon.',
     motiveSkinBreakTierBadge: 'Unlocks at Ascension {n}',
     motiveSkinLoreLabel: 'Enigma Resolution Lore',
     dropSourcePreview: 'Reward Preview',
@@ -1967,6 +1970,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: '초기',
     motiveSkinBreakLabel: '마음속 수수께끼 명시',
     motiveSkinBreakUnlockNote: '마음속 수수께끼를 명시하면 새로운 카드 일러스트가 해제됩니다',
+    motiveSkinBreakIconNote: '마음속 수수께끼를 명시하면 동기의 능력치가 상승하고 새로운 아이콘이 해제됩니다',
     motiveSkinBreakTierBadge: '승격 {n}단계 해제',
     motiveSkinLoreLabel: '마음속 수수께끼 기록',
     dropSourcePreview: '보상 미리보기',
@@ -2500,6 +2504,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: '初始',
     motiveSkinBreakLabel: '心謎揭示',
     motiveSkinBreakUnlockNote: '心謎揭示後，將解鎖新的卡面',
+    motiveSkinBreakIconNote: '心謎揭示後，動機屬性提升，並解鎖新圖示',
     motiveSkinBreakTierBadge: '升格 {n} 階解鎖',
     motiveSkinLoreLabel: '心謎揭示記述',
     dropSourcePreview: '獎勵預覽',
@@ -3033,6 +3038,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: '初期',
     motiveSkinBreakLabel: '解明',
     motiveSkinBreakUnlockNote: '解明すると、新たなカードイラストが解放されます',
+    motiveSkinBreakIconNote: '解明すると、モーティヴのステータスが上昇し、新たなアイコンが解放されます',
     motiveSkinBreakTierBadge: '昇格 {n} 段階で解放',
     motiveSkinLoreLabel: '解明ストーリー',
     dropSourcePreview: '報酬プレビュー',
@@ -3566,6 +3572,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: 'Initial',
     motiveSkinBreakLabel: 'Rätsel-Auflösung',
     motiveSkinBreakUnlockNote: 'Die Rätsel-Auflösung schaltet neue Kartenillustrationen frei.',
+    motiveSkinBreakIconNote: 'Die Rätsel-Auflösung erhöht die Werte des Motivs und schaltet ein neues Symbol frei.',
     motiveSkinBreakTierBadge: 'Freischaltung bei Aufstieg {n}',
     motiveSkinLoreLabel: 'Rätsel-Auflösung-Geschichte',
     dropSourcePreview: 'Belohnungsvorschau',
@@ -4099,6 +4106,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: 'Inicial',
     motiveSkinBreakLabel: 'Revelación del enigma',
     motiveSkinBreakUnlockNote: 'La Revelación del enigma desbloquea nuevas ilustraciones de cartas.',
+    motiveSkinBreakIconNote: 'La Revelación del enigma mejora los atributos del Motivo y desbloquea un nuevo icono.',
     motiveSkinBreakTierBadge: 'Desbloqueo en Ascensión {n}',
     motiveSkinLoreLabel: 'Historia de Revelación del enigma',
     dropSourcePreview: 'Vista previa de recompensa',
@@ -4632,6 +4640,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: 'Initial',
     motiveSkinBreakLabel: "Résolution d'énigme",
     motiveSkinBreakUnlockNote: "La résolution d'énigmes déverrouille de nouvelles illustrations de carte.",
+    motiveSkinBreakIconNote: "La Résolution d'énigme augmente les attributs du Mobile et déverrouille une nouvelle icône.",
     motiveSkinBreakTierBadge: "Débloqué à l'Ascension {n}",
     motiveSkinLoreLabel: "Récit de Résolution d'énigme",
     dropSourcePreview: 'Aperçu des récompenses',
@@ -5165,6 +5174,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: 'Awal',
     motiveSkinBreakLabel: 'Enigma Resolution',
     motiveSkinBreakUnlockNote: 'Setelah Enigma Resolution, halaman kartu baru akan terbuka',
+    motiveSkinBreakIconNote: 'Setelah Enigma Resolution, stat Motive meningkat dan ikon baru terbuka.',
     motiveSkinBreakTierBadge: 'Terbuka di Ascend {n}',
     motiveSkinLoreLabel: 'Kisah Enigma Resolution',
     dropSourcePreview: 'Pratinjau Hadiah',
@@ -5698,6 +5708,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: 'Inicial',
     motiveSkinBreakLabel: 'Resolver o Enigma',
     motiveSkinBreakUnlockNote: 'A Resolução do Enigma desbloqueia novas ilustrações de cartas.',
+    motiveSkinBreakIconNote: 'A Resolução do Enigma aumenta os atributos do Motivo e desbloqueia um novo ícone.',
     motiveSkinBreakTierBadge: 'Desbloqueia na Ascensão {n}',
     motiveSkinLoreLabel: 'História da Resolução do Enigma',
     dropSourcePreview: 'Prévia de Recompensas',
@@ -6231,6 +6242,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: 'Изначально',
     motiveSkinBreakLabel: 'Разгадка тайны',
     motiveSkinBreakUnlockNote: '«Разгадка тайны» разблокирует новое оформление карты.',
+    motiveSkinBreakIconNote: '«Разгадка тайны» повышает характеристики мотива и открывает новую иконку.',
     motiveSkinBreakTierBadge: 'Откр. на возвышении {n}',
     motiveSkinLoreLabel: 'История Разгадки тайны',
     dropSourcePreview: 'Предпросмотр наград',
@@ -6764,6 +6776,7 @@ export const UI: Record<Locale, Strings> = {
     motiveSkinInitialLabel: 'ตั้งต้น',
     motiveSkinBreakLabel: 'เผยปริศนาแห่งใจ',
     motiveSkinBreakUnlockNote: 'หลังเผยปริศนาแห่งใจ จะปลดล็อกภาพหน้าการ์ดใหม่',
+    motiveSkinBreakIconNote: 'หลังเผยปริศนาแห่งใจ ค่าสถานะของแรงจูงใจจะเพิ่มขึ้นและไอคอนใหม่จะปลดล็อก',
     motiveSkinBreakTierBadge: 'ปลดล็อกที่เลื่อนขั้น {n}',
     motiveSkinLoreLabel: 'เรื่องราวหลังเผยปริศนา',
     dropSourcePreview: 'ตัวอย่างรางวัล',

@@ -249,6 +249,7 @@ const breakStageViews = breakSkin ? buildMotiveStageViews(breakSkin) : [];
 const hasBreakSkin = Boolean(breakSkin && (breakStageViews.length > 0 || breakSkin.BackgroundDesc));
 const hasBreakStageViews = breakStageViews.length > 0;
 const breakLoreBind = breakSkin?.BackgroundDesc ? p.th(breakSkin.BackgroundDesc) : null;
+const breakUnlockNoteKey = motive.Rare === 3 ? 'motiveSkinBreakIconNote' : 'motiveSkinBreakUnlockNote';
 
 const buildMotiveGalleryItems = (
   srcSet: {
@@ -553,7 +554,15 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
       <div class="section-title">
         <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
       </div>
-      <blockquote class="quote" {...descBind.attrs} set:html={descBind.html} />
+      <blockquote
+        class="quote"
+        data-motive-description={breakLoreBind?.html ? 'initial' : undefined}
+        {...descBind.attrs}
+        set:html={descBind.html}
+      />
+      {breakLoreBind?.html && (
+        <blockquote class="quote" data-motive-description="break" hidden {...breakLoreBind.attrs} set:html={breakLoreBind.html} />
+      )}
     </section>
   )}
 
@@ -1033,8 +1042,8 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
                   </span>
                 </div>
               </div>
-              <p class="skin-dossier__note" data-i18n="motiveSkinBreakUnlockNote">
-                {ui.motiveSkinBreakUnlockNote}
+              <p class="skin-dossier__note" data-i18n={breakUnlockNoteKey}>
+                {ui[breakUnlockNoteKey]}
               </p>
             </div>
           </div>
@@ -1144,6 +1153,7 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
     const formSwitcher = document.getElementById('motive-form-switcher');
     const skinTabs = document.getElementById('motive-skin-tabs');
     const skinShowcase = document.getElementById('motive-skin-showcase');
+    const formDescriptions = document.querySelectorAll<HTMLElement>('[data-motive-description]');
     const viewGroups = Array.from(document.querySelectorAll<HTMLElement>('.motive-view-switcher-group'));
 
     let currentForm =
@@ -1188,6 +1198,9 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
     };
 
     const syncMotiveSkinSection = (form: string) => {
+      formDescriptions.forEach((desc) => {
+        desc.hidden = desc.dataset.motiveDescription !== form;
+      });
       if (skinTabs) {
         skinTabs.querySelectorAll<HTMLButtonElement>('.skin-tab-btn').forEach((b) => {
           const on = b.dataset.form === form;
