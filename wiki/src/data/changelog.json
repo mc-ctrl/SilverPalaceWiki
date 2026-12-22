@@ -65,6 +65,45 @@
   ],
   "entries": [
     {
+      "id": "2026-12-22-motive-enigma-resolution",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-22",
+      "type": "fix",
+      "modules": [
+        "motives"
+      ],
+      "title": {
+        "zh": "修正三星动机的心谜揭示提示，描述随卡面切换",
+        "en": "Corrected the 3-Star Motive Hint and Synced Descriptions with Enigma Resolution"
+      },
+      "summary": {
+        "zh": "三星动机的提示已改为提升属性和解锁新图标。对有专属记述的动机，选择「心谜揭示」即可在描述区阅读记述。",
+        "en": "The 3-star Motive hint now explains the stat boost and new icon. Select Enigma Resolution to read the Motive’s lore in the Description section when available."
+      },
+      "highlights": [
+        {
+          "zh": "18 件三星动机的提示已同步更新至全部 12 种语言。四星和五星动机仍显示解锁新卡面的说明。",
+          "en": "Updated the hint for all 18 three-star Motives in all 12 languages. The hints for four- and five-star Motives still mention the new card artwork."
+        },
+        {
+          "zh": "目前有 14 件五星动机附带专属记述。可在页首或「立绘与皮肤」中切换，选回「初始」即可恢复原文。切换语言会保留所选卡面，没有专属记述的动机始终显示原描述。",
+          "en": "All 14 five-star Motives have lore. Switch at the top of the page or under Artwork & Skins, then select Initial to restore the original description. Changing languages keeps your selection. Motives without separate lore always show their original description."
+        }
+      ],
+      "links": [
+        { "href": "/motives/", "moduleKey": "motives" },
+        { "href": "/motives/12031001/#motive-skins-section", "moduleKey": "motives", "label": { "zh": "硬币之谜", "en": "The Coin Mystery" } },
+        { "href": "/motives/12051001/", "moduleKey": "motives", "label": { "zh": "镜中你我之谜", "en": "The Doppelganger Mystery" } }
+      ],
+      "commits": [
+        {
+          "hash": "989cd173f0176474f0ddb6486e50cd7b71e6830f",
+          "short": "989cd17",
+          "committedAt": "2026-12-22T18:12:42+08:00"
+        }
+      ]
+    },
+    {
       "id": "2026-12-22-tutorials-encyclopedia",
       "gameVersion": "1.0.0.36",
       "date": "2026-12-22",
@@ -1318,6 +1357,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "d8dea7a82dc83535aa3d0d73db29af1b62201e7f",
+      "short": "d8dea7a",
+      "reason": "Changelog sync commit only"
+    },
     {
       "hash": "59b075c8d63f13955e244a801254541d5c7f2c6d",
       "short": "59b075c",
