@@ -65,6 +65,43 @@
   ],
   "entries": [
     {
+      "id": "2026-12-22-character-gacha-portraits",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-22",
+      "type": "feature",
+      "modules": [
+        "characters"
+      ],
+      "title": {
+        "zh": "角色详情页补齐 21 名实装角色抽卡立绘展示",
+        "en": "Added Gacha Splash Art for All 21 Playable Characters"
+      },
+      "summary": {
+        "zh": "为全部 21 名实装角色补齐完整抽卡立绘视图与 12 语标签，支持在顶部立绘展台一键切换及「时装与美术素材」画廊灯箱查看高清原图。",
+        "en": "Added full Gacha Art views with 12-language labels for all 21 playable Characters, switchable directly on the showcase stage and viewable in full resolution via the Outfit & Artwork gallery lightbox."
+      },
+      "highlights": [
+        {
+          "zh": "全部 21 名实装角色顶部展台新增「抽卡立绘」切换页签，点击即可懒加载展示并打开高清原图灯箱。",
+          "en": "Added a \"Gacha Art\" toggle on every playable Character's showcase stage with lazy loading and full-resolution lightbox inspection."
+        },
+        {
+          "zh": "「时装与美术素材」画廊同步收录抽卡立绘卡片，补全 12 语资产名称并通过全语种窄屏零溢出校验。",
+          "en": "Included Gacha Art cards in the Outfit & Artwork gallery with full 12-language labels, verified for zero overflow across narrow viewports."
+        }
+      ],
+      "links": [
+        { "href": "/characters/", "moduleKey": "characters" }
+      ],
+      "commits": [
+        {
+          "hash": "399132c2eba4a4423f0c56fdd7819dc1ecb6574a",
+          "short": "399132c",
+          "committedAt": "2026-12-22T11:09:39+08:00"
+        }
+      ]
+    },
+    {
       "id": "2026-12-22-characters-motives-overhaul",
       "gameVersion": "1.0.0.36",
       "date": "2026-12-22",
@@ -1140,6 +1177,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "3736287b8c4767eb3dc6982e507ec9dc23764783",
+      "short": "3736287",
+      "reason": "Changelog sync commit only"
+    },
     {
       "hash": "cb094a8b46184ae6fad32d338326c79438875e10",
       "short": "cb094a8",
