@@ -764,8 +764,8 @@ const NEW_ZH: HotelNewLocalePack = {
   relatedAchievements: '旅馆相关成就',
   relatedMail: '旅馆雀信',
   relatedCommissions: '旅馆引导委托',
-  crossEquipHotelTitle: '希尔伯特旅馆 · 7 选 2 自选获取',
-  crossEquipHotelHint: '通关「{tier}」高难并消耗 60 精力开启住宿激励时，可从该层级 7 件启示池中自选 2 件获取。',
+  crossEquipHotelTitle: '希尔伯特旅馆 · 7 选 2 自选获取（5★）',
+  crossEquipHotelHint: '通关「{tier}」高难并消耗 60 精力开启住宿激励时，可从该层级 7 件 5★ 启示池中自选 2 件获取（此奖励提供 5★ 规格）。',
   crossEnemyHotelTitle: '希尔伯特旅馆出没位置',
   crossEnemyTierRole: '层级代表敌人',
   crossEnemyEventRole: '事件战斗敌波',
@@ -924,8 +924,8 @@ const NEW_EN: HotelNewLocalePack = {
   relatedAchievements: 'Hotel Achievements',
   relatedMail: 'Sparrow Mail',
   relatedCommissions: 'Intro Commissions',
-  crossEquipHotelTitle: 'Hilbert’s Hotel · Pick-2-of-7 Drop',
-  crossEquipHotelHint: 'Available in {tier} high-difficulty 60-Stamina bonus reward (choose 2 of 7 Epiphanies).',
+  crossEquipHotelTitle: 'Hilbert’s Hotel · Pick-2-of-7 Drop (5★)',
+  crossEquipHotelHint: 'Available as a 5★ variant in {tier} high-difficulty 60-Stamina bonus reward (choose 2 of 7 Epiphanies).',
   crossEnemyHotelTitle: 'Hilbert’s Hotel Appearances',
   crossEnemyTierRole: 'Featured Tier Enemy',
   crossEnemyEventRole: 'Event Combat Wave',
@@ -1085,8 +1085,8 @@ const NEW_ZHTW: HotelNewLocalePack = {
   relatedAchievements: '旅館相關成就',
   relatedMail: '旅館雀信',
   relatedCommissions: '旅館引導委託',
-  crossEquipHotelTitle: '希爾伯特旅館 · 7 選 2 自選取得',
-  crossEquipHotelHint: '通關「{tier}」高難並消耗 60 精力開啟住宿激勵時，可從該層級 7 件啟示池中自選 2 件取得。',
+  crossEquipHotelTitle: '希爾伯特旅館 · 7 選 2 自選取得（5★）',
+  crossEquipHotelHint: '通關「{tier}」高難並消耗 60 精力開啟住宿激勵時，可從該層級 7 件 5★ 啟示池中自選 2 件取得（此獎勵提供 5★ 規格）。',
   crossEnemyHotelTitle: '希爾伯特旅館出沒位置',
   crossEnemyTierRole: '層級代表敵人',
   crossEnemyEventRole: '事件戰鬥敵波',
@@ -1190,7 +1190,8 @@ const NEW_JA: HotelNewLocalePack = {
   relatedAchievements: '関連実績',
   relatedMail: '関連伝書鳩',
   relatedCommissions: '関連依頼',
-  crossEquipHotelTitle: 'ヒルベルトホテル・7選2選択ドロップ',
+  crossEquipHotelTitle: 'ヒルベルトホテル・7選2選択ドロップ（★5）',
+  crossEquipHotelHint: '「{tier}」高難度クリア後にスタミナ60報酬を開放すると、★5啓示7種プールから2種を選択獲得できます（★5仕様を提供）。',
   crossEnemyHotelTitle: 'ヒルベルトホテル出現箇所',
   crossItemHotelTitle: 'ヒルベルトホテル用途・入手先',
   crossAchHotelTitle: '関連コンテンツ・ヒルベルトホテル',
@@ -1264,7 +1265,8 @@ const NEW_KO: HotelNewLocalePack = {
   relatedAchievements: '관련 업적',
   relatedMail: '관련 전서구',
   relatedCommissions: '관련 의뢰',
-  crossEquipHotelTitle: '힐베르트 호텔 · 7택2 선택 획득',
+  crossEquipHotelTitle: '힐베르트 호텔 · 7택2 선택 획득 (5★)',
+  crossEquipHotelHint: '「{tier}」 고난도 클리어 후 기력 60 보상을 개방하면 해당 계층의 5★ 깨달음 7종 중 2종을 선택 획득할 수 있습니다(5★ 사양 제공).',
   crossEnemyHotelTitle: '힐베르트 호텔 출현 위치',
   crossItemHotelTitle: '힐베르트 호텔 용도 및 출처',
   crossAchHotelTitle: '소속 콘텐츠 · 힐베르트 호텔',
@@ -1284,6 +1286,8 @@ const NEW_DE: HotelNewLocalePack = {
   weeklySectionTitle: 'Wöchentliche Belohnungen',
   calcSectionTitle: 'Durchlauf-Rechner',
   rulesSectionTitle: 'Offizielle Regeln (5 Artikel)',
+  crossEquipHotelTitle: 'Hilberts Hotel · 2-aus-7-Auswahl (5★)',
+  crossEquipHotelHint: 'Als 5★-Variante in der 60-Vitalität-Bonusbelohnung von „{tier}“ verfügbar (2 von 7 Epiphanien frei wählbar).',
 };
 
 const NEW_ES: HotelNewLocalePack = {
@@ -1300,6 +1304,8 @@ const NEW_ES: HotelNewLocalePack = {
   weeklySectionTitle: 'Recompensas semanales',
   calcSectionTitle: 'Calculadora de partidas',
   rulesSectionTitle: 'Reglas oficiales (5 artículos)',
+  crossEquipHotelTitle: 'Hotel de Hilbert · Selección 2 de 7 (5★)',
+  crossEquipHotelHint: 'Disponible como variante 5★ en la recompensa de 60 vitalidad de «{tier}» (elige 2 de 7 epifanías).',
 };
 
 const NEW_FR: HotelNewLocalePack = {
@@ -1316,6 +1322,8 @@ const NEW_FR: HotelNewLocalePack = {
   weeklySectionTitle: 'Récompenses hebdomadaires',
   calcSectionTitle: 'Calculateur de parties',
   rulesSectionTitle: 'Règles officielles (5 articles)',
+  crossEquipHotelTitle: 'Hôtel de Hilbert · Choix 2 parmi 7 (5★)',
+  crossEquipHotelHint: 'Disponible en variante 5★ dans le bonus de 60 vitalité de « {tier} » (2 épiphanies au choix parmi 7).',
 };
 
 const NEW_ID: HotelNewLocalePack = {
@@ -1330,6 +1338,8 @@ const NEW_ID: HotelNewLocalePack = {
   weeklySectionTitle: 'Hadiah Mingguan',
   calcSectionTitle: 'Kalkulator Run',
   rulesSectionTitle: 'Aturan Resmi (5 Artikel)',
+  crossEquipHotelTitle: 'Hotel Hilbert · Pilih 2 dari 7 (5★)',
+  crossEquipHotelHint: 'Tersedia sebagai varian 5★ pada bonus 60 Stamina kesulitan tinggi «{tier}» (pilih 2 dari 7 Epiphany).',
 };
 
 const NEW_PT: HotelNewLocalePack = {
@@ -1344,6 +1354,8 @@ const NEW_PT: HotelNewLocalePack = {
   weeklySectionTitle: 'Recompensas Semanais',
   calcSectionTitle: 'Calculadora de Partidas',
   rulesSectionTitle: 'Regras Oficiais (5 artigos)',
+  crossEquipHotelTitle: 'Hotel de Hilbert · Escolha 2 de 7 (5★)',
+  crossEquipHotelHint: 'Disponível como variante 5★ no bônus de 60 vitalidade de «{tier}» (escolha 2 de 7 epifanias).',
 };
 
 const NEW_RU: HotelNewLocalePack = {
@@ -1360,6 +1372,8 @@ const NEW_RU: HotelNewLocalePack = {
   weeklySectionTitle: 'Еженедельные награды',
   calcSectionTitle: 'Калькулятор забегов',
   rulesSectionTitle: 'Официальные правила (5 статей)',
+  crossEquipHotelTitle: 'Отель Гильберта · Выбор 2 из 7 (5★)',
+  crossEquipHotelHint: 'Доступно в варианте 5★ в бонусной награде за 60 энергии этажа «{tier}» (выбор 2 озарений из 7).',
 };
 
 const NEW_TH: HotelNewLocalePack = {
@@ -1374,6 +1388,8 @@ const NEW_TH: HotelNewLocalePack = {
   weeklySectionTitle: 'รางวัลรายสัปดาห์',
   calcSectionTitle: 'เครื่องคำนวณจำนวนรอบ',
   rulesSectionTitle: 'กติกาอย่างเป็นทางการ (5 บทความ)',
+  crossEquipHotelTitle: 'โรงแรมฮิลแบร์ต · เลือก 2 จาก 7 (5★)',
+  crossEquipHotelHint: 'รับระดับ 5★ ได้จากรางวัลโบนัส 60 พลังงานระดับยากของชั้น 「{tier}」 (เลือก 2 จาก 7 บันทึกคดี)',
 };
 
 export const HOTEL_NEW_STRINGS: Record<Locale, HotelNewLocalePack> = {

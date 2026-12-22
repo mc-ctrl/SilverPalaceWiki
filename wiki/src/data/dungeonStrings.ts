@@ -568,6 +568,7 @@ const DE: DungeonLocalePack = {
   prevTierLabel: 'Vorherige Stufe',
   nextTierLabel: 'Nächste Stufe',
   suitDungeonSectionTitle: 'Zugehörige Ausrüstungsprüfung (Vorschau)',
+  suitDungeonPreviewDesc: 'In der Vorschau dieser Ausrüstungsprüfung gelistet; Krisenstufe und Vitalität für Stufen I–VI vergleichen',
   enemyDungeonSectionTitle: 'Erscheint in Prüfungen',
 };
 
@@ -616,6 +617,7 @@ const ES: DungeonLocalePack = {
   prevTierLabel: 'Fase anterior',
   nextTierLabel: 'Fase siguiente',
   suitDungeonSectionTitle: 'Pruebas de equipo asociadas (vista previa)',
+  suitDungeonPreviewDesc: 'Incluido en la vista previa de este grupo; compara Nivel de crisis y Vitalidad en las fases I–VI',
   enemyDungeonSectionTitle: 'Aparece en pruebas',
 };
 
@@ -664,6 +666,7 @@ const FR: DungeonLocalePack = {
   prevTierLabel: 'Palier précédent',
   nextTierLabel: 'Palier suivant',
   suitDungeonSectionTitle: 'Épreuve d’équipement liée (aperçu)',
+  suitDungeonPreviewDesc: 'Présent dans l’aperçu de ce groupe d’épreuve ; comparez Niveau de crise et Vitalité sur les paliers I–VI',
   enemyDungeonSectionTitle: 'Apparaît dans les épreuves',
 };
 
@@ -712,6 +715,7 @@ const ID: DungeonLocalePack = {
   prevTierLabel: 'Tahap Sebelumnya',
   nextTierLabel: 'Tahap Berikutnya',
   suitDungeonSectionTitle: 'Dungeon Perlengkapan Terkait (Pratinjau)',
+  suitDungeonPreviewDesc: 'Tercantum di pratinjau grup dungeon ini; bandingkan Level Krisis dan Vitalitas untuk tahap I–VI',
   enemyDungeonSectionTitle: 'Muncul di Dungeon',
 };
 
@@ -760,6 +764,7 @@ const PT: DungeonLocalePack = {
   prevTierLabel: 'Nível anterior',
   nextTierLabel: 'Próximo nível',
   suitDungeonSectionTitle: 'Masmorra de Equipamento Relacionada (Prévia)',
+  suitDungeonPreviewDesc: 'Listado na prévia deste grupo de masmorra; compare Nível de Crise e Vitalidade nos níveis I–VI',
   enemyDungeonSectionTitle: 'Aparece em Masmorras',
 };
 
@@ -808,6 +813,7 @@ const RU: DungeonLocalePack = {
   prevTierLabel: 'Пред. этап',
   nextTierLabel: 'След. этап',
   suitDungeonSectionTitle: 'Связанное испытание снаряжения (предпр.)',
+  suitDungeonPreviewDesc: 'Указано в предпросмотре этой группы испытаний; сравните Уровень угрозы и Энергию на этапах I–VI',
   enemyDungeonSectionTitle: 'Встречается в испытаниях',
 };
 
@@ -856,6 +862,7 @@ const TH: DungeonLocalePack = {
   prevTierLabel: 'ระดับก่อนหน้า',
   nextTierLabel: 'ระดับถัดไป',
   suitDungeonSectionTitle: 'ด่านอุปกรณ์ที่เกี่ยวข้อง (ตัวอย่าง)',
+  suitDungeonPreviewDesc: 'อยู่ในตัวอย่างรางวัลของกลุ่มด่านนี้ คลิกเพื่อเทียบเลเวลวิกฤตและพลังงานระดับ I–VI',
   enemyDungeonSectionTitle: 'ปรากฏในด่านฝึกฝน',
 };
 

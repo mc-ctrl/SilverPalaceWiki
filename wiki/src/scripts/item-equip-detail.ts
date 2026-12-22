@@ -1,3 +1,6 @@
+import type { Locale } from '../data/i18n';
+import { EQUIPMENT_STRINGS } from '../data/equipmentStrings';
+
 interface ItemEquipVariantsPayload {
   kind: 'sub' | 'main';
   groupKey: string;
@@ -7,7 +10,19 @@ interface ItemEquipVariantsPayload {
   levels: number[];
   rarities: number[];
   equipHrefBase: string;
+  hotelSource?: {
+    rarity: number;
+    tierNames: Record<string, string>;
+  } | null;
   variants: Record<string, number>;
+}
+
+function currentLang(): Locale {
+  return (
+    window.__wikiI18n?.lang ||
+    (document.documentElement.dataset.lang as Locale) ||
+    'zh'
+  );
 }
 
 function initItemEquipDetail(): void {
@@ -33,6 +48,12 @@ function initItemEquipDetail(): void {
   const jumpLvEl = document.querySelector<HTMLElement>('[data-item-eq-jump-lv]');
   const jumpRareEl = document.querySelector<HTMLElement>('[data-item-eq-jump-r]');
 
+  const hotelMatchEl = document.querySelector<HTMLElement>('[data-item-hotel-match]');
+  const hotelNon5El = document.querySelector<HTMLElement>('[data-item-hotel-non5]');
+  const hotelNon5Title = document.querySelector<HTMLElement>('[data-item-hotel-non5-title]');
+  const hotelNon5Hint = document.querySelector<HTMLElement>('[data-item-hotel-non5-hint]');
+  const hotelJump5Btn = document.querySelector<HTMLButtonElement>('[data-item-jump-rarity-5]');
+
   const levelBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-item-eq-lv]'));
   const rarityBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-item-eq-r]'));
   const matrixCells = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-item-eq-cell]'));
@@ -46,6 +67,14 @@ function initItemEquipDetail(): void {
   const params = new URLSearchParams(window.location.search);
   const qLv = Number(params.get('lv'));
   const qR = Number(params.get('r'));
+
+  // B2: Preserve refine / study param from incoming detail page for lossless roundtrip
+  const growthParamKey = payload.kind === 'sub' ? 'refine' : 'study';
+  const rawGrowth = params.get(growthParamKey);
+  const preservedGrowth =
+    rawGrowth !== null && /^\d+$/.test(rawGrowth) && Number(rawGrowth) > 0
+      ? Number(rawGrowth)
+      : null;
 
   if (payload.kind === 'sub' && Number.isFinite(qLv) && validLevels.has(qLv)) {
     activeLevel = qLv;
@@ -66,6 +95,21 @@ function initItemEquipDetail(): void {
     (payload!.kind === 'main' || activeLevel === payload!.defaultLevel) &&
     activeRarity === payload!.defaultRarity;
 
+  const buildJumpHref = (): string => {
+    const qs = new URLSearchParams();
+    if (!isDefaultState()) {
+      if (payload!.kind === 'sub' && activeLevel != null) {
+        qs.set('lv', String(activeLevel));
+      }
+      qs.set('r', String(activeRarity));
+    }
+    if (preservedGrowth != null) {
+      qs.set(growthParamKey, String(preservedGrowth));
+    }
+    const qStr = qs.toString();
+    return qStr ? `${payload!.equipHrefBase}?${qStr}` : payload!.equipHrefBase;
+  };
+
   const updateUrl = () => {
     if (!window.history?.replaceState) return;
     const nextParams = new URLSearchParams(window.location.search);
@@ -80,9 +124,31 @@ function initItemEquipDetail(): void {
       }
       nextParams.set('r', String(activeRarity));
     }
+    if (preservedGrowth != null) {
+      nextParams.set(growthParamKey, String(preservedGrowth));
+    }
     const qs = nextParams.toString();
     const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash || ''}`;
     window.history.replaceState(null, '', nextUrl);
+  };
+
+  const syncHotelSource = () => {
+    if (!payload?.hotelSource || !hotelMatchEl || !hotelNon5El) return;
+    const isMatch = activeRarity === payload.hotelSource.rarity;
+    hotelMatchEl.hidden = !isMatch;
+    hotelNon5El.hidden = isMatch;
+    if (!isMatch) {
+      const lang = currentLang();
+      const s = EQUIPMENT_STRINGS[lang] ?? EQUIPMENT_STRINGS.en;
+      const tierName =
+        payload.hotelSource.tierNames[lang] || payload.hotelSource.tierNames.zh || '';
+      if (hotelNon5Title) {
+        hotelNon5Title.textContent = s.hotelNon5StarNoticeFmt.replace('{r}', String(activeRarity));
+      }
+      if (hotelNon5Hint) {
+        hotelNon5Hint.textContent = s.hotelAvailableAt5StarHintFmt.replace('{tier}', tierName);
+      }
+    }
   };
 
   const render = (syncQuery: boolean) => {
@@ -95,18 +161,7 @@ function initItemEquipDetail(): void {
 
     if (heroIdEl) heroIdEl.textContent = String(variantId);
     if (tableIdEl) tableIdEl.textContent = String(variantId);
-
-    if (jumpCardEl) {
-      if (payload!.kind === 'sub') {
-        jumpCardEl.href = isDefaultState()
-          ? payload!.equipHrefBase
-          : `${payload!.equipHrefBase}?lv=${activeLevel}&r=${activeRarity}`;
-      } else {
-        jumpCardEl.href = isDefaultState()
-          ? payload!.equipHrefBase
-          : `${payload!.equipHrefBase}?r=${activeRarity}`;
-      }
-    }
+    if (jumpCardEl) jumpCardEl.href = buildJumpHref();
 
     if (jumpLvEl && activeLevel != null) {
       jumpLvEl.textContent = String(activeLevel);
@@ -139,6 +194,8 @@ function initItemEquipDetail(): void {
       cell.setAttribute('aria-pressed', String(on));
     }
 
+    syncHotelSource();
+
     if (syncQuery) updateUrl();
   };
 
@@ -162,6 +219,14 @@ function initItemEquipDetail(): void {
     });
   }
 
+  hotelJump5Btn?.addEventListener('click', () => {
+    const targetR = payload!.hotelSource?.rarity ?? 5;
+    if (validRarities.has(targetR) && keyFor(activeLevel, targetR) in payload!.variants) {
+      activeRarity = targetR;
+      render(true);
+    }
+  });
+
   for (const cell of matrixCells) {
     cell.addEventListener('click', () => {
       const r = Number(cell.dataset.r);
@@ -173,6 +238,10 @@ function initItemEquipDetail(): void {
       }
     });
   }
+
+  window.addEventListener('wiki:langchange', () => {
+    syncHotelSource();
+  });
 
   render(false);
 }

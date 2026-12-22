@@ -21,7 +21,14 @@ interface Props {
   iconNoRarityBg?: boolean;
   class?: string;
   iconClass?: string;
-  mainAttrs?: Array<{ name: string; nameKey?: number; value: string; kind?: 'main' | 'sub' }>;
+  mainAttrs?: Array<{
+    name: string;
+    nameKey?: number;
+    value: string;
+    kind?: 'main' | 'sub';
+    rawValue?: number;
+    attrFormat?: 'flat' | 'percent';
+  }>;
 }
 
 const {
@@ -69,8 +76,14 @@ const {
       <span class="eq-card-attrs">
         {mainAttrs.map((attr) => (
           <span class:list={['eq-attr-tag', attr.kind === 'sub' && 'eq-attr-tag--sub']}>
-            <span data-t={attr.nameKey !== undefined ? String(attr.nameKey) : undefined}>{attr.name}</span>{' '}
-            {attr.value}
+            <span class="eq-attr-tag__name" data-t={attr.nameKey !== undefined ? String(attr.nameKey) : undefined}>{attr.name}</span>{' '}
+            <span
+              class="eq-attr-tag__val"
+              data-eq-panel-val={attr.rawValue !== undefined ? String(attr.rawValue) : undefined}
+              data-eq-panel-fmt={attr.attrFormat}
+            >
+              {attr.value}
+            </span>
           </span>
         ))}
       </span>

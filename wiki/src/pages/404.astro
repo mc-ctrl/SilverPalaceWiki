@@ -1,13 +1,42 @@
 ---
 import Base from '../layouts/Base.astro';
 import { UI } from '../data/i18n';
-import { subEquipmentGroups, mainEquipmentGroups } from '../data/equipment';
+import {
+  subEquipmentGroups,
+  mainEquipmentGroups,
+  legacyMainEquipmentTargetById,
+} from '../data/equipment';
 import { acquaintances } from '../data/acquaintances';
 import { artUrl, brandUrl, siteHref } from '../data/paths';
 
 const ui = UI.zh;
-const validSubKeys = subEquipmentGroups.map((group) => group.key);
-const validMainKeys = mainEquipmentGroups.map((group) => group.key);
+
+// B3: Exact whitelist of valid equipment variant specs & 30 legacy CBT IDs (rejects forged/non-existent IDs like 71999011)
+const validSubSpecs: Record<string, { defId: number; defLv: number; defR: number; tiers: string[] }> = {};
+for (const group of subEquipmentGroups) {
+  validSubSpecs[group.key] = {
+    defId: group.defaultVariant.id,
+    defLv: group.defaultVariant.level,
+    defR: group.defaultVariant.rarity,
+    tiers: group.variants.map((v) => `${v.level}-${v.rarity}`),
+  };
+}
+
+const validMainSpecs: Record<string, { defId: number; defR: number; rarities: number[] }> = {};
+for (const group of mainEquipmentGroups) {
+  validMainSpecs[group.key] = {
+    defId: group.defaultVariant.id,
+    defR: group.defaultVariant.rarity,
+    rarities: group.rarities,
+  };
+}
+
+const legacyMainMap: Record<string, ['main', string] | ['item', number]> = {};
+for (const [legacyId, target] of legacyMainEquipmentTargetById.entries()) {
+  legacyMainMap[String(legacyId)] =
+    target.kind === 'main' ? ['main', target.key] : ['item', target.id];
+}
+
 const validAcquaintanceIds = acquaintances.map((c) => c.id);
 const subBasePath = siteHref('/equipment/sub');
 const mainBasePath = siteHref('/equipment/main');
@@ -22,7 +51,7 @@ const hotelRoutesPath = `${siteHref('/hotel/tiers')}#routes`;
   path="/404"
   layoutMode="editorial"
 >
-  <script is:inline define:vars={{ validSubKeys, validMainKeys, validAcquaintanceIds, subBasePath, mainBasePath, itemBasePath, acquaintanceBasePath, charBasePath, hotelRoutesPath }}>
+  <script is:inline define:vars={{ validSubSpecs, validMainSpecs, legacyMainMap, validAcquaintanceIds, subBasePath, mainBasePath, itemBasePath, acquaintanceBasePath, charBasePath, hotelRoutesPath }}>
     (() => {
       if (/\/hotel\/rooms\/[^/]+\/?$/.test(location.pathname)) {
         location.replace(hotelRoutesPath);
@@ -40,16 +69,24 @@ const hotelRoutesPath = `${siteHref('/hotel/tiers')}#routes`;
           return;
         }
       }
+
       const subMatch = location.pathname.match(/\/equipment\/sub\/71(\d{2})(\d)(\d{3})\/?$/);
       if (subMatch) {
         const lv = Number(subMatch[1]);
         const r = Number(subMatch[2]);
         const key = subMatch[3];
-        if (!validSubKeys.includes(key)) return;
+        const spec = validSubSpecs[key];
+        if (!spec || !spec.tiers.includes(`${lv}-${r}`)) return;
         const qs = new URLSearchParams(location.search);
-        qs.set('lv', String(lv));
-        qs.set('r', String(r));
-        location.replace(`${subBasePath}${key}/?${qs.toString()}${location.hash || ''}`);
+        if (lv === spec.defLv && r === spec.defR) {
+          qs.delete('lv');
+          qs.delete('r');
+        } else {
+          qs.set('lv', String(lv));
+          qs.set('r', String(r));
+        }
+        const qStr = qs.toString();
+        location.replace(`${subBasePath}${key}/${qStr ? `?${qStr}` : ''}${location.hash || ''}`);
         return;
       }
 
@@ -57,23 +94,24 @@ const hotelRoutesPath = `${siteHref('/hotel/tiers')}#routes`;
       if (mainActiveMatch) {
         const r = Number(mainActiveMatch[1]);
         const key = mainActiveMatch[2];
-        if (!validMainKeys.includes(key)) return;
+        const spec = validMainSpecs[key];
+        if (!spec || !spec.rarities.includes(r)) return;
         const qs = new URLSearchParams(location.search);
-        if (r === 5) qs.delete('r');
+        if (r === spec.defR) qs.delete('r');
         else qs.set('r', String(r));
         const qStr = qs.toString();
         location.replace(`${mainBasePath}${key}/${qStr ? `?${qStr}` : ''}${location.hash || ''}`);
         return;
       }
 
-      const mainLegacyMatch = location.pathname.match(/\/equipment\/main\/(72(?:20|40|60|70|80)5(\d{2})5)\/?$/);
+      const mainLegacyMatch = location.pathname.match(/\/equipment\/main\/(\d{8})\/?$/);
       if (mainLegacyMatch) {
-        const legacyId = mainLegacyMatch[1];
-        const key = `0${mainLegacyMatch[2]}`;
-        if (validMainKeys.includes(key)) {
-          location.replace(`${mainBasePath}${key}/${location.hash || ''}`);
+        const target = legacyMainMap[mainLegacyMatch[1]];
+        if (!target) return;
+        if (target[0] === 'main') {
+          location.replace(`${mainBasePath}${target[1]}/${location.hash || ''}`);
         } else {
-          location.replace(`${itemBasePath}${legacyId}/${location.hash || ''}`);
+          location.replace(`${itemBasePath}${target[1]}/${location.hash || ''}`);
         }
         return;
       }
@@ -83,10 +121,10 @@ const hotelRoutesPath = `${siteHref('/hotel/tiers')}#routes`;
         const lv = Number(itemSubMatch[1]);
         const r = Number(itemSubMatch[2]);
         const key = itemSubMatch[3];
-        if (!validSubKeys.includes(key)) return;
-        const canonicalId = `71705${key}`;
+        const spec = validSubSpecs[key];
+        if (!spec || !spec.tiers.includes(`${lv}-${r}`)) return;
         const qs = new URLSearchParams(location.search);
-        if (lv === 70 && r === 5) {
+        if (lv === spec.defLv && r === spec.defR) {
           qs.delete('lv');
           qs.delete('r');
         } else {
@@ -94,7 +132,7 @@ const hotelRoutesPath = `${siteHref('/hotel/tiers')}#routes`;
           qs.set('r', String(r));
         }
         const qStr = qs.toString();
-        location.replace(`${itemBasePath}${canonicalId}/${qStr ? `?${qStr}` : ''}${location.hash || ''}`);
+        location.replace(`${itemBasePath}${spec.defId}/${qStr ? `?${qStr}` : ''}${location.hash || ''}`);
         return;
       }
 
@@ -102,13 +140,13 @@ const hotelRoutesPath = `${siteHref('/hotel/tiers')}#routes`;
       if (itemMainMatch) {
         const r = Number(itemMainMatch[1]);
         const key = itemMainMatch[2];
-        if (!validMainKeys.includes(key)) return;
-        const canonicalId = `72500${key}`;
+        const spec = validMainSpecs[key];
+        if (!spec || !spec.rarities.includes(r)) return;
         const qs = new URLSearchParams(location.search);
-        if (r === 5) qs.delete('r');
+        if (r === spec.defR) qs.delete('r');
         else qs.set('r', String(r));
         const qStr = qs.toString();
-        location.replace(`${itemBasePath}${canonicalId}/${qStr ? `?${qStr}` : ''}${location.hash || ''}`);
+        location.replace(`${itemBasePath}${spec.defId}/${qStr ? `?${qStr}` : ''}${location.hash || ''}`);
       }
     })();
   </script>

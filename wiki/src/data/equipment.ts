@@ -2,7 +2,18 @@ import { LOCALE_META, type Locale } from './i18n';
 import { itemById } from './items';
 import { assetUrl } from './paths';
 import { loadWikiJson, textOf, type LocalizedText } from './shared';
-import { formatAttributeValue } from './attributeRules';
+import { attributeFormat, numLocale } from './attributeRules';
+import { characterById, type Character } from './characters';
+import { hotelTierOfEpiphany, type HotelTier } from './hotel';
+import { EQUIPMENT_STRINGS } from './equipmentStrings';
+import {
+  buildDisambiguatedAttrOptions,
+  buildMainGroupSummary,
+  buildSubGroupSummary,
+  type AttrFilterOption,
+  type MainGroupSummaryData,
+  type SubGroupSummaryData,
+} from './equipmentCalc';
 import {
   groupSubEquipment,
   variantTierKey,
@@ -23,6 +34,7 @@ export {
   textOf,
   variantTierKey,
   isLegacyCbtMainEquipmentId,
+  type AttrFilterOption,
   type SubEquipmentGroup,
   type SubEquipmentVariant,
   type SubEquipmentVariantLookup,
@@ -142,9 +154,32 @@ export interface Suit {
   SuitID: number;
   Name: LocalizedText;
   Description: LocalizedText;
+  Descriptions?: LocalizedText[];
   Icon: string | null;
+  RawSuitIcon?: string | null;
+  PreviewItemID?: number | null;
   PieceCounts: number[];
   AffixIDs: number[];
+}
+
+export interface RefineSideConfig {
+  MaxLevel: number;
+  CostMoneyType: number;
+  CostMoneyPerUnit: number;
+  CostItemID: number;
+  BatchSelectMax: number;
+}
+
+export interface RefineConfig {
+  Sub: RefineSideConfig;
+  Main: RefineSideConfig;
+}
+
+export interface AutoWearEntry {
+  CharID: number;
+  SuitIDs: number[];
+  MainKeys: string[];
+  MainIDs: number[];
 }
 
 export interface EquipSlot {
@@ -158,13 +193,15 @@ export interface RefineLevel {
 }
 
 export interface EquipmentData {
-  _meta: { schema_version: string; generated_at: string };
+  _meta: { schema_version: string; generated_at: string; audit?: Record<string, unknown> };
   display_names: { main: LocalizedText; sub: LocalizedText };
   stats: Record<string, number>;
   Slots: EquipSlot[];
   RefineTable: Record<string, RefineLevel[]>;
+  RefineConfig?: RefineConfig;
   EnchantPools?: Record<string, EnchantPool>;
   EnchantConfig?: EnchantConfig;
+  AutoWear?: AutoWearEntry[];
   SubEquipment: SubEquipment[];
   MainEquipment: MainEquipment[];
   Suits: Suit[];
@@ -176,10 +213,16 @@ export const equipmentData = loadWikiJson<EquipmentData>('equipment.json');
 export const subEquipment = [...equipmentData.SubEquipment].sort((a, b) => a.ID - b.ID);
 export const mainEquipment = [...equipmentData.MainEquipment].sort((a, b) => a.ID - b.ID);
 export const suits = [...equipmentData.Suits].sort((a, b) => a.SuitID - b.SuitID);
+export const suitById = new Map<number, Suit>(suits.map((s) => [s.SuitID, s]));
 export const slots = [...(equipmentData.Slots ?? [])].sort((a, b) => a.ID - b.ID);
 export const refineTable = equipmentData.RefineTable ?? {};
+export const refineConfig: RefineConfig = equipmentData.RefineConfig ?? {
+  Sub: { MaxLevel: 5, CostMoneyType: 1, CostMoneyPerUnit: 10000, CostItemID: 13000001, BatchSelectMax: 20 },
+  Main: { MaxLevel: 5, CostMoneyType: 1, CostMoneyPerUnit: 50000, CostItemID: 13000001, BatchSelectMax: 20 },
+};
 export const enchantPoolsMap = equipmentData.EnchantPools ?? {};
 export const enchantConfig: EnchantConfig = equipmentData.EnchantConfig ?? {};
+export const autoWearEntries: AutoWearEntry[] = equipmentData.AutoWear ?? [];
 
 export function refineScales(refineId: number | null | undefined): RefineLevel[] {
   if (refineId == null) return [];
@@ -393,30 +436,123 @@ export function subEquipmentGroupsBySuit(suitId: number): SubEquipmentGroup<SubE
   return subEquipmentGroups.filter((group) => group.canonical.SuitID === suitId);
 }
 
+/** B7：建立某件启示的 EnchantID → 续篇序号（1-based）精确查表（不能按是否在保底池推算） */
+export function backstoryEpisodeByEnchantId(equip: MainEquipment): Map<number, number> {
+  const map = new Map<number, number>();
+  const validSupplements = (equip.BackstorySupplements ?? []).filter((sup) => Boolean(textOf(sup.Text, 'zh')));
+  validSupplements.forEach((sup, idx) => {
+    const ep = idx + 1;
+    for (const encId of sup.EnchantIDs ?? []) {
+      if (!map.has(encId)) map.set(encId, ep);
+    }
+  });
+  return map;
+}
+
+/** B6：精确查找启示分组中命中希尔伯特旅馆自选池的变体（当前均为 5★ 72500xxx） */
+export interface EpiphanyHotelSource {
+  tier: HotelTier;
+  variantId: number;
+  rarity: number;
+}
+
+export function epiphanyHotelSourceOfGroup(
+  group: MainEquipmentGroup<MainEquipment>,
+): EpiphanyHotelSource | null {
+  for (const variant of group.variants) {
+    const tier = hotelTierOfEpiphany(variant.id);
+    if (tier) {
+      return { tier, variantId: variant.id, rarity: variant.rarity };
+    }
+  }
+  return null;
+}
+
+// ---------- C1 客户端自动穿戴排序索引（公开角色 Top 3） ----------
+
+export interface CharacterAutoWearRef {
+  suits: Array<{ rank: 1 | 2 | 3; suit: Suit }>;
+  mains: Array<{ rank: 1 | 2 | 3; group: MainEquipmentGroup<MainEquipment> }>;
+}
+
+export interface EquipAutoWearReverseRef {
+  rank1: Character[];
+  rank23: Array<{ char: Character; rank: 2 | 3 }>;
+}
+
+const autoWearByCharId = new Map<number, CharacterAutoWearRef>();
+const autoWearSuitReverse = new Map<number, EquipAutoWearReverseRef>();
+const autoWearMainReverse = new Map<string, EquipAutoWearReverseRef>();
+
+for (const entry of autoWearEntries) {
+  const char = characterById.get(entry.CharID);
+  if (!char) continue;
+
+  const topSuits: CharacterAutoWearRef['suits'] = [];
+  for (let i = 0; i < Math.min(3, entry.SuitIDs.length); i++) {
+    const sid = entry.SuitIDs[i];
+    const suit = suitById.get(sid);
+    if (!suit) continue;
+    const rank = (i + 1) as 1 | 2 | 3;
+    topSuits.push({ rank, suit });
+
+    let rev = autoWearSuitReverse.get(sid);
+    if (!rev) {
+      rev = { rank1: [], rank23: [] };
+      autoWearSuitReverse.set(sid, rev);
+    }
+    if (rank === 1) rev.rank1.push(char);
+    else rev.rank23.push({ char, rank });
+  }
+
+  const topMains: CharacterAutoWearRef['mains'] = [];
+  for (let i = 0; i < Math.min(3, entry.MainKeys.length); i++) {
+    const key = entry.MainKeys[i];
+    const group = mainEquipmentGroupByKey.get(key);
+    if (!group) continue;
+    const rank = (i + 1) as 1 | 2 | 3;
+    topMains.push({ rank, group });
+
+    let rev = autoWearMainReverse.get(key);
+    if (!rev) {
+      rev = { rank1: [], rank23: [] };
+      autoWearMainReverse.set(key, rev);
+    }
+    if (rank === 1) rev.rank1.push(char);
+    else rev.rank23.push({ char, rank });
+  }
+
+  autoWearByCharId.set(char.id, { suits: topSuits, mains: topMains });
+}
+
+for (const rev of autoWearSuitReverse.values()) {
+  rev.rank1.sort((a, b) => b.rarity - a.rarity || a.id - b.id);
+  rev.rank23.sort((a, b) => a.rank - b.rank || b.char.rarity - a.char.rarity || a.char.id - b.char.id);
+}
+for (const rev of autoWearMainReverse.values()) {
+  rev.rank1.sort((a, b) => b.rarity - a.rarity || a.id - b.id);
+  rev.rank23.sort((a, b) => a.rank - b.rank || b.char.rarity - a.char.rarity || a.char.id - b.char.id);
+}
+
+export function autoWearForCharacter(charId: number): CharacterAutoWearRef | null {
+  return autoWearByCharId.get(charId) ?? null;
+}
+
+export function autoWearCharactersForSuit(suitId: number): EquipAutoWearReverseRef {
+  return autoWearSuitReverse.get(suitId) ?? { rank1: [], rank23: [] };
+}
+
+export function autoWearCharactersForMain(groupKey: string): EquipAutoWearReverseRef {
+  return autoWearMainReverse.get(groupKey) ?? { rank1: [], rank23: [] };
+}
+
 export interface SubAttrPreview {
   name: string;
   value: string;
   kind?: 'main' | 'sub';
 }
 
-export interface SubGroupSummary {
-  key: string;
-  defaultId: number;
-  defaultLevel: number;
-  defaultRarity: number;
-  name: string;
-  slotName: string;
-  slot: number;
-  suitId: number;
-  suitName: string;
-  icon: string | null;
-  mainAttrName: string;
-  subAttrName: string;
-  attrKeys: string[];
-  variantIds: number[];
-  mainByTier: Record<string, { id: number; val: string }>;
-  subByRare: Record<string, string>;
-}
+export type SubGroupSummary = SubGroupSummaryData;
 
 export function subGroupSuitName(equip: SubEquipment, lang: Locale): string {
   return textOf(equip.SuitName, lang) || (equip.SuitID > 0 ? `Suit ${equip.SuitID}` : '');
@@ -427,66 +563,33 @@ export function toSubGroupSummary(
   lang: Locale,
 ): SubGroupSummary {
   const canonical = group.canonical;
-  const mainAttr = canonical.MainAttributes[0];
-  const subAttr = canonical.SubAttributes[0];
-  const mainAttrName = mainAttr ? textOf(mainAttr.Name, lang) : '';
-  const subAttrName = subAttr ? textOf(subAttr.Name, lang) : '';
-
-  const attrKeySet = new Set<string>();
-  for (const attr of canonical.MainAttributes ?? []) {
-    const n = textOf(attr.Name, lang);
-    if (n) attrKeySet.add(n);
-  }
-  for (const attr of canonical.SubAttributes ?? []) {
-    const n = textOf(attr.Name, lang);
-    if (n) attrKeySet.add(n);
-  }
-
-  const mainByTier: Record<string, { id: number; val: string }> = {};
-  const subByRare: Record<string, string> = {};
-
-  for (const variant of group.variants) {
-    const ma = variant.equip.MainAttributes[0];
-    const maVal = ma
-      ? formatAttributeValue(ma.Type, ma.PreciseValue ?? ma.Value ?? ma.BaseValue, lang, 1)
-      : '';
-    mainByTier[variantTierKey(variant.level, variant.rarity)] = {
-      id: variant.id,
-      val: maVal,
-    };
-
-    const rKey = String(variant.rarity);
-    if (!(rKey in subByRare)) {
-      const sa = variant.equip.SubAttributes[0];
-      if (sa) {
-        subByRare[rKey] = formatAttributeValue(
-          sa.Type,
-          sa.PreciseValue ?? sa.Value ?? sa.BaseValue,
-          lang,
-          1,
-        );
-      }
-    }
-  }
-
-  return {
-    key: group.key,
-    defaultId: group.defaultVariant.id,
-    defaultLevel: group.defaultVariant.level,
-    defaultRarity: group.defaultVariant.rarity,
-    name: equipName(canonical, lang),
-    slotName: slotName(canonical.Slot, lang),
-    slot: canonical.Slot,
-    suitId: canonical.SuitID,
-    suitName: subGroupSuitName(canonical, lang),
-    icon: assetUrl(canonical.Icon) ?? null,
-    mainAttrName,
-    subAttrName,
-    attrKeys: Array.from(attrKeySet),
-    variantIds: group.variantIds,
-    mainByTier,
-    subByRare,
-  };
+  return buildSubGroupSummary(
+    {
+      key: group.key,
+      defaultId: group.defaultVariant.id,
+      defaultLevel: group.defaultVariant.level,
+      defaultRarity: group.defaultVariant.rarity,
+      name: equipName(canonical, lang),
+      slotName: slotName(canonical.Slot, lang),
+      slot: canonical.Slot,
+      suitId: canonical.SuitID,
+      suitName: subGroupSuitName(canonical, lang),
+      icon: assetUrl(canonical.Icon) ?? null,
+      canonicalMainAttrs: canonical.MainAttributes ?? [],
+      canonicalSubAttrs: canonical.SubAttributes ?? [],
+      variantIds: group.variantIds,
+      variants: group.variants.map((v) => ({
+        id: v.id,
+        level: v.level,
+        rarity: v.rarity,
+        mainAttr: v.equip.MainAttributes[0] ?? null,
+        subAttr: v.equip.SubAttributes[0] ?? null,
+      })),
+    },
+    (attr) => textOf(attr.Name, lang),
+    attributeFormat,
+    numLocale(lang),
+  );
 }
 
 export function availableSubSuits(lang: Locale): Array<{ id: number; name: string }> {
@@ -502,97 +605,78 @@ export function availableSubSuits(lang: Locale): Array<{ id: number; name: strin
     .map(([id, name]) => ({ id, name }));
 }
 
-export function availableEquipAttributes(lang: Locale): string[] {
-  const set = new Set<string>();
+export function availableEquipAttributes(lang: Locale): AttrFilterOption[] {
+  const nameByType = new Map<string, string>();
   for (const group of subEquipmentGroups) {
-    for (const attr of group.canonical.MainAttributes ?? []) {
-      const n = textOf(attr.Name, lang);
-      if (n) set.add(n);
-    }
-    for (const attr of group.canonical.SubAttributes ?? []) {
-      const n = textOf(attr.Name, lang);
-      if (n) set.add(n);
+    for (const attr of [...(group.canonical.MainAttributes ?? []), ...(group.canonical.SubAttributes ?? [])]) {
+      if (attr.Type && !nameByType.has(attr.Type)) {
+        nameByType.set(attr.Type, textOf(attr.Name, lang));
+      }
     }
   }
+  const s = EQUIPMENT_STRINGS[lang];
   const tag = LOCALE_META[lang]?.htmlLang || 'zh-CN';
-  return Array.from(set).sort((a, b) => a.localeCompare(b, tag));
+  return buildDisambiguatedAttrOptions(
+    Array.from(nameByType.keys()),
+    (type) => nameByType.get(type) ?? type,
+    attributeFormat,
+    s.attrFlatSuffix,
+    s.attrPercentSuffix,
+    tag,
+  );
 }
 
-export interface MainGroupSummary {
-  key: string;
-  defaultId: number;
-  defaultRarity: number;
-  name: string;
-  descSnippet: string;
-  descSearch: string;
-  icon: string | null;
-  mainAttrName: string;
-  subAttrName: string;
-  attrKeys: string[];
-  variantIds: number[];
-  byRare: Record<string, { id: number; main: string; sub: string }>;
-}
-
-function makeDescSnippet(text: string): string {
-  const firstLine = text.replace(/\r\n/g, '\n').split('\n')[0]?.trim() ?? '';
-  return firstLine.length > 64 ? `${firstLine.slice(0, 64)}…` : firstLine;
-}
+export type MainGroupSummary = MainGroupSummaryData;
 
 export function toMainGroupSummary(
   group: MainEquipmentGroup<MainEquipment>,
   lang: Locale,
 ): MainGroupSummary {
   const canonical = group.canonical;
-  const mainAttrName = canonical.MainAttribute ? textOf(canonical.MainAttribute.Name, lang) : '';
-  const subAttr = canonical.SubAttributes[0];
-  const subAttrName = subAttr ? textOf(subAttr.Name, lang) : '';
-
-  const attrKeySet = new Set<string>();
-  if (mainAttrName) attrKeySet.add(mainAttrName);
-  for (const attr of canonical.SubAttributes ?? []) {
-    const n = textOf(attr.Name, lang);
-    if (n) attrKeySet.add(n);
-  }
-
-  const byRare: Record<string, { id: number; main: string; sub: string }> = {};
-  for (const variant of group.variants) {
-    const ma = variant.equip.MainAttribute;
-    const sa = variant.equip.SubAttributes[0];
-    byRare[String(variant.rarity)] = {
-      id: variant.id,
-      main: ma ? formatAttributeValue(ma.Type, ma.Value, lang) : '',
-      sub: sa ? formatAttributeValue(sa.Type, sa.BaseValue, lang) : '',
-    };
-  }
-
-  const fullDesc = textOf(canonical.Description, lang);
-
-  return {
-    key: group.key,
-    defaultId: group.defaultVariant.id,
-    defaultRarity: group.defaultVariant.rarity,
-    name: equipName(canonical, lang),
-    descSnippet: makeDescSnippet(fullDesc),
-    descSearch: fullDesc.toLowerCase(),
-    icon: assetUrl(canonical.Icon) ?? null,
-    mainAttrName,
-    subAttrName,
-    attrKeys: Array.from(attrKeySet),
-    variantIds: group.variantIds,
-    byRare,
-  };
+  return buildMainGroupSummary(
+    {
+      key: group.key,
+      defaultId: group.defaultVariant.id,
+      defaultRarity: group.defaultVariant.rarity,
+      name: equipName(canonical, lang),
+      fullDesc: textOf(canonical.Description, lang),
+      icon: assetUrl(canonical.Icon) ?? null,
+      canonicalMainAttr: canonical.MainAttribute,
+      canonicalSubAttrs: canonical.SubAttributes ?? [],
+      variantIds: group.variantIds,
+      variants: group.variants.map((v) => ({
+        id: v.id,
+        rarity: v.rarity,
+        mainAttr: v.equip.MainAttribute,
+        subAttr: v.equip.SubAttributes[0] ?? null,
+      })),
+    },
+    (attr) => textOf(attr.Name, lang),
+    attributeFormat,
+    numLocale(lang),
+  );
 }
 
-export function availableMainEquipAttributes(lang: Locale): string[] {
-  const set = new Set<string>();
+export function availableMainEquipAttributes(lang: Locale): AttrFilterOption[] {
+  const nameByType = new Map<string, string>();
   for (const group of mainEquipmentGroups) {
-    const mn = group.canonical.MainAttribute ? textOf(group.canonical.MainAttribute.Name, lang) : '';
-    if (mn) set.add(mn);
+    if (group.canonical.MainAttribute?.Type && !nameByType.has(group.canonical.MainAttribute.Type)) {
+      nameByType.set(group.canonical.MainAttribute.Type, textOf(group.canonical.MainAttribute.Name, lang));
+    }
     for (const attr of group.canonical.SubAttributes ?? []) {
-      const n = textOf(attr.Name, lang);
-      if (n) set.add(n);
+      if (attr.Type && !nameByType.has(attr.Type)) {
+        nameByType.set(attr.Type, textOf(attr.Name, lang));
+      }
     }
   }
+  const s = EQUIPMENT_STRINGS[lang];
   const tag = LOCALE_META[lang]?.htmlLang || 'zh-CN';
-  return Array.from(set).sort((a, b) => a.localeCompare(b, tag));
+  return buildDisambiguatedAttrOptions(
+    Array.from(nameByType.keys()),
+    (type) => nameByType.get(type) ?? type,
+    attributeFormat,
+    s.attrFlatSuffix,
+    s.attrPercentSuffix,
+    tag,
+  );
 }

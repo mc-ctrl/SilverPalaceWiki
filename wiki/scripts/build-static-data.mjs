@@ -15,6 +15,13 @@ import { MEMORY_VAULT_STRINGS } from '../src/data/memoryVaultStrings.ts';
 import { BLESSING_STRINGS } from '../src/data/hotelStrings.ts';
 import { GEM_STRINGS } from '../src/data/hotelExpansionStrings.ts';
 import { DUNGEON_STRINGS } from '../src/data/dungeonStrings.ts';
+import { EQUIPMENT_STRINGS } from '../src/data/equipmentStrings.ts';
+import {
+  buildDisambiguatedAttrOptions,
+  buildMainGroupSummary,
+  buildSubGroupSummary,
+  equipNumLocale,
+} from '../src/data/equipmentCalc.ts';
 import {
   BLESSING_ARCHETYPE_ORDER,
   BLESSING_ROLE_ORDER,
@@ -33,7 +40,6 @@ import {
   groupSubEquipment,
   isLegacyV1SubEquipment,
   MAX_LEGACY_SUB_REDIRECTS,
-  variantTierKey,
 } from '../src/data/subEquipmentGroups.ts';
 import {
   groupMainEquipment,
@@ -135,28 +141,16 @@ const FALLBACK_SLOTS = {
 };
 
 const attrRules = readJson('attribute_parse_rules.json');
-const NUM_LOCALES = {
-  zh: 'zh-CN', en: 'en-US', ko: 'ko-KR', zhtw: 'zh-TW', ja: 'ja-JP',
-  de: 'de-DE', es: 'es-ES', fr: 'fr-FR', id: 'id-ID', pt: 'pt-BR', ru: 'ru-RU', th: 'th-TH',
-};
-function numLocaleOf(lang) {
-  return NUM_LOCALES[lang] || 'en-US';
-}
-function formatAttr(type, value, lang, extraDecimals = 0) {
+function attrFormatOf(type) {
   const rule = attrRules.rules[type];
   const fmt = rule?.format ?? attrRules.default_format;
   if (!fmt) {
     throw new Error(`[build-static-data] Unregistered attribute type: ${type}`);
   }
-  if (fmt === 'flat') {
-    const opts = extraDecimals > 0 ? { minimumFractionDigits: extraDecimals, maximumFractionDigits: extraDecimals } : {};
-    return new Intl.NumberFormat(numLocaleOf(lang), opts).format(value);
-  }
-  return new Intl.NumberFormat(numLocaleOf(lang), {
-    style: 'percent',
-    minimumFractionDigits: 2 + extraDecimals,
-    maximumFractionDigits: 2 + extraDecimals,
-  }).format(value / 10000);
+  return fmt;
+}
+function numLocaleOf(lang) {
+  return equipNumLocale(lang);
 }
 
 const rawGems = readJson('wpgem.json');
@@ -321,8 +315,9 @@ for (const lang of LOCALES) {
   );
   motivesSearchManifest[lang] = `/data/${motivesSearchFile}`;
 
-  // Equipment sub list dataset (grouped into 64 canonical pieces)
-  const attrSet = new Set();
+  // Equipment sub list dataset (grouped into 64 canonical pieces; shared builder with src/data/equipment.ts)
+  const eqPack = EQUIPMENT_STRINGS[lang];
+  const subAttrNameByType = new Map();
   const suitMap = new Map();
   const subRows = subGroups.map((group) => {
     const equip = group.canonical;
@@ -335,124 +330,115 @@ for (const lang of LOCALES) {
       suitMap.set(equip.SuitID, sSuitName);
     }
 
-    const mainAttr = (equip.MainAttributes ?? [])[0];
-    const subAttr = (equip.SubAttributes ?? [])[0];
-    const mainAttrName = mainAttr ? textOf(mainAttr.Name, lang) : '';
-    const subAttrName = subAttr ? textOf(subAttr.Name, lang) : '';
-    const attrKeySet = new Set();
-    for (const attr of equip.MainAttributes ?? []) {
-      const n = textOf(attr.Name, lang);
-      if (n) {
-        attrSet.add(n);
-        attrKeySet.add(n);
-      }
-    }
-    for (const attr of equip.SubAttributes ?? []) {
-      const n = textOf(attr.Name, lang);
-      if (n) {
-        attrSet.add(n);
-        attrKeySet.add(n);
+    for (const attr of [...(equip.MainAttributes ?? []), ...(equip.SubAttributes ?? [])]) {
+      if (attr.Type && !subAttrNameByType.has(attr.Type)) {
+        subAttrNameByType.set(attr.Type, textOf(attr.Name, lang));
       }
     }
 
-    const mainByTier = {};
-    const subByRare = {};
-    for (const variant of group.variants) {
-      const ma = (variant.equip.MainAttributes ?? [])[0];
-      mainByTier[variantTierKey(variant.level, variant.rarity)] = {
-        id: variant.id,
-        val: ma ? formatAttr(ma.Type, ma.PreciseValue ?? ma.Value ?? ma.BaseValue, lang, 1) : '',
-      };
-      const rKey = String(variant.rarity);
-      if (!(rKey in subByRare)) {
-        const sa = (variant.equip.SubAttributes ?? [])[0];
-        if (sa) {
-          subByRare[rKey] = formatAttr(sa.Type, sa.PreciseValue ?? sa.Value ?? sa.BaseValue, lang, 1);
-        }
-      }
-    }
-
-    return {
-      key: group.key,
-      defaultId: group.defaultVariant.id,
-      defaultLevel: group.defaultVariant.level,
-      defaultRarity: group.defaultVariant.rarity,
-      name: textOf(equip.Name, lang) || `Equip ${group.key}`,
-      slotName: sName,
-      slot: equip.Slot,
-      suitId: equip.SuitID,
-      suitName: sSuitName,
-      icon: toWebpIcon(equip.Icon),
-      mainAttrName,
-      subAttrName,
-      attrKeys: Array.from(attrKeySet),
-      variantIds: group.variantIds,
-      mainByTier,
-      subByRare,
-    };
+    return buildSubGroupSummary(
+      {
+        key: group.key,
+        defaultId: group.defaultVariant.id,
+        defaultLevel: group.defaultVariant.level,
+        defaultRarity: group.defaultVariant.rarity,
+        name: textOf(equip.Name, lang) || `Equip ${group.key}`,
+        slotName: sName,
+        slot: equip.Slot,
+        suitId: equip.SuitID,
+        suitName: sSuitName,
+        icon: toWebpIcon(equip.Icon),
+        canonicalMainAttrs: equip.MainAttributes ?? [],
+        canonicalSubAttrs: equip.SubAttributes ?? [],
+        variantIds: group.variantIds,
+        variants: group.variants.map((v) => ({
+          id: v.id,
+          level: v.level,
+          rarity: v.rarity,
+          mainAttr: (v.equip.MainAttributes ?? [])[0] ?? null,
+          subAttr: (v.equip.SubAttributes ?? [])[0] ?? null,
+        })),
+      },
+      (attr) => textOf(attr.Name, lang),
+      attrFormatOf,
+      numLocaleOf(lang),
+    );
   });
-  const attrs = [...attrSet].sort((a, b) => a.localeCompare(b, numLocaleOf(lang)));
+  const attrs = buildDisambiguatedAttrOptions(
+    Array.from(subAttrNameByType.keys()),
+    (type) => subAttrNameByType.get(type) ?? type,
+    attrFormatOf,
+    eqPack.attrFlatSuffix,
+    eqPack.attrPercentSuffix,
+    numLocaleOf(lang),
+  );
   const suitList = [...suitMap.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([id, name]) => ({ id, name }));
 
   // Equipment main list dataset (grouped into 29 canonical active epiphanies)
-  const mainAttrSet = new Set();
+  const mainAttrNameByType = new Map();
   const mainRows = mainGroups.map((group) => {
     const equip = group.canonical;
-    const mainAttr = equip.MainAttribute;
-    const subAttr = (equip.SubAttributes ?? [])[0];
-    const mainAttrName = mainAttr ? textOf(mainAttr.Name, lang) : '';
-    const subAttrName = subAttr ? textOf(subAttr.Name, lang) : '';
-    const attrKeySet = new Set();
-    if (mainAttrName) {
-      mainAttrSet.add(mainAttrName);
-      attrKeySet.add(mainAttrName);
+    if (equip.MainAttribute?.Type && !mainAttrNameByType.has(equip.MainAttribute.Type)) {
+      mainAttrNameByType.set(equip.MainAttribute.Type, textOf(equip.MainAttribute.Name, lang));
     }
     for (const attr of equip.SubAttributes ?? []) {
-      const n = textOf(attr.Name, lang);
-      if (n) {
-        mainAttrSet.add(n);
-        attrKeySet.add(n);
+      if (attr.Type && !mainAttrNameByType.has(attr.Type)) {
+        mainAttrNameByType.set(attr.Type, textOf(attr.Name, lang));
       }
     }
 
-    const byRare = {};
-    for (const variant of group.variants) {
-      const ma = variant.equip.MainAttribute;
-      const sa = (variant.equip.SubAttributes ?? [])[0];
-      byRare[String(variant.rarity)] = {
-        id: variant.id,
-        main: ma ? formatAttr(ma.Type, ma.Value, lang, 0) : '',
-        sub: sa ? formatAttr(sa.Type, sa.BaseValue, lang, 0) : '',
-      };
-    }
-
-    const fullDesc = textOf(equip.Description, lang);
-    const firstLine = fullDesc.replace(/\r\n/g, '\n').split('\n')[0]?.trim() || '';
-    const descSnippet = firstLine.length > 64 ? `${firstLine.slice(0, 64)}…` : firstLine;
-
-    return {
-      key: group.key,
-      defaultId: group.defaultVariant.id,
-      defaultRarity: group.defaultVariant.rarity,
-      name: textOf(equip.Name, lang) || `Equip ${group.key}`,
-      descSnippet,
-      descSearch: fullDesc.toLowerCase(),
-      icon: toWebpIcon(equip.Icon),
-      mainAttrName,
-      subAttrName,
-      attrKeys: Array.from(attrKeySet),
-      variantIds: group.variantIds,
-      byRare,
-    };
+    return buildMainGroupSummary(
+      {
+        key: group.key,
+        defaultId: group.defaultVariant.id,
+        defaultRarity: group.defaultVariant.rarity,
+        name: textOf(equip.Name, lang) || `Equip ${group.key}`,
+        fullDesc: textOf(equip.Description, lang),
+        icon: toWebpIcon(equip.Icon),
+        canonicalMainAttr: equip.MainAttribute,
+        canonicalSubAttrs: equip.SubAttributes ?? [],
+        variantIds: group.variantIds,
+        variants: group.variants.map((v) => ({
+          id: v.id,
+          rarity: v.rarity,
+          mainAttr: v.equip.MainAttribute,
+          subAttr: (v.equip.SubAttributes ?? [])[0] ?? null,
+        })),
+      },
+      (attr) => textOf(attr.Name, lang),
+      attrFormatOf,
+      numLocaleOf(lang),
+    );
   });
-  const mainAttrs = [...mainAttrSet].sort((a, b) => a.localeCompare(b, numLocaleOf(lang)));
+  const mainAttrs = buildDisambiguatedAttrOptions(
+    Array.from(mainAttrNameByType.keys()),
+    (type) => mainAttrNameByType.get(type) ?? type,
+    attrFormatOf,
+    eqPack.attrFlatSuffix,
+    eqPack.attrPercentSuffix,
+    numLocaleOf(lang),
+  );
+
+  // Equipment suits dataset (16 suits with 12-lang name & effect text for Suit tab search)
+  const suitCards = [...(rawEquip.Suits ?? [])]
+    .sort((a, b) => a.SuitID - b.SuitID)
+    .map((s) => {
+      const desc = textOf(s.Description, lang);
+      return {
+        id: s.SuitID,
+        name: textOf(s.Name, lang) || `Suit ${s.SuitID}`,
+        desc,
+        pieceCounts: s.PieceCounts ?? [],
+        icon: toWebpIcon(s.Icon),
+      };
+    });
 
   const eqFile = writeHashed(
     publicDataDir,
     `equipment-${lang}`,
-    { attrs, suits: suitList, subs: subRows, mainAttrs, mains: mainRows },
+    { attrs, suits: suitList, suitCards, subs: subRows, mainAttrs, mains: mainRows },
     keepData,
   );
   equipManifest[lang] = `/data/${eqFile}`;
@@ -1074,6 +1060,49 @@ for (const lang of OTHER_LOCALES) {
   dialogueChunkCount += 1;
 }
 
+// ---- 2b. Language-independent compact exact Equipment ID map (B3: 1,425 active + 30 legacy CBT IDs) ----
+const equipIdMapSub = {};
+for (const group of subGroups) {
+  const variantsMap = {};
+  for (const v of group.variants) {
+    variantsMap[String(v.id)] = [v.level, v.rarity];
+  }
+  equipIdMapSub[group.key] = {
+    defId: group.defaultVariant.id,
+    defLv: group.defaultVariant.level,
+    defR: group.defaultVariant.rarity,
+    v: variantsMap,
+  };
+}
+const equipIdMapMain = {};
+for (const group of mainGroups) {
+  const variantsMap = {};
+  for (const v of group.variants) {
+    variantsMap[String(v.id)] = v.rarity;
+  }
+  equipIdMapMain[group.key] = {
+    defId: group.defaultVariant.id,
+    defR: group.defaultVariant.rarity,
+    v: variantsMap,
+  };
+}
+const equipIdMapLegacyMain = {};
+for (const [legacyId, target] of legacyMainTargetById.entries()) {
+  equipIdMapLegacyMain[String(legacyId)] =
+    target.kind === 'main' ? ['main', target.key] : ['item', target.id];
+}
+const equipIdMapFile = writeHashed(
+  publicDataDir,
+  'equipment-id-map',
+  {
+    sub: equipIdMapSub,
+    main: equipIdMapMain,
+    legacyMain: equipIdMapLegacyMain,
+  },
+  keepData,
+);
+const equipmentIdMapManifest = `/data/${equipIdMapFile}`;
+
 pruneStale(publicDataDir, keepData);
 
 // ---- 2c. Maintain v1.0 legacy sub/main-equipment 301 redirect blocks in public/_redirects ----
@@ -1181,6 +1210,7 @@ export type ListDataKind =
 export const ASSET_MANIFEST: {
   i18n: Record<Locale, string>;
   data: Record<ListDataKind, Record<Locale, string>>;
+  equipmentIdMap: string;
   dialogues: Record<string, Record<OtherLocale, string>>;
   hotelEvents: Record<OtherLocale, string>;
   search: Record<Locale, string>;
@@ -1203,6 +1233,7 @@ export const ASSET_MANIFEST: {
       cityAffairsCoffee: cityAffairsCoffeeManifest,
       cityAffairsPerilous: cityAffairsPerilousManifest,
     },
+    equipmentIdMap: equipmentIdMapManifest,
     dialogues: dialoguesManifest,
     hotelEvents: hotelEventsManifest,
     search: searchManifest,

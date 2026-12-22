@@ -20,6 +20,9 @@ export interface MainEquipmentLike {
   ID: number;
   EquipmentLevel?: number;
   Name?: Record<string, string | undefined> | null;
+  MainAttribute?: { Type: string } | null;
+  SubAttributes?: ReadonlyArray<{ Type: string; RefineID?: number | null }>;
+  EnchantPoolIDs?: readonly number[];
 }
 
 export interface ParsedActiveMainEquipmentId {
@@ -152,11 +155,50 @@ export function groupMainEquipment<T extends MainEquipmentLike>(
 
     const variantByRarity: Record<number, MainEquipmentVariant<T>> = {};
     for (const v of variants) {
+      if (v.rarity in variantByRarity) {
+        throw new Error(
+          `[mainEquipmentGroups] Duplicate rarity ${v.rarity} in group "${key}": #${variantByRarity[v.rarity].id} vs #${v.id}`,
+        );
+      }
       variantByRarity[v.rarity] = v;
     }
 
     const maxRarity = rarities[rarities.length - 1];
-    const defaultVariant = variantByRarity[maxRarity] ?? variants[variants.length - 1];
+    const defaultVariant = variantByRarity[maxRarity];
+    if (!defaultVariant) {
+      throw new Error(
+        `[mainEquipmentGroups] Missing default rarity ${maxRarity} in group "${key}"`,
+      );
+    }
+
+    // C3 构建期不变量校验：同组主/副属性类型、精炼模板与附记池一致
+    const expectedMainType = defaultVariant.equip.MainAttribute?.Type ?? '';
+    const expectedSubSig = (defaultVariant.equip.SubAttributes ?? [])
+      .map((a) => `${a.Type}:${a.RefineID ?? ''}`)
+      .join(',');
+    const expectedPools = (defaultVariant.equip.EnchantPoolIDs ?? []).join(',');
+    for (const v of variants) {
+      const mType = v.equip.MainAttribute?.Type ?? '';
+      const sSig = (v.equip.SubAttributes ?? [])
+        .map((a) => `${a.Type}:${a.RefineID ?? ''}`)
+        .join(',');
+      const pools = (v.equip.EnchantPoolIDs ?? []).join(',');
+      if (expectedMainType && mType !== expectedMainType) {
+        throw new Error(
+          `[mainEquipmentGroups] Main attribute type mismatch in group "${key}" (#${v.id}): "${mType}" !== "${expectedMainType}"`,
+        );
+      }
+      if (expectedSubSig && sSig !== expectedSubSig) {
+        throw new Error(
+          `[mainEquipmentGroups] Sub attribute signature mismatch in group "${key}" (#${v.id}): "${sSig}" !== "${expectedSubSig}"`,
+        );
+      }
+      if (expectedPools && pools !== expectedPools) {
+        throw new Error(
+          `[mainEquipmentGroups] EnchantPoolIDs mismatch in group "${key}" (#${v.id}): "${pools}" !== "${expectedPools}"`,
+        );
+      }
+    }
     const variantIds = variants.map((v) => v.id).sort((a, b) => a - b);
 
     groups.push({

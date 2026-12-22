@@ -318,7 +318,10 @@ export function buildSearchIndexes() {
     const equipIdx = modIdxOf('equipment');
     for (const s of suits) {
       const name = textOf(s.Name, lang) || `Suit ${s.SuitID}`;
-      rows.push([equipIdx, s.SuitID, name, ui.suitTab, 0, 'suit', toShortIcon(s.Icon)]);
+      const desc = textOf(s.Description, lang).replace(/\s+/g, ' ').trim();
+      const snippet = desc.length > 72 ? `${desc.slice(0, 72)}…` : desc;
+      const subParts = [ui.suitTab, snippet].filter(Boolean);
+      rows.push([equipIdx, s.SuitID, name, subParts.join(' · '), 0, 'suit', toShortIcon(s.Icon)]);
     }
     const mainDisp = textOf(rawEquip.display_names?.main, lang);
     for (const group of mainGroups) {

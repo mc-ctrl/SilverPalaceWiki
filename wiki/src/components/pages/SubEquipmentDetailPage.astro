@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import AttrLabel from '../AttrLabel.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
-import { UI } from '../../data/i18n';
+import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
   subEquipmentGroups,
@@ -11,12 +11,28 @@ import {
   textOf,
   equipName,
   refineScales,
+  refineConfig,
   NAMED_SUIT_IDS,
   parseDecompose,
   variantTierKey,
 } from '../../data/equipment';
-import { formatAttributeValue } from '../../data/attributeRules';
-import { equipmentHref, itemHref, moduleHref } from '../../data/paths';
+import { attributeFormat } from '../../data/attributeRules';
+import {
+  computeRefineUpgradeCost,
+  computeSubDecompose,
+  formatEquipAttrValue,
+  formatEquipInteger,
+  scaleEquipSubAttr,
+  type EquipAttrFormat,
+} from '../../data/equipmentCalc';
+import { EQUIPMENT_STRINGS } from '../../data/equipmentStrings';
+import {
+  DUNGEON_STRINGS,
+  categoryName,
+  groupName,
+  dungeonGroupsBySuitId,
+} from '../../data/dungeons';
+import { dungeonsListHref, equipmentHref, itemHref, moduleHref } from '../../data/paths';
 
 interface Props {
   path: string;
@@ -25,6 +41,7 @@ interface Props {
 
 const { path, groupKey } = Astro.props;
 const ui = UI.zh;
+const eqUi = EQUIPMENT_STRINGS.zh;
 const p = new PageI18nCollector();
 
 const index = subEquipmentGroups.findIndex((entry) => entry.key === groupKey);
@@ -47,6 +64,7 @@ const backBind = backZh ? p.t(equip.Backstory) : null;
 const suitLinked = NAMED_SUIT_IDS.has(equip.SuitID);
 const suitZh = textOf(equip.SuitName, 'zh');
 const suitBind = suitZh ? p.t(equip.SuitName) : null;
+const dungeonGroupRefs = dungeonGroupsBySuitId(equip.SuitID);
 
 const subRefineId = equip.SubAttributes.find((a) => a.RefineID != null)?.RefineID ?? null;
 const subRefineLevels = refineScales(subRefineId);
@@ -54,48 +72,77 @@ const refineLvNums = subRefineLevels.length > 0 ? subRefineLevels.map((lv) => lv
 const initialRefine = refineLvNums[0] ?? 0;
 const maxRefine = refineLvNums[refineLvNums.length - 1] ?? 0;
 
-// Build interactive payload for all (level, rarity) variants & rarity-based refine/decompose tables
-const payloadVariants: Record<string, { id: number; mainValues: string[] }> = {};
+const mainFormats: EquipAttrFormat[] = equip.MainAttributes.map((a) => attributeFormat(a.Type));
+const subFormats: EquipAttrFormat[] = equip.SubAttributes.map((a) => attributeFormat(a.Type));
+const subHasRefineFlag: boolean[] = equip.SubAttributes.map((a) => a.RefineID != null);
+
+const refineScaleByLv: Record<string, number> = {};
+if (subRefineLevels.length > 0) {
+  for (const lv of subRefineLevels) {
+    refineScaleByLv[String(lv.Level)] = lv.Scale;
+  }
+} else {
+  refineScaleByLv['0'] = 10000;
+}
+
+// Build structured raw numeric payload for dynamic Panel/Exact switching & 12-lang numLocale formatting
+const payloadVariants: Record<string, { id: number; mainRaw: number[] }> = {};
 const payloadByRarity: Record<
   string,
-  { subByRefine: Record<string, string[]>; decomposeCounts: number[] }
+  { subBaseRaw: number[]; decomposeBase: Array<{ itemId: number; count: number }> }
 > = {};
 
 for (const v of group.variants) {
   const tKey = variantTierKey(v.level, v.rarity);
   payloadVariants[tKey] = {
     id: v.id,
-    mainValues: v.equip.MainAttributes.map((attr) =>
-      formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, 'zh', 2),
-    ),
+    mainRaw: v.equip.MainAttributes.map((attr) => attr.PreciseValue ?? attr.Value ?? attr.BaseValue),
   };
 
   const rKey = String(v.rarity);
   if (!payloadByRarity[rKey]) {
-    const subByRefine: Record<string, string[]> = {};
-    if (subRefineLevels.length > 0) {
-      for (const lv of subRefineLevels) {
-        subByRefine[String(lv.Level)] = v.equip.SubAttributes.map((attr) => {
-          const base = attr.PreciseValue ?? attr.Value ?? attr.BaseValue;
-          const scale = attr.RefineID != null ? lv.Scale : 10000;
-          return formatAttributeValue(attr.Type, (base * scale) / 10000, 'zh', 2);
-        });
-      }
-    } else {
-      subByRefine['0'] = v.equip.SubAttributes.map((attr) =>
-        formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, 'zh', 2),
-      );
-    }
-
-    const decomposeCounts = v.equip.DecomposeItems.map((entry) => parseDecompose(entry)?.count ?? 0);
-    payloadByRarity[rKey] = { subByRefine, decomposeCounts };
+    const subBaseRaw = v.equip.SubAttributes.map(
+      (attr) => attr.PreciseValue ?? attr.Value ?? attr.BaseValue,
+    );
+    const decomposeBase = v.equip.DecomposeItems.map((entry) => parseDecompose(entry)).filter(
+      (x): x is { itemId: number; count: number } => x !== null,
+    );
+    payloadByRarity[rKey] = { subBaseRaw, decomposeBase };
   }
 }
 
-const defaultMainValues =
-  payloadVariants[variantTierKey(defaultLevel, defaultRarity)]?.mainValues ?? [];
-const defaultSubValues =
-  payloadByRarity[String(defaultRarity)]?.subByRefine[String(initialRefine)] ?? [];
+const defaultMainRaw = payloadVariants[variantTierKey(defaultLevel, defaultRarity)]?.mainRaw ?? [];
+const defaultMainPanel = defaultMainRaw.map((val, i) =>
+  formatEquipAttrValue(val, mainFormats[i] ?? 'flat', 'zh-CN', 'panel'),
+);
+
+const defaultSubBase = payloadByRarity[String(defaultRarity)]?.subBaseRaw ?? [];
+const defaultScale = refineScaleByLv[String(initialRefine)] ?? 10000;
+const defaultSubPanel = defaultSubBase.map((base, i) => {
+  const scaled = subHasRefineFlag[i] ? scaleEquipSubAttr(base, defaultScale) : base;
+  return formatEquipAttrValue(scaled, subFormats[i] ?? 'flat', 'zh-CN', 'panel');
+});
+
+const defaultDecomposeRows = computeSubDecompose(
+  payloadByRarity[String(defaultRarity)]?.decomposeBase ?? [],
+  initialRefine,
+);
+
+const subRefCfg = refineConfig.Sub;
+const maxRefineCost = computeRefineUpgradeCost(maxRefine, subRefCfg.CostMoneyPerUnit);
+
+const anchorStatsBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorStats);
+const anchorMatricesBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorMatrices);
+const anchorSuitSourcesBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorSuitSources);
+const anchorDecomposeBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorDecompose);
+const anchorLoreBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorLore);
+const modePanelBind = p.tf((l) => EQUIPMENT_STRINGS[l].displayModePanelLabel);
+const modeExactBind = p.tf((l) => EQUIPMENT_STRINGS[l].displayModeExactLabel);
+const modeNoteBind = p.tf((l) => EQUIPMENT_STRINGS[l].displayModePanelNote);
+const refineCostHeadingBind = p.tf((l) => EQUIPMENT_STRINGS[l].refineCostHeading);
+const refineRuleBind = p.tf((l) => EQUIPMENT_STRINGS[l].subRefineMaterialRule);
+const suitPreviewTitleBind = p.tf((l) => EQUIPMENT_STRINGS[l].subSuitDungeonPreviewTitle);
+const suitPreviewNoteBind = p.tf((l) => EQUIPMENT_STRINGS[l].subSuitDungeonPreviewNote);
 
 const detailPayload = {
   key: group.key,
@@ -105,6 +152,14 @@ const detailPayload = {
   levels: group.levels,
   rarities: group.rarities,
   refineLevels: refineLvNums,
+  mainFormats,
+  subFormats,
+  subHasRefine: subHasRefineFlag,
+  refineScales: refineScaleByLv,
+  refineCost: {
+    costMoneyPerUnit: subRefCfg.CostMoneyPerUnit,
+    maxLevel: maxRefine,
+  },
   itemHrefBase: moduleHref('items'),
   variants: payloadVariants,
   byRarity: payloadByRarity,
@@ -156,6 +211,20 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
       </div>
     </div>
 
+    <nav class="eq-quick-nav" aria-label={ui.equipmentTitle} data-i18n-attr="aria-label:equipmentTitle">
+      <a href="#eq-stats" {...anchorStatsBind.attrs}>{anchorStatsBind.text}</a>
+      <a href="#eq-matrices" {...anchorMatricesBind.attrs}>{anchorMatricesBind.text}</a>
+      {(suitBind || dungeonGroupRefs.length > 0) && (
+        <a href="#eq-suit-sources" {...anchorSuitSourcesBind.attrs}>{anchorSuitSourcesBind.text}</a>
+      )}
+      {equip.DecomposeItems.length > 0 && (
+        <a href="#eq-decompose" {...anchorDecomposeBind.attrs}>{anchorDecomposeBind.text}</a>
+      )}
+      {backBind && (
+        <a href="#eq-lore" {...anchorLoreBind.attrs}>{anchorLoreBind.text}</a>
+      )}
+    </nav>
+
     {descBind && (
       <section>
         <div class="section-title">
@@ -165,16 +234,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
       </section>
     )}
 
-    {backBind && (
-      <section>
-        <div class="section-title">
-          <h2 data-i18n="backgroundLabel">{ui.backgroundLabel}</h2>
-        </div>
-        <blockquote class="quote" {...backBind.attrs}>{backBind.text}</blockquote>
-      </section>
-    )}
-
-    <section>
+    <section id="eq-stats" class="eq-section-anchor">
       <div class="section-title">
         <h2 data-i18n="attributesLabel">{ui.attributesLabel}</h2>
       </div>
@@ -206,6 +266,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                   style={`--pill-accent: var(--r${r})`}
                   role="radio"
                   aria-checked={r === defaultRarity ? 'true' : 'false'}
+                  aria-label={fmt(eqUi.rarityAriaFmt, { r })}
                   data-eq-rarity={r}
                 >
                   {'★'.repeat(r)}
@@ -215,13 +276,29 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
           </div>
         </div>
 
+        <div class="eq-mode-bar">
+          <button
+            type="button"
+            class="eq-mode-switch"
+            role="switch"
+            aria-checked="false"
+            aria-label={eqUi.displayModeToggleAria}
+            data-eq-mode-switch
+          >
+            <span {...modePanelBind.attrs}>{modePanelBind.text}</span>
+            <span class="eq-mode-switch__track" aria-hidden="true"></span>
+            <span {...modeExactBind.attrs}>{modeExactBind.text}</span>
+          </button>
+          <p class="eq-mode-note" data-eq-mode-note {...modeNoteBind.attrs}>{modeNoteBind.text}</p>
+        </div>
+
         <p class="eyebrow" style="margin: 18px 0 8px" data-i18n="mainAttrLabel">{ui.mainAttrLabel}</p>
         <table class="attr-table">
           <tbody>
             {equip.MainAttributes.map((attr, idx) => (
               <tr>
                 <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
-                <td class="mono-num" data-eq-main-val={idx}>{defaultMainValues[idx] ?? '—'}</td>
+                <td class="mono-num" data-eq-main-val={idx}>{defaultMainPanel[idx] ?? '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -265,11 +342,26 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                       {equip.SubAttributes.map((attr, idx) => (
                         <tr>
                           <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
-                          <td class="mono-num" data-eq-sub-val={idx}>{defaultSubValues[idx] ?? '—'}</td>
+                          <td class="mono-num" data-eq-sub-val={idx}>{defaultSubPanel[idx] ?? '—'}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
+
+                  <div class="eq-refine-cost" data-eq-refine-cost>
+                    <div class="eq-refine-cost__summary">
+                      <span {...refineCostHeadingBind.attrs}>{refineCostHeadingBind.text}</span>
+                      <span>·</span>
+                      <span class="mono-num" data-eq-refine-cost-text>
+                        {fmt(eqUi.refineCostPerStepFmt, { money: formatEquipInteger(subRefCfg.CostMoneyPerUnit, 'zh-CN') })}{' '}
+                        {fmt(eqUi.refineCostMaxRefFmt, { max: maxRefine, money: formatEquipInteger(maxRefineCost.totalMoney, 'zh-CN') })}
+                      </span>
+                    </div>
+                    <div class="eq-refine-cost__rule">
+                      <span {...refineRuleBind.attrs}>{refineRuleBind.text}</span>
+                      <ItemLink itemId={subRefCfg.CostItemID} p={p} />
+                    </div>
+                  </div>
                 </div>
               </>
             ) : (
@@ -278,7 +370,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                   {equip.SubAttributes.map((attr, idx) => (
                     <tr>
                       <th><AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} /></th>
-                      <td class="mono-num" data-eq-sub-val={idx}>{defaultSubValues[idx] ?? '—'}</td>
+                      <td class="mono-num" data-eq-sub-val={idx}>{defaultSubPanel[idx] ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -289,7 +381,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
       </div>
     </section>
 
-    <section>
+    <section id="eq-matrices" class="eq-section-anchor">
       <div class="section-title">
         <h2 data-i18n="mainAttrMatrixLabel">{ui.mainAttrMatrixLabel}</h2>
       </div>
@@ -318,7 +410,11 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                 <tr>
                   <th class="mono-num">Lv.{lv}</th>
                   {group.rarities.map((r) => {
-                    const cellVal = payloadVariants[variantTierKey(lv, r)]?.mainValues[0] ?? '—';
+                    const rawVal = payloadVariants[variantTierKey(lv, r)]?.mainRaw[0];
+                    const cellVal =
+                      rawVal != null
+                        ? formatEquipAttrValue(rawVal, mainFormats[0] ?? 'flat', 'zh-CN', 'panel')
+                        : '—';
                     const isActive = lv === defaultLevel && r === defaultRarity;
                     return (
                       <td>
@@ -329,6 +425,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                           data-lv={lv}
                           data-r={r}
                           aria-pressed={isActive ? 'true' : 'false'}
+                          aria-label={fmt(eqUi.subMainMatrixCellAriaFmt, { lv, r, val: cellVal })}
                         >
                           {cellVal}
                         </button>
@@ -376,7 +473,17 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                   <tr>
                     <th class={`eq-matrix-head-r r-${r}`}>{'★'.repeat(r)}</th>
                     {subRefineLevels.map((lv) => {
-                      const cellVal = payloadByRarity[String(r)]?.subByRefine[String(lv.Level)]?.[0] ?? '—';
+                      const base = payloadByRarity[String(r)]?.subBaseRaw[0];
+                      const scaled =
+                        base != null
+                          ? subHasRefineFlag[0]
+                            ? scaleEquipSubAttr(base, lv.Scale)
+                            : base
+                          : null;
+                      const cellVal =
+                        scaled != null
+                          ? formatEquipAttrValue(scaled, subFormats[0] ?? 'flat', 'zh-CN', 'panel')
+                          : '—';
                       const isActive = r === defaultRarity && lv.Level === initialRefine;
                       return (
                         <td>
@@ -387,6 +494,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                             data-r={r}
                             data-refine={lv.Level}
                             aria-pressed={isActive ? 'true' : 'false'}
+                            aria-label={fmt(eqUi.subRefineMatrixCellAriaFmt, { r, ref: lv.Level, val: cellVal })}
                           >
                             {cellVal}
                           </button>
@@ -402,44 +510,98 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
       </section>
     )}
 
-    {suitBind && (
-      <section>
+    {(suitBind || dungeonGroupRefs.length > 0) && (
+      <section id="eq-suit-sources" class="eq-section-anchor">
         <div class="section-title">
-          <h2 data-i18n="suitLabel">{ui.suitLabel}</h2>
+          <h2 {...anchorSuitSourcesBind.attrs}>{anchorSuitSourcesBind.text}</h2>
         </div>
-        <div class="card">
-          {suitLinked ? (
-            <a href={equipmentHref('suit', equip.SuitID)} class="suit-link">
-              <span {...suitBind.attrs}>{suitBind.text}</span>
-              <span class="tag">#{equip.SuitID}</span>
-            </a>
-          ) : (
-            <span><span {...suitBind.attrs}>{suitBind.text}</span> <span class="tag">#{equip.SuitID}</span></span>
+        <div class="eq-source-box">
+          {suitBind && (
+            <div class="card">
+              {suitLinked ? (
+                <a href={equipmentHref('suit', equip.SuitID)} class="suit-link">
+                  <span {...suitBind.attrs}>{suitBind.text}</span>
+                  <span class="tag">#{equip.SuitID}</span>
+                </a>
+              ) : (
+                <span><span {...suitBind.attrs}>{suitBind.text}</span> <span class="tag">#{equip.SuitID}</span></span>
+              )}
+            </div>
+          )}
+
+          {dungeonGroupRefs.length > 0 && (
+            <div data-sub-dungeon-sources>
+              {dungeonGroupRefs.map((ref) => {
+                const titleBind = p.tf((l) => `${categoryName(ref.category, l)} · ${groupName(ref.group, l)}`);
+                const metaBind = p.tf((l) => {
+                  const s = DUNGEON_STRINGS[l];
+                  const parts: string[] = [];
+                  if (ref.minDangerLevel != null && ref.maxDangerLevel != null) {
+                    parts.push(`${s.dangerLevelLabel} ${ref.minDangerLevel}–${ref.maxDangerLevel}`);
+                  }
+                  if (ref.vitalityCost != null) {
+                    parts.push(`${s.vitalityCostLabel} ${ref.vitalityCost}`);
+                  }
+                  return parts.length ? `${parts.join(' · ')} · ${s.suitDungeonPreviewDesc}` : s.suitDungeonPreviewDesc;
+                });
+                return (
+                  <a
+                    class="ca-cross-card"
+                    href={dungeonsListHref({ group: ref.group.GroupID, view: 'table' })}
+                    data-suit-dungeon-group={ref.group.GroupID}
+                  >
+                    <span>
+                      <span class="ca-cross-card__eyebrow" {...suitPreviewTitleBind.attrs}>{suitPreviewTitleBind.text}</span>
+                      <strong class="ca-cross-card__title" {...titleBind.attrs}>{titleBind.text}</strong>
+                      <span class="ca-cross-card__desc" {...metaBind.attrs}>{metaBind.text}</span>
+                    </span>
+                    <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+                  </a>
+                );
+              })}
+              <p class="eq-mode-note" style="margin-top: 6px" {...suitPreviewNoteBind.attrs}>
+                {suitPreviewNoteBind.text}
+              </p>
+            </div>
           )}
         </div>
       </section>
     )}
 
     {equip.DecomposeItems.length > 0 && (
-      <section>
+      <section id="eq-decompose" class="eq-section-anchor">
         <div class="section-title">
           <h2 data-i18n="decomposeLabel">{ui.decomposeLabel}</h2>
         </div>
-        <ul class="source-list">
-          {equip.DecomposeItems.map((entry, idx) => {
-            const parsed = parseDecompose(entry);
-            return parsed ? (
+        <div class="card eq-decompose-card">
+          <ul class="source-list">
+            {defaultDecomposeRows.map((row, idx) => (
               <li data-eq-decompose-row={idx}>
-                <ItemLink itemId={parsed.itemId} p={p} count={parsed.count} />
-                <span class="src-id">#{parsed.itemId}</span>
+                <ItemLink itemId={row.itemId} p={p} count={row.total} />
+                <span class="eq-decompose-breakdown" data-eq-decompose-breakdown={idx}>
+                  <span class="eq-decompose-part">{fmt(eqUi.decomposeBasePartFmt, { n: row.base })}</span>
+                  {row.growthBonus > 0 && (
+                    <span class="eq-decompose-part eq-decompose-part--bonus">
+                      {fmt(eqUi.decomposeRefinePartFmt, { n: row.growthBonus })}
+                    </span>
+                  )}
+                </span>
+                <span class="src-id">#{row.itemId}</span>
               </li>
-            ) : (
-              <li data-eq-decompose-row={idx}>
-                <span>{entry}</span>
-              </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+
+    {backBind && (
+      <section id="eq-lore" class="eq-section-anchor">
+        <details class="eq-lore-details" id="eq-lore-details">
+          <summary data-i18n="backgroundLabel">{ui.backgroundLabel}</summary>
+          <div class="eq-lore-details__body">
+            <blockquote class="quote" {...backBind.attrs}>{backBind.text}</blockquote>
+          </div>
+        </details>
       </section>
     )}
 

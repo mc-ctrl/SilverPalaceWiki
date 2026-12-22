@@ -10,16 +10,30 @@ import {
   textOf,
   equipName,
   refineScales,
+  refineConfig,
   mergedEnchantRowsOf,
   enchantConfig,
   enchantCostMoneyItemId,
   enchantByIdMap,
   parseDecompose,
+  backstoryEpisodeByEnchantId,
+  epiphanyHotelSourceOfGroup,
+  autoWearCharactersForMain,
 } from '../../data/equipment';
-import { formatAttributeValue } from '../../data/attributeRules';
-import { hotelTierOfEpiphany } from '../../data/hotel';
+import { attributeFormat } from '../../data/attributeRules';
+import {
+  computeMainDecompose,
+  computeRefineUpgradeCost,
+  formatEquipAttrValue,
+  formatEquipInteger,
+  formatEquipProbability,
+  scaleEquipSubAttr,
+  type EquipAttrFormat,
+} from '../../data/equipmentCalc';
+import { EQUIPMENT_STRINGS } from '../../data/equipmentStrings';
+import { characterName } from '../../data/characters';
 import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
-import { equipmentHref, hotelTierAnchorHref, itemHref, moduleHref } from '../../data/paths';
+import { assetUrl, characterHref, equipmentHref, hotelTierAnchorHref, itemHref, moduleHref } from '../../data/paths';
 
 interface Props {
   path: string;
@@ -28,6 +42,7 @@ interface Props {
 
 const { path, groupKey } = Astro.props;
 const ui = UI.zh;
+const eqUi = EQUIPMENT_STRINGS.zh;
 const p = new PageI18nCollector();
 
 const index = mainEquipmentGroups.findIndex((entry) => entry.key === groupKey);
@@ -46,8 +61,9 @@ const descBind = descZh ? p.t(equip.Description) : null;
 const backZh = textOf(equip.Backstory, 'zh');
 const backBind = backZh ? p.t(equip.Backstory) : null;
 
-const hotelChooseTier =
-  group.variants.map((v) => hotelTierOfEpiphany(v.id)).find((t) => Boolean(t)) ?? null;
+// B6: Exact Hotel 5★ source binding
+const hotelSource = epiphanyHotelSourceOfGroup(group);
+const hotelChooseTier = hotelSource?.tier ?? null;
 const hotelChooseTitleBind = hotelChooseTier
   ? p.tf((l) => HOTEL_NEW_STRINGS[l].crossEquipHotelTitle)
   : null;
@@ -64,41 +80,66 @@ const studyLvNums = studyLevels.length > 0 ? studyLevels.map((lv) => lv.Level) :
 const initialStudy = studyLvNums[0] ?? 0;
 const maxStudy = studyLvNums[studyLvNums.length - 1] ?? 0;
 
+const mainFormat: EquipAttrFormat = attributeFormat(equip.MainAttribute.Type);
+const subFormats: EquipAttrFormat[] = equip.SubAttributes.map((a) => attributeFormat(a.Type));
+const studyScaleByLv: Record<string, number> = {};
+if (studyLevels.length > 0) {
+  for (const lv of studyLevels) studyScaleByLv[String(lv.Level)] = lv.Scale;
+} else {
+  studyScaleByLv['0'] = 10000;
+}
+
 const addendaSummary = mergedEnchantRowsOf(equip);
+const episodeByEnchant = backstoryEpisodeByEnchantId(equip);
 const firstNonPityIdx = addendaSummary.rows.findIndex((row) => !row.inPityPool);
 const maxEnchantSlots = enchantConfig.MaxSlots ?? null;
 const enchantPity = enchantConfig.PityCount ?? null;
-const enchantCostItemId = enchantConfig.CostItemID ?? null;
-const enchantCostItemCount = enchantConfig.CostItemCount ?? null;
+const enchantCostItemId = enchantConfig.CostItemID ?? 13000005;
+const enchantCostItemCount = enchantConfig.CostItemCount ?? 10;
 const enchantCostMoney = enchantConfig.CostMoney ?? null;
 const enchantCostMoneyId =
   enchantCostMoney != null ? enchantCostMoneyItemId(enchantConfig.CostMoneyType) : null;
-const enchantRecyclePct =
-  enchantConfig.RecycleRate != null ? Math.round(enchantConfig.RecycleRate / 100) : null;
+const enchantRecycleRate = enchantConfig.RecycleRate ?? 3000;
+const enchantRecyclePct = Math.round(enchantRecycleRate / 100);
 
-// Pre-resolve backstory supplements and their triggering enchant attribute/skill labels
+// B4 + B7: Backstory supplements with EnchantID + Stage-1 value hints for Japanese disambiguation & jump-back
 const backstorySupplements = (equip.BackstorySupplements ?? [])
   .map((sup, idx) => {
     const supZh = textOf(sup.Text, 'zh');
     if (!supZh) return null;
     const textBind = p.t(sup.Text);
-    const triggers: Array<{ icon: string | null; label: string; tKey?: number }> = [];
+    const triggers: Array<{
+      enchantId: number;
+      icon: string | null;
+      label: string;
+      tKey?: number;
+      valStr: string;
+      rawVal?: number;
+      rawFmt?: EquipAttrFormat;
+    }> = [];
     for (const encId of sup.EnchantIDs ?? []) {
       const enc = enchantByIdMap.get(encId);
       if (!enc) continue;
       if (enc.Attributes.length > 0) {
         const attr = enc.Attributes[0];
+        const attrFmt = attributeFormat(attr.Type);
         triggers.push({
+          enchantId: encId,
           icon: attr.Icon ?? null,
           label: textOf(attr.Name, 'zh'),
           tKey: p.key(attr.Name),
+          valStr: `+${formatEquipAttrValue(attr.Value, attrFmt, 'zh-CN', 'panel')}`,
+          rawVal: attr.Value,
+          rawFmt: attrFmt,
         });
       } else if ((enc.SkillBonuses ?? []).length > 0) {
         const sb = enc.SkillBonuses![0];
         triggers.push({
+          enchantId: encId,
           icon: null,
           label: textOf(sb.Name, 'zh'),
           tKey: p.key(sb.Name),
+          valStr: `+${sb.BaseLevel}`,
         });
       }
     }
@@ -110,43 +151,84 @@ const backstorySupplements = (equip.BackstorySupplements ?? [])
   })
   .filter((item): item is NonNullable<typeof item> => item !== null);
 
-// Build interactive payload for all rarities (1★–5★) × study levels (0–5)
+// Build raw numeric payload for all rarities (1★–5★) × study levels (0–5)
 const payloadByRarity: Record<
   string,
   {
     id: number;
-    mainValue: string;
-    subByStudy: Record<string, string[]>;
-    decomposeCounts: number[];
+    mainRaw: number;
+    subBaseRaw: number[];
+    decomposeBase: Array<{ itemId: number; count: number }>;
   }
 > = {};
 
 for (const v of group.variants) {
   const rKey = String(v.rarity);
-  const subByStudy: Record<string, string[]> = {};
-  if (studyLevels.length > 0) {
-    for (const lv of studyLevels) {
-      subByStudy[String(lv.Level)] = v.equip.SubAttributes.map((attr) =>
-        formatAttributeValue(attr.Type, (attr.BaseValue * lv.Scale) / 10000, 'zh'),
-      );
-    }
-  } else {
-    subByStudy['0'] = v.equip.SubAttributes.map((attr) =>
-      formatAttributeValue(attr.Type, attr.BaseValue, 'zh'),
-    );
-  }
-
+  const decomposeBase = v.equip.DecomposeItems.map((entry) => parseDecompose(entry)).filter(
+    (x): x is { itemId: number; count: number } => x !== null,
+  );
   payloadByRarity[rKey] = {
     id: v.id,
-    mainValue: formatAttributeValue(v.equip.MainAttribute.Type, v.equip.MainAttribute.Value, 'zh'),
-    subByStudy,
-    decomposeCounts: v.equip.DecomposeItems.map((entry) => parseDecompose(entry)?.count ?? 0),
+    mainRaw: v.equip.MainAttribute.Value,
+    subBaseRaw: v.equip.SubAttributes.map((attr) => attr.BaseValue),
+    decomposeBase,
   };
 }
 
 const defaultRareData = payloadByRarity[String(defaultRarity)];
-const defaultMainValue = defaultRareData?.mainValue ?? '—';
-const defaultSubValues = defaultRareData?.subByStudy[String(initialStudy)] ?? [];
+const defaultMainPanel =
+  defaultRareData != null
+    ? formatEquipAttrValue(defaultRareData.mainRaw, mainFormat, 'zh-CN', 'panel')
+    : '—';
+const defaultScale = studyScaleByLv[String(initialStudy)] ?? 10000;
+const defaultSubPanel = (defaultRareData?.subBaseRaw ?? []).map((base, i) =>
+  formatEquipAttrValue(scaleEquipSubAttr(base, defaultScale), subFormats[i] ?? 'flat', 'zh-CN', 'panel'),
+);
+
+const defaultDecomposeRows = computeMainDecompose(
+  defaultRareData?.decomposeBase ?? [],
+  initialStudy,
+  0,
+  {
+    costItemId: enchantCostItemId,
+    costItemCount: enchantCostItemCount,
+    recycleRate: enchantRecycleRate,
+  },
+);
+
+const mainRefCfg = refineConfig.Main;
+const maxStudyCost = computeRefineUpgradeCost(maxStudy, mainRefCfg.CostMoneyPerUnit);
+
+// C1: Client Auto-Equip Top 3 Characters
+const autoWearRev = autoWearCharactersForMain(group.key);
+const hasAutoWear = autoWearRev.rank1.length > 0 || autoWearRev.rank23.length > 0;
+
+// Localized binds
+const anchorStatsBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorStats);
+const anchorMatricesBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorMatrices);
+const anchorAddendaBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorAddenda);
+const anchorDecomposeBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorDecompose);
+const anchorSourcesBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorSources);
+const anchorAutoWearBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorAutoWear);
+const anchorLoreBind = p.tf((l) => EQUIPMENT_STRINGS[l].anchorLore);
+const modePanelBind = p.tf((l) => EQUIPMENT_STRINGS[l].displayModePanelLabel);
+const modeExactBind = p.tf((l) => EQUIPMENT_STRINGS[l].displayModeExactLabel);
+const modeNoteBind = p.tf((l) => EQUIPMENT_STRINGS[l].displayModePanelNote);
+const studyCostHeadingBind = p.tf((l) => EQUIPMENT_STRINGS[l].studyCostHeading);
+const studyRuleBind = p.tf((l) => EQUIPMENT_STRINGS[l].mainStudyMaterialRule);
+const condProbNoteBind = p.tf((l) => EQUIPMENT_STRINGS[l].addendaCondProbNote);
+const addendaCountLabelBind = p.tf((l) => EQUIPMENT_STRINGS[l].decomposeAddendaCountLabel);
+const sourcesHeadingBind = p.tf((l) => EQUIPMENT_STRINGS[l].sourcesSectionTitle);
+const switchTo5StarBind = p.tf((l) => EQUIPMENT_STRINGS[l].switchTo5StarBtn);
+const sourceUnrecordedBind = p.tf((l) => EQUIPMENT_STRINGS[l].sourceUnrecordedNotice);
+const autoWearTitleBind = hasAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearSectionTitle) : null;
+const autoWearDisclaimerBind = hasAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearDisclaimer) : null;
+const autoWearRank1LabelBind =
+  autoWearRev.rank1.length > 0 ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRank1GroupLabel) : null;
+const autoWearRank23LabelBind =
+  autoWearRev.rank23.length > 0 ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRank23GroupLabel) : null;
+const autoWearRank1BadgeBind = p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRank1Badge);
+const backstoryToggleBind = p.tf((l) => EQUIPMENT_STRINGS[l].backstoryToggleSummary);
 
 const detailPayload = {
   key: group.key,
@@ -154,6 +236,24 @@ const detailPayload = {
   defaultRarity,
   rarities: group.rarities,
   studyLevels: studyLvNums,
+  mainFormat,
+  subFormats,
+  studyScales: studyScaleByLv,
+  studyCost: {
+    costMoneyPerUnit: mainRefCfg.CostMoneyPerUnit,
+    maxLevel: maxStudy,
+  },
+  enchantRecycle: {
+    costItemId: enchantCostItemId,
+    costItemCount: enchantCostItemCount,
+    recycleRate: enchantRecycleRate,
+  },
+  hotelSource: hotelSource
+    ? {
+        rarity: hotelSource.rarity,
+        tierNames: hotelSource.tier.names,
+      }
+    : null,
   itemHrefBase: moduleHref('items'),
   byRarity: payloadByRarity,
 };
@@ -199,16 +299,23 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
       </div>
     </div>
 
-    {hotelChooseTier && hotelChooseTitleBind && hotelChooseTierNameBind && hotelChooseHintBind && (
-      <a class="ca-cross-card" href={hotelTierAnchorHref(hotelChooseTier.id)}>
-        <span>
-          <span class="ca-cross-card__eyebrow" {...hotelChooseTitleBind.attrs}>{hotelChooseTitleBind.text}</span>
-          <strong class="ca-cross-card__title" {...hotelChooseTierNameBind.attrs}>{hotelChooseTierNameBind.text}</strong>
-          <span class="ca-cross-card__desc" {...hotelChooseHintBind.attrs}>{hotelChooseHintBind.text}</span>
-        </span>
-        <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
-      </a>
-    )}
+    <nav class="eq-quick-nav" aria-label={ui.equipmentTitle} data-i18n-attr="aria-label:equipmentTitle">
+      <a href="#eq-stats" {...anchorStatsBind.attrs}>{anchorStatsBind.text}</a>
+      <a href="#eq-matrices" {...anchorMatricesBind.attrs}>{anchorMatricesBind.text}</a>
+      {addendaSummary.rows.length > 0 && (
+        <a href="#eq-addenda" {...anchorAddendaBind.attrs}>{anchorAddendaBind.text}</a>
+      )}
+      {equip.DecomposeItems.length > 0 && (
+        <a href="#eq-decompose" {...anchorDecomposeBind.attrs}>{anchorDecomposeBind.text}</a>
+      )}
+      <a href="#eq-sources" {...anchorSourcesBind.attrs}>{anchorSourcesBind.text}</a>
+      {hasAutoWear && (
+        <a href="#eq-autowear" {...anchorAutoWearBind.attrs}>{anchorAutoWearBind.text}</a>
+      )}
+      {(backBind || backstorySupplements.length > 0) && (
+        <a href="#eq-lore" {...anchorLoreBind.attrs}>{anchorLoreBind.text}</a>
+      )}
+    </nav>
 
     {(descBind || equip.DescriptionUnverified) && (
       <section>
@@ -225,58 +332,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
       </section>
     )}
 
-    {(backBind || backstorySupplements.length > 0) && (
-      <section>
-        <div class="section-title">
-          <h2 data-i18n="backgroundLabel">{ui.backgroundLabel}</h2>
-        </div>
-        {backBind && <blockquote class="quote" {...backBind.attrs}>{backBind.text}</blockquote>}
-        {backstorySupplements.length > 0 && (
-          <div class="eq-backstory-wrap">
-            <p class="eyebrow" style="margin: 18px 0 10px" data-i18n="enchantBackstoryLabel">
-              {ui.enchantBackstoryLabel}
-            </p>
-            <div class="eq-backstory-grid">
-              {backstorySupplements.map((sup) => (
-                <article class="card eq-backstory-card">
-                  <div class="eq-backstory-card__head">
-                    <span
-                      class="tag"
-                      data-i18n="enchantBackstoryEpisodeLabel"
-                      data-i18n-vars={JSON.stringify({ n: sup.episodeNum })}
-                    >
-                      {fmt(ui.enchantBackstoryEpisodeLabel, { n: sup.episodeNum })}
-                    </span>
-                  </div>
-                  <p class="eq-backstory-card__text" {...sup.textBind.attrs}>{sup.textBind.text}</p>
-                  {sup.triggers.length > 0 && (
-                    <details class="eq-backstory-triggers">
-                      <summary>
-                        <span
-                          data-i18n="enchantBackstoryTriggersLabel"
-                          data-i18n-vars={JSON.stringify({ n: sup.triggers.length })}
-                        >
-                          {fmt(ui.enchantBackstoryTriggersLabel, { n: sup.triggers.length })}
-                        </span>
-                      </summary>
-                      <div class="eq-backstory-trigger-list">
-                        {sup.triggers.map((tr) => (
-                          <span class="eq-backstory-trigger">
-                            <AttrLabel icon={tr.icon} label={tr.label} tKey={tr.tKey} />
-                          </span>
-                        ))}
-                      </div>
-                    </details>
-                  )}
-                </article>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-    )}
-
-    <section>
+    <section id="eq-stats" class="eq-section-anchor">
       <div class="section-title">
         <h2 data-i18n="attributesLabel">{ui.attributesLabel}</h2>
       </div>
@@ -301,6 +357,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                   style={`--pill-accent: var(--r${r})`}
                   role="radio"
                   aria-checked={r === defaultRarity ? 'true' : 'false'}
+                  aria-label={fmt(eqUi.rarityAriaFmt, { r })}
                   data-main-rarity={r}
                 >
                   {'★'.repeat(r)}
@@ -308,6 +365,22 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
               ))}
             </div>
           </div>
+        </div>
+
+        <div class="eq-mode-bar">
+          <button
+            type="button"
+            class="eq-mode-switch"
+            role="switch"
+            aria-checked="false"
+            aria-label={eqUi.displayModeToggleAria}
+            data-main-mode-switch
+          >
+            <span {...modePanelBind.attrs}>{modePanelBind.text}</span>
+            <span class="eq-mode-switch__track" aria-hidden="true"></span>
+            <span {...modeExactBind.attrs}>{modeExactBind.text}</span>
+          </button>
+          <p class="eq-mode-note" data-main-mode-note {...modeNoteBind.attrs}>{modeNoteBind.text}</p>
         </div>
 
         <p class="eyebrow" style="margin: 18px 0 8px" data-i18n="mainAttrLabel">{ui.mainAttrLabel}</p>
@@ -321,7 +394,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                   tKey={p.key(equip.MainAttribute.Name)}
                 />
               </th>
-              <td class="mono-num" data-main-attr-val>{defaultMainValue}</td>
+              <td class="mono-num" data-main-attr-val>{defaultMainPanel}</td>
             </tr>
           </tbody>
         </table>
@@ -370,11 +443,26 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                           <th>
                             <AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} />
                           </th>
-                          <td class="mono-num" data-main-sub-val={idx}>{defaultSubValues[idx] ?? '—'}</td>
+                          <td class="mono-num" data-main-sub-val={idx}>{defaultSubPanel[idx] ?? '—'}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
+
+                  <div class="eq-refine-cost" data-main-study-cost>
+                    <div class="eq-refine-cost__summary">
+                      <span {...studyCostHeadingBind.attrs}>{studyCostHeadingBind.text}</span>
+                      <span>·</span>
+                      <span class="mono-num" data-main-study-cost-text>
+                        {fmt(eqUi.refineCostPerStepFmt, { money: formatEquipInteger(mainRefCfg.CostMoneyPerUnit, 'zh-CN') })}{' '}
+                        {fmt(eqUi.refineCostMaxRefFmt, { max: maxStudy, money: formatEquipInteger(maxStudyCost.totalMoney, 'zh-CN') })}
+                      </span>
+                    </div>
+                    <div class="eq-refine-cost__rule">
+                      <span {...studyRuleBind.attrs}>{studyRuleBind.text}</span>
+                      <ItemLink itemId={mainRefCfg.CostItemID} p={p} />
+                    </div>
+                  </div>
                 </div>
               </>
             ) : (
@@ -385,7 +473,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                       <th>
                         <AttrLabel icon={attr.Icon} label={textOf(attr.Name, 'zh')} tKey={p.key(attr.Name)} />
                       </th>
-                      <td class="mono-num" data-main-sub-val={idx}>{defaultSubValues[idx] ?? '—'}</td>
+                      <td class="mono-num" data-main-sub-val={idx}>{defaultSubPanel[idx] ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -396,7 +484,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
       </div>
     </section>
 
-    <section>
+    <section id="eq-matrices" class="eq-section-anchor">
       <div class="section-title">
         <h2 data-i18n="mainAttrStudyMatrixLabel">{ui.mainAttrStudyMatrixLabel}</h2>
       </div>
@@ -432,6 +520,10 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
             <tbody>
               {group.rarities.map((r) => {
                 const rData = payloadByRarity[String(r)];
+                const mainCellVal =
+                  rData != null
+                    ? formatEquipAttrValue(rData.mainRaw, mainFormat, 'zh-CN', 'panel')
+                    : '—';
                 const isMainActive = r === defaultRarity;
                 return (
                   <tr>
@@ -443,12 +535,22 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                         data-main-matrix-main
                         data-r={r}
                         aria-pressed={isMainActive ? 'true' : 'false'}
+                        aria-label={fmt(eqUi.mainAttrMatrixCellAriaFmt, { r, val: mainCellVal })}
                       >
-                        {rData?.mainValue ?? '—'}
+                        {mainCellVal}
                       </button>
                     </td>
                     {studyLevels.map((lv) => {
-                      const cellVal = rData?.subByStudy[String(lv.Level)]?.[0] ?? '—';
+                      const base = rData?.subBaseRaw[0];
+                      const cellVal =
+                        base != null
+                          ? formatEquipAttrValue(
+                              scaleEquipSubAttr(base, lv.Scale),
+                              subFormats[0] ?? 'flat',
+                              'zh-CN',
+                              'panel',
+                            )
+                          : '—';
                       const isSubActive = r === defaultRarity && lv.Level === initialStudy;
                       return (
                         <td>
@@ -459,6 +561,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                             data-r={r}
                             data-study={lv.Level}
                             aria-pressed={isSubActive ? 'true' : 'false'}
+                            aria-label={fmt(eqUi.mainStudyMatrixCellAriaFmt, { r, study: lv.Level, val: cellVal })}
                           >
                             {cellVal}
                           </button>
@@ -475,7 +578,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
     </section>
 
     {addendaSummary.rows.length > 0 && (
-      <section>
+      <section id="eq-addenda" class="eq-section-anchor">
         <div class="section-title">
           <h2 data-i18n="enchantPoolLabel">{ui.enchantPoolLabel}</h2>
         </div>
@@ -500,15 +603,13 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                   {fmt(ui.enchantPityLabel, { n: enchantPity })}
                 </span>
               )}
-              {enchantRecyclePct != null && (
-                <span
-                  class="tag"
-                  data-i18n="enchantRecycleLabel"
-                  data-i18n-vars={JSON.stringify({ pct: enchantRecyclePct })}
-                >
-                  {fmt(ui.enchantRecycleLabel, { pct: enchantRecyclePct })}
-                </span>
-              )}
+              <span
+                class="tag"
+                data-i18n="enchantRecycleLabel"
+                data-i18n-vars={JSON.stringify({ pct: enchantRecyclePct })}
+              >
+                {fmt(ui.enchantRecycleLabel, { pct: enchantRecyclePct })}
+              </span>
             </div>
           )}
 
@@ -518,14 +619,12 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                 {ui.enchantCostLabel}
               </span>
               <div class="eq-addenda-cost-items">
-                {enchantCostItemId != null && enchantCostItemCount != null && (
-                  <ItemLink itemId={enchantCostItemId} p={p} count={enchantCostItemCount} />
-                )}
+                <ItemLink itemId={enchantCostItemId} p={p} count={enchantCostItemCount} />
                 {enchantCostMoneyId != null && enchantCostMoney != null && (
                   <ItemLink
                     itemId={enchantCostMoneyId}
                     p={p}
-                    count={enchantCostMoney.toLocaleString('en-US')}
+                    count={formatEquipInteger(enchantCostMoney, 'zh-CN')}
                   />
                 )}
               </div>
@@ -558,6 +657,10 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
               </p>
             </div>
           )}
+
+          <p class="eq-mode-note" {...condProbNoteBind.attrs}>
+            {condProbNoteBind.text}
+          </p>
 
           {addendaSummary.pityCount > 0 && addendaSummary.nonPityCount > 0 && (
             <div class="eq-addenda-filter-bar">
@@ -621,6 +724,10 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                     maxFactor,
                   } = row;
                   const isNonPityStart = rowIdx === firstNonPityIdx && firstNonPityIdx > 0;
+                  const targetEp = episodeByEnchant.get(row.enchantId) ?? null;
+                  const epLinkBind = targetEp != null
+                    ? p.tf((l) => fmt(EQUIPMENT_STRINGS[l].jumpToEpisodeFmt, { n: targetEp }))
+                    : null;
                   return (
                     <tr
                       class:list={[
@@ -655,6 +762,15 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                                 {ui.enchantResetsPityBadge}
                               </span>
                             )}
+                            {targetEp != null && epLinkBind && (
+                              <a
+                                class="eq-addenda-ep-link"
+                                href={`#eq-backstory-ep-${targetEp}`}
+                                data-jump-episode={targetEp}
+                              >
+                                <span {...epLinkBind.attrs}>{epLinkBind.text}</span>
+                              </a>
+                            )}
                           </div>
                         ))}
                         {(entry.SkillBonuses ?? []).map((sb) => {
@@ -678,12 +794,24 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                                   {ui.enchantResetsPityBadge}
                                 </span>
                               )}
+                              {targetEp != null && epLinkBind && (
+                                <a
+                                  class="eq-addenda-ep-link"
+                                  href={`#eq-backstory-ep-${targetEp}`}
+                                  data-jump-episode={targetEp}
+                                >
+                                  <span {...epLinkBind.attrs}>{epLinkBind.text}</span>
+                                </a>
+                              )}
                             </div>
                           );
                         })}
                       </th>
-                      <td class="mono-num eq-addenda-num-col">
-                        {(normalProbability * 100).toFixed(2)}%
+                      <td
+                        class="mono-num eq-addenda-num-col"
+                        data-addenda-prob={normalProbability}
+                      >
+                        {formatEquipProbability(normalProbability, 'zh-CN')}
                       </td>
                       <td
                         class:list={[
@@ -691,20 +819,26 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
                           'eq-addenda-num-col',
                           inPityPool ? 'eq-addenda-pity-prob' : 'eq-addenda-muted',
                         ]}
+                        data-addenda-prob={pityProbability != null ? pityProbability : undefined}
                       >
-                        {pityProbability != null ? `${(pityProbability * 100).toFixed(2)}%` : '—'}
+                        {pityProbability != null ? formatEquipProbability(pityProbability, 'zh-CN') : '—'}
                       </td>
                       <td class="mono-num eq-addenda-range-col">
                         {entry.Attributes.map((attr) => {
-                          const baseStr = formatAttributeValue(attr.Type, attr.Value, 'zh');
-                          const maxStr = formatAttributeValue(
-                            attr.Type,
-                            (attr.Value * maxFactor) / 10000,
-                            'zh',
-                          );
+                          const attrFmt = attributeFormat(attr.Type);
+                          const baseRaw = attr.Value;
+                          const maxRaw = (attr.Value * maxFactor) / 10000;
+                          const baseStr = formatEquipAttrValue(baseRaw, attrFmt, 'zh-CN', 'panel');
+                          const maxStr = formatEquipAttrValue(maxRaw, attrFmt, 'zh-CN', 'panel');
                           return (
                             <div class="eq-addenda-val-line">
-                              <span>{maxStage > 1 ? `${baseStr} → ${maxStr}` : baseStr}</span>
+                              <span
+                                data-addenda-range-base={baseRaw}
+                                data-addenda-range-max={maxStage > 1 ? maxRaw : undefined}
+                                data-addenda-range-fmt={attrFmt}
+                              >
+                                {maxStage > 1 ? `${baseStr} → ${maxStr}` : baseStr}
+                              </span>
                               {maxStage > 1 && (
                                 <span
                                   class="eq-addenda-stage"
@@ -751,25 +885,248 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
     )}
 
     {equip.DecomposeItems.length > 0 && (
-      <section>
+      <section id="eq-decompose" class="eq-section-anchor">
         <div class="section-title">
           <h2 data-i18n="decomposeLabel">{ui.decomposeLabel}</h2>
         </div>
-        <ul class="source-list">
-          {equip.DecomposeItems.map((entry, idx) => {
-            const parsed = parseDecompose(entry);
-            return parsed ? (
+        <div class="card eq-decompose-card">
+          <ul class="source-list">
+            {defaultDecomposeRows.map((row, idx) => (
               <li data-main-decompose-row={idx}>
-                <ItemLink itemId={parsed.itemId} p={p} count={parsed.count} />
-                <span class="src-id">#{parsed.itemId}</span>
+                <ItemLink itemId={row.itemId} p={p} count={row.total} />
+                <span class="eq-decompose-breakdown" data-main-decompose-breakdown={idx}>
+                  <span class="eq-decompose-part">{fmt(eqUi.decomposeBasePartFmt, { n: row.base })}</span>
+                  {row.growthBonus > 0 && (
+                    <span class="eq-decompose-part eq-decompose-part--bonus">
+                      {fmt(eqUi.decomposeStudyPartFmt, { n: row.growthBonus })}
+                    </span>
+                  )}
+                </span>
+                <span class="src-id">#{row.itemId}</span>
               </li>
-            ) : (
-              <li data-main-decompose-row={idx}>
-                <span>{entry}</span>
-              </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+
+          <div class="eq-addenda-n-row">
+            <label
+              class="eq-addenda-n-label"
+              for={`main-addenda-n-${group.key}`}
+              {...addendaCountLabelBind.attrs}
+            >
+              {addendaCountLabelBind.text}
+            </label>
+            <div class="eq-stepper">
+              <button
+                type="button"
+                class="eq-stepper__btn"
+                aria-label={eqUi.decomposeAddendaMinusAria}
+                data-addenda-n-dec
+              >
+                −
+              </button>
+              <input
+                id={`main-addenda-n-${group.key}`}
+                class="eq-stepper__input"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                max="999"
+                step="1"
+                value="0"
+                aria-label={eqUi.decomposeAddendaCountAria}
+                data-addenda-n-input
+              />
+              <button
+                type="button"
+                class="eq-stepper__btn"
+                aria-label={eqUi.decomposeAddendaPlusAria}
+                data-addenda-n-inc
+              >
+                +
+              </button>
+            </div>
+            <p class="eq-addenda-n-note" data-addenda-n-note>
+              {fmt(eqUi.decomposeAddendaUnincludedNote, { pct: enchantRecyclePct })}
+            </p>
+          </div>
+        </div>
+      </section>
+    )}
+
+    <section id="eq-sources" class="eq-section-anchor" data-main-sources>
+      <div class="section-title">
+        <h2 {...sourcesHeadingBind.attrs}>{sourcesHeadingBind.text}</h2>
+      </div>
+      {hotelChooseTier && hotelChooseTitleBind && hotelChooseTierNameBind && hotelChooseHintBind ? (
+        <div class="eq-source-box">
+          <a
+            class="ca-cross-card"
+            href={hotelTierAnchorHref(hotelChooseTier.id)}
+            data-main-hotel-match
+          >
+            <span>
+              <span class="ca-cross-card__eyebrow" {...hotelChooseTitleBind.attrs}>{hotelChooseTitleBind.text}</span>
+              <strong class="ca-cross-card__title" {...hotelChooseTierNameBind.attrs}>{hotelChooseTierNameBind.text}</strong>
+              <span class="ca-cross-card__desc" {...hotelChooseHintBind.attrs}>{hotelChooseHintBind.text}</span>
+            </span>
+            <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+          </a>
+          <div class="eq-source-non5" data-main-hotel-non5 hidden>
+            <div class="eq-source-non5__text">
+              <strong data-main-hotel-non5-title>
+                {fmt(eqUi.hotelNon5StarNoticeFmt, { r: 1 })}
+              </strong>
+              <span data-main-hotel-non5-hint>
+                {fmt(eqUi.hotelAvailableAt5StarHintFmt, { tier: textOf(hotelChooseTier.names, 'zh') })}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="btn"
+              data-jump-rarity-5
+              {...switchTo5StarBind.attrs}
+            >
+              {switchTo5StarBind.text}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div class="card">
+          <p class="prose" style="margin: 0; color: var(--ink-secondary)" {...sourceUnrecordedBind.attrs}>
+            {sourceUnrecordedBind.text}
+          </p>
+        </div>
+      )}
+    </section>
+
+    {hasAutoWear && autoWearTitleBind && autoWearDisclaimerBind && (
+      <section id="eq-autowear" class="eq-section-anchor" data-main-autowear>
+        <div class="section-title">
+          <h2 {...autoWearTitleBind.attrs}>{autoWearTitleBind.text}</h2>
+        </div>
+        <div class="card">
+          <p class="eq-autowear-note" {...autoWearDisclaimerBind.attrs}>{autoWearDisclaimerBind.text}</p>
+
+          {autoWearRev.rank1.length > 0 && autoWearRank1LabelBind && (
+            <div class="eq-autowear-group">
+              <p class="eyebrow" style="margin: 0 0 8px" {...autoWearRank1LabelBind.attrs}>{autoWearRank1LabelBind.text}</p>
+              <div class="eq-autowear-grid">
+                {autoWearRev.rank1.map((ch) => {
+                  const chName = p.tf((l) => characterName(ch, l));
+                  const headIcon = ch.icons?.head || ch.icons?.card;
+                  return (
+                    <a class="eq-autowear-card" href={characterHref(ch.id)}>
+                      {headIcon && <img class="eq-autowear-card__img" src={assetUrl(headIcon)!} alt="" loading="lazy" />}
+                      <span class="eq-autowear-card__body">
+                        <span class="eq-autowear-card__name" {...chName.attrs}>{chName.text}</span>
+                        <span class="eq-autowear-card__meta">
+                          <span class="eq-autowear-rank eq-autowear-rank--top" {...autoWearRank1BadgeBind.attrs}>
+                            {autoWearRank1BadgeBind.text}
+                          </span>
+                          <span class={`r-${ch.rarity}`}>{'★'.repeat(ch.rarity)}</span>
+                        </span>
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {autoWearRev.rank23.length > 0 && autoWearRank23LabelBind && (
+            <div class="eq-autowear-group">
+              <p class="eyebrow" style="margin: 0 0 8px" {...autoWearRank23LabelBind.attrs}>{autoWearRank23LabelBind.text}</p>
+              <div class="eq-autowear-grid">
+                {autoWearRev.rank23.map(({ char: ch, rank }) => {
+                  const chName = p.tf((l) => characterName(ch, l));
+                  const rankBind = p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRankFmt.replace('{n}', String(rank)));
+                  const headIcon = ch.icons?.head || ch.icons?.card;
+                  return (
+                    <a class="eq-autowear-card" href={characterHref(ch.id)}>
+                      {headIcon && <img class="eq-autowear-card__img" src={assetUrl(headIcon)!} alt="" loading="lazy" />}
+                      <span class="eq-autowear-card__body">
+                        <span class="eq-autowear-card__name" {...chName.attrs}>{chName.text}</span>
+                        <span class="eq-autowear-card__meta">
+                          <span class="eq-autowear-rank" {...rankBind.attrs}>{rankBind.text}</span>
+                          <span class={`r-${ch.rarity}`}>{'★'.repeat(ch.rarity)}</span>
+                        </span>
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    )}
+
+    {(backBind || backstorySupplements.length > 0) && (
+      <section id="eq-lore" class="eq-section-anchor">
+        <details class="eq-lore-details" id="eq-lore-details">
+          <summary {...backstoryToggleBind.attrs}>{backstoryToggleBind.text}</summary>
+          <div class="eq-lore-details__body">
+            {backBind && <blockquote class="quote" {...backBind.attrs}>{backBind.text}</blockquote>}
+            {backstorySupplements.length > 0 && (
+              <div class="eq-backstory-wrap">
+                <p class="eyebrow" style="margin: 18px 0 10px" data-i18n="enchantBackstoryLabel">
+                  {ui.enchantBackstoryLabel}
+                </p>
+                <div class="eq-backstory-grid">
+                  {backstorySupplements.map((sup) => (
+                    <article
+                      class="card eq-backstory-card"
+                      id={`eq-backstory-ep-${sup.episodeNum}`}
+                      data-backstory-ep={sup.episodeNum}
+                    >
+                      <div class="eq-backstory-card__head">
+                        <span
+                          class="tag"
+                          data-i18n="enchantBackstoryEpisodeLabel"
+                          data-i18n-vars={JSON.stringify({ n: sup.episodeNum })}
+                        >
+                          {fmt(ui.enchantBackstoryEpisodeLabel, { n: sup.episodeNum })}
+                        </span>
+                      </div>
+                      <p class="eq-backstory-card__text" {...sup.textBind.attrs}>{sup.textBind.text}</p>
+                      {sup.triggers.length > 0 && (
+                        <details class="eq-backstory-triggers">
+                          <summary>
+                            <span
+                              data-i18n="enchantBackstoryTriggersLabel"
+                              data-i18n-vars={JSON.stringify({ n: sup.triggers.length })}
+                            >
+                              {fmt(ui.enchantBackstoryTriggersLabel, { n: sup.triggers.length })}
+                            </span>
+                          </summary>
+                          <div class="eq-backstory-trigger-list">
+                            {sup.triggers.map((tr) => (
+                              <button
+                                type="button"
+                                class="eq-backstory-trigger-btn"
+                                data-jump-enchant={tr.enchantId}
+                                aria-label={fmt(eqUi.jumpToEffectAriaFmt, { label: `${tr.label} ${tr.valStr}` })}
+                              >
+                                <AttrLabel icon={tr.icon} label={tr.label} tKey={tr.tKey} />
+                                <span
+                                  class="eq-backstory-trigger-val"
+                                  data-trigger-raw={tr.rawVal !== undefined ? String(tr.rawVal) : undefined}
+                                  data-trigger-fmt={tr.rawFmt}
+                                >
+                                  {tr.valStr}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </details>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </details>
       </section>
     )}
 

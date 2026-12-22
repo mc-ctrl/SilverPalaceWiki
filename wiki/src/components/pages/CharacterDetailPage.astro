@@ -41,6 +41,8 @@ import { stripRichText } from '../../data/richText';
 import { itemById } from '../../data/items';
 import { hilbertCharacterById } from '../../data/hotel';
 import { reactorRecommendByCharId } from '../../data/reactor';
+import { autoWearForCharacter, suitName, equipName } from '../../data/equipment';
+import { EQUIPMENT_STRINGS } from '../../data/equipmentStrings';
 import {
   salonSkillByCharacterId,
   balatroDeckByCharacterId,
@@ -58,6 +60,7 @@ import {
   assetUrl,
   characterHref,
   characterSubHref,
+  equipmentHref,
   fullArtUrl,
   moduleHref,
   motiveHref,
@@ -236,6 +239,13 @@ const traitItemLabelBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaTraitI
 const traitSharedNoteBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaTraitSharedNote);
 const awakenItemExists = Boolean(character.awaken_item_id && itemById.has(character.awaken_item_id));
 const isSharedProtagonistTrait = character.id === 1002 && character.awaken_item_id === 11801001;
+const charAutoWear = autoWearForCharacter(character.id);
+const autoWearAnchorBind = charAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].anchorAutoWear) : null;
+const autoWearTitleBind = charAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearSectionTitle) : null;
+const autoWearDisclaimerBind = charAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearDisclaimer) : null;
+const autoWearTopSuitsBind = charAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearTopSuitsLabel) : null;
+const autoWearTopMainsBind = charAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearTopMainsLabel) : null;
+const autoWearRank1BadgeBind = p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRank1Badge);
 const expMilestoneLevels = new Set<number>([1, 10, 20, 30, 40, 50, 60, 70, 80]);
 const formatSkillValue = (
   raw: string | number | undefined,
@@ -520,6 +530,9 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
     )}
     {motives.length > 0 && (
       <a class="char-anchor-pill" href="#char-motives" {...sameIdentTitleBind.attrs}>{sameIdentTitleBind.text}</a>
+    )}
+    {charAutoWear && autoWearAnchorBind && (
+      <a class="char-anchor-pill" href="#char-autowear" {...autoWearAnchorBind.attrs}>{autoWearAnchorBind.text}</a>
     )}
     {reactorRecommend && (
       <a class="char-anchor-pill" href="#char-reactor" data-i18n="navReactor">{ui.navReactor}</a>
@@ -1224,6 +1237,85 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
           );
         })}
       </ul>
+    </section>
+  )}
+
+  {charAutoWear && autoWearTitleBind && autoWearDisclaimerBind && autoWearTopSuitsBind && autoWearTopMainsBind && (
+    <section id="char-autowear" class="char-anchor-section" data-char-autowear>
+      <div class="section-title">
+        <h2 {...autoWearTitleBind.attrs}>{autoWearTitleBind.text}</h2>
+      </div>
+      <div class="card">
+        <p class="eq-autowear-note" {...autoWearDisclaimerBind.attrs}>{autoWearDisclaimerBind.text}</p>
+
+        {charAutoWear.suits.length > 0 && (
+          <div class="eq-autowear-group">
+            <p class="eyebrow" style="margin: 0 0 8px" {...autoWearTopSuitsBind.attrs}>{autoWearTopSuitsBind.text}</p>
+            <div class="eq-autowear-grid">
+              {charAutoWear.suits.map(({ rank, suit }) => {
+                const sName = p.tf((l) => suitName(suit, l));
+                const rankBind =
+                  rank === 1
+                    ? autoWearRank1BadgeBind
+                    : p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRankFmt.replace('{n}', String(rank)));
+                return (
+                  <a class="eq-autowear-card" href={equipmentHref('suit', suit.SuitID)}>
+                    {suit.Icon && (
+                      <img class="eq-autowear-card__img" src={assetUrl(suit.Icon)!} alt="" loading="lazy" />
+                    )}
+                    <span class="eq-autowear-card__body">
+                      <span class="eq-autowear-card__name" {...sName.attrs}>{sName.text}</span>
+                      <span class="eq-autowear-card__meta">
+                        <span
+                          class:list={['eq-autowear-rank', rank === 1 && 'eq-autowear-rank--top']}
+                          {...rankBind.attrs}
+                        >
+                          {rankBind.text}
+                        </span>
+                        <span class="mono-num">#S{suit.SuitID}</span>
+                      </span>
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {charAutoWear.mains.length > 0 && (
+          <div class="eq-autowear-group">
+            <p class="eyebrow" style="margin: 0 0 8px" {...autoWearTopMainsBind.attrs}>{autoWearTopMainsBind.text}</p>
+            <div class="eq-autowear-grid">
+              {charAutoWear.mains.map(({ rank, group }) => {
+                const mName = p.tf((l) => equipName(group.canonical, l));
+                const rankBind =
+                  rank === 1
+                    ? autoWearRank1BadgeBind
+                    : p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRankFmt.replace('{n}', String(rank)));
+                return (
+                  <a class="eq-autowear-card" href={equipmentHref('main', group.key)}>
+                    {group.canonical.Icon && (
+                      <img class="eq-autowear-card__img" src={assetUrl(group.canonical.Icon)!} alt="" loading="lazy" />
+                    )}
+                    <span class="eq-autowear-card__body">
+                      <span class="eq-autowear-card__name" {...mName.attrs}>{mName.text}</span>
+                      <span class="eq-autowear-card__meta">
+                        <span
+                          class:list={['eq-autowear-rank', rank === 1 && 'eq-autowear-rank--top']}
+                          {...rankBind.attrs}
+                        >
+                          {rankBind.text}
+                        </span>
+                        <span class="mono-num">#{group.key}</span>
+                      </span>
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   )}
 

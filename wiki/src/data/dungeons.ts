@@ -986,7 +986,7 @@ for (const cat of dungeonData.Categories) {
   }
 }
 
-/** C1：获取实装行装套装（1–13）对应的行装整顿历练组（14–16 不存在套装页，自动跳过） */
+/** C1：获取全部 16 套行装套装（1–16）对应的行装整顿历练组（预览） */
 export function dungeonGroupsBySuitId(suitId: number): SuitDungeonGroupRef[] {
   return suitToDungeonGroupsMap.get(suitId) ?? [];
 }

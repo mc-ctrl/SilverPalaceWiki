@@ -11,15 +11,19 @@ import {
   slotName,
   equipName,
   subEquipmentGroupsBySuit,
+  autoWearCharactersForSuit,
 } from '../../data/equipment';
-import { formatAttributeValue } from '../../data/attributeRules';
+import { attributeFormat } from '../../data/attributeRules';
+import { formatEquipAttrValue } from '../../data/equipmentCalc';
+import { EQUIPMENT_STRINGS } from '../../data/equipmentStrings';
+import { characterName } from '../../data/characters';
 import {
   DUNGEON_STRINGS,
   categoryName,
   groupName,
   dungeonGroupsBySuitId,
 } from '../../data/dungeons';
-import { dungeonsListHref, equipmentHref, moduleHref } from '../../data/paths';
+import { assetUrl, characterHref, dungeonsListHref, equipmentHref, moduleHref } from '../../data/paths';
 
 interface Props {
   path: string;
@@ -37,12 +41,31 @@ const next = index < suits.length - 1 ? suits[index + 1] : null;
 
 const name = p.tf((l) => suitName(suit, l));
 const nameKey = p.keyFn((l) => suitName(suit, l));
+const suitDescs = suit.Descriptions && suit.Descriptions.length > 0 ? suit.Descriptions : [suit.Description];
+const suitEffectRows = suit.PieceCounts.map((count, idx) => {
+  const descObj = suitDescs[idx] ?? suit.Description;
+  return {
+    count,
+    bind: textOf(descObj, 'zh') ? p.t(descObj) : null,
+  };
+}).filter((row) => row.bind !== null);
 const effectsZh = textOf(suit.Description, 'zh');
-const effectsBind = effectsZh ? p.t(suit.Description) : null;
+
 const members = subEquipmentGroupsBySuit(suit.SuitID);
 const dungeonGroupRefs = dungeonGroupsBySuitId(suit.SuitID);
 const suitDunEyebrowBind =
   dungeonGroupRefs.length > 0 ? p.tf((l) => DUNGEON_STRINGS[l].suitDungeonSectionTitle) : null;
+const membersPreviewNoteBind = p.tf((l) => EQUIPMENT_STRINGS[l].suitMembersPreviewNote);
+
+const autoWearRev = autoWearCharactersForSuit(suit.SuitID);
+const hasAutoWear = autoWearRev.rank1.length > 0 || autoWearRev.rank23.length > 0;
+const autoWearTitleBind = hasAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearSectionTitle) : null;
+const autoWearDisclaimerBind = hasAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearDisclaimer) : null;
+const autoWearRank1LabelBind =
+  autoWearRev.rank1.length > 0 ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRank1GroupLabel) : null;
+const autoWearRank23LabelBind =
+  autoWearRev.rank23.length > 0 ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRank23GroupLabel) : null;
+const autoWearRank1BadgeBind = p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRank1Badge);
 
 p.setTitle((l) => `${suitName(suit, l)} · ${UI[l].equipmentTitle} · ${UI[l].siteTitle}`);
 ---
@@ -53,103 +76,195 @@ p.setTitle((l) => `${suitName(suit, l)} · ${UI[l].equipmentTitle} · ${UI[l].si
   activeNav="equipment"
   i18n={p}
   breadcrumbs={[
-    { label: ui.equipmentTitle, i18n: 'equipmentTitle', href: moduleHref('equipment') },
+    { label: ui.equipmentTitle, i18n: 'equipmentTitle', href: `${moduleHref('equipment')}#suit` },
     { label: name.text, tKey: nameKey },
   ]}
 >
-  <div class="item-hero arch-frame">
-    <ItemIcon icon={suit.Icon} name={name.text} nameKey={nameKey} rarity={5} size={112} noRarityBg />
-    <div class="item-hero__body">
-      <span class="char-stage-folio">SUIT NO. {suit.SuitID}</span>
-      <h1 {...name.attrs}>{name.text}</h1>
-      <div class="tags">
-        {suit.PieceCounts.map((n) => (
-          <span class="tag" data-i18n="piecesSet" data-i18n-vars={JSON.stringify({ n })}>{fmt(ui.piecesSet, { n })}</span>
-        ))}
+  <div data-suit-detail>
+    <div class="item-hero arch-frame">
+      <ItemIcon icon={suit.Icon} name={name.text} nameKey={nameKey} rarity={5} size={112} noRarityBg />
+      <div class="item-hero__body">
+        <span class="char-stage-folio">SUIT NO. {suit.SuitID}</span>
+        <h1 {...name.attrs}>{name.text}</h1>
+        <div class="tags">
+          {suit.PieceCounts.map((n) => (
+            <span class="tag" data-i18n="piecesSet" data-i18n-vars={JSON.stringify({ n })}>{fmt(ui.piecesSet, { n })}</span>
+          ))}
+        </div>
       </div>
     </div>
-  </div>
 
-  {effectsBind && (
+    {suitEffectRows.length > 0 && (
+      <section>
+        <div class="section-title">
+          <h2 data-i18n="suitEffectsLabel">{ui.suitEffectsLabel}</h2>
+        </div>
+        <div class="card eq-suit-effect-list">
+          {suitEffectRows.map((row) => (
+            <div class="eq-suit-effect-row">
+              <span
+                class="tag"
+                data-i18n="piecesSet"
+                data-i18n-vars={JSON.stringify({ n: row.count })}
+              >
+                {fmt(ui.piecesSet, { n: row.count })}
+              </span>
+              {row.bind && <p class="prose" style="margin: 0; flex: 1 1 260px" {...row.bind.attrs}>{row.bind.text}</p>}
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {dungeonGroupRefs.length > 0 && suitDunEyebrowBind && (
+      <section data-suit-dungeon-sources>
+        {dungeonGroupRefs.map((ref) => {
+          const titleBind = p.tf((l) => `${categoryName(ref.category, l)} · ${groupName(ref.group, l)}`);
+          const metaBind = p.tf((l) => {
+            const s = DUNGEON_STRINGS[l];
+            const parts: string[] = [];
+            if (ref.minDangerLevel != null && ref.maxDangerLevel != null) {
+              parts.push(`${s.dangerLevelLabel} ${ref.minDangerLevel}–${ref.maxDangerLevel}`);
+            }
+            if (ref.vitalityCost != null) {
+              parts.push(`${s.vitalityCostLabel} ${ref.vitalityCost}`);
+            }
+            return parts.length ? `${parts.join(' · ')} · ${s.suitDungeonPreviewDesc}` : s.suitDungeonPreviewDesc;
+          });
+          return (
+            <a
+              class="ca-cross-card"
+              href={dungeonsListHref({ group: ref.group.GroupID, view: 'table' })}
+              data-suit-dungeon-group={ref.group.GroupID}
+            >
+              <span>
+                <span class="ca-cross-card__eyebrow" {...suitDunEyebrowBind.attrs}>{suitDunEyebrowBind.text}</span>
+                <strong class="ca-cross-card__title" {...titleBind.attrs}>{titleBind.text}</strong>
+                <span class="ca-cross-card__desc" {...metaBind.attrs}>{metaBind.text}</span>
+              </span>
+              <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+            </a>
+          );
+        })}
+      </section>
+    )}
+
     <section>
       <div class="section-title">
-        <h2 data-i18n="suitEffectsLabel">{ui.suitEffectsLabel}</h2>
+        <h2><span data-i18n="suitMembersLabel">{ui.suitMembersLabel}</span> ({members.length})</h2>
       </div>
-      <p class="prose" {...effectsBind.attrs}>{effectsBind.text}</p>
+      <p class="eq-mode-note" style="margin: 0 0 10px" {...membersPreviewNoteBind.attrs}>
+        {membersPreviewNoteBind.text}
+      </p>
+      <div class="item-grid">
+        {members.map((group) => {
+          const member = group.canonical;
+          const attrs = [
+            ...member.MainAttributes.map((attr) => {
+              const raw = attr.PreciseValue ?? attr.Value ?? attr.BaseValue;
+              const fmtKind = attributeFormat(attr.Type);
+              return {
+                name: textOf(attr.Name, 'zh'),
+                nameKey: p.key(attr.Name),
+                value: formatEquipAttrValue(raw, fmtKind, 'zh-CN', 'panel'),
+                rawValue: raw,
+                attrFormat: fmtKind,
+                kind: 'main' as const,
+              };
+            }),
+            ...member.SubAttributes.map((attr) => {
+              const raw = attr.PreciseValue ?? attr.Value ?? attr.BaseValue;
+              const fmtKind = attributeFormat(attr.Type);
+              return {
+                name: textOf(attr.Name, 'zh'),
+                nameKey: p.key(attr.Name),
+                value: formatEquipAttrValue(raw, fmtKind, 'zh-CN', 'panel'),
+                rawValue: raw,
+                attrFormat: fmtKind,
+                kind: 'sub' as const,
+              };
+            }),
+          ];
+          return (
+            <EquipmentCard
+              href={equipmentHref('sub', group.key)}
+              icon={member.Icon}
+              name={equipName(member, 'zh')}
+              nameKey={p.keyFn((l) => equipName(member, l))}
+              subline={slotName(member.Slot, 'zh')}
+              sublineKey={p.keyFn((l) => slotName(member.Slot, l))}
+              id={group.key}
+              idTitle={`#${group.defaultVariant.id}`}
+              rarity={group.defaultVariant.rarity}
+              mainAttrs={attrs}
+            />
+          );
+        })}
+      </div>
     </section>
-  )}
 
-  {dungeonGroupRefs.length > 0 && suitDunEyebrowBind && (
-    <section data-suit-dungeon-sources>
-      {dungeonGroupRefs.map((ref) => {
-        const titleBind = p.tf((l) => `${categoryName(ref.category, l)} · ${groupName(ref.group, l)}`);
-        const metaBind = p.tf((l) => {
-          const s = DUNGEON_STRINGS[l];
-          const parts: string[] = [];
-          if (ref.minDangerLevel != null && ref.maxDangerLevel != null) {
-            parts.push(`${s.dangerLevelLabel} ${ref.minDangerLevel}–${ref.maxDangerLevel}`);
-          }
-          if (ref.vitalityCost != null) {
-            parts.push(`${s.vitalityCostLabel} ${ref.vitalityCost}`);
-          }
-          return parts.length ? `${parts.join(' · ')} · ${s.suitDungeonPreviewDesc}` : s.suitDungeonPreviewDesc;
-        });
-        return (
-          <a
-            class="ca-cross-card"
-            href={dungeonsListHref({ group: ref.group.GroupID, view: 'table' })}
-            data-suit-dungeon-group={ref.group.GroupID}
-          >
-            <span>
-              <span class="ca-cross-card__eyebrow" {...suitDunEyebrowBind.attrs}>{suitDunEyebrowBind.text}</span>
-              <strong class="ca-cross-card__title" {...titleBind.attrs}>{titleBind.text}</strong>
-              <span class="ca-cross-card__desc" {...metaBind.attrs}>{metaBind.text}</span>
-            </span>
-            <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
-          </a>
-        );
-      })}
-    </section>
-  )}
+    {hasAutoWear && autoWearTitleBind && autoWearDisclaimerBind && (
+      <section data-suit-autowear>
+        <div class="section-title">
+          <h2 {...autoWearTitleBind.attrs}>{autoWearTitleBind.text}</h2>
+        </div>
+        <div class="card">
+          <p class="eq-autowear-note" {...autoWearDisclaimerBind.attrs}>{autoWearDisclaimerBind.text}</p>
 
-  <section>
-    <div class="section-title">
-      <h2><span data-i18n="suitMembersLabel">{ui.suitMembersLabel}</span> ({members.length})</h2>
-    </div>
-    <div class="item-grid">
-      {members.map((group) => {
-        const member = group.canonical;
-        const attrs = [
-          ...member.MainAttributes.map((attr) => ({
-            name: textOf(attr.Name, 'zh'),
-            nameKey: p.key(attr.Name),
-            value: formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, 'zh', 1),
-            kind: 'main' as const,
-          })),
-          ...member.SubAttributes.map((attr) => ({
-            name: textOf(attr.Name, 'zh'),
-            nameKey: p.key(attr.Name),
-            value: formatAttributeValue(attr.Type, attr.PreciseValue ?? attr.Value ?? attr.BaseValue, 'zh', 1),
-            kind: 'sub' as const,
-          })),
-        ];
-        return (
-          <EquipmentCard
-            href={equipmentHref('sub', group.key)}
-            icon={member.Icon}
-            name={equipName(member, 'zh')}
-            nameKey={p.keyFn((l) => equipName(member, l))}
-            subline={slotName(member.Slot, 'zh')}
-            sublineKey={p.keyFn((l) => slotName(member.Slot, l))}
-            id={group.key}
-            idTitle={`#${group.defaultVariant.id}`}
-            rarity={group.defaultVariant.rarity}
-            mainAttrs={attrs}
-          />
-        );
-      })}
-    </div>
-  </section>
+          {autoWearRev.rank1.length > 0 && autoWearRank1LabelBind && (
+            <div class="eq-autowear-group">
+              <p class="eyebrow" style="margin: 0 0 8px" {...autoWearRank1LabelBind.attrs}>{autoWearRank1LabelBind.text}</p>
+              <div class="eq-autowear-grid">
+                {autoWearRev.rank1.map((ch) => {
+                  const chName = p.tf((l) => characterName(ch, l));
+                  const headIcon = ch.icons?.head || ch.icons?.card;
+                  return (
+                    <a class="eq-autowear-card" href={characterHref(ch.id)}>
+                      {headIcon && <img class="eq-autowear-card__img" src={assetUrl(headIcon)!} alt="" loading="lazy" />}
+                      <span class="eq-autowear-card__body">
+                        <span class="eq-autowear-card__name" {...chName.attrs}>{chName.text}</span>
+                        <span class="eq-autowear-card__meta">
+                          <span class="eq-autowear-rank eq-autowear-rank--top" {...autoWearRank1BadgeBind.attrs}>
+                            {autoWearRank1BadgeBind.text}
+                          </span>
+                          <span class={`r-${ch.rarity}`}>{'★'.repeat(ch.rarity)}</span>
+                        </span>
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {autoWearRev.rank23.length > 0 && autoWearRank23LabelBind && (
+            <div class="eq-autowear-group">
+              <p class="eyebrow" style="margin: 0 0 8px" {...autoWearRank23LabelBind.attrs}>{autoWearRank23LabelBind.text}</p>
+              <div class="eq-autowear-grid">
+                {autoWearRev.rank23.map(({ char: ch, rank }) => {
+                  const chName = p.tf((l) => characterName(ch, l));
+                  const rankBind = p.tf((l) => EQUIPMENT_STRINGS[l].autoWearRankFmt.replace('{n}', String(rank)));
+                  const headIcon = ch.icons?.head || ch.icons?.card;
+                  return (
+                    <a class="eq-autowear-card" href={characterHref(ch.id)}>
+                      {headIcon && <img class="eq-autowear-card__img" src={assetUrl(headIcon)!} alt="" loading="lazy" />}
+                      <span class="eq-autowear-card__body">
+                        <span class="eq-autowear-card__name" {...chName.attrs}>{chName.text}</span>
+                        <span class="eq-autowear-card__meta">
+                          <span class="eq-autowear-rank" {...rankBind.attrs}>{rankBind.text}</span>
+                          <span class={`r-${ch.rarity}`}>{'★'.repeat(ch.rarity)}</span>
+                        </span>
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    )}
+  </div>
 
   <nav class="pager">
     {prev && (() => {
@@ -171,4 +286,24 @@ p.setTitle((l) => `${suitName(suit, l)} · ${UI[l].equipmentTitle} · ${UI[l].si
       );
     })()}
   </nav>
+
+  <script>
+    import { equipNumLocale, formatEquipAttrValue, type EquipAttrFormat } from '../../data/equipmentCalc';
+
+    const syncSuitMemberNumbers = () => {
+      const lang =
+        window.__wikiI18n?.lang || document.documentElement.dataset.lang || 'zh';
+      const nLoc = equipNumLocale(lang);
+      const els = document.querySelectorAll<HTMLElement>('[data-suit-detail] [data-eq-panel-val]');
+      for (const el of els) {
+        const raw = Number(el.dataset.eqPanelVal);
+        const fmt = (el.dataset.eqPanelFmt as EquipAttrFormat) || 'flat';
+        if (Number.isFinite(raw)) {
+          el.textContent = formatEquipAttrValue(raw, fmt, nLoc, 'panel');
+        }
+      }
+    };
+    window.addEventListener('wiki:langchange', syncSuitMemberNumbers);
+    syncSuitMemberNumbers();
+  </script>
 </Base>

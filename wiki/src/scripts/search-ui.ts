@@ -1,5 +1,6 @@
 import type { Locale, Strings } from '../data/i18n';
 import { CHARACTER_MOTIVE_STRINGS } from '../data/characterMotiveStrings';
+import { EQUIPMENT_STRINGS } from '../data/equipmentStrings';
 import { ASSET_MANIFEST } from '../generated/asset-manifest';
 
 type RawRow = [
@@ -40,6 +41,22 @@ interface DisplaySearchEntry {
 interface LoadedIndex {
   modules: string[];
   entries: IndexedEntry[];
+  equipSubByKey: Map<string, IndexedEntry>;
+  equipMainByKey: Map<string, IndexedEntry>;
+  itemByIdStr: Map<string, IndexedEntry>;
+}
+
+interface RawEquipIdMap {
+  sub: Record<string, { defId: number; defLv: number; defR: number; v: Record<string, [number, number]> }>;
+  main: Record<string, { defId: number; defR: number; v: Record<string, number> }>;
+  legacyMain: Record<string, ['main', string] | ['item', number]>;
+}
+
+interface LoadedEquipIdMap {
+  exactSub: Map<string, { key: string; lv: number; r: number; defId: number; isDefault: boolean }>;
+  exactMain: Map<string, { key: string; r: number; defId: number; isDefault: boolean }>;
+  legacyMain: Map<string, { kind: 'main'; key: string } | { kind: 'item'; id: number }>;
+  canonicalItemIdByEquipRoute: Map<string, string>;
 }
 
 const MODULE_NAV_KEY: Record<string, keyof Strings> = {
@@ -104,6 +121,8 @@ const MODULE_WEIGHT: Record<string, number> = {
 
 const PAGE_LIMIT = 30;
 const indexCache = new Map<Locale, Promise<LoadedIndex>>();
+let equipIdMapPromise: Promise<LoadedEquipIdMap> | null = null;
+let loadedEquipIdMap: LoadedEquipIdMap | null = null;
 
 let mounted = false;
 let dialogEl: HTMLDialogElement | null = null;
@@ -139,6 +158,69 @@ function moduleLabel(modKey: string): string {
   return typeof val === 'string' && val ? val : MODULE_ZH_FALLBACK[modKey] || modKey;
 }
 
+function loadEquipmentIdMap(): Promise<LoadedEquipIdMap> {
+  if (!equipIdMapPromise) {
+    const rawUrl = ASSET_MANIFEST.equipmentIdMap;
+    const url = rawUrl.startsWith('/') ? basePrefix + rawUrl.slice(1) : rawUrl;
+    const req = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Failed to fetch equipment ID map (${res.status}): ${url}`);
+        return res.json() as Promise<RawEquipIdMap>;
+      })
+      .then((raw) => {
+        const exactSub = new Map<string, { key: string; lv: number; r: number; defId: number; isDefault: boolean }>();
+        const exactMain = new Map<string, { key: string; r: number; defId: number; isDefault: boolean }>();
+        const legacyMain = new Map<string, { kind: 'main'; key: string } | { kind: 'item'; id: number }>();
+        const canonicalItemIdByEquipRoute = new Map<string, string>();
+
+        for (const [key, grp] of Object.entries(raw.sub ?? {})) {
+          canonicalItemIdByEquipRoute.set(`sub:${key}`, String(grp.defId));
+          for (const [idStr, [lv, r]] of Object.entries(grp.v ?? {})) {
+            exactSub.set(idStr, {
+              key,
+              lv,
+              r,
+              defId: grp.defId,
+              isDefault: lv === grp.defLv && r === grp.defR,
+            });
+          }
+        }
+        for (const [key, grp] of Object.entries(raw.main ?? {})) {
+          canonicalItemIdByEquipRoute.set(`main:${key}`, String(grp.defId));
+          for (const [idStr, r] of Object.entries(grp.v ?? {})) {
+            exactMain.set(idStr, {
+              key,
+              r,
+              defId: grp.defId,
+              isDefault: r === grp.defR,
+            });
+          }
+        }
+        for (const [legacyIdStr, target] of Object.entries(raw.legacyMain ?? {})) {
+          if (target[0] === 'main') {
+            legacyMain.set(legacyIdStr, { kind: 'main', key: target[1] });
+          } else {
+            legacyMain.set(legacyIdStr, { kind: 'item', id: target[1] });
+          }
+        }
+        const built: LoadedEquipIdMap = {
+          exactSub,
+          exactMain,
+          legacyMain,
+          canonicalItemIdByEquipRoute,
+        };
+        loadedEquipIdMap = built;
+        return built;
+      })
+      .catch((err) => {
+        if (equipIdMapPromise === req) equipIdMapPromise = null;
+        throw err;
+      });
+    equipIdMapPromise = req;
+  }
+  return equipIdMapPromise;
+}
+
 function loadIndex(lang: Locale): Promise<LoadedIndex> {
   let promise = indexCache.get(lang);
   if (!promise) {
@@ -150,6 +232,9 @@ function loadIndex(lang: Locale): Promise<LoadedIndex> {
       })
       .then((payload) => {
         const modules = payload.m;
+        const equipSubByKey = new Map<string, IndexedEntry>();
+        const equipMainByKey = new Map<string, IndexedEntry>();
+        const itemByIdStr = new Map<string, IndexedEntry>();
         const entries: IndexedEntry[] = payload.r.map((row) => {
           const [modIdx, id, name, sub, rarity, subPath, shortIcon] = row;
           const modKey = modules[modIdx] || 'items';
@@ -163,7 +248,7 @@ function loadIndex(lang: Locale): Promise<LoadedIndex> {
               ? basePrefix + shortIcon.slice(1)
               : `${basePrefix}icons/${shortIcon}`
             : '';
-          return {
+          const entry: IndexedEntry = {
             modIdx,
             modKey,
             id,
@@ -176,8 +261,16 @@ function loadIndex(lang: Locale): Promise<LoadedIndex> {
             url: basePrefix + relUrl,
             icon,
           };
+          if (modKey === 'equipment' && subPath === 'sub') {
+            equipSubByKey.set(String(id), entry);
+          } else if (modKey === 'equipment' && subPath === 'main') {
+            equipMainByKey.set(String(id), entry);
+          } else if (modKey === 'items') {
+            itemByIdStr.set(String(id), entry);
+          }
+          return entry;
         });
-        return { modules, entries };
+        return { modules, entries, equipSubByKey, equipMainByKey, itemByIdStr };
       })
       .catch((err) => {
         if (indexCache.get(lang) === req) {
@@ -420,12 +513,152 @@ function renderResults(resetLimit = true): void {
   const counts = new Map<string, number>();
   const scored: Array<{ entry: IndexedEntry; score: number }> = [];
 
+  // B3: Exact 8-digit equipment ID lookup via shared language-independent ID map
+  let exactEquipSynthesized: {
+    equipEntry?: IndexedEntry;
+    itemEntry?: IndexedEntry;
+    canonicalItemIdToDedupe?: string;
+  } | null = null;
+
+  if (/^\d{8}$/.test(fullQuery) && loadedEquipIdMap) {
+    const eqStrings = EQUIPMENT_STRINGS[currentLang()] ?? EQUIPMENT_STRINGS.en;
+    const subHit = loadedEquipIdMap.exactSub.get(fullQuery);
+    const mainHit = loadedEquipIdMap.exactMain.get(fullQuery);
+    const legacyHit = loadedEquipIdMap.legacyMain.get(fullQuery);
+
+    if (subHit) {
+      const tpl = activeIndex.equipSubByKey.get(subHit.key);
+      if (tpl) {
+        const tierQuery = subHit.isDefault ? '' : `?lv=${subHit.lv}&r=${subHit.r}`;
+        const tierLabel = `Lv.${subHit.lv} ${'★'.repeat(subHit.r)}`;
+        const eqEntry: IndexedEntry = {
+          ...tpl,
+          id: Number(fullQuery),
+          idStr: fullQuery,
+          rarity: subHit.r,
+          sub: [eqStrings.exactIdMatchBadge, tierLabel, tpl.sub].filter(Boolean).join(' · '),
+          subLow: '',
+          url: `${basePrefix}equipment/sub/${subHit.key}/${tierQuery}`,
+        };
+        const itemTpl = activeIndex.itemByIdStr.get(String(subHit.defId));
+        const itemEntry: IndexedEntry | undefined = itemTpl
+          ? {
+              ...itemTpl,
+              id: Number(fullQuery),
+              idStr: fullQuery,
+              rarity: subHit.r,
+              url: `${basePrefix}items/${subHit.defId}/${tierQuery}`,
+            }
+          : undefined;
+        exactEquipSynthesized = {
+          equipEntry: eqEntry,
+          itemEntry,
+          canonicalItemIdToDedupe: String(subHit.defId),
+        };
+      }
+    } else if (mainHit) {
+      const tpl = activeIndex.equipMainByKey.get(mainHit.key);
+      if (tpl) {
+        const tierQuery = mainHit.isDefault ? '' : `?r=${mainHit.r}`;
+        const eqEntry: IndexedEntry = {
+          ...tpl,
+          id: Number(fullQuery),
+          idStr: fullQuery,
+          rarity: mainHit.r,
+          sub: [eqStrings.exactIdMatchBadge, '★'.repeat(mainHit.r), tpl.sub].filter(Boolean).join(' · '),
+          subLow: '',
+          url: `${basePrefix}equipment/main/${mainHit.key}/${tierQuery}`,
+        };
+        const itemTpl = activeIndex.itemByIdStr.get(String(mainHit.defId));
+        const itemEntry: IndexedEntry | undefined = itemTpl
+          ? {
+              ...itemTpl,
+              id: Number(fullQuery),
+              idStr: fullQuery,
+              rarity: mainHit.r,
+              url: `${basePrefix}items/${mainHit.defId}/${tierQuery}`,
+            }
+          : undefined;
+        exactEquipSynthesized = {
+          equipEntry: eqEntry,
+          itemEntry,
+          canonicalItemIdToDedupe: String(mainHit.defId),
+        };
+      }
+    } else if (legacyHit) {
+      if (legacyHit.kind === 'main') {
+        const tpl = activeIndex.equipMainByKey.get(legacyHit.key);
+        if (tpl) {
+          const eqEntry: IndexedEntry = {
+            ...tpl,
+            id: Number(fullQuery),
+            idStr: fullQuery,
+            sub: [eqStrings.exactIdMatchBadge, tpl.sub].filter(Boolean).join(' · '),
+            subLow: '',
+            url: `${basePrefix}equipment/main/${legacyHit.key}/`,
+          };
+          const itemEntry: IndexedEntry = {
+            modIdx: activeIndex.modules.indexOf('items'),
+            modKey: 'items',
+            id: Number(fullQuery),
+            idStr: fullQuery,
+            name: tpl.name,
+            nameLow: tpl.nameLow,
+            sub: `#${fullQuery}`,
+            subLow: fullQuery,
+            rarity: tpl.rarity,
+            url: `${basePrefix}items/${fullQuery}/`,
+            icon: tpl.icon,
+          };
+          exactEquipSynthesized = { equipEntry: eqEntry, itemEntry };
+        }
+      } else {
+        const itemEntry: IndexedEntry = {
+          modIdx: activeIndex.modules.indexOf('items'),
+          modKey: 'items',
+          id: legacyHit.id,
+          idStr: String(legacyHit.id),
+          name: `#${legacyHit.id}`,
+          nameLow: String(legacyHit.id),
+          sub: eqStrings.exactIdMatchBadge,
+          subLow: '',
+          rarity: 5,
+          url: `${basePrefix}items/${legacyHit.id}/`,
+          icon: '',
+        };
+        exactEquipSynthesized = { itemEntry };
+      }
+    }
+  }
+
   for (const entry of activeIndex.entries) {
+    // Avoid duplicating the canonical item when exactEquipSynthesized already handled that 8-digit ID
+    if (
+      exactEquipSynthesized?.canonicalItemIdToDedupe &&
+      entry.modKey === 'items' &&
+      entry.idStr === exactEquipSynthesized.canonicalItemIdToDedupe &&
+      fullQuery === exactEquipSynthesized.canonicalItemIdToDedupe
+    ) {
+      continue;
+    }
     const score = scoreEntry(entry, fullQuery, tokens, modLabelLowCache.get(entry.modKey) || '');
     if (score < 0) continue;
     counts.set(entry.modKey, (counts.get(entry.modKey) ?? 0) + 1);
     if (!activeModule || entry.modKey === activeModule) {
       scored.push({ entry, score });
+    }
+  }
+
+  if (exactEquipSynthesized?.equipEntry) {
+    counts.set('equipment', (counts.get('equipment') ?? 0) + 1);
+    if (!activeModule || activeModule === 'equipment') {
+      scored.push({ entry: exactEquipSynthesized.equipEntry, score: 500 });
+    }
+  }
+  if (exactEquipSynthesized?.itemEntry) {
+    counts.set('items', (counts.get('items') ?? 0) + 1);
+    if (activeModule === 'items' || !exactEquipSynthesized.equipEntry) {
+      scored.push({ entry: exactEquipSynthesized.itemEntry, score: 450 });
     }
   }
 
@@ -435,6 +668,11 @@ function renderResults(resetLimit = true): void {
       const score = scoreEntry(entry, fullQuery, tokens, modLabelLowCache.get(entry.modKey) || '');
       if (score >= 0) scored.push({ entry, score });
     }
+    if (exactEquipSynthesized?.equipEntry) {
+      scored.push({ entry: exactEquipSynthesized.equipEntry, score: 500 });
+    } else if (exactEquipSynthesized?.itemEntry) {
+      scored.push({ entry: exactEquipSynthesized.itemEntry, score: 450 });
+    }
   }
 
   scored.sort((a, b) => {
@@ -443,23 +681,50 @@ function renderResults(resetLimit = true): void {
     return Number(a.entry.id) - Number(b.entry.id) || a.entry.idStr.localeCompare(b.entry.idStr);
   });
 
-  // B5.3：在「全部」视图下，将同 ID 的动机与其同编号物品记录合并展示，保留两个直达动作
+  // B5.3 & B3：在「全部」视图下，将同 ID 动机、同模板装备与其对应物品记录合并为单行（保留独立次级「物品页」直达动作）
   if (!activeModule) {
     const itemById = new Map<string, IndexedEntry>();
     const motiveIdSet = new Set<string>();
+    const equipCanonicalItemIds = new Set<string>();
+    const equipCanonicalByEntry = new Map<IndexedEntry, string>();
+
     for (const s of scored) {
-      if (s.entry.modKey === 'motives') motiveIdSet.add(s.entry.idStr);
+      if (s.entry.modKey === 'motives') {
+        motiveIdSet.add(s.entry.idStr);
+      } else if (s.entry.modKey === 'equipment' && loadedEquipIdMap) {
+        const subMatch = s.entry.url.match(/\/equipment\/(sub|main)\/([^/?#]+)\//);
+        if (subMatch) {
+          const canonId = loadedEquipIdMap.canonicalItemIdByEquipRoute.get(
+            `${subMatch[1]}:${subMatch[2]}`,
+          );
+          if (canonId) {
+            equipCanonicalItemIds.add(canonId);
+            equipCanonicalByEntry.set(s.entry, canonId);
+          }
+        }
+      }
     }
     for (const s of scored) {
-      if (s.entry.modKey === 'items' && motiveIdSet.has(s.entry.idStr)) {
+      if (
+        s.entry.modKey === 'items' &&
+        (motiveIdSet.has(s.entry.idStr) || equipCanonicalItemIds.has(s.entry.idStr))
+      ) {
         itemById.set(s.entry.idStr, s.entry);
       }
     }
     const merged: DisplaySearchEntry[] = [];
     for (const s of scored) {
       if (s.entry.modKey === 'items' && itemById.has(s.entry.idStr)) continue;
-      if (s.entry.modKey === 'motives') {
+      if (exactEquipSynthesized?.equipEntry && s.entry === exactEquipSynthesized.equipEntry) {
+        merged.push({ entry: s.entry, altItemEntry: exactEquipSynthesized.itemEntry });
+      } else if (s.entry.modKey === 'motives') {
         merged.push({ entry: s.entry, altItemEntry: itemById.get(s.entry.idStr) });
+      } else if (s.entry.modKey === 'equipment') {
+        const canonId = equipCanonicalByEntry.get(s.entry);
+        merged.push({
+          entry: s.entry,
+          altItemEntry: canonId ? itemById.get(canonId) : undefined,
+        });
       } else {
         merged.push({ entry: s.entry });
       }
@@ -529,7 +794,10 @@ async function ensureLanguageLoaded(lang: Locale): Promise<void> {
   statusEl.textContent = ui.loadingDataLabel || '正在加载数据…';
   statusEl.hidden = false;
   try {
-    const idx = await loadIndex(lang);
+    const [idx] = await Promise.all([
+      loadIndex(lang),
+      loadEquipmentIdMap().catch(() => null),
+    ]);
     if (seq !== loadSeq) return;
     activeIndex = idx;
     activeLang = lang;

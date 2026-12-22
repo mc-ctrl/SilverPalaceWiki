@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSET_MANIFEST } from '../src/generated/asset-manifest.ts';
-import { summarizeItemVisibility } from '../src/data/itemVisibility.ts';
+import { classifyItemVisibility, summarizeItemVisibility } from '../src/data/itemVisibility.ts';
 import { buildEquipmentItemGroups } from '../src/data/itemGroups.ts';
 import { summarizeBlessings } from '../src/data/hotelBlessings.ts';
 import { summarizeGems, summarizeRelics } from '../src/data/hotelVisibility.ts';
@@ -179,6 +179,7 @@ const manifestUrls = [
   ...Object.values(ASSET_MANIFEST.i18n),
   ...Object.values(ASSET_MANIFEST.data.items),
   ...Object.values(ASSET_MANIFEST.data.equipment),
+  ...(ASSET_MANIFEST.equipmentIdMap ? [ASSET_MANIFEST.equipmentIdMap] : []),
   ...Object.values(ASSET_MANIFEST.data.catalysts),
   ...(ASSET_MANIFEST.data.blessings ? Object.values(ASSET_MANIFEST.data.blessings) : []),
   ...(ASSET_MANIFEST.data.motivesSearch ? Object.values(ASSET_MANIFEST.data.motivesSearch) : []),
@@ -376,24 +377,35 @@ if (existsSync(path.join(outputDir, 'items.json'))) {
     }
   }
 
-  // Verify preview_only (72010001 with suit 1 link, 72010016 without suit 16 dead link) & B-class noindex samples
-  const iPreview1 = readDistHtml('items/72010001/index.html');
-  if (iPreview1) {
-    if (!iPreview1.includes('content="noindex, follow"') || !iPreview1.includes('data-i18n="itemPreviewOnlyNotice"')) {
-      semanticErrors.push('items/72010001 missing noindex or itemPreviewOnlyNotice');
+  // Verify preview_only (all 96 active suit preview items retain noindex & link to real /equipment/suit/{1..16}/) & B-class noindex samples
+  for (const previewId of [72010001, 72010014, 72010015, 72010016]) {
+    const suitId = previewId % 100;
+    const html = readDistHtml(`items/${previewId}/index.html`);
+    if (!html) {
+      semanticErrors.push(`items/${previewId}/index.html missing`);
+      continue;
     }
-    if (!iPreview1.includes('href="/equipment/suit/1/"')) {
-      semanticErrors.push('items/72010001 missing suit jump link /equipment/suit/1/');
+    if (!html.includes('content="noindex, follow"') || !html.includes('data-i18n="itemPreviewOnlyNotice"')) {
+      semanticErrors.push(`items/${previewId} missing noindex or itemPreviewOnlyNotice`);
+    }
+    if (!html.includes(`href="/equipment/suit/${suitId}/"`)) {
+      semanticErrors.push(`items/${previewId} missing suit jump link /equipment/suit/${suitId}/`);
     }
   }
-  const iPreview16 = readDistHtml('items/72010016/index.html');
-  if (iPreview16) {
-    if (!iPreview16.includes('content="noindex, follow"') || !iPreview16.includes('data-i18n="itemPreviewOnlyNotice"')) {
-      semanticErrors.push('items/72010016 missing noindex or itemPreviewOnlyNotice');
+  let checkedPreviewCount = 0;
+  for (const rawItem of rawItems.items ?? []) {
+    if (classifyItemVisibility(rawItem, { collapsedVariantIds: equipItemGrouping.collapsedEquipmentVariantIds }).status !== 'preview_only') {
+      continue;
     }
-    if (iPreview16.includes('/equipment/suit/16/')) {
-      semanticErrors.push('items/72010016 should not link to non-existent /equipment/suit/16/');
+    checkedPreviewCount += 1;
+    const suitId = rawItem.id % 100;
+    const html = readDistHtml(`items/${rawItem.id}/index.html`);
+    if (!html || !html.includes('content="noindex, follow"') || !html.includes(`href="/equipment/suit/${suitId}/"`)) {
+      semanticErrors.push(`preview item items/${rawItem.id} missing noindex or suit link /equipment/suit/${suitId}/`);
     }
+  }
+  if (checkedPreviewCount !== 96) {
+    semanticErrors.push(`expected 96 preview_only suit items, checked ${checkedPreviewCount}`);
   }
   for (const bNoiseId of [81201001, 72000001, 29900001, 14110001, 22210024, 22230007, 21700043]) {
     if (expectedPublicIds.has(bNoiseId)) {
@@ -405,11 +417,11 @@ if (existsSync(path.join(outputDir, 'items.json'))) {
     }
   }
 
-  // Verify 404.html includes client-side fallback redirects for collapsed equipment items
+  // Verify 404.html includes strict client-side fallback whitelist for collapsed equipment items & legacy CBT IDs
   const html404 = readDistHtml('404.html');
   if (html404) {
-    if (!html404.includes('71705') || !html404.includes('72500')) {
-      semanticErrors.push('404.html missing client-side fallback redirect for collapsed /items/71... and /items/72...');
+    if (!html404.includes('validSubSpecs') || !html404.includes('validMainSpecs') || !html404.includes('legacyMainMap')) {
+      semanticErrors.push('404.html missing strict equipment whitelist maps (validSubSpecs/validMainSpecs/legacyMainMap)');
     }
   }
 }
@@ -448,18 +460,44 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
     );
   }
 
-  const zhEquipFile = path.join(distRoot, ASSET_MANIFEST.data.equipment.zh.replace(/^\//, ''));
-  if (existsSync(zhEquipFile)) {
-    const parsedEq = JSON.parse(readFileSync(zhEquipFile, 'utf-8'));
+  for (const [lang, url] of Object.entries(ASSET_MANIFEST.data.equipment)) {
+    const eqFile = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(eqFile)) continue;
+    const parsedEq = JSON.parse(readFileSync(eqFile, 'utf-8'));
     if ((parsedEq.subs || []).length !== expectedGroupCount) {
       semanticErrors.push(
-        `equipment list dataset sub group count mismatch: data=${(parsedEq.subs || []).length} vs expected=${expectedGroupCount}`,
+        `equipment-${lang} sub group count mismatch: data=${(parsedEq.subs || []).length} vs expected=${expectedGroupCount}`,
       );
     }
     if ((parsedEq.mains || []).length !== expectedMainGroupCount) {
       semanticErrors.push(
-        `equipment list dataset main group count mismatch: data=${(parsedEq.mains || []).length} vs expected=${expectedMainGroupCount}`,
+        `equipment-${lang} main group count mismatch: data=${(parsedEq.mains || []).length} vs expected=${expectedMainGroupCount}`,
       );
+    }
+    if ((parsedEq.attrs || []).length !== 17) {
+      semanticErrors.push(
+        `equipment-${lang} sub attr filter count mismatch: got ${(parsedEq.attrs || []).length} (expected 17; checks JA disambiguation)`,
+      );
+    }
+    if ((parsedEq.suitCards || []).length !== 16) {
+      semanticErrors.push(
+        `equipment-${lang} suitCards count mismatch: got ${(parsedEq.suitCards || []).length} (expected 16)`,
+      );
+    }
+  }
+
+  if (ASSET_MANIFEST.equipmentIdMap) {
+    const idMapFile = path.join(distRoot, ASSET_MANIFEST.equipmentIdMap.replace(/^\//, ''));
+    if (existsSync(idMapFile)) {
+      const idMap = JSON.parse(readFileSync(idMapFile, 'utf-8'));
+      const subIdCount = Object.values(idMap.sub || {}).reduce((acc, g) => acc + Object.keys(g.v || {}).length, 0);
+      const mainIdCount = Object.values(idMap.main || {}).reduce((acc, g) => acc + Object.keys(g.v || {}).length, 0);
+      const legacyCount = Object.keys(idMap.legacyMain || {}).length;
+      if (subIdCount !== 1280 || mainIdCount !== 145 || legacyCount !== 30) {
+        semanticErrors.push(
+          `equipment-id-map counts mismatch: sub=${subIdCount}, main=${mainIdCount}, legacy=${legacyCount} (expected 1280/145/30)`,
+        );
+      }
     }
   }
 
@@ -555,11 +593,45 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
     }
   }
 
-  const suit1 = readDistHtml('equipment/suit/1/index.html');
-  if (suit1) {
-    const memberCardCount = (suit1.match(/class="item-card"/g) || []).length;
+  // A1 + C1 + C2: Verify all 16 suit pages (4 members, no 2-piece badge, official icon, dungeon backlink, auto-wear)
+  for (let suitId = 1; suitId <= 16; suitId++) {
+    const sHtml = readDistHtml(`equipment/suit/${suitId}/index.html`);
+    if (!sHtml) {
+      semanticErrors.push(`equipment/suit/${suitId}/index.html missing`);
+      continue;
+    }
+    const memberCardCount = (sHtml.match(/class="item-card"/g) || []).length;
     if (memberCardCount !== 4) {
-      semanticErrors.push(`equipment/suit/1 expected 4 deduplicated member cards, got ${memberCardCount}`);
+      semanticErrors.push(`equipment/suit/${suitId} expected 4 deduplicated member cards, got ${memberCardCount}`);
+    }
+    if (sHtml.includes('2 件套') || sHtml.includes('"n":2')) {
+      semanticErrors.push(`equipment/suit/${suitId} still displays erroneous 2-piece set badge`);
+    }
+    if (sHtml.includes('icon_attribute_fire')) {
+      semanticErrors.push(`equipment/suit/${suitId} still uses placeholder fire icon`);
+    }
+    if (!sHtml.includes('data-suit-autowear')) {
+      semanticErrors.push(`equipment/suit/${suitId} missing client auto-wear reverse lookup`);
+    }
+  }
+
+  // Verify all 64 sub-equipment pages carry dungeon preview sources, all 29 main pages carry auto-wear, and all 21 AutoWear characters carry data-char-autowear
+  for (const grp of expectedSubGroups) {
+    const html = readDistHtml(`equipment/sub/${grp.key}/index.html`);
+    if (!html || !html.includes('data-sub-dungeon-sources')) {
+      semanticErrors.push(`equipment/sub/${grp.key} missing shared suit dungeon preview section`);
+    }
+  }
+  for (const grp of expectedMainGroups) {
+    const html = readDistHtml(`equipment/main/${grp.key}/index.html`);
+    if (!html || !html.includes('data-main-autowear')) {
+      semanticErrors.push(`equipment/main/${grp.key} missing client auto-wear reverse lookup`);
+    }
+  }
+  for (const aw of rawEquip.AutoWear ?? []) {
+    const html = readDistHtml(`characters/${aw.CharID}/index.html`);
+    if (!html || !html.includes('data-char-autowear')) {
+      semanticErrors.push(`characters/${aw.CharID} missing client auto-wear reference section`);
     }
   }
 
@@ -571,15 +643,21 @@ if (existsSync(path.join(outputDir, 'equipment.json')) && existsSync(path.join(o
     if (!itemSubSample.includes('data-item-equip-variants') || !itemSubSample.includes('id="item-equip-variants-data"')) {
       semanticErrors.push('items/71705011 missing equipment variant switcher');
     }
+    if (!itemSubSample.includes('data-item-equip-suit-dungeons') || itemSubSample.includes('data-i18n="noSources"')) {
+      semanticErrors.push('items/71705011 missing shared suit dungeon preview source or still shows noSources');
+    }
   }
 
-  const itemMain5Sample = readDistHtml('items/72500001/index.html');
+  const itemMain5Sample = readDistHtml('items/72500009/index.html');
   if (itemMain5Sample) {
-    if (!/href="\/equipment\/main\/001\/"/.test(itemMain5Sample)) {
-      semanticErrors.push('items/72500001 missing bidirectional link to /equipment/main/001/');
+    if (!/href="\/equipment\/main\/009\/"/.test(itemMain5Sample)) {
+      semanticErrors.push('items/72500009 missing bidirectional link to /equipment/main/009/');
     }
     if (!itemMain5Sample.includes('data-item-equip-variants') || !itemMain5Sample.includes('id="item-equip-variants-data"')) {
-      semanticErrors.push('items/72500001 missing equipment variant switcher');
+      semanticErrors.push('items/72500009 missing equipment variant switcher');
+    }
+    if (!itemMain5Sample.includes('data-item-equip-hotel-source') || itemMain5Sample.includes('data-i18n="noSources"')) {
+      semanticErrors.push('items/72500009 missing shared Hilbert Hotel 5★ source or still shows noSources');
     }
   }
 
@@ -1407,8 +1485,8 @@ if (d201016 && /×\s*0\b/.test(d201016)) {
 if (i72010013 && /×\s*0\b/.test(i72010013)) {
   semanticErrors.push('items/72010013 still renders ×0 count');
 }
-if (d204081 && /href="\/equipment\/suit\/1[456]\//.test(d204081)) {
-  semanticErrors.push('dungeons/204081 fabricates link to unlisted suit 14–16');
+if (d204081 && (!d204081.includes('href="/items/72010015/"') || !d204081.includes('href="/items/72010016/"'))) {
+  semanticErrors.push('dungeons/204081 missing preview item links 72010015 / 72010016 for suits 15–16');
 }
 
 const d202011 = readDistHtml('dungeons/202011/index.html');
@@ -1432,8 +1510,8 @@ if (d203051 && !d203051.includes('href="/enemies/35004/"')) {
   semanticErrors.push('dungeons/203051 missing ArcheType wave link /enemies/35004/');
 }
 
-// C1 跨模块反查检查：13 套套装页、43 名敌人代表样本、18 条物品自然语言来源（含 20304→20306 错位校验）
-for (let suitId = 1; suitId <= 13; suitId++) {
+// C1 跨模块反查检查：全 16 套套装页、43 名敌人代表样本、18 条物品自然语言来源（含 20304→20306 错位校验）
+for (let suitId = 1; suitId <= 16; suitId++) {
   const sHtml = readDistHtml(`equipment/suit/${suitId}/index.html`);
   if (sHtml && !sHtml.includes('data-suit-dungeon-sources')) {
     semanticErrors.push(`equipment/suit/${suitId} missing dungeon group backlink section`);

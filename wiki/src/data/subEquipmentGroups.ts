@@ -15,6 +15,9 @@ export interface SubEquipmentLike {
   EquipmentLevel: number;
   SuitID: number;
   Name?: Record<string, string | undefined> | null;
+  MainAttributes?: ReadonlyArray<{ Type: string; BaseValue?: number }>;
+  SubAttributes?: ReadonlyArray<{ Type: string; BaseValue?: number; RefineID?: number | null }>;
+  DecomposeItems?: readonly string[];
 }
 
 export interface ParsedSubEquipmentId {
@@ -137,14 +140,56 @@ export function groupSubEquipment<T extends SubEquipmentLike>(
 
     const variantByKey: Record<string, SubEquipmentVariant<T>> = {};
     for (const v of variants) {
-      variantByKey[variantTierKey(v.level, v.rarity)] = v;
+      const tk = variantTierKey(v.level, v.rarity);
+      if (tk in variantByKey) {
+        throw new Error(
+          `[subEquipmentGroups] Duplicate variant tier "${tk}" in group "${key}": #${variantByKey[tk].id} vs #${v.id}`,
+        );
+      }
+      variantByKey[tk] = v;
     }
 
     // 默认变体：最高等级 + 最高稀有度（若恰好缺该格，取排序最后一项）
     const maxLevel = levels[levels.length - 1];
     const maxRarity = rarities[rarities.length - 1];
-    const defaultVariant =
-      variantByKey[variantTierKey(maxLevel, maxRarity)] ?? variants[variants.length - 1];
+    const defaultVariant = variantByKey[variantTierKey(maxLevel, maxRarity)];
+    if (!defaultVariant) {
+      throw new Error(
+        `[subEquipmentGroups] Missing default tier (${maxLevel}-${maxRarity}) in group "${key}"`,
+      );
+    }
+
+    // C3 构建期不变量校验：同组属性类型一致；同星级跨等级副属性初值/精炼模板/分解物一致
+    const expectedMainTypes = (defaultVariant.equip.MainAttributes ?? []).map((a) => a.Type).join(',');
+    const expectedSubTypes = (defaultVariant.equip.SubAttributes ?? []).map((a) => a.Type).join(',');
+    const rareSubSig = new Map<number, string>();
+    for (const v of variants) {
+      const mTypes = (v.equip.MainAttributes ?? []).map((a) => a.Type).join(',');
+      const sTypes = (v.equip.SubAttributes ?? []).map((a) => a.Type).join(',');
+      if (expectedMainTypes && mTypes !== expectedMainTypes) {
+        throw new Error(
+          `[subEquipmentGroups] Main attribute type mismatch in group "${key}" (#${v.id}): "${mTypes}" !== "${expectedMainTypes}"`,
+        );
+      }
+      if (expectedSubTypes && sTypes !== expectedSubTypes) {
+        throw new Error(
+          `[subEquipmentGroups] Sub attribute type mismatch in group "${key}" (#${v.id}): "${sTypes}" !== "${expectedSubTypes}"`,
+        );
+      }
+      if (v.equip.SubAttributes || v.equip.DecomposeItems) {
+        const subSig = JSON.stringify({
+          sub: (v.equip.SubAttributes ?? []).map((a) => [a.Type, a.BaseValue ?? null, a.RefineID ?? null]),
+          dec: v.equip.DecomposeItems ?? [],
+        });
+        const prevSig = rareSubSig.get(v.rarity);
+        if (prevSig !== undefined && prevSig !== subSig) {
+          throw new Error(
+            `[subEquipmentGroups] Same-rarity sub-attr/decompose mismatch across levels in group "${key}" (rarity=${v.rarity}, #${v.id})`,
+          );
+        }
+        rareSubSig.set(v.rarity, subSig);
+      }
+    }
 
     const variantIds = variants.map((v) => v.id).sort((a, b) => a - b);
 

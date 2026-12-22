@@ -49,14 +49,17 @@ import {
   mainEquipmentVariantById,
   legacyMainEquipmentTargetById,
   mainEquipmentGroupByKey,
+  epiphanyHotelSourceOfGroup,
   suits,
   suitName,
   slotName,
   equipName,
 } from '../../data/equipment';
+import { EQUIPMENT_STRINGS } from '../../data/equipmentStrings';
 import {
   DUNGEON_STRINGS,
   dungeonsDroppingItem,
+  dungeonGroupsBySuitId,
   dungeonName,
   categoryName,
   groupName,
@@ -142,10 +145,43 @@ const legacyMainGroup =
   legacyMainTarget?.kind === 'main' ? (mainEquipmentGroupByKey.get(legacyMainTarget.key) ?? null) : null;
 const legacyMainNameBind = legacyMainGroup ? p.tf((l) => equipName(legacyMainGroup.canonical, l)) : null;
 
-// 96 active dungeon suit preview items (ShowType=30): link to /equipment/suit/{suitId}/ ONLY when suit exists (1-13)
+// 96 active dungeon suit preview items (ShowType=30): link to /equipment/suit/{suitId}/ (all 16 suits 1-16 active)
 const previewSuitId = isPreviewOnly ? item.id % 100 : null;
 const previewSuit = previewSuitId != null ? (suits.find((s) => s.SuitID === previewSuitId) ?? null) : null;
 const previewSuitNameBind = previewSuit ? p.tf((l) => suitName(previewSuit, l)) : null;
+
+// B6: Shared equipment sources for 93 canonical equipment item pages (64 sub suit dungeon previews + 29 main hotel 5★ / unrecorded)
+const equipSubDungeonRefs = subEquipMatch
+  ? dungeonGroupsBySuitId(subEquipMatch.group.canonical.SuitID)
+  : [];
+const equipSubDungeonEyebrowBind =
+  equipSubDungeonRefs.length > 0
+    ? p.tf((l) => EQUIPMENT_STRINGS[l].subSuitDungeonPreviewTitle)
+    : null;
+const equipSubDungeonNoteBind =
+  equipSubDungeonRefs.length > 0
+    ? p.tf((l) => EQUIPMENT_STRINGS[l].subSuitDungeonPreviewNote)
+    : null;
+const equipHotelSource = mainEquipMatch
+  ? epiphanyHotelSourceOfGroup(mainEquipMatch.group)
+  : null;
+const equipHotelTier = equipHotelSource?.tier ?? null;
+const equipHotelTitleBind = equipHotelTier
+  ? p.tf((l) => HOTEL_NEW_STRINGS[l].crossEquipHotelTitle)
+  : null;
+const equipHotelTierNameBind = equipHotelTier ? p.t(equipHotelTier.names) : null;
+const equipHotelHintBind = equipHotelTier
+  ? p.tf((l) =>
+      HOTEL_NEW_STRINGS[l].crossEquipHotelHint.replace('{tier}', textOf(equipHotelTier.names, l)),
+    )
+  : null;
+const equipHotelSwitch5Bind = equipHotelTier
+  ? p.tf((l) => EQUIPMENT_STRINGS[l].switchTo5StarBtn)
+  : null;
+const equipMainUnrecordedBind =
+  mainEquipMatch && !equipHotelTier
+    ? p.tf((l) => EQUIPMENT_STRINGS[l].sourceUnrecordedNotice)
+    : null;
 
 // B5：同 ID 动机双向互链（72 件）、本性特质物品反查角色（20 件）、自选礼盒可选动机（3 件）
 const motiveMatch = motiveById.get(item.id) ?? null;
@@ -200,6 +236,12 @@ const equipVariantPayload = equipItemGroup
         equipItemGroup.kind === 'sub'
           ? equipmentHref('sub', equipItemGroup.groupKey)
           : equipmentHref('main', equipItemGroup.groupKey),
+      hotelSource: equipHotelSource
+        ? {
+            rarity: equipHotelSource.rarity,
+            tierNames: equipHotelSource.tier.names,
+          }
+        : null,
       variants: equipVariantsMap,
     }
   : null;
@@ -1322,9 +1364,90 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
       </div>
     )}
 
-    {dungeonSources.length === 0 && sources.length === 0 && (
-      <p class="prose" data-i18n="noSources">{ui.noSources}</p>
+    {equipSubDungeonRefs.length > 0 && equipSubDungeonEyebrowBind && equipSubDungeonNoteBind && (
+      <div class="eq-source-box" style="margin-bottom: 18px" data-item-equip-suit-dungeons>
+        {equipSubDungeonRefs.map((ref) => {
+          const titleBind = p.tf((l) => `${categoryName(ref.category, l)} · ${groupName(ref.group, l)}`);
+          const metaBind = p.tf((l) => {
+            const s = DUNGEON_STRINGS[l];
+            const parts: string[] = [];
+            if (ref.minDangerLevel != null && ref.maxDangerLevel != null) {
+              parts.push(`${s.dangerLevelLabel} ${ref.minDangerLevel}–${ref.maxDangerLevel}`);
+            }
+            if (ref.vitalityCost != null) {
+              parts.push(`${s.vitalityCostLabel} ${ref.vitalityCost}`);
+            }
+            return parts.length ? `${parts.join(' · ')} · ${s.suitDungeonPreviewDesc}` : s.suitDungeonPreviewDesc;
+          });
+          return (
+            <a
+              class="ca-cross-card"
+              href={dungeonsListHref({ group: ref.group.GroupID, view: 'table' })}
+              data-suit-dungeon-group={ref.group.GroupID}
+            >
+              <span>
+                <span class="ca-cross-card__eyebrow" {...equipSubDungeonEyebrowBind.attrs}>{equipSubDungeonEyebrowBind.text}</span>
+                <strong class="ca-cross-card__title" {...titleBind.attrs}>{titleBind.text}</strong>
+                <span class="ca-cross-card__desc" {...metaBind.attrs}>{metaBind.text}</span>
+              </span>
+              <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+            </a>
+          );
+        })}
+        <p class="eq-mode-note" {...equipSubDungeonNoteBind.attrs}>{equipSubDungeonNoteBind.text}</p>
+      </div>
     )}
+
+    {equipHotelTier && equipHotelTitleBind && equipHotelTierNameBind && equipHotelHintBind && equipHotelSwitch5Bind && (
+      <div class="eq-source-box" style="margin-bottom: 18px" data-item-equip-hotel-source>
+        <a
+          class="ca-cross-card"
+          href={hotelTierAnchorHref(equipHotelTier.id)}
+          data-item-hotel-match
+        >
+          <span>
+            <span class="ca-cross-card__eyebrow" {...equipHotelTitleBind.attrs}>{equipHotelTitleBind.text}</span>
+            <strong class="ca-cross-card__title" {...equipHotelTierNameBind.attrs}>{equipHotelTierNameBind.text}</strong>
+            <span class="ca-cross-card__desc" {...equipHotelHintBind.attrs}>{equipHotelHintBind.text}</span>
+          </span>
+          <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+        </a>
+        <div class="eq-source-non5" data-item-hotel-non5 hidden>
+          <div class="eq-source-non5__text">
+            <strong data-item-hotel-non5-title>
+              {fmt(EQUIPMENT_STRINGS.zh.hotelNon5StarNoticeFmt, { r: 1 })}
+            </strong>
+            <span data-item-hotel-non5-hint>
+              {fmt(EQUIPMENT_STRINGS.zh.hotelAvailableAt5StarHintFmt, { tier: textOf(equipHotelTier.names, 'zh') })}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="btn"
+            data-item-jump-rarity-5
+            {...equipHotelSwitch5Bind.attrs}
+          >
+            {equipHotelSwitch5Bind.text}
+          </button>
+        </div>
+      </div>
+    )}
+
+    {equipMainUnrecordedBind && (
+      <div class="card" style="margin-bottom: 18px" data-item-equip-unrecorded>
+        <p class="prose" style="margin: 0; color: var(--ink-secondary)" {...equipMainUnrecordedBind.attrs}>
+          {equipMainUnrecordedBind.text}
+        </p>
+      </div>
+    )}
+
+    {dungeonSources.length === 0 &&
+      sources.length === 0 &&
+      equipSubDungeonRefs.length === 0 &&
+      !equipHotelTier &&
+      !mainEquipMatch && (
+        <p class="prose" data-i18n="noSources">{ui.noSources}</p>
+      )}
   </section>
 
   {(prev || next) && (

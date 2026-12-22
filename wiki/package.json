@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/build-static-data.mjs && astro dev",
-    "test": "node --test scripts/rich-text.test.mjs scripts/cultivation.test.mjs",
+    "test": "node --test scripts/rich-text.test.mjs scripts/cultivation.test.mjs scripts/equipment.test.mjs",
     "build": "astro build && node scripts/check-links.mjs && npm run test",
     "prebuild": "node scripts/copy-icons.mjs && node scripts/sync-guides.mjs && node scripts/build-cjk-fonts.mjs && node scripts/build-static-data.mjs",
     "preview": "astro preview",
