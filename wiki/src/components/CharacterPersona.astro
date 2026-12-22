@@ -1,0 +1,374 @@
+---
+import ItemLink from './ItemLink.astro';
+import { UI } from '../data/i18n';
+import { CHARACTER_MOTIVE_STRINGS } from '../data/characterMotiveStrings';
+import type { PageI18nCollector } from '../data/pageI18n';
+import {
+  PERSONA_TITLE_ICON,
+  characterName,
+  personaBadges,
+  type Character,
+} from '../data/characters';
+import { itemById } from '../data/items';
+import { attributeNameOf, formatAttributeValueCompact } from '../data/attributeRules';
+import { assetUrl, fullArtUrl } from '../data/paths';
+import { stripRichText } from '../data/richText';
+
+interface Props {
+  character: Character;
+  p: PageI18nCollector;
+  toRoman: (n: number) => string;
+}
+
+const { character, p, toRoman } = Astro.props;
+const ui = UI.zh;
+
+const nodes = character.persona ?? [];
+const titleEmblemUrl = assetUrl(PERSONA_TITLE_ICON);
+const awakenItemExists = Boolean(character.awaken_item_id && itemById.has(character.awaken_item_id));
+const isSharedProtagonistTrait = character.id === 1002 && character.awaken_item_id === 11801001;
+
+const viewStepperBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaViewStepper);
+const viewGridBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaViewGrid);
+const linkCopiedBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaLinkCopied);
+const traitItemLabelBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaTraitItemLabel);
+const traitSharedNoteBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaTraitSharedNote);
+
+const copyBtnAttrs = p.bindAttrs({
+  'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].personaCopyLink,
+  title: (l) => CHARACTER_MOTIVE_STRINGS[l].personaCopyLink,
+});
+const zoomBtnAttrs = p.bindAttrs({
+  'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].personaZoomArt,
+  title: (l) => CHARACTER_MOTIVE_STRINGS[l].personaZoomArt,
+});
+const tabsAriaAttrs = p.bindAttrs({
+  'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].personaTabsAriaLabel,
+});
+
+const preparedNodes = nodes.map((node, idx) => {
+  const roman = toRoman(node.point);
+  const badgePair = personaBadges[String(node.point)];
+  const badgeNormalUrl = badgePair?.normal ? assetUrl(badgePair.normal) : null;
+  const badgeSelectedUrl = badgePair?.selected ? assetUrl(badgePair.selected) : null;
+  const displayArt = node.art ? assetUrl(node.art) : null;
+  const fullArt = node.art ? fullArtUrl(node.art) : null;
+  const pNameBind = p.t(node.names);
+  const pDescBind = p.th(node.descriptions);
+  const stageLabelBind = p.tf((l) =>
+    CHARACTER_MOTIVE_STRINGS[l].personaStageFmt
+      .replace('{roman}', roman)
+      .replace('{label}', UI[l].personaLabel),
+  );
+  const zhCharName = characterName(character, 'zh');
+  const zhNodeName = stripRichText(node.names.zh || '');
+  const initialCaption = `${zhCharName} · ${stageLabelBind.text} · ${zhNodeName}`;
+  const attrs = (node.attributes ?? []).map((bonus) => ({
+    key: bonus.key,
+    nameBind: p.tf((l) => attributeNameOf(bonus.key, l)),
+    valBind: p.tf((l) => `+${formatAttributeValueCompact(bonus.key, bonus.value, l)}`),
+  }));
+  return {
+    node,
+    idx,
+    isFirst: idx === 0,
+    roman,
+    badgeNormalUrl,
+    badgeSelectedUrl,
+    displayArt,
+    fullArt,
+    pNameBind,
+    pDescBind,
+    stageLabelBind,
+    initialCaption,
+    attrs,
+  };
+});
+
+const firstNode = preparedNodes[0];
+const hasAnyArt = preparedNodes.some((item) => Boolean(item.displayArt));
+const charNameZh = characterName(character, 'zh');
+const charNameAttrKey = p.keyFn((l) => characterName(character, l));
+---
+
+{preparedNodes.length > 0 && (
+  <section
+    id="char-persona"
+    class="char-anchor-section persona-section"
+    data-persona-root
+    data-persona-view="grid"
+    data-persona-char-name={charNameZh}
+    data-persona-char-key={charNameAttrKey !== undefined ? String(charNameAttrKey) : undefined}
+  >
+    <div class="persona-head">
+      <div class="persona-head__left">
+        {titleEmblemUrl && (
+          <span
+            class="tint-icon persona-head__emblem"
+            style={`--icon-src: url('${titleEmblemUrl}')`}
+            aria-hidden="true"
+          />
+        )}
+        <h2 data-i18n="personaLabel">{ui.personaLabel}</h2>
+      </div>
+      <span class="persona-head__rule" aria-hidden="true" />
+      <div class="persona-view-tabs" data-persona-view-tabs hidden>
+        <button
+          type="button"
+          class="persona-view-btn active"
+          data-persona-view-btn="stepper"
+          aria-pressed="true"
+        >
+          <span {...viewStepperBind.attrs}>{viewStepperBind.text}</span>
+        </button>
+        <button
+          type="button"
+          class="persona-view-btn"
+          data-persona-view-btn="grid"
+          aria-pressed="false"
+        >
+          <span {...viewGridBind.attrs}>{viewGridBind.text}</span>
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="persona-shell"
+      data-persona-shell
+      data-has-art={firstNode?.displayArt ? 'true' : 'false'}
+    >
+      {/* 桌面端（≥ 640px 逐阶阅读）：左列 I–VI 阶数导航轴 */}
+      <div
+        class="persona-nav"
+        role="tablist"
+        aria-orientation="vertical"
+        {...tabsAriaAttrs}
+        data-persona-tablist
+      >
+        {preparedNodes.map((item) => (
+          <button
+            type="button"
+            role="tab"
+            class:list={['persona-nav__btn', item.isFirst && 'is-active']}
+            data-persona-tab={String(item.node.point)}
+            aria-selected={item.isFirst ? 'true' : 'false'}
+            aria-controls={`char-persona-${item.node.point}`}
+            tabindex={item.isFirst ? '0' : '-1'}
+          >
+            <span class="persona-badge persona-badge--nav" aria-hidden="true">
+              {item.badgeNormalUrl && item.badgeSelectedUrl ? (
+                <>
+                  <img
+                    class="persona-badge__img persona-badge__img--normal"
+                    src={item.badgeNormalUrl}
+                    alt=""
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <img
+                    class="persona-badge__img persona-badge__img--selected"
+                    src={item.badgeSelectedUrl}
+                    alt=""
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </>
+              ) : (
+                <span class="persona-badge__roman">{item.roman}</span>
+              )}
+            </span>
+            <span class="persona-nav__name" {...item.pNameBind.attrs}>{item.pNameBind.text}</span>
+            <span class="persona-nav__diamond" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+
+      {/* 桌面端（≥ 640px 逐阶阅读）：中央 1024×1024 透明菱形原画槽 + 灯箱 */}
+      {hasAnyArt && (
+        <div class="persona-art-stage" data-persona-art-stage hidden={!firstNode?.displayArt}>
+          <button
+            type="button"
+            class="persona-art-btn"
+            data-persona-art-btn
+            data-lightbox-src={firstNode?.displayArt ?? ''}
+            data-lightbox-original={firstNode?.fullArt ?? ''}
+            data-lightbox-caption={firstNode?.initialCaption ?? ''}
+            {...zoomBtnAttrs}
+          >
+            <span class="persona-art-frame" aria-hidden="true" />
+            <img
+              class="persona-art-img"
+              data-persona-art-img
+              src={firstNode?.displayArt ?? ''}
+              data-art-key={firstNode?.displayArt ?? ''}
+              alt=""
+              width="512"
+              height="512"
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="persona-art-zoom" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="9" r="5.5" />
+                <path d="M13.2 13.2 17 17" />
+                <path d="M9 6.8v4.4M6.8 9h4.4" />
+              </svg>
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* 单份权威六阶节点 DOM（无重复 ID；SSR/无脚本/打印默认六阶对照全可读，JS 增强复用） */}
+      <div class="persona-items" data-persona-items>
+        {preparedNodes.map((item) => (
+          <article
+            id={`char-persona-${item.node.point}`}
+            class:list={['persona-item', item.isFirst && 'is-active']}
+            data-persona-item={String(item.node.point)}
+            data-art-src={item.displayArt ?? ''}
+            data-art-full={item.fullArt ?? ''}
+            tabindex="-1"
+          >
+            {/* 手机端（< 640px 逐阶阅读）折叠标题按钮 */}
+            <button
+              type="button"
+              class="persona-acc-trigger"
+              data-persona-acc={String(item.node.point)}
+              aria-expanded={item.isFirst ? 'true' : 'false'}
+              aria-controls={`char-persona-body-${item.node.point}`}
+            >
+              <span class="persona-badge persona-badge--acc" aria-hidden="true">
+                {item.badgeNormalUrl && item.badgeSelectedUrl ? (
+                  <>
+                    <img
+                      class="persona-badge__img persona-badge__img--normal"
+                      src={item.badgeNormalUrl}
+                      alt=""
+                      width="40"
+                      height="40"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <img
+                      class="persona-badge__img persona-badge__img--selected"
+                      src={item.badgeSelectedUrl}
+                      alt=""
+                      width="40"
+                      height="40"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </>
+                ) : (
+                  <span class="persona-badge__roman">{item.roman}</span>
+                )}
+              </span>
+              <span class="persona-acc-trigger__title" {...item.pNameBind.attrs}>{item.pNameBind.text}</span>
+              <svg class="persona-acc-trigger__chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" />
+              </svg>
+            </button>
+
+            <div class="persona-item__body" id={`char-persona-body-${item.node.point}`}>
+              {/* 手机端展开内紧凑原画（仅 < 640px 逐阶阅读显示，可点开灯箱） */}
+              {item.displayArt && (
+                <div class="persona-mobile-art">
+                  <button
+                    type="button"
+                    class="persona-mobile-art__btn"
+                    data-persona-mobile-art-btn
+                    data-lightbox-src={item.displayArt}
+                    data-lightbox-original={item.fullArt ?? item.displayArt}
+                    data-lightbox-caption={item.initialCaption}
+                    {...zoomBtnAttrs}
+                  >
+                    <img
+                      class="persona-mobile-art__img"
+                      src={item.isFirst ? item.displayArt : undefined}
+                      data-src={item.isFirst ? undefined : item.displayArt}
+                      alt=""
+                      width="200"
+                      height="200"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </button>
+                </div>
+              )}
+
+              <div class="persona-item__meta">
+                <span class="persona-badge persona-badge--grid" aria-hidden="true">
+                  {item.badgeNormalUrl ? (
+                    <img
+                      class="persona-badge__img persona-badge__img--normal"
+                      src={item.badgeNormalUrl}
+                      alt=""
+                      width="30"
+                      height="30"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <span class="persona-badge__roman">{item.roman}</span>
+                  )}
+                </span>
+                <span class="persona-item__eyebrow" data-persona-eyebrow {...item.stageLabelBind.attrs}>
+                  {item.stageLabelBind.text}
+                </span>
+                <span class="persona-item__meta-line" aria-hidden="true" />
+                <a
+                  class="persona-anchor-btn"
+                  href={`#char-persona-${item.node.point}`}
+                  data-persona-copy={String(item.node.point)}
+                  {...copyBtnAttrs}
+                >
+                  <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7.5 10.5a3.5 3.5 0 0 0 5 0l2-2a3.5 3.5 0 0 0-5-5l-1 1" />
+                    <path d="M10.5 7.5a3.5 3.5 0 0 0-5 0l-2 2a3.5 3.5 0 0 0 5 5l1-1" />
+                  </svg>
+                  <span class="persona-anchor-btn__toast" {...linkCopiedBind.attrs} aria-live="polite">
+                    {linkCopiedBind.text}
+                  </span>
+                </a>
+              </div>
+
+              <h3 class="persona-item__title" data-persona-title {...item.pNameBind.attrs}>
+                {item.pNameBind.text}
+              </h3>
+
+              <p class="prose persona-item__desc" {...item.pDescBind.attrs} set:html={item.pDescBind.html} />
+
+              {item.attrs.length > 0 && (
+                <div class="persona-attr-list">
+                  {item.attrs.map((bonus) => (
+                    <div class="persona-attr-row">
+                      <span class="persona-attr-row__name" {...bonus.nameBind.attrs}>{bonus.nameBind.text}</span>
+                      <span class="persona-attr-row__val mono-num" {...bonus.valBind.attrs}>{bonus.valBind.text}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {/* 本性觉醒特质：独立紧凑行（桌面逐阶放右列正文下方，中屏/手机/六阶对照置底） */}
+      {awakenItemExists && (
+        <div class="persona-trait-bar">
+          <span class="persona-trait-bar__label" {...traitItemLabelBind.attrs}>{traitItemLabelBind.text}</span>
+          <ItemLink itemId={character.awaken_item_id} p={p} />
+          {isSharedProtagonistTrait && (
+            <span class="planner-note persona-trait-bar__note" {...traitSharedNoteBind.attrs}>
+              {traitSharedNoteBind.text}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  </section>
+)}

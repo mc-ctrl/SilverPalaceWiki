@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "schema_version": "1.7",
-    "generated_at": "2026-12-22T09:58:19+0800",
-    "description": "Normalized Character data for Release wiki (shared 86-state level_growth_table, unified attribute registry, action breakthrough_steps with world-level limits, tri-state skin battle_scope, direct source-table motive_ids & guide_motive_ids)",
+    "schema_version": "1.8",
+    "generated_at": "2026-12-22T14:14:27+0800",
+    "description": "Normalized Character data for Release wiki (shared 86-state level_growth_table, unified attribute registry, action breakthrough_steps with world-level limits, tri-state skin battle_scope, direct source-table motive_ids & guide_motive_ids, verified per-stage persona diamond art & gold/silver Roman badges)",
     "source_files": [
       "Data/TableData/Binary/Client/c/fixedattributetable.json",
       "Data/TableData/Binary/Client/c/damageinfo.json",
@@ -37,6 +37,7 @@
       "Data/TableData/Binary/Client/c/skilldetailsformattable.json (C_SkillDetailsFormatTable)",
       "Data/TableData/Binary/Client/p/constellationtable.json (P_ConstellationTable)",
       "Data/TableData/Binary/Client/c/constellationtable.json (C_ConstellationTable)",
+      "Data/LogicRes/Configs/DataAsset/Constellation/DT_ConstellationData.json (DT_ConstellationData)",
       "Data/TableData/Binary/Client/c/affinitycharacterbaseinfo.json (C_AffinityCharacterBaseInfo)",
       "Data/TableData/Binary/Client/c/affinitycharacterintel.json (C_AffinityCharacterIntel)",
       "Data/TableData/Binary/Client/c/affinitycharactervoice.json (C_AffinityCharacterVoice)",
@@ -70,6 +71,8 @@
     "characters_with_talents": 21,
     "talent_node_count": 357,
     "characters_with_persona": 21,
+    "persona_node_count": 126,
+    "persona_unique_art_count": 79,
     "characters_with_bio": 19,
     "skin_count": 24,
     "rendered_skin_count": 23,
@@ -1628,6 +1631,32 @@
       "is_percent": true
     }
   ],
+  "persona_badges": {
+    "1": {
+      "normal": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_NotActivated_1.png",
+      "selected": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_Activated_1.png"
+    },
+    "2": {
+      "normal": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_NotActivated_2.png",
+      "selected": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_Activated_2.png"
+    },
+    "3": {
+      "normal": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_NotActivated_3.png",
+      "selected": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_Activated_3.png"
+    },
+    "4": {
+      "normal": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_NotActivated_4.png",
+      "selected": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_Activated_4.png"
+    },
+    "5": {
+      "normal": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_NotActivated_5.png",
+      "selected": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_Activated_5.png"
+    },
+    "6": {
+      "normal": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_NotActivated_6.png",
+      "selected": "/icons/sprites/CommonSubModule/CharacterShow/Constellation/Icon/T_Constellation_Icon_Activated_6.png"
+    }
+  },
   "level_growth_table": [
     {
       "break_level": 0,
@@ -11478,7 +11507,8 @@
             "ru": "После использования тактической атаки 2 следующие атаки навыком при удержании наносят на 58% больше урона.",
             "th": "หลังใช้สกิลจู่โจม DMG จากการกดค้างสกิล 2 ครั้งถัดไปจะเพิ่มขึ้น 58%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_01.png"
         },
         {
           "point": 2,
@@ -11514,7 +11544,8 @@
             "ru": "При попадании навыком по врагу атака персонажа повышается на 12% на 16 сек. Суммируется до 2 раз.",
             "th": "เมื่อสกิลโจมตีโดนศัตรู ATK ของตนเองจะเพิ่มขึ้น 12% ซ้อนทับได้ 2 ชั้น เป็นเวลา 16 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_245.png"
         },
         {
           "point": 3,
@@ -11550,7 +11581,8 @@
             "ru": "При попадании тактической атакой или навыком по врагу на него накладывается метка. При попадании навыком при удержании по отмеченному врагу метка исчезает, но дополнительно наносится урон в размере 18% от урона навыка при удержании.",
             "th": "เมื่อสกิลจู่โจมหรือสกิลโจมตีโดนเป้าหมาย จะทำเครื่องหมายไว้ เมื่อสกิลกดค้างโจมตีโดนเป้าหมายที่มีเครื่องหมาย จะใช้เครื่องหมายนั้นเพื่อสร้าง DMG เพิ่มเติม 18% ของ DMG จากการกดค้างสกิล"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_245.png"
         },
         {
           "point": 4,
@@ -11586,7 +11618,8 @@
             "ru": "Урон сверхспособности повышается на 15%, а длительность действия гравитационного поля — на 2 сек.",
             "th": "DMG จากไม้ตายเพิ่มขึ้น 15% ระยะเวลาของสนามแรงโน้มถ่วงเพิ่มขึ้น 2 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_245.png"
         },
         {
           "point": 5,
@@ -11622,7 +11655,8 @@
             "ru": "При использовании тактической атаки атака всех членов команды повышается на 15% на 50 сек.",
             "th": "เมื่อใช้สกิลจู่โจม ATK ของทั้งทีมเพิ่มขึ้น 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_245.png"
         },
         {
           "point": 6,
@@ -11658,7 +11692,8 @@
             "ru": "Первая цель, пораженная навыком при удержании, получает на 50% больше итогового урона.",
             "th": "DMG สุดท้ายต่อเป้าหมายแรกที่โดนสกิลกดค้างเพิ่มขึ้น 50%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_245.png"
         }
       ],
       "bio": null
@@ -17031,7 +17066,8 @@
             "ru": "После использования тактической атаки 2 следующие атаки навыком при удержании наносят на 58% больше урона.",
             "th": "หลังใช้สกิลจู่โจม DMG จากการกดค้างสกิล 2 ครั้งถัดไปจะเพิ่มขึ้น 58%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Hugin/T_Constellation_Hugin_A_01.png"
         },
         {
           "point": 2,
@@ -17067,7 +17103,8 @@
             "ru": "При попадании навыком по врагу атака персонажа повышается на 12% на 16 сек. Суммируется до 2 раз.",
             "th": "เมื่อสกิลโจมตีโดนศัตรู ATK ของตนเองจะเพิ่มขึ้น 12% ซ้อนทับได้ 2 ชั้น เป็นเวลา 16 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_245.png"
         },
         {
           "point": 3,
@@ -17103,7 +17140,8 @@
             "ru": "При попадании тактической атакой или навыком по врагу на него накладывается метка. При попадании навыком при удержании по отмеченному врагу метка исчезает, но дополнительно наносится урон в размере 18% от урона навыка при удержании.",
             "th": "เมื่อสกิลจู่โจมหรือสกิลโจมตีโดนเป้าหมาย จะทำเครื่องหมายไว้ เมื่อสกิลกดค้างโจมตีโดนเป้าหมายที่มีเครื่องหมาย จะใช้เครื่องหมายนั้นเพื่อสร้าง DMG เพิ่มเติม 18% ของ DMG จากการกดค้างสกิล"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_245.png"
         },
         {
           "point": 4,
@@ -17139,7 +17177,8 @@
             "ru": "Урон сверхспособности повышается на 15%, а длительность действия гравитационного поля — на 2 сек.",
             "th": "DMG จากไม้ตายเพิ่มขึ้น 15% ระยะเวลาของสนามแรงโน้มถ่วงเพิ่มขึ้น 2 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_245.png"
         },
         {
           "point": 5,
@@ -17175,7 +17214,8 @@
             "ru": "При использовании тактической атаки атака всех членов команды повышается на 15% на 50 сек.",
             "th": "เมื่อใช้สกิลจู่โจม ATK ของทั้งทีมเพิ่มขึ้น 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_245.png"
         },
         {
           "point": 6,
@@ -17211,7 +17251,8 @@
             "ru": "Первая цель, пораженная навыком при удержании, получает на 50% больше итогового урона.",
             "th": "DMG สุดท้ายต่อเป้าหมายแรกที่โดนสกิลกดค้างเพิ่มขึ้น 50%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Munin/T_Constellation_Munin_A_245.png"
         }
       ],
       "bio": null
@@ -22139,7 +22180,8 @@
             "ru": "Бонус к исцелению Фирто повышается на 10%.\nВо время «Действия сыворотки» получаемый персонажем урон снижается на 10%.",
             "th": "โบนัสการรักษาของ Firtho เพิ่มขึ้น 10%\nระหว่างที่ฤทธิ์ยาฉีดทำงาน DMG ที่ตัวละครได้รับจะลดลง 10%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Firtho/T_Constellation_Firtho_A_01.png"
         },
         {
           "point": 2,
@@ -22175,7 +22217,8 @@
             "ru": "Во время «Действия сыворотки» шанс крит. удара резонанса персонажа повышается на 12%.",
             "th": "ระหว่างที่ฤทธิ์ยาฉีดทำงาน ค่า CRIT สั่นพ้องของตัวละครเพิ่มขึ้น 12%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Firtho/T_Constellation_Firtho_A_245.png"
         },
         {
           "point": 3,
@@ -22211,7 +22254,8 @@
             "ru": "Когда Фирто применяет навык удержанием кнопки, урон ее базовой атаки повышается на 18% на 16 сек.",
             "th": "เมื่อ Firtho ใช้สกิลกดค้าง DMG จากโจมตีปกติของตนเองจะเพิ่มขึ้น 18% เป็นเวลา 16 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Firtho/T_Constellation_Firtho_A_03.png"
         },
         {
           "point": 4,
@@ -22247,7 +22291,8 @@
             "ru": "При удержании кнопки навыка заряд сверхспособности увеличивается на 2 за каждые 1 ур. наложенных усилений.",
             "th": "เมื่อกดค้างเพื่อใช้สกิลชาร์จพลัง เอฟเฟกต์บัฟทุก 1 ชั้น จะเพิ่มเกจการชาร์จไม้ตายของตนเอง 2 หน่วย"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Firtho/T_Constellation_Firtho_A_245.png"
         },
         {
           "point": 5,
@@ -22283,7 +22328,8 @@
             "ru": "При использовании сверхспособности Фирто урон от Радиацио всех членов команды повышается на 10% на 50 сек.",
             "th": "เมื่อ Firtho ใช้ไม้ตาย DMG รังสีของตัวละครทั้งทีมเพิ่มขึ้น 10% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Firtho/T_Constellation_Firtho_A_245.png"
         },
         {
           "point": 6,
@@ -22319,7 +22365,8 @@
             "ru": "Урон навыка Фирто при удержании повышается на 26%.\nЗа каждого 1-го врага, пораженного навыком при удержании, урон следующей сверхспособности повышается на 25%, вплоть до 75%.",
             "th": "DMG จากสกิลกดค้างของ Firtho เพิ่มขึ้น 26%\nสกิลกดค้างของ Firtho โจมตีโดนศัตรูทุก 1 ตัว จะทำให้ DMG ไม้ตายครั้งถัดไปเพิ่มขึ้น 25% สูงสุด 75%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Firtho/T_Constellation_Firtho_A_06.png"
         }
       ],
       "bio": {
@@ -30469,7 +30516,8 @@
             "ru": "Итоговый урон тактической атаки Альф повышается на 28%.",
             "th": "DMG สุดท้ายจากสกิลจู่โจมของ Alf เพิ่มขึ้น 28%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Alf/T_Constellation_Alf_A_01.png"
         },
         {
           "point": 2,
@@ -30505,7 +30553,8 @@
             "ru": "Итоговый урон сверхспособности Альф повышается на 15%.",
             "th": "DMG สุดท้ายจากไม้ตายของ Alf เพิ่มขึ้น 15%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Alf/T_Constellation_Alf_A_245.png"
         },
         {
           "point": 3,
@@ -30541,7 +30590,8 @@
             "ru": "Итоговый урон «Безыскусного удара» повышается на 11%.",
             "th": "DMG สุดท้ายของ [โจมตีไร้เดียงสา] เพิ่มขึ้น 11%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Alf/T_Constellation_Alf_A_03.png"
         },
         {
           "point": 4,
@@ -30577,7 +30627,8 @@
             "ru": "При использовании тактической атаки шанс крит. удара резонанса Альф повышается на 7% на 16 сек.",
             "th": "เมื่อ Alf ใช้สกิลจู่โจม ค่า CRIT สั่นพ้องของตัวเองเพิ่มขึ้น 7% เป็นเวลา 16 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Alf/T_Constellation_Alf_A_245.png"
         },
         {
           "point": 5,
@@ -30613,7 +30664,8 @@
             "ru": "После того как Альф использует сверхспособность, урон от Игнис всех членов команды повышается на 15% на 50 сек.",
             "th": "หลัง Alf ใช้ไม้ตาย DMG เผาไหม้ของตัวละครทั้งทีมจะเพิ่มขึ้น 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Alf/T_Constellation_Alf_A_245.png"
         },
         {
           "point": 6,
@@ -30649,7 +30701,8 @@
             "ru": "Итоговый урон Альф повышается на 11%.",
             "th": "DMG สุดท้ายของ Alf เพิ่มขึ้น 11%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Alf/T_Constellation_Alf_A_06.png"
         }
       ],
       "bio": {
@@ -38791,7 +38844,8 @@
             "ru": "Усиливает эффект «Неустанной слежки» на 10%.",
             "th": "เอฟเฟกต์ [ติดตามต่อเนื่อง] เพิ่มขึ้น 10%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Grimm/T_Constellation_Grimm_A_01.png"
         },
         {
           "point": 2,
@@ -38827,7 +38881,8 @@
             "ru": "Эффект «Совместной статьи» усиливается на 10%.",
             "th": "เอฟเฟกต์ของ [รายงานความร่วมมือ] เพิ่มขึ้น 10%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Grimm/T_Constellation_Grimm_A_245.png"
         },
         {
           "point": 3,
@@ -38863,7 +38918,8 @@
             "ru": "Урон навыка Гримма повышается на 18%.",
             "th": "DMG สกิลของ Grimm เพิ่มขึ้น 18%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Grimm/T_Constellation_Grimm_A_03.png"
         },
         {
           "point": 4,
@@ -38899,7 +38955,8 @@
             "ru": "После использования тактической атаки атака Гримма повышается на 15% на 20 сек.",
             "th": "หลังใช้สกิลจู่โจม ATK ของ Grimm จะเพิ่มขึ้น 15% เป็นเวลา 20 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Grimm/T_Constellation_Grimm_A_245.png"
         },
         {
           "point": 5,
@@ -38935,7 +38992,8 @@
             "ru": "При использовании сверхспособности урон от Фульмен всех членов команды повышается на 10% на 50 сек.",
             "th": "หลังใช้ไม้ตาย ทั้งทีมจะเพิ่ม DMG ไฟฟ้า 10% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Grimm/T_Constellation_Grimm_A_245.png"
         },
         {
           "point": 6,
@@ -38971,7 +39029,8 @@
             "ru": "Урон сверхспособности Гримма повышается на 100%. Базовые атаки наносят на 50% больше урона, если попадают по цели под действием «Неустанной слежки».",
             "th": "DMG ไม้ตายของ Grimm เพิ่มขึ้น 100% เมื่อโจมตีปกติโดนเป้าหมายที่ติดสถานะ [ติดตามต่อเนื่อง] DMG จะเพิ่มขึ้น 50%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Grimm/T_Constellation_Grimm_A_06.png"
         }
       ],
       "bio": {
@@ -46761,7 +46820,8 @@
             "ru": "Использование «Тактического отступления» повышает итоговый урон следующей атаки сверхспособности на 10%.",
             "th": "หลังใช้ [ถอยเพื่อรุก] DMG สุดท้ายจากไม้ตายครั้งถัดไปเพิ่มขึ้น 10%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lorin/T_Constellation_Lorin_A_01.png"
         },
         {
           "point": 2,
@@ -46797,7 +46857,8 @@
             "ru": "Повышает итоговый урон «Тактического отступления» на 12%.",
             "th": "DMG สุดท้ายของ [ถอยเพื่อรุก] เพิ่มขึ้น 12%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lorin/T_Constellation_Lorin_A_245.png"
         },
         {
           "point": 3,
@@ -46833,7 +46894,8 @@
             "ru": "При использовании «Уворота» урон базовой атаки повышается на 40% на 5 сек. Дополнительные уровни обновляют длительность.",
             "th": "หลังใช้ท่าโยกหลบ จะเพิ่ม DMG โจมตีปกติ 40% เป็นเวลา 5 วินาที หากซ้อนทับอีกครั้งจะรีเซ็ตระยะเวลา"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lorin/T_Constellation_Lorin_A_03.png"
         },
         {
           "point": 4,
@@ -46869,7 +46931,8 @@
             "ru": "При использовании тактической атаки атака персонажа повышается на 8% на 20 сек.",
             "th": "หลังใช้สกิลจู่โจม ATK จะเพิ่มขึ้น 8% เป็นเวลา 20 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lorin/T_Constellation_Lorin_A_245.png"
         },
         {
           "point": 5,
@@ -46905,7 +46968,8 @@
             "ru": "При использовании сверхспособности урон от Фульмен всех членов команды повышается на 10% на 50 сек.",
             "th": "หลังใช้ไม้ตาย ทั้งทีมจะเพิ่ม DMG ไฟฟ้า 10% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lorin/T_Constellation_Lorin_A_245.png"
         },
         {
           "point": 6,
@@ -46941,7 +47005,8 @@
             "ru": "Эффективность заряда сверхспособности +15%, урон сверхспособности +145%.",
             "th": "ประสิทธิภาพการชาร์จไม้ตายเพิ่มขึ้น 15% DMG ไม้ตายเพิ่มขึ้น 145%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lorin/T_Constellation_Lorin_A_06.png"
         }
       ],
       "bio": {
@@ -54832,7 +54897,8 @@
             "ru": "Дополнительный урон от Гляцио по врагам под действием «Опьянения» повышается на 100%.",
             "th": "เอฟเฟกต์เพิ่ม DMG เยือกแข็งที่ได้รับจาก [เมาหนัก] เพิ่มขึ้น 100%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Argos/T_Constellation_Argos_A_01.png"
         },
         {
           "point": 2,
@@ -54868,7 +54934,8 @@
             "ru": "Итоговый урон «Шампанского через край» повышается на 20%.",
             "th": "DMG สุดท้ายของแชมเปญฟองล้นเพิ่มขึ้น 20%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Argos/T_Constellation_Argos_A_245.png"
         },
         {
           "point": 3,
@@ -54904,7 +54971,8 @@
             "ru": "После того как Аргос использует сверхспособность, атака всех членов команды повышается на 10% на 50 сек.",
             "th": "หลัง Argos ใช้ไม้ตาย ATK ของตัวละครทั้งทีมจะเพิ่มขึ้น 10% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Argos/T_Constellation_Argos_A_03.png"
         },
         {
           "point": 4,
@@ -54940,7 +55008,8 @@
             "ru": "Итоговый урон сверхспособности Аргоса повышается на 17%.",
             "th": "DMG สุดท้ายจากไม้ตายของ Argos เพิ่มขึ้น 17%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Argos/T_Constellation_Argos_A_245.png"
         },
         {
           "point": 5,
@@ -54976,7 +55045,8 @@
             "ru": "При использовании сверхспособности Аргоса урон от Гляцио всех членов команды повышается на 15% на 50 сек.",
             "th": "หลัง Argos ใช้ไม้ตาย DMG เยือกแข็งของตัวละครทั้งทีมเพิ่มขึ้น 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Argos/T_Constellation_Argos_A_245.png"
         },
         {
           "point": 6,
@@ -55012,7 +55082,8 @@
             "ru": "В состоянии отуманивания итоговый урон Аргоса повышается на 10%.",
             "th": "หลัง Argos เข้าสู่สถานะ [มึนเมา] DMG สุดท้ายของตัวเองเพิ่มขึ้น 10%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Argos/T_Constellation_Argos_A_06.png"
         }
       ],
       "bio": {
@@ -64537,7 +64608,8 @@
             "ru": "При попадании 4-м ударом базовой атаки Бентам по врагу дается 1 ед. ликвидных активов.\nВ конце 4-го удара можно потратить 40 ед. капитала, чтобы провести 2-й этап навыка.",
             "th": "เมื่อโจมตีปกติช่วงที่ 4 ของ Bentham โดนศัตรู จะสะสม [สินทรัพย์หมุนเวียน] 1 หน่วย\nเมื่อโจมตีปกติช่วงที่ 4 สิ้นสุดลง สามารถใช้ [ทุนทรัพย์] 40 หน่วย เพื่อใช้สกิลช่วงที่ 2"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Bentham/T_Constellation_Bentham_A_01.png"
         },
         {
           "point": 2,
@@ -64573,7 +64645,8 @@
             "ru": "Итоговый урон комбинации «Заряженная атака — коронный прием базовой атаки» Бентам повышается на 10%.",
             "th": "DMG สุดท้ายโจมตีชาร์จพลัง - ต่อยอดโจมตีปกติของ Bentham เพิ่มขึ้น 10%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Bentham/T_Constellation_Bentham_A_245.png"
         },
         {
           "point": 3,
@@ -64609,7 +64682,8 @@
             "ru": "При использовании сверхспособности Бентам получает 6 ед. ликвидных активов.\nПри попадании 2-м ударом навыка по цели она дополнительно получает 1 ед. ликвидных активов.",
             "th": "เมื่อ Bentham ใช้ไม้ตาย จะสะสม [สินทรัพย์หมุนเวียน] 6 หน่วย\nเมื่อสกิลช่วงที่ 2 โจมตีโดนเป้าหมาย จะได้รับ [สินทรัพย์หมุนเวียน] เพิ่มอีก 1 หน่วย"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Bentham/T_Constellation_Bentham_A_03.png"
         },
         {
           "point": 4,
@@ -64645,7 +64719,8 @@
             "ru": "При попадании базовой атакой Бентам по врагу урон ее заряженной атаки повышается на 5% на 16 сек. Суммируется до 2 раз.",
             "th": "เมื่อโจมตีปกติของ Bentham โจมตีโดนศัตรู DMG ชาร์จพลังของตนเองจะเพิ่มขึ้น 5% เป็นเวลา 16 วินาที ซ้อนทับได้สูงสุด 2 ชั้น"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Bentham/T_Constellation_Bentham_A_245.png"
         },
         {
           "point": 5,
@@ -64681,7 +64756,8 @@
             "ru": "Когда Бентам активирует эффект резонанса, урон от Гляцио всех членов команды повышается на 15% на 50 сек.",
             "th": "เมื่อ Bentham เรียกใช้เอฟเฟกต์สั่นพ้อง DMG เยือกแข็งของทั้งทีมเพิ่มขึ้น 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Bentham/T_Constellation_Bentham_A_245.png"
         },
         {
           "point": 6,
@@ -64717,7 +64793,8 @@
             "ru": "Итоговый урон сверхспособности и комбинации «Заряженная атака — коронный прием базовой атаки» Бентам повышается на 10%.",
             "th": "DMG สุดท้ายของไม้ตายและโจมตีชาร์จพลัง - ต่อยอดโจมตีปกติของ Bentham เพิ่มขึ้น 10%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Bentham/T_Constellation_Bentham_A_06.png"
         }
       ],
       "bio": {
@@ -72226,7 +72303,8 @@
             "ru": "Итоговый урон «Снятия неисправной детали» при заряде ур. 3 повышается на 15%.",
             "th": "เมื่อใช้ [ถอดชิ้นส่วนที่ชำรุด] ด้วยการชาร์จพลัง Lv.3 จะเพิ่ม DMG สุดท้าย 15%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lisa/T_Constellation_Lisa_A_01.png"
         },
         {
           "point": 2,
@@ -72262,7 +72340,8 @@
             "ru": "При попадании 2-м ударом базовой атаки по цели урон заряженной атаки повышается на 20% на 8 сек. Радиус заряженной атаки увеличивается, а во время ее проведения враги непрерывно стягиваются.",
             "th": "หลังโจมตีปกติช่วงที่ 2 โดนศัตรู จะเพิ่ม DMG ชาร์จพลังโจมตี 20% เป็นเวลา 8 วินาที ระยะการโจมตีชาร์จพลังกว้างขึ้น และระหว่างโจมตีจะดึงดูดมอนสเตอร์ให้มารวมตัวกันอย่างต่อเนื่อง"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lisa/T_Constellation_Lisa_A_245.png"
         },
         {
           "point": 3,
@@ -72298,7 +72377,8 @@
             "ru": "Урон сверхспособности повышается на 60%.",
             "th": "DMG ไม้ตายเพิ่มขึ้น 60%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lisa/T_Constellation_Lisa_A_03.png"
         },
         {
           "point": 4,
@@ -72334,7 +72414,8 @@
             "ru": "При использовании тактической атаки урон от Радиацио повышается на 10% на 20 сек.",
             "th": "หลังใช้สกิลจู่โจม DMG รังสีจะเพิ่มขึ้น 10% เป็นเวลา 20 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lisa/T_Constellation_Lisa_A_245.png"
         },
         {
           "point": 5,
@@ -72370,7 +72451,8 @@
             "ru": "При использовании сверхспособности урон от Радиацио всех членов команды повышается на 10% на 50 сек.",
             "th": "หลังใช้ไม้ตาย ทั้งทีมจะเพิ่ม DMG รังสี 10% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lisa/T_Constellation_Lisa_A_245.png"
         },
         {
           "point": 6,
@@ -72406,7 +72488,8 @@
             "ru": "Заряженные атаки игнорируют 16% защиты цели. Попадание по цели приемом «Снятие неисправной детали» с зарядом 3-го ур. восстанавливает 30 ед. давления.",
             "th": "ท่าโจมตีชาร์จพลังจะเพิกเฉยต่อ DEF 16% ของเป้าหมาย เมื่อ [ถอดชิ้นส่วนที่ชำรุด] จากการชาร์จพลัง Lv.3 โจมตีโดนศัตรู จะคืน [ค่าความกดดัน] 30 หน่วย"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Lisa/T_Constellation_Lisa_A_06.png"
         }
       ],
       "bio": {
@@ -80284,7 +80367,8 @@
             "ru": "В начале боя Сцинк повышает урон от Радиацио всех членов команды на 10%.",
             "th": "เมื่อเริ่มการต่อสู้ Skink จะเพิ่ม DMG รังสีของตัวละครทั้งทีม 10%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Skink/T_Constellation_Skink_A_01.png"
         },
         {
           "point": 2,
@@ -80320,7 +80404,8 @@
             "ru": "Урон сверхспособности Сцинка повышается на 15%.",
             "th": "DMG ไม้ตายของ Skink เพิ่มขึ้น 15%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Skink/T_Constellation_Skink_A_245.png"
         },
         {
           "point": 3,
@@ -80356,7 +80441,8 @@
             "ru": "После использования сверхспособности Сцинка эффективность заряда сверхспособности всех членов команды повышается на 15% на 50 сек.",
             "th": "หลัง Skink ใช้ไม้ตาย ประสิทธิภาพการชาร์จไม้ตายของตัวละครทั้งทีมเพิ่มขึ้น 15% เป็นเวลา 50 วินาที "
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Skink/T_Constellation_Skink_A_03.png"
         },
         {
           "point": 4,
@@ -80392,7 +80478,8 @@
             "ru": "Урон навыка Сцинка при удержании повышается на 15%.",
             "th": "DMG สกิลกดค้างของ Skink เพิ่มขึ้น 15%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Skink/T_Constellation_Skink_A_245.png"
         },
         {
           "point": 5,
@@ -80428,7 +80515,8 @@
             "ru": "Сверхспособность Сцинка снижает сопротивление врагов Радиацио на 15%.",
             "th": "ไม้ตายของ Skink จะลดความต้านทานรังสี 15% ของศัตรู"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Skink/T_Constellation_Skink_A_245.png"
         },
         {
           "point": 6,
@@ -80464,7 +80552,8 @@
             "ru": "Каждый раз, когда Сцинк накапливает короткие дротики (1 ед.), он получает 1 ур. «Отравы». Каждый уровень «Отравы» повышает урон Сцинка на 1% на 16 сек. Эффект суммируется до 12 раз.",
             "th": "ทุกครั้งที่ Skink สะสม [มีดสั้น] ครบ 1 หน่วย ตนเองจะซ้อนทับ [อาบพิษ] 1 ชั้น แต่ละชั้นเพิ่ม DMG ของ Skink 1% ซ้อนทับได้สูงสุด 12 ชั้น เป็นเวลา 16 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Skink/T_Constellation_Skink_A_06.png"
         }
       ],
       "bio": {
@@ -88823,7 +88912,8 @@
             "ru": "Когда Корделия не атакует, число оборотов цепной пилы больше не уменьшается.",
             "th": "เมื่อไม่ได้อยู่ในสถานะโจมตี [ความเร็วเลื่อยยนต์] ของ Cordelia จะไม่ลดลงอีก"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cordelia/T_Constellation_Cordelia_A_01.png"
         },
         {
           "point": 2,
@@ -88859,7 +88949,8 @@
             "ru": "Итоговый урон заряженной атаки Корделии повышается на 30%.",
             "th": "DMG สุดท้ายจากการโจมตีชาร์จพลังของ Cordelia เพิ่มขึ้น 30%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cordelia/T_Constellation_Cordelia_A_245.png"
         },
         {
           "point": 3,
@@ -88895,7 +88986,8 @@
             "ru": "При использовании тактической атаки урон натиска Корделии повышается на 3% на 16 сек.",
             "th": "หลัง Cordelia ใช้สกิลจู่โจม DMG ทำลายจังหวะของตนเองจะเพิ่มขึ้น 3% เป็นเวลา 16 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cordelia/T_Constellation_Cordelia_A_03.png"
         },
         {
           "point": 4,
@@ -88931,7 +89023,8 @@
             "ru": "Итоговый урон навыка Корделии повышается на 20%.",
             "th": "DMG สุดท้ายจากสกิลของ Cordelia เพิ่มขึ้น 20%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cordelia/T_Constellation_Cordelia_A_245.png"
         },
         {
           "point": 5,
@@ -88967,7 +89060,8 @@
             "ru": "При использовании тактической атаки Корделии урон от Игнис всех членов команды повышается на 15% на 50 сек.",
             "th": "หลัง Cordelia ใช้สกิลจู่โจม DMG เผาไหม้ของทั้งทีมเพิ่มขึ้น 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cordelia/T_Constellation_Cordelia_A_245.png"
         },
         {
           "point": 6,
@@ -89003,7 +89097,8 @@
             "ru": "Итоговый урон сверхспособности Корделии повышается на 50%.",
             "th": "DMG สุดท้ายจากไม้ตายของ Cordelia เพิ่มขึ้น 50%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cordelia/T_Constellation_Cordelia_A_06.png"
         }
       ],
       "bio": {
@@ -96809,7 +96904,8 @@
             "ru": "При использовании заряженной атаки Сьюзен сопротивление Гравитас пораженных врагов снижается на 10% на 50 сек.",
             "th": "หลัง Susan ใช้ท่าโจมตีชาร์จพลัง ความต้านทานแรงโน้มถ่วงของมอนสเตอร์ที่โดนลดลง 10% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Susan/T_Constellation_Susan_A_01.png"
         },
         {
           "point": 2,
@@ -96845,7 +96941,8 @@
             "ru": "Урон сверхспособности Сьюзен повышается на 15%.",
             "th": "DMG ไม้ตายของ Susan เพิ่มขึ้น 15%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Susan/T_Constellation_Susan_A_245.png"
         },
         {
           "point": 3,
@@ -96881,7 +96978,8 @@
             "ru": "В начале боя Сьюзен повышает урон навыков всех членов команды на 14%.",
             "th": "เมื่อเริ่มการต่อสู้ Susan จะเพิ่ม DMG สกิลของตัวละครทั้งทีม 14%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Susan/T_Constellation_Susan_A_03.png"
         },
         {
           "point": 4,
@@ -96917,7 +97015,8 @@
             "ru": "Урон заряженной атаки Сьюзен повышается на 25%.",
             "th": "DMG โจมตีชาร์จพลังของ Susan เพิ่มขึ้น 25%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Susan/T_Constellation_Susan_A_245.png"
         },
         {
           "point": 5,
@@ -96953,7 +97052,8 @@
             "ru": "После того как Сьюзен активирует «Послание со скрытым узором», урон от Гравитас всех членов команды повышается на 15% на 50 сек.",
             "th": "หลัง Susan ใช้จดหมายลายแฝง DMG แรงโน้มถ่วงของตัวละครทั้งทีมเพิ่มขึ้น 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Susan/T_Constellation_Susan_A_245.png"
         },
         {
           "point": 6,
@@ -96989,7 +97089,8 @@
             "ru": "После применения «Послания с тайным узором» атака Сьюзен повышается на 15% на 16 сек.",
             "th": "หลัง Susan ใช้จดหมายลายแฝง ตนเองจะมี ATK เพิ่มขึ้น 15% เป็นเวลา 16 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Susan/T_Constellation_Susan_A_06.png"
         }
       ],
       "bio": {
@@ -105096,7 +105197,8 @@
             "ru": "При активации «Душевного покоя» у всех членов команды каждую секунду восстанавливаются ОЗ в размере 35+4.15% от собственной ЗЩТ в течение 10 сек.",
             "th": "เมื่อเรียกใช้ [ใจผ่อนคลาย] ทั้งทีมจะฟื้นฟู HP วินาทีละ 35+4.15% x ค่า DEF ของตัวเอง เป็นเวลา 10 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Faessy/T_Constellation_Faessy_A_01.png"
         },
         {
           "point": 2,
@@ -105132,7 +105234,8 @@
             "ru": "При активации «Душевного покоя» атака всех членов команды повышается на 10% на 50 сек.",
             "th": "เมื่อเรียกใช้ [ใจผ่อนคลาย] จะเพิ่ม ATK ให้ทั้งทีม 10% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Faessy/T_Constellation_Faessy_A_245.png"
         },
         {
           "point": 3,
@@ -105168,7 +105271,8 @@
             "ru": "Повышает итоговый урон «Снятия напряжения» на 40%.",
             "th": "DMG สุดท้ายของสกิล [ระบายความเครียด] เพิ่มขึ้น 40%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Faessy/T_Constellation_Faessy_A_03.png"
         },
         {
           "point": 4,
@@ -105204,7 +105308,8 @@
             "ru": "Использование тактической атаки повышает урон от Гравитас на 10% на 20 сек.",
             "th": "หลังใช้สกิลจู่โจม DMG แรงโน้มถ่วงจะเพิ่มขึ้น 10% เป็นเวลา 20 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Faessy/T_Constellation_Faessy_A_245.png"
         },
         {
           "point": 5,
@@ -105240,7 +105345,8 @@
             "ru": "Использование сверхспособности повышает урон от Гравитас всех членов команды на 10% на 50 сек.",
             "th": "หลังใช้ไม้ตาย ทั้งทีมจะเพิ่ม DMG แรงโน้มถ่วง 10% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Faessy/T_Constellation_Faessy_A_245.png"
         },
         {
           "point": 6,
@@ -105276,7 +105382,8 @@
             "ru": "Повышает урон сверхспособности на 200%. При попадании контратакой после парирования дополнительно дается 60 ед. лени.",
             "th": "เพิ่ม DMG ไม้ตาย 200% เมื่อโต้กลับหลังปัดป้องโดนศัตรู จะได้รับ [อารมณ์ชิล] เพิ่มอีก 60 หน่วย"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Faessy/T_Constellation_Faessy_A_06.png"
         }
       ],
       "bio": {
@@ -112999,7 +113106,8 @@
             "ru": "Когда Гуча применяет сверхспособность, множитель крит. урона резонанса всех членов команды повышается на 24% на 50 сек.",
             "th": "เมื่อ Gucia ใช้ไม้ตาย ตัวคูณ CRIT สั่นพ้องของทั้งทีมเพิ่มขึ้น 24% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Guna/T_Constellation_Guna_A_01.png"
         },
         {
           "point": 2,
@@ -113035,7 +113143,8 @@
             "ru": "При использовании тактической атаки Гучи урон всех членов команды повышается на 10% на 50 сек.",
             "th": "เมื่อ Gucia ใช้สกิลจู่โจม DMG ของตัวละครทั้งทีมจะเพิ่มขึ้น 10 เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Guna/T_Constellation_Guna_A_245.png"
         },
         {
           "point": 3,
@@ -113071,7 +113180,8 @@
             "ru": "Урон навыка Гучи повышается на 30%.",
             "th": "DMG สกิลของ Gucia เพิ่มขึ้น 30%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Guna/T_Constellation_Guna_A_03.png"
         },
         {
           "point": 4,
@@ -113107,7 +113217,8 @@
             "ru": "При использовании навыка Гучи урон ее следующей сверхспособности повышается на 50%.",
             "th": "เมื่อ Gucia ใช้สกิล DMG ไม้ตายครั้งถัดไปเพิ่มขึ้น 50%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Guna/T_Constellation_Guna_A_245.png"
         },
         {
           "point": 5,
@@ -113143,7 +113254,8 @@
             "ru": "При использовании сверхспособности Гучи атака всех членов команды повышается на 10% на 50 сек.",
             "th": "หลัง Gucia ใช้ไม้ตาย ATK ของตัวละครทั้งทีมจะเพิ่มขึ้น 10% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Guna/T_Constellation_Guna_A_245.png"
         },
         {
           "point": 6,
@@ -113179,7 +113291,8 @@
             "ru": "Навыки и сверхспособность Гучи игнорируют 18% сопротивления Альба у врага.",
             "th": "สกิลและไม้ตายของ Gucia สามารถเพิกเฉยต่อความต้านทานชำระล้างของศัตรูได้ 18%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Guna/T_Constellation_Guna_A_06.png"
         }
       ],
       "bio": {
@@ -123492,7 +123605,8 @@
             "ru": "В состоянии закалки скорость восстановления пылающего пепла повышается на 92%. Итоговый урон навыка при закалке повышается на 80%. Нажмите кнопку базовой атаки после использования навыка при закалке, чтобы сразу провести 4-й удар базовой атаки при закалке.",
             "th": "ระหว่างสถานะชุบไฟ อัตราชาร์จโจมตีของ [ควันเถ้าเพลิง] เพิ่มขึ้น 92% และ [สกิล - สถานะชุบไฟ] เพิ่ม DMG สุดท้าย 80% หลังใช้ [สกิล - สถานะชุบไฟ] กดโจมตีปกติเพื่อใช้ [โจมตีปกติ - สถานะชุบไฟ] ช่วงที่ 4 ได้ทันที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Ashley/T_Constellation_Ashley_A_01.png"
         },
         {
           "point": 2,
@@ -123528,7 +123642,8 @@
             "ru": "Итоговый урон усиленной заряженной атаки повышается на 40%, а таймер состояния закалки ненадолго приостанавливается во время ее выполнения. Полное выполнение «Переплавки» мгновенно возвращает пламя мести (40 ед.). Использование навыка при закалке дает дополнительный перегрев (60 ед.).",
             "th": "[โจมตีชาร์จพลังเสริมแกร่ง] เพิ่ม DMG สุดท้าย 40% และระหว่างใช้สกิลจะหยุดนับเวลาของ [สถานะชุบไฟ] ชั่วคราว เมื่อใช้ [หลอมใหม่ - สกิล] จนครบ จะคืน [เพลิงแค้น] 40 หน่วยทันที เมื่อใช้ [สกิล - สถานะชุบไฟ] จะได้รับ [ค่าความร้อน] เพิ่มอีก 60 หน่วย"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Ashley/T_Constellation_Ashley_A_245.png"
         },
         {
           "point": 3,
@@ -123564,7 +123679,8 @@
             "ru": "При каждом использовании усиленной заряженной атаки итоговый урон от «Дотла» повышается на 100%. Суммируется до 3 раз. Этот бонус сбрасывается после использования «Дотла».",
             "th": "ทุกครั้งที่ใช้ [โจมตีชาร์จพลังเสริมแกร่ง] โบนัส DMG สุดท้ายของ [มอดไหม้ไปด้วยกัน] เพิ่มขึ้น 100% ซ้อนทับได้สูงสุด 3 ชั้น และจะรีเซ็ตหลังใช้ [มอดไหม้ไปด้วยกัน]"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Ashley/T_Constellation_Ashley_A_03.png"
         },
         {
           "point": 4,
@@ -123600,7 +123716,8 @@
             "ru": "При использовании тактической атаки атака персонажа повышается на 30% на 25 сек.",
             "th": "หลังใช้สกิลจู่โจม ATK ของตัวเองเพิ่มขึ้น 30% เป็นเวลา 25 วินาที "
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Ashley/T_Constellation_Ashley_A_245.png"
         },
         {
           "point": 5,
@@ -123636,7 +123753,8 @@
             "ru": "При входе в состояние закалки урон от Игнис всех членов команды повышается на 15% на 50 сек.",
             "th": "เมื่อเข้าสู่สถานะชุบไฟ DMG เผาไหม้ของทั้งทีมเพิ่มขึ้น 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Ashley/T_Constellation_Ashley_A_245.png"
         },
         {
           "point": 6,
@@ -123673,7 +123791,8 @@
             "ru": "При использовании усиленной заряженной атаки дополнительно дается 9 ед. энергии сверхспособности. В состоянии закалки игнорируется 55% защиты целей, а базовая атака при закалке значительно сильнее стягивает врагов. При применении усиленной заряженной атаки враги стягиваются.",
             "th": "เมื่อใช้ [โจมตีชาร์จพลังเสริมแกร่ง] จะได้รับพลังงานไม้ตายเพิ่มอีก 9 หน่วย ระหว่างสถานะชุบไฟ จะเพิกเฉยต่อ DEF ของศัตรู 55% และเพิ่มความสามารถดึงดูดศัตรูของ [โจมตีปกติ - สถานะชุบไฟ] เมื่อใช้ [โจมตีชาร์จพลังเสริมแกร่ง] จะรวบศัตรูเข้ามารวมกัน"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Ashley/T_Constellation_Ashley_A_06.png"
         }
       ],
       "bio": {
@@ -131901,7 +132020,8 @@
             "ru": "Когда при использовании навыка Грации дается щит всем членам команды, прочность щита повышается на 20%.",
             "th": "เมื่อ Gratia ใช้สกิลมอบโล่ให้ตัวละครทั้งทีม เอฟเฟกต์โล่จะเพิ่มขึ้น 20%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Gratia/T_Constellation_Gratia_A_01.png"
         },
         {
           "point": 2,
@@ -131937,7 +132057,8 @@
             "ru": "При попадании тактической атакой по врагу получаемый им урон повышается на 6%. При поражении врага «Противодействием» получаемый им урон повышается еще на 4% на 50 сек.",
             "th": "เมื่อสกิลจู่โจมโดนศัตรู DMG ที่ศัตรูได้รับเพิ่มขึ้น 6% และเมื่อใช้รุนแรงสยบรุนแรงโจมตีโดนศัตรู DMG ที่ศัตรูได้รับจะเพิ่มขึ้นอีก 4% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Gratia/T_Constellation_Gratia_A_245.png"
         },
         {
           "point": 3,
@@ -131973,7 +132094,8 @@
             "ru": "Множитель тактической атаки Грации повышается на 50%, а запас несокрушимой ярости пополняется до максимума.",
             "th": "ตัวคูณจู่โจมของ Gratia เพิ่มขึ้น 50% และเติม [พลังแห่งการพิทักษ์] จนเต็ม"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Gratia/T_Constellation_Gratia_A_03.png"
         },
         {
           "point": 4,
@@ -132009,7 +132131,8 @@
             "ru": "При парировании вражеской атаки урон, который Грация наносит атакующему врагу, повышается на 24% на 10 сек.",
             "th": "เมื่อ Gratia ปัดป้องการโจมตีของศัตรูสำเร็จ ศัตรูตัวดังกล่าวจะได้รับ DMG จาก Gratia เพิ่มขึ้น 24% เป็นเวลา 10 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Gratia/T_Constellation_Gratia_A_245.png"
         },
         {
           "point": 5,
@@ -132045,7 +132168,8 @@
             "ru": "Эффективность заряда сверхспособности Грации повышается на 25%. При использовании сверхспособности АТК всех членов команды повышается на 20% на 50 сек.",
             "th": "ประสิทธิภาพการชาร์จไม้ตายของ Gratia เพิ่มขึ้น 25% หลังใช้ไม้ตาย ATK ของทั้งทีมจะเพิ่มขึ้น 20% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Gratia/T_Constellation_Gratia_A_245.png"
         },
         {
           "point": 6,
@@ -132081,7 +132205,8 @@
             "ru": "Урон от «Текучего щита» повышается на 20%. При попадании «Текучим щитом» по врагу урон сверхспособности повышается на 24% на 10 сек.",
             "th": "DMG จากโล่เคลื่อนที่ เพิ่มขึ้น 20% เมื่อโล่เคลื่อนที่โจมตีโดนศัตรู DMG ไม้ตายจะเพิ่มขึ้น 24% เป็นเวลา 10 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Gratia/T_Constellation_Gratia_A_06.png"
         }
       ],
       "bio": {
@@ -142316,7 +142441,8 @@
             "ru": "При использовании тактической атаки Рекс получает 120 ед. ярости. Когда Рекс наносит урон, его урон от Фульмен повышается на 2% на 8 сек. Суммируется до 4 раз.",
             "th": "เมื่อ Rex ใช้สกิลจู่โจม จะได้รับ [ความเดือด] 120 หน่วย เมื่อสร้าง DMG ตนเองจะเพิ่ม DMG ไฟฟ้า 2% เป็นเวลา 8 วินาที ซ้อนทับได้ 4 ชั้น"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rex/T_Constellation_Rex_A_01.png"
         },
         {
           "point": 2,
@@ -142373,7 +142499,8 @@
             "ru": "Пробивание сопротивления резонансу Рекса повышается на 8%. При использовании навыка «Парные дубинки» или навыка «Композитная дубинка» восстанавливается потраченная ярость. Эффект можно активировать не более 1 р. за 10 сек.",
             "th": "การเจาะต้านทานสั่นพ้องของ Rex เพิ่มขึ้น 8% เมื่อ Rex ใช้ [สกิล - กระบองคู่] หรือ [สกิล - กระบองยาว] จะได้รับ [ความเดือด] ที่ใช้ไปคืน โดยเอฟเฟกต์นี้เรียกใช้ได้สูงสุด 1 ครั้งในทุก 10 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rex/T_Constellation_Rex_A_245.png"
         },
         {
           "point": 3,
@@ -142409,7 +142536,8 @@
             "ru": "Когда Рекс накапливает ярость, его атака повышается на 2.5% на 8 сек. Эффект суммируется до 4 раз.",
             "th": "เมื่อ Rex สะสม [ความเดือด] ตนเองจะมี ATK เพิ่มขึ้น 2.5% เป็นเวลา 8 วินาที ซ้อนทับได้ 4 ชั้น"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rex/T_Constellation_Rex_A_03.png"
         },
         {
           "point": 4,
@@ -142445,7 +142573,8 @@
             "ru": "При использовании навыка «Парные дубинки», навыка «Композитная дубинка» или тактической атаки дается уровень «Безжалостного закона». Каждый уровень повышает множитель крит. урона резонанса Рекса на 14% на 20 сек. Суммируется до 2 раз.",
             "th": "เมื่อ Rex ใช้ [สกิล - กระบองคู่], [สกิล - กระบองยาว] หรือสกิลจู่โจม จะได้รับ [กฎหมายไร้ปรานี] 1 ชั้น แต่ละชั้นเพิ่มตัวคูณ CRIT สั่นพ้องของ Rex 14% เป็นเวลา 20 วินาที ซ้อนทับได้สูงสุด 2 ชั้น"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rex/T_Constellation_Rex_A_245.png"
         },
         {
           "point": 5,
@@ -142481,7 +142610,8 @@
             "ru": "При использовании Рексом навыка «Закон нунчаков» шанс крит. удара резонанса всех членов команды повышается на 18% на 60 сек.",
             "th": "เมื่อ Rex ใช้ [สกิล - กระบองสองท่อน] CRIT สั่นพ้องของทั้งทีมเพิ่มขึ้น 18% เป็นเวลา 60 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rex/T_Constellation_Rex_A_245.png"
         },
         {
           "point": 6,
@@ -142538,7 +142668,8 @@
             "ru": "Пробивание сопротивления резонансу Рекса повышается на 15%. При использовании навыка «Закон нунчаков» в конце дополнительно выпускается молния, наносящая урон в размере 201.4% от атаки Рекса.",
             "th": "การเจาะต้านทานสั่นพ้องของ Rex เพิ่มขึ้น 15% เมื่อใช้ [สกิล - กระบองสองท่อน] จะปล่อยสายฟ้าเพิ่มหนึ่งสายในช่วงท้าย สร้าง DMG 201.4% ของ ATK"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rex/T_Constellation_Rex_A_06.png"
         }
       ],
       "bio": {
@@ -151333,7 +151464,8 @@
             "ru": "Во время действия «Яркого ритма» количество цветений розы, создаваемых при попадании «Багрового цветения» по врагу, увеличивается на 3. Бонус от пассивного навыка Алой Розы повышается на 50%, а максимум его уровней — на 5.",
             "th": "หลัง \"Red Rose\" เข้าสู่สถานะ [จังหวะเบิกบาน] เมื่อ [แดงชาดผลิบาน] โจมตีโดนศัตรู ดอกกุหลาบที่ผลิบานจะเพิ่มขึ้น 3 ดอก พาสซีฟของ \"Red Rose\" จะมอบเอฟเฟกต์บัฟเพิ่มขึ้น 50% ขีดจำกัดการซ้อนทับจะเพิ่มอีก 5 ชั้น"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rosy/T_Constellation_Rosy_A_01.png"
         },
         {
           "point": 2,
@@ -151369,7 +151501,8 @@
             "ru": "При использовании сверхспособности Алой Розы все члены команды игнорируют 10% защиты врагов в течение 50 сек.",
             "th": "หลัง Red Rose ใช้ไม้ตาย ตัวละครทั้งทีมจะเพิกเฉยต่อของ DEF 10% ของศัตรู เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rosy/T_Constellation_Rosy_A_245.png"
         },
         {
           "point": 3,
@@ -151405,7 +151538,8 @@
             "ru": "Повышает итоговый урон «Цветения розы» на 100%. После успешного уклонения от атаки Алая Роза оставляет на земле цветы «Цветения розы» в количестве 1 шт.",
             "th": "ดอกกุหลาบสร้าง DMG สุดท้ายเพิ่มขึ้น 100% หลัง Red Rose หลบการโจมตีสำเร็จ บนพื้นจะมีดอกกุหลาบที่ผลิบาน 1 ดอก"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rosy/T_Constellation_Rosy_A_03.png"
         },
         {
           "point": 4,
@@ -151441,7 +151575,8 @@
             "ru": "Базовые атаки приносят Алой Розе на 100% больше лепестков розы. В состоянии «Яркий ритм» итоговый урон «Багрового цветения» повышается на 100%.",
             "th": "จำนวน [กลีบกุหลาบ] ที่ได้รับจากโจมตีปกติของ Red Rose เพิ่มขึ้น 100% หลังเข้าสู่สถานะ [จังหวะเบิกบาน] DMG สุดท้ายจาก [แดงชาดผลิบาน] เพิ่มขึ้น 100%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rosy/T_Constellation_Rosy_A_245.png"
         },
         {
           "point": 5,
@@ -151477,7 +151612,8 @@
             "ru": "При использовании навыка Алой Розы шанс крит. удара всех членов команды повышается на 18% на 50 сек.",
             "th": "หลัง Red Rose ใช้สกิล CRIT Rate ของตัวละครทั้งทีมเพิ่มขึ้น 18% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rosy/T_Constellation_Rosy_A_245.png"
         },
         {
           "point": 6,
@@ -151514,7 +151650,8 @@
             "ru": "Все атаки Алой Розы игнорируют 40% защиты врагов. После применения ее сверхспособности урон от Игнис всех членов команды усиливается на 18% на 50 сек.",
             "th": "การโจมตีทั้งหมดของ Red Rose จะเพิกเฉยต่อของ DEF 40% ของศัตรู หลัง Red Rose ใช้ไม้ตาย จะเสริมพลัง DMG เผาไหม้ของตัวละครทั้งทีม 18% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Rosy/T_Constellation_Rosy_A_06.png"
         }
       ],
       "bio": {
@@ -159416,7 +159553,8 @@
             "ru": "«Приторная сладость» дополнительно повышает получаемый врагами урон на 15%.",
             "th": "[หวานเกินพิกัด] ทำให้ DMG ที่ศัตรูได้รับเพิ่มขึ้นอีก 15%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cynthia/T_Constellation_Cynthia_A_01.png"
         },
         {
           "point": 2,
@@ -159473,7 +159611,8 @@
             "ru": "Эффективность заряда сверхспособности Синтии повышается на 30%. Длительность действия сверхспособности увеличивается до 8 сек., а на всех пораженных врагов непрерывно накладывается «Приторная сладость».",
             "th": "ประสิทธิภาพการชาร์จไม้ตายของ Cynthia เพิ่มขึ้น 30% ระยะเวลาไม้ตายเพิ่มเป็น 8 วินาที และทำให้ศัตรูที่โดนติดสถานะ [หวานเกินพิกัด] อย่างต่อเนื่อง"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cynthia/T_Constellation_Cynthia_A_245.png"
         },
         {
           "point": 3,
@@ -159509,7 +159648,8 @@
             "ru": "При использовании сверхспособности Синтии атака всех членов команды повышается на 15% на 50 сек.",
             "th": "หลัง Cynthia ใช้ไม้ตาย ATK ของตัวละครทั้งทีมจะเพิ่มขึ้น 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cynthia/T_Constellation_Cynthia_A_03.png"
         },
         {
           "point": 4,
@@ -159566,7 +159706,8 @@
             "ru": "Урон сверхспособности персонажа повышается на 30%.",
             "th": "DMG จากไม้ตายของตัวเองเพิ่มขึ้น 30%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cynthia/T_Constellation_Cynthia_A_245.png"
         },
         {
           "point": 5,
@@ -159602,7 +159743,8 @@
             "ru": "При использовании навыка Синтии «Усиленный удар в прыжке» урон всех членов команды повышается на 15% на 50 сек.",
             "th": "หลัง Cynthia ใช้ [สกิล - กระโดดโจมตีเสริมแกร่ง] DMG ของตัวละครทั้งทีมเพิ่มขึ้น 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cynthia/T_Constellation_Cynthia_A_245.png"
         },
         {
           "point": 6,
@@ -159638,7 +159780,8 @@
             "ru": "Во время 4-го удара базовой атаки Синтии получаемый ею урон снижается на 50%, а вражеские атаки не могут ее прервать. Если 4-й удар базовой атаки попадает по врагу с эффектом «Приторная сладость», дополнительно наносится урон от Альба 1 раз по 1%. На ближайших врагов действует стягивание.",
             "th": "เมื่อ Cynthia ใช้โจมตีปกติช่วงที่ 4 DMG ที่ตนเองได้รับจะลดลง 50% และจะไม่ถูกขัดจังหวะจากการโจมตีของศัตรู เมื่อโจมตีปกติช่วงที่ 4 ที่โดนศัตรูที่มี [หวานเกินพิกัด] จะสร้าง DMG ชำระล้างเพิ่มอีก 1 ครั้ง ครั้งละ 1% พร้อมใช้เอฟเฟกต์ดึงดูดศัตรูโดยรอบ"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Cynthia/T_Constellation_Cynthia_A_06.png"
         }
       ],
       "bio": {
@@ -168119,7 +168262,8 @@
             "ru": "При взрыве «Мучения» заряженной атакой Моргейн множитель крит. урона резонанса всех членов команды повышается на 36% на 50 сек.",
             "th": "เมื่อโจมตีชาร์จพลังของ Morgane จุดชนวน [ทุกข์ระทม] สำเร็จ ตัวคูณ CRIT สั่นพ้องของทั้งทีมเพิ่มขึ้น 36% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Morgane/T_Constellation_Morgane_A_01.png"
         },
         {
           "point": 2,
@@ -168155,7 +168299,8 @@
             "ru": "Когда Моргейн применяет тактическую атаку, пробивание сопротивления резонансу всех членов команды повышается на 7.5% на 50 сек.",
             "th": "หลัง Morgane ใช้สกิลจู่โจม การเจาะต้านทานสั่นพ้องของทั้งทีมเพิ่มขึ้น 7.5% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Morgane/T_Constellation_Morgane_A_245.png"
         },
         {
           "point": 3,
@@ -168191,7 +168336,8 @@
             "ru": "При использовании сверхспособности Моргейн всем членам команды мгновенно дается эффект «Неоспоримая истина». Итоговый урон взрыва от заряженной атаки Моргейн повышается на 42%.",
             "th": "เมื่อ Morgane ใช้ไม้ตาย จะมอบ [เผชิญหน้าความจริง] ให้ตัวละครทั้งทีมทันที และเพิ่ม DMG สุดท้ายจากการจุดชนวนท่าโจมตีชาร์จพลังของ Morgane 42%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Morgane/T_Constellation_Morgane_A_03.png"
         },
         {
           "point": 4,
@@ -168227,7 +168373,8 @@
             "ru": "Итоговый урон навыка Моргейн повышается на 42%.",
             "th": "DMG สุดท้ายจากสกิลของ Morgane เพิ่มขึ้น 42%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Morgane/T_Constellation_Morgane_A_245.png"
         },
         {
           "point": 5,
@@ -168263,7 +168410,8 @@
             "ru": "Когда Моргейн применяет заряженную атаку, множитель крит. урона резонанса всех персонажей команды повышается на 36% на 50 сек.",
             "th": "หลัง Morgane ใช้โจมตีชาร์จพลัง ตัวคูณ CRIT สั่นพ้องของทั้งทีมเพิ่มขึ้น 36% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Morgane/T_Constellation_Morgane_A_245.png"
         },
         {
           "point": 6,
@@ -168299,7 +168447,8 @@
             "ru": "Итоговый урон сверхспособности Моргейн повышается на 47%.",
             "th": "DMG สุดท้ายจากไม้ตายของ Morgane เพิ่มขึ้น 47%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Morgane/T_Constellation_Morgane_A_06.png"
         }
       ],
       "bio": {
@@ -176797,7 +176946,8 @@
             "ru": "При каждом наложении «Пронзительного взгляда» на врага урон повышается на 8% на 20 сек. Эффект суммируется до 2 раз. Дополнительные уровни обновляют длительность.",
             "th": "ทุกครั้งที่ทำให้ศัตรูติดสถานะ [เจาะจุดอ่อน] จะเพิ่ม DMG 8% เป็นเวลา 20 วินาที ซ้อนทับได้สูงสุด 2 ชั้น หากซ้อนทับซ้ำจะรีเซ็ตระยะเวลา"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Tinsley/T_Constellation_Tinsley_A_01.png"
         },
         {
           "point": 2,
@@ -176833,7 +176983,8 @@
             "ru": "Повышает итоговый урон тройного стального снаряда на 15%. Каждое попадание тройным стальным снарядом повышает урон следующей сверхспособности на 4%. Суммируется до 6 раз.",
             "th": "[กระสุนเหล็กสามนัด] จะเพิ่ม DMG สุดท้าย 15% ทุกครั้งที่ [กระสุนเหล็กสามนัด] โดนศัตรู DMG ไม้ตายครั้งถัดไปจะเพิ่มขึ้น 4% ซ้อนทับได้สูงสุด 6 ชั้น"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Tinsley/T_Constellation_Tinsley_A_245.png"
         },
         {
           "point": 3,
@@ -176869,7 +177020,8 @@
             "ru": "При активации артиллерийской формы урон повышается на 15% на 15 сек. Дополнительные уровни обновляют длительность.",
             "th": "เมื่อเข้าสู่ [โหมดปืนใหญ่] จะเพิ่ม DMG 15% เป็นเวลา 15 วินาที หากซ้อนทับซ้ำจะรีเซ็ตระยะเวลา"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Tinsley/T_Constellation_Tinsley_A_03.png"
         },
         {
           "point": 4,
@@ -176905,7 +177057,8 @@
             "ru": "После выполнения тактической атаки атака повышается на 15% на 20 сек.",
             "th": "หลังใช้สกิลจู่โจม ATK จะเพิ่มขึ้น 15% เป็นเวลา 20 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Tinsley/T_Constellation_Tinsley_A_245.png"
         },
         {
           "point": 5,
@@ -176941,7 +177094,8 @@
             "ru": "При использовании тяжелого композитного снаряда урон от Альба всех членов команды повышается на 15% на 50 сек.",
             "th": "หลังใช้ [ยิงกระสุนหนักอัลลอย] ทั้งทีมจะเพิ่ม DMG ชำระล้าง 15% เป็นเวลา 50 วินาที"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Tinsley/T_Constellation_Tinsley_A_245.png"
         },
         {
           "point": 6,
@@ -176977,7 +177131,8 @@
             "ru": "При попадании любым заряженным коронным приемом урон повышается на 25% на 20 сек. Дополнительные уровни обновляют длительность. Итоговый урон сверхспособности повышается на 20%.",
             "th": "เมื่อโจมตีต่อยอดชาร์จพลังใด ๆ โดนศัตรู จะเพิ่ม DMG 25% เป็นเวลา 20 วินาที หากซ้อนทับซ้ำจะรีเซ็ตระยะเวลา ไม้ตายจะเพิ่ม DMG สุดท้าย 20%"
           },
-          "icon": "/icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.png"
+          "icon": null,
+          "art": "/icons/ConstellationArt/Tinsley/T_Constellation_Tinsley_A_06.png"
         }
       ],
       "bio": {

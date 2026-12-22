@@ -2296,7 +2296,7 @@ for (const sampleRoute of [
     }
   }
 
-  // 3) Rex (1503) & Cynthia II (1505) Persona attributes
+  // 3) Rex (1503), Cynthia II (1505), & Track A Persona showcase gates (21 chars × 6 stages, 79 diamond arts, 0 white-cross)
   const c1503Html = readDistHtml('characters/1503/index.html') || '';
   const c1503Visible = c1503Html.replace(/<script[\s\S]*?<\/script>/gi, '');
   if (c1503Visible.includes('ATK_ElementDamage_Spec')) {
@@ -2305,9 +2305,55 @@ for (const sampleRoute of [
   if (!c1503Visible.includes('谐振抗性穿透') || !c1503Visible.includes('+8%') || !c1503Visible.includes('+15%')) {
     semanticErrors.push('characters/1503/index.html missing Resonance RES Penetration +8% / +15%');
   }
-  const c1505Visible = (readDistHtml('characters/1505/index.html') || '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  const c1503AttrRows = (c1503Visible.match(/class="persona-attr-row"/g) || []).length;
+  if (c1503AttrRows !== 2) {
+    semanticErrors.push(`characters/1503/index.html expected 2 persona-attr-row (II & VI), got ${c1503AttrRows}`);
+  }
+  const c1505Html = readDistHtml('characters/1505/index.html') || '';
+  const c1505Visible = c1505Html.replace(/<script[\s\S]*?<\/script>/gi, '');
   if (!c1505Visible.includes('+30%')) {
     semanticErrors.push('characters/1505/index.html missing +30% persona bonus');
+  }
+  const c1505AttrRows = (c1505Visible.match(/class="persona-attr-row"/g) || []).length;
+  if (c1505AttrRows !== 2) {
+    semanticErrors.push(`characters/1505/index.html expected 2 persona-attr-row (II & IV), got ${c1505AttrRows}`);
+  }
+  for (const suffix of ['01', '245', '03', '06']) {
+    if (!c1505Html.includes(`T_Constellation_Cynthia_A_${suffix}.webp`) || !c1505Html.includes(`T_Constellation_Cynthia_A_${suffix}-full.webp`)) {
+      semanticErrors.push(`characters/1505/index.html missing Cynthia constellation art ${suffix} or -full.webp`);
+    }
+  }
+  if (exactDistFiles.has('icons/sprites/CommonSubModule/CharacterShow/Tab/T_Icon_Constellation_1.webp')) {
+    semanticErrors.push('dist still contains deprecated white-cross placeholder T_Icon_Constellation_1.webp');
+  }
+  const personaCharFiles = htmlFiles
+    .map((f) => path.relative(distRoot, f).replace(/\\/g, '/'))
+    .filter((rel) => /^characters\/\d+\/index\.html$/.test(rel));
+  for (const rel of personaCharFiles) {
+    const html = readDistHtml(rel) || '';
+    if (html.includes('T_Icon_Constellation_1')) {
+      semanticErrors.push(`${rel} references deprecated T_Icon_Constellation_1 placeholder`);
+    }
+    if (!html.includes('data-persona-root')) {
+      semanticErrors.push(`${rel} missing CharacterPersona root [data-persona-root]`);
+    }
+    for (let pt = 1; pt <= 6; pt += 1) {
+      if (!html.includes(`id="char-persona-${pt}"`)) {
+        semanticErrors.push(`${rel} missing deep-link anchor id="char-persona-${pt}"`);
+      }
+    }
+    if (!html.includes('/icons/ConstellationArt/') || !html.includes('-full.webp')) {
+      semanticErrors.push(`${rel} missing verified ConstellationArt WebP or lightbox -full.webp`);
+    }
+    if (!html.includes('T_Constellation_Icon_Activated_1.webp')) {
+      semanticErrors.push(`${rel} missing Roman numeral gold badge T_Constellation_Icon_Activated_1.webp`);
+    }
+  }
+  if (c1001Html && (!c1001Html.includes('T_Constellation_Munin_A_01.webp') || !c1001Html.includes('T_Constellation_Munin_A_245.webp'))) {
+    semanticErrors.push('characters/1001/index.html missing Munin constellation diamond art');
+  }
+  if (c1002Html && (!c1002Html.includes('T_Constellation_Hugin_A_01.webp') || !c1002Html.includes('T_Constellation_Munin_A_245.webp') || !c1002Html.includes('href="/items/11801001/"'))) {
+    semanticErrors.push('characters/1002/index.html missing Hugin/Munin constellation art or shared trait link /items/11801001/');
   }
 
   // 4) Lauren (1006) & 3 other chars talent pages: ATK_Pursue_BreakDEF flat 50 + skill backlink

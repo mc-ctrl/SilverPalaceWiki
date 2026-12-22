@@ -5,6 +5,7 @@ import SkillAttacks from '../SkillAttacks.astro';
 import CharacterHilbertSection from '../CharacterHilbertSection.astro';
 import CharacterReactorSection from '../CharacterReactorSection.astro';
 import CharacterCityAffairsSection from '../CharacterCityAffairsSection.astro';
+import CharacterPersona from '../CharacterPersona.astro';
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
@@ -49,11 +50,7 @@ import {
   equestrianBannedCharSet,
   equestrianQuestTracksByCharId,
 } from '../../data/cityAffairs';
-import {
-  attributeNameOf,
-  formatAttributeValueCompact,
-  numLocale,
-} from '../../data/attributeRules';
+import { numLocale } from '../../data/attributeRules';
 import { elementByIdNum } from '../../data/elements';
 import {
   acquaintanceHref,
@@ -235,10 +232,6 @@ const skillExtBannerBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].skillExtended
 const skillToTalentBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].skillToTalentLink);
 const skinVfxBadgeBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].skinBattleVfxLabel);
 const skinUnknownBadgeBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].skinUnknownScopeLabel);
-const traitItemLabelBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaTraitItemLabel);
-const traitSharedNoteBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaTraitSharedNote);
-const awakenItemExists = Boolean(character.awaken_item_id && itemById.has(character.awaken_item_id));
-const isSharedProtagonistTrait = character.id === 1002 && character.awaken_item_id === 11801001;
 const charAutoWear = autoWearForCharacter(character.id);
 const autoWearAnchorBind = charAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].anchorAutoWear) : null;
 const autoWearTitleBind = charAutoWear ? p.tf((l) => EQUIPMENT_STRINGS[l].autoWearSectionTitle) : null;
@@ -1154,49 +1147,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
   )}
 
   {character.persona.length > 0 && (
-    <section id="char-persona" class="char-anchor-section">
-      <div class="section-title">
-        <h2 data-i18n="personaLabel">{ui.personaLabel}</h2>
-      </div>
-      {awakenItemExists && (
-        <div class="persona-trait-bar">
-          <span class="persona-trait-bar__label" {...traitItemLabelBind.attrs}>{traitItemLabelBind.text}</span>
-          <ItemLink itemId={character.awaken_item_id} p={p} />
-          {isSharedProtagonistTrait && (
-            <span class="planner-note" {...traitSharedNoteBind.attrs}>{traitSharedNoteBind.text}</span>
-          )}
-        </div>
-      )}
-      <div class="item-grid">
-        {character.persona.map((node) => {
-          const pNameBind = p.t(node.names);
-          const pDescBind = p.th(node.descriptions);
-          return (
-            <div class="card persona-card">
-              <p class="eyebrow">
-                <span data-i18n="personaLabel">{ui.personaLabel}</span> {toRoman(node.point)}
-              </p>
-              <h3 class="effect-name" style="margin: 0 0 8px" {...pNameBind.attrs}>{pNameBind.text}</h3>
-              <p class="prose" {...pDescBind.attrs} set:html={pDescBind.html} />
-              {node.attributes && node.attributes.length > 0 && (
-                <div class="tags" style="margin-top: 10px">
-                  {node.attributes.map((bonus) => {
-                    const bName = p.tf((l) => attributeNameOf(bonus.key, l));
-                    const bValBind = p.tf((l) => `+${formatAttributeValueCompact(bonus.key, bonus.value, l)}`);
-                    return (
-                      <span class="tag">
-                        <span {...bName.attrs}>{bName.text}</span>{' '}
-                        <span class="mono-num" {...bValBind.attrs}>{bValBind.text}</span>
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </section>
+    <CharacterPersona character={character} p={p} toRoman={toRoman} />
   )}
 
   {motives.length > 0 && (
@@ -1557,6 +1508,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
 
   <script>
     import '../../scripts/tabs-a11y';
+    import '../../scripts/character-persona';
 
     // 0. 静态数字随语言本地化（C1）
     const NUM_LOC: Record<string, string> = {

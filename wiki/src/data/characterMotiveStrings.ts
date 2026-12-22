@@ -78,6 +78,13 @@ export interface CharacterMotiveLocalePack {
   sourceRecordedEmpty: string;
   personaTraitItemLabel: string;
   personaTraitSharedNote: string;
+  personaViewStepper: string;
+  personaViewGrid: string;
+  personaStageFmt: string;
+  personaCopyLink: string;
+  personaLinkCopied: string;
+  personaZoomArt: string;
+  personaTabsAriaLabel: string;
   traitItemRoleHeading: string;
   traitItemSharedNote: string;
   choiceBoxMotivesHeading: string;
@@ -171,6 +178,13 @@ const ZH: CharacterMotiveLocalePack = {
   sourceRecordedEmpty: '当前资料未收录具体获取来源。',
   personaTraitItemLabel: '本性觉醒特质',
   personaTraitSharedNote: '当前客户端配置表中，海基与雾宁均读取同一特质道具（#11801001）。',
+  personaViewStepper: '逐阶阅读',
+  personaViewGrid: '六阶对照',
+  personaStageFmt: '第 {roman} 本性',
+  personaCopyLink: '复制本阶链接',
+  personaLinkCopied: '已复制',
+  personaZoomArt: '放大查看本性原画',
+  personaTabsAriaLabel: '角色本性阶数选择',
   traitItemRoleHeading: '用于角色本性觉醒',
   traitItemSharedNote: '客户端角色表中，雾宁与海基当前均配置消耗本特质道具。',
   choiceBoxMotivesHeading: '礼盒内可选动机',
@@ -263,6 +277,13 @@ const EN: CharacterMotiveLocalePack = {
   sourceRecordedEmpty: 'No acquisition source recorded in current data.',
   personaTraitItemLabel: 'Persona Awakening Trait',
   personaTraitSharedNote: 'In current client tables, both Hugin and Munin reference the same Trait item (#11801001).',
+  personaViewStepper: 'Step-by-Step',
+  personaViewGrid: 'Compare All 6',
+  personaStageFmt: '{label} {roman}',
+  personaCopyLink: 'Copy stage link',
+  personaLinkCopied: 'Copied',
+  personaZoomArt: 'View full Psyche artwork',
+  personaTabsAriaLabel: 'Character Psyche stages',
   traitItemRoleHeading: 'Persona Awakening Material For',
   traitItemSharedNote: 'In current client tables, both Munin and Hugin reference this Trait item.',
   choiceBoxMotivesHeading: 'Selectable Motives in Bundle',
@@ -348,6 +369,13 @@ const ZHTW: CharacterMotiveLocalePack = {
   sourceRecordedEmpty: '目前資料未收錄具體取得來源。',
   personaTraitItemLabel: '本性覺醒特質',
   personaTraitSharedNote: '目前客戶端設定表中，海基與霧寧均讀取同一特質道具（#11801001）。',
+  personaViewStepper: '逐階閱讀',
+  personaViewGrid: '六階對照',
+  personaStageFmt: '第 {roman} 本性',
+  personaCopyLink: '複製本階連結',
+  personaLinkCopied: '已複製',
+  personaZoomArt: '放大檢視本性原畫',
+  personaTabsAriaLabel: '角色本性階數選擇',
   traitItemRoleHeading: '用於角色本性覺醒',
   traitItemSharedNote: '客戶端角色表中，霧寧與海基目前均設定消耗本特質道具。',
   choiceBoxMotivesHeading: '禮盒內可選動機',
@@ -430,6 +458,13 @@ const JA: CharacterMotiveLocalePack = {
   sourceRecordedEmpty: '現在収録されている入手方法はありません。',
   personaTraitItemLabel: '本性覚醒アイテム',
   personaTraitSharedNote: '現行クライアント表ではフギン・ムニン共に #11801001 を参照します。',
+  personaViewStepper: '段階別表示',
+  personaViewGrid: '全6段階比較',
+  personaStageFmt: '{label} {roman}',
+  personaCopyLink: 'リンクをコピー',
+  personaLinkCopied: 'コピー済',
+  personaZoomArt: 'イラストを拡大表示',
+  personaTabsAriaLabel: '心象深度の段階選択',
   traitItemRoleHeading: '対応キャラの本性覚醒',
   traitItemSharedNote: '現行クライアント表ではムニンとフギンの両方が本アイテムを参照します。',
   choiceBoxMotivesHeading: 'パック内選択可能モーティヴ',
@@ -515,6 +550,13 @@ const KO: CharacterMotiveLocalePack = {
   sourceRecordedEmpty: '현재 데이터에 기록된 획득처가 없습니다.',
   personaTraitItemLabel: '본성 각성 특질',
   personaTraitSharedNote: '현재 클라이언트 표에서 후긴과 무닌은 모두 #11801001을 참조합니다.',
+  personaViewStepper: '단계별 보기',
+  personaViewGrid: '6단계 비교',
+  personaStageFmt: '{label} {roman}',
+  personaCopyLink: '단계 링크 복사',
+  personaLinkCopied: '복사됨',
+  personaZoomArt: '원화 크게 보기',
+  personaTabsAriaLabel: '캐릭터 천성 단계 선택',
   traitItemRoleHeading: '본성 각성 대상 캐릭터',
   traitItemSharedNote: '현재 클라이언트 표에서 무닌과 후긴 모두 이 특질 아이템을 참조합니다.',
   choiceBoxMotivesHeading: '상자 내 선택 가능 동기',
@@ -559,6 +601,11 @@ const DE: CharacterMotiveLocalePack = {
   viewMotiveDetailCta: 'Motiv-Wachstum & Resonanz anzeigen →',
   charSearchPlaceholder: 'Name, Titel, ID oder Fähigkeit suchen…',
   motiveSearchPlaceholder: 'Name, ID, Nebenwert oder Effekt suchen…',
+  personaViewStepper: 'Stufenansicht',
+  personaViewGrid: 'Alle 6 vergleichen',
+  personaCopyLink: 'Stufenlink kopieren',
+  personaLinkCopied: 'Kopiert',
+  personaZoomArt: 'Artwork vergrößern',
   searchAltItemLabel: 'Item',
 };
 
@@ -585,6 +632,11 @@ const ES: CharacterMotiveLocalePack = {
   viewMotiveDetailCta: 'Ver crecimiento y resonancia del motivo →',
   charSearchPlaceholder: 'Buscar nombre, título, ID o habilidad…',
   motiveSearchPlaceholder: 'Buscar nombre, ID, subatributo o efecto…',
+  personaViewStepper: 'Paso a paso',
+  personaViewGrid: 'Comparar las 6',
+  personaCopyLink: 'Copiar enlace de etapa',
+  personaLinkCopied: 'Copiado',
+  personaZoomArt: 'Ampliar ilustración',
   searchAltItemLabel: 'Objeto',
 };
 
@@ -611,6 +663,11 @@ const FR: CharacterMotiveLocalePack = {
   viewMotiveDetailCta: 'Voir croissance et résonance du motif →',
   charSearchPlaceholder: 'Rechercher nom, titre, ID ou compétence…',
   motiveSearchPlaceholder: 'Rechercher nom, ID, attribut ou effet…',
+  personaViewStepper: 'Étape par étape',
+  personaViewGrid: 'Comparer les 6',
+  personaCopyLink: 'Copier le lien',
+  personaLinkCopied: 'Copié',
+  personaZoomArt: 'Agrandir l’illustration',
   searchAltItemLabel: 'Objet',
 };
 
@@ -636,6 +693,11 @@ const ID: CharacterMotiveLocalePack = {
   viewMotiveDetailCta: 'Lihat Pertumbuhan & Resonansi Motif →',
   charSearchPlaceholder: 'Cari nama, gelar, ID, atau skill…',
   motiveSearchPlaceholder: 'Cari nama, ID, sub-stat, atau efek…',
+  personaViewStepper: 'Per Tahap',
+  personaViewGrid: 'Bandingkan 6',
+  personaCopyLink: 'Salin tautan tahap',
+  personaLinkCopied: 'Disalin',
+  personaZoomArt: 'Perbesar ilustrasi',
   searchAltItemLabel: 'Item',
 };
 
@@ -662,6 +724,11 @@ const PT: CharacterMotiveLocalePack = {
   viewMotiveDetailCta: 'Ver crescimento e ressonância do motivo →',
   charSearchPlaceholder: 'Buscar nome, título, ID ou habilidade…',
   motiveSearchPlaceholder: 'Buscar nome, ID, subatributo ou efeito…',
+  personaViewStepper: 'Por Etapa',
+  personaViewGrid: 'Comparar 6',
+  personaCopyLink: 'Copiar link da etapa',
+  personaLinkCopied: 'Copiado',
+  personaZoomArt: 'Ampliar ilustração',
   searchAltItemLabel: 'Item',
 };
 
@@ -688,6 +755,11 @@ const RU: CharacterMotiveLocalePack = {
   viewMotiveDetailCta: 'Рост, возвышение и резонанс мотива →',
   charSearchPlaceholder: 'Поиск по имени, титулу, ID или навыку…',
   motiveSearchPlaceholder: 'Поиск по имени, ID, доп. стате или эффекту…',
+  personaViewStepper: 'По этапам',
+  personaViewGrid: 'Сравнить все 6',
+  personaCopyLink: 'Скопировать ссылку',
+  personaLinkCopied: 'Скопировано',
+  personaZoomArt: 'Увеличить иллюстрацию',
   searchAltItemLabel: 'Предмет',
 };
 
@@ -713,6 +785,11 @@ const TH: CharacterMotiveLocalePack = {
   viewMotiveDetailCta: 'ดูการเติบโตและสั่นพ้องของแรงจูงใจ →',
   charSearchPlaceholder: 'ค้นหาชื่อ ฉายา ID หรือสกิล…',
   motiveSearchPlaceholder: 'ค้นหาชื่อ ID ค่าสถานะรอง หรือเอฟเฟกต์…',
+  personaViewStepper: 'ทีละขั้น',
+  personaViewGrid: 'เทียบทั้ง 6 ขั้น',
+  personaCopyLink: 'คัดลอกลิงก์ขั้นนี้',
+  personaLinkCopied: 'คัดลอกแล้ว',
+  personaZoomArt: 'ขยายภาพอาร์ตเวิร์ก',
   searchAltItemLabel: 'ไอเทม',
 };
 

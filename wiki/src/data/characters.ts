@@ -148,6 +148,12 @@ export interface PersonaNode {
   names: LocalizedText;
   descriptions: LocalizedText;
   icon: string | null;
+  art?: string | null;
+}
+
+export interface PersonaBadgePair {
+  normal: string | null;
+  selected: string | null;
 }
 
 export interface BioEntry {
@@ -416,6 +422,7 @@ export interface CharactersData {
   identities: IdentityDef[];
   tags: TagDef[];
   attributes: AttributeDef[];
+  persona_badges?: Record<string, PersonaBadgePair>;
   level_growth_table: CharacterLevelGrowth[];
   break_world_limits: Record<string, number | null>;
   affinity_rules?: AffinityRules;
@@ -437,6 +444,8 @@ if (!Array.isArray(charactersData.level_growth_table) || charactersData.level_gr
 }
 
 export const characterLevelGrowthTable = charactersData.level_growth_table;
+export const personaBadges: Record<string, PersonaBadgePair> = charactersData.persona_badges ?? {};
+export const PERSONA_TITLE_ICON = '/icons/Title/T_Title_Character_Constellation.png';
 const charGrowthByKey = new Map<string, CharacterLevelGrowth>(
   characterLevelGrowthTable.map((row) => [`${row.break_level}:${row.level}`, row]),
 );

@@ -22,6 +22,17 @@ const outputDir = path.join(projectRoot, 'WikiOutput');
 const iconRoot = path.join(projectRoot, 'Data', 'UI', 'Common', 'Atlas', 'Icon');
 const spritesRoot = path.join(projectRoot, 'Data', 'UI', 'Common', 'Atlas', 'Sprites');
 const atlasRoot = path.join(projectRoot, 'Data', 'UI', 'Common', 'Atlas');
+const constellationArtRoot = path.join(
+  projectRoot,
+  'Data',
+  'ArtRes',
+  'SeqRes',
+  'Chapter001',
+  'AssetRes',
+  'EnvRes',
+  'CharacterShow',
+  'ConstellationStarTexture',
+);
 const publicRoot = path.join(wikiRoot, 'public');
 const publicIconDir = path.join(wikiRoot, 'public', 'icons');
 const publicOptDir = path.join(wikiRoot, 'public', 'icons-opt');
@@ -158,6 +169,7 @@ const hardcodedIcons = [
   ['Title/icon_title_MemoryPalace.png', 'Title/icon_title_MemoryPalace.png'],
   ['Title/icon_title_affinity.png', 'Title/icon_title_affinity.png'],
   ['Title/icon_title_Carrier_Pigeon.png', 'Title/icon_title_Carrier_Pigeon.png'],
+  ['Title/T_Title_Character_Constellation.png', 'Title/T_Title_Character_Constellation.png'],
   ['Sprites/CommonSubModule/LetterUI/T_LetterUI_Img_Sealing_Wax.png', 'sprites/CommonSubModule/LetterUI/T_LetterUI_Img_Sealing_Wax.png'],
   ['Sprites/CommonSubModule/LetterUI/T_LetterUI_Stamp_01.png', 'sprites/CommonSubModule/LetterUI/T_LetterUI_Stamp_01.png'],
   ['Sprites/CommonSubModule/CharacterShow/Tab/icon_role_nengli_01.png', 'sprites/CommonSubModule/CharacterShow/Tab/icon_role_nengli_01.png'],
@@ -199,6 +211,10 @@ for (const [srcRel, destRel] of hardcodedIcons) {
 function resolveIconSource(rel) {
   const hc = hardcodedSourceMap.get(rel);
   if (hc && existsSync(hc)) return hc;
+  if (rel.startsWith('ConstellationArt/')) {
+    const fromConstellationArt = path.join(constellationArtRoot, rel.slice('ConstellationArt/'.length));
+    return existsSync(fromConstellationArt) ? fromConstellationArt : null;
+  }
   const direct = path.join(iconRoot, rel);
   if (existsSync(direct)) return direct;
   if (rel.startsWith('sprites/')) {
@@ -238,7 +254,7 @@ function isFresh(src, dest) {
 
 // Tiered WebP encoding policy — keep FULL_ART_PREFIXES strictly aligned with src/data/paths.ts -> FULL_ART_PREFIXES!
 const DISPLAY_RULES = [
-  // 8 large artwork prefixes (emit both display WebP and high-res *-full.webp for Lightbox)
+  // 9 large artwork prefixes (emit both display WebP and high-res *-full.webp for Lightbox)
   { prefix: 'Character/Bg/', maxWidth: 1600, quality: 84, alpha: false, full: { maxWidth: 1920, quality: 90, alpha: false } },
   { prefix: 'Character/GachaResultCharacter/', maxWidth: 960, quality: 86, alpha: true, full: { maxWidth: 1920, quality: 90, alpha: true } },
   { prefix: 'Character/GachaResultCharacter_New/', maxWidth: 420, quality: 84, alpha: true, full: { maxWidth: 1440, quality: 90, alpha: true } },
@@ -247,6 +263,7 @@ const DISPLAY_RULES = [
   { prefix: 'Character/GachaResultWeapon_BG/', maxWidth: 484, quality: 84, alpha: true, full: { maxWidth: 1440, quality: 90, alpha: true } },
   { prefix: 'AffinityUI/Photo/', maxWidth: 960, quality: 86, alpha: false, full: { maxWidth: 1280, quality: 92, alpha: false } },
   { prefix: 'AffinityUI/OutDoor/T_AffinityUI_OutDoor_CG_', maxWidth: 960, quality: 84, alpha: false, full: { maxWidth: 1920, quality: 90, alpha: false } },
+  { prefix: 'ConstellationArt/', maxDim: 512, quality: 86, alpha: true, full: { maxWidth: 1024, quality: 90, alpha: true } },
   // Medium artwork & scene backdrops
   { prefix: 'sprites/CommonSubModule/SubModule_AffinityUI/Date/', maxDim: 720, quality: 86, alpha: false },
   { prefix: 'Character/SkinDisplayIcon/', maxDim: null, quality: 88, alpha: true },
