@@ -65,6 +65,48 @@
   ],
   "entries": [
     {
+      "id": "2026-12-22-character-persona-showcase",
+      "gameVersion": "1.0.0.36",
+      "date": "2026-12-22",
+      "type": "refactor",
+      "modules": [
+        "characters"
+      ],
+      "title": {
+        "zh": "重构角色本性展示：接入 79 张中央菱形原画与金银圆章、新增逐阶阅读/六阶对照双视图与单阶深链",
+        "en": "Rebuilt Character Psyche Showcase: 79 Diamond Artworks, Gold/Silver Roman Badges, Step-by-Step & Compare-All-6 Dual Views, and Per-Stage Deep Links"
+      },
+      "summary": {
+        "zh": "全面重构 21 名实装角色详情页的「本性」区块：清除陈旧白叉占位图并接入全套 79 张透明菱形中央原画（支持灯箱高清原图查看）、12 张金/银罗马圆章与官方标题纹章；推出默认「逐阶阅读」与一键「六阶对照」双视图，按容器宽度三档自适应且支持单阶锚点直达与无脚本/打印全六阶可读。",
+        "en": "Rebuilt the Psyche section across all 21 playable Character pages: removed the broken placeholder icon and integrated all 79 verified transparent diamond artworks (with full-resolution Lightbox zoom), 12 gold/silver Roman numeral badges, and the official section emblem; introduced Step-by-Step and Compare All 6 dual views powered by container queries, per-stage deep-link anchors, and no-JS/print fallbacks."
+      },
+      "highlights": [
+        {
+          "zh": "79 张真实菱形原画与金银圆章全覆盖：基于客户端配置表按角色与阶数精准绑定全部 126 个本性节点对应的 79 张透明菱形原画（导出展示版与 1024×1024 灯箱高清版），同步接入 1–6 阶金/银罗马圆章与官方标题纹章，彻底清理历史白叉占位资源。",
+          "en": "All 79 diamond artworks & Roman badges wired from client config: bound every character's 6 Psyche stages (126 nodes) to their exact transparent diamond artwork (display + 1024×1024 Lightbox full WebP), integrated gold/silver Roman numeral badges and the official emblem, and pruned the legacy placeholder icon."
+        },
+        {
+          "zh": "逐阶阅读 / 六阶对照双视图与零闪烁切阶：桌面端默认三栏「逐阶阅读」（左列金银圆章轴、中央菱形原画带几何细框与灯箱放大、右列正文/直接属性与下方紧凑觉醒特质行），相邻阶共用同一纹理（如 II/IV/V）切换零闪烁；支持一键切至「六阶对照」横向比较，并按容器宽度自动切换三栏、两栏与移动端折叠手风琴。",
+          "en": "Dual Step-by-Step & Compare All 6 views with flicker-free switching: desktop defaults to a 3-column game-inspired showcase with instant switching to a compact 6-card comparison grid; switching across stages sharing the same texture (e.g. II/IV/V) keeps artwork steady with zero flicker, while container queries adapt seamlessly across wide, medium, and mobile accordion layouts."
+        },
+        {
+          "zh": "单阶深链分享、无障碍与 12 语全适配：新增 #char-persona-1 至 #char-persona-6 单阶锚点与一键复制链接，支持初次打开、浏览器后退与 hashchange 自动展开定位；补齐 12 语界面标签与双主题浅色圆章衬底，支持键盘方向键/Home/End 导航及无脚本/打印完整阅读全部六阶。",
+          "en": "Per-stage deep links, accessibility & 12-language polish: added #char-persona-1 through #char-persona-6 anchors with one-click copy links, automatic expand-and-scroll on initial load/back/hashchange, full 12-language UI labels, light-theme dark badge backing, keyboard Arrow/Home/End tab navigation, and full 6-stage readability without JavaScript or in print."
+        }
+      ],
+      "links": [
+        { "href": "/characters/", "moduleKey": "characters" },
+        { "href": "/characters/1505/#char-persona", "moduleKey": "characters" }
+      ],
+      "commits": [
+        {
+          "hash": "7ff5cd8221edd13a0ad80b912846e35dc1ce3e79",
+          "short": "7ff5cd8",
+          "committedAt": "2026-12-22T14:32:45+08:00"
+        }
+      ]
+    },
+    {
       "id": "2026-12-22-equipment-overhaul",
       "gameVersion": "1.0.0.36",
       "date": "2026-12-22",
@@ -1228,6 +1270,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "c6bf3bca52d99ba76c1d7abe96bb81c950026e9b",
+      "short": "c6bf3bc",
+      "reason": "Changelog sync commit only"
+    },
     {
       "hash": "20b9b082eae015c81dd9377deda8a6d2fc549563",
       "short": "20b9b08",
