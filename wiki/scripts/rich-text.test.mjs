@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   renderRichText as render,
   stripRichText as strip,
+  resolveInlineText,
   renderDialogueRichText as renderDlg,
 } from '../src/data/richText.ts';
 
@@ -107,4 +108,16 @@ test('红藤秘弈全套花色/印记/版本/超链接富文本无裸标签泄�
   assert.match(html, /rt-green.*羽毛/);
   assert.match(html, /data-term-id="300"/);
   assert.match(html, /data-term-id="311"/);
+});
+
+test('<Gender> 显式 M/F 解析与默认 M 向后兼容（雾宁 F / 海基 M 德法文）', () => {
+  const deTitle = '<Gender M={Detektiv} F={Detektivin}>';
+  const frIntro = 'Prêt<Gender M={} F={e}> à agir ? <Gender M={prêt} F={prête}>';
+  assert.equal(resolveInlineText(deTitle), 'Detektiv');
+  assert.equal(resolveInlineText(deTitle, { gender: 'M' }), 'Detektiv');
+  assert.equal(resolveInlineText(deTitle, { gender: 'F' }), 'Detektivin');
+  assert.equal(strip(frIntro, { gender: 'M' }), 'Prêt à agir ? prêt');
+  assert.equal(strip(frIntro, { gender: 'F' }), 'Prête à agir ? prête');
+  assert.equal(render(deTitle, { gender: 'F' }), 'Detektivin');
+  assert.equal(render(frIntro, { gender: 'F' }), 'Prête à agir ? prête');
 });

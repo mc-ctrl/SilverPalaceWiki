@@ -2,24 +2,44 @@
 import Base from '../../layouts/Base.astro';
 import ItemLink from '../ItemLink.astro';
 import LevelStatSlider from '../LevelStatSlider.astro';
+import CultivationPlanner from '../CultivationPlanner.astro';
 import MaterialGallery, { type GalleryItem } from '../MaterialGallery.astro';
 import { UI, fmt, type Strings } from '../../data/i18n';
+import { CHARACTER_MOTIVE_STRINGS } from '../../data/characterMotiveStrings';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
-  motives,
+  motivesByDefaultOrder,
   identityName,
   textOf,
   motiveName,
-  motiveLevelStats,
+  motiveStatNumbers,
+  motiveTierRangesOf,
   motiveLevelUpCosts,
   motiveExpMaterials,
-  motiveSubAttribute,
+  motiveSubAttributeAtRefine,
+  motiveChoiceBoxesOf,
+  isSouvenirMotive,
+  motiveTypeLabel,
 } from '../../data/motives';
 import { stripRichText } from '../../data/richText';
 import { numLocale } from '../../data/attributeRules';
 import { itemById } from '../../data/items';
-import { decomposeExpFilled, identityIcon } from '../../data/characters';
-import { assetUrl, fullArtUrl, motiveHref, moduleHref, optArtUrl, cityAffairsExchangeTabHref } from '../../data/paths';
+import {
+  charactersByIdentity,
+  characterName,
+  decomposeExpOptimal,
+  identityIcon,
+} from '../../data/characters';
+import {
+  assetUrl,
+  characterHref,
+  fullArtUrl,
+  itemHref,
+  motiveHref,
+  moduleHref,
+  optArtUrl,
+  cityAffairsExchangeTabHref,
+} from '../../data/paths';
 import { exchangeByItemId } from '../../data/cityAffairs';
 import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 
@@ -31,10 +51,17 @@ interface Props {
 const { path, id } = Astro.props;
 const ui = UI.zh;
 const p = new PageI18nCollector();
-const index = motives.findIndex((entry) => entry.ID === id);
-const motive = motives[index];
-const prev = index > 0 ? motives[index - 1] : null;
-const next = index < motives.length - 1 ? motives[index + 1] : null;
+
+// B6：详情页上下翻页统一采用列表默认排序（星级降序、ID 升序）
+const index = motivesByDefaultOrder.findIndex((entry) => entry.ID === id);
+const motive = motivesByDefaultOrder[index];
+const prev = index > 0 ? motivesByDefaultOrder[index - 1] : null;
+const next = index < motivesByDefaultOrder.length - 1 ? motivesByDefaultOrder[index + 1] : null;
+
+const isSouvenir = isSouvenirMotive(motive);
+const canBeLevelUpCost = motive.UsageRules.can_be_level_up_cost;
+const canDecompose = motive.UsageRules.can_decompose;
+
 const nameKey = p.keyFn((l) => motiveName(motive, l));
 const name = motiveName(motive, 'zh');
 const nameAttrs = nameKey !== undefined ? { 'data-t': String(nameKey) } : {};
@@ -43,67 +70,124 @@ const description = textOf(motive.Description, 'zh');
 const descBind = description ? p.th(motive.Description) : null;
 const identBind = p.tf((l) => identityName(motive.Identity, l));
 const identIcon = identityIcon(motive.Identity);
-const subAttr = motiveSubAttribute(motive, 'zh');
-const subAttrNameBind = subAttr
-  ? p.tf((l) => motiveSubAttribute(motive, l)?.name ?? subAttr.name)
+const souvenirBadgeBind = isSouvenir ? p.tf((l) => motiveTypeLabel(2, l)) : null;
+const souvenirNoteBind = isSouvenir
+  ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].deepMotiveCapNote)
   : null;
+
 const numFmt = new Intl.NumberFormat(numLocale('zh'));
-const milestoneLevels = new Set<number>([1, 80, 20, 30, 40, 50, 60, 70]);
+const milestoneLevels = new Set<number>([1, 20, 30, 40, 50, 60, 70, 80]);
+
 const statRows = [
-  { icon: motive.BaseStatIcons?.MAXHP ?? null, label: ui.statMAXHP, i18n: 'statMAXHP' as const },
-  { icon: motive.BaseStatIcons?.ATK ?? null, label: ui.statATK, i18n: 'statATK' as const },
+  { icon: motive.BaseStatIcons?.MAXHP ?? null, label: ui.statMAXHP, i18n: 'statMAXHP' as const, format: 'flat' as const },
+  { icon: motive.BaseStatIcons?.ATK ?? null, label: ui.statATK, i18n: 'statATK' as const, format: 'flat' as const },
 ];
-/**
- * 升格档位范围：按 BreakLevel 分组取各档 min/max，区间**在边界重叠**
- * （如 20 级在等阶 0 与 1 均可选）；边界双行数值不同（20 级等阶 0/1 为
- * 554.4/727.2），精确值经 tierValues 覆盖下发。
- */
-const byTier = new Map<number, { min: number; max: number }>();
-for (const growth of motive.LevelGrowth) {
-  const cur = byTier.get(growth.BreakLevel) ?? { min: Infinity, max: -Infinity };
-  cur.min = Math.min(cur.min, growth.Level);
-  cur.max = Math.max(cur.max, growth.Level);
-  byTier.set(growth.BreakLevel, cur);
-}
-const motiveTierRanges = [...byTier.entries()]
-  .sort((a, b) => a[0] - b[0])
-  .map(([tier, range]) => ({ tier, minLevel: range.min, maxLevel: range.max }));
-const maxLevel = Math.max(...motive.LevelGrowth.map((growth) => growth.Level), 1);
-const motiveLevelData: Array<{ level: number; values: string[] }> = [];
-for (let level = 1; level <= maxLevel; level++) {
-  const stats = motiveLevelStats(motive, level);
-  motiveLevelData.push({
-    level,
-    values: stats ? [numFmt.format(stats.MAXHP), numFmt.format(stats.ATK)] : ['—', '—'],
-  });
-}
-const motiveTierValues: Record<string, Record<string, string[]>> = {};
+
+// A1 / A3：严格按单件 AllowedBreakLevels 构建合法升格区间与精确数值（普通 0–7，深层 0–6）
+const motiveTierRanges = motiveTierRangesOf(motive);
+const maxLevel = motiveTierRanges[motiveTierRanges.length - 1]?.maxLevel ?? 80;
+const motiveLevelData: Array<{ level: number; values: number[] }> = [];
+const motiveTierValues: Record<string, Record<string, number[]>> = {};
+
 for (const range of motiveTierRanges) {
   for (let level = range.minLevel; level <= range.maxLevel; level++) {
-    const stats = motiveLevelStats(motive, level, range.tier);
-    if (!stats) continue;
-    (motiveTierValues[String(range.tier)] ??= {})[String(level)] = [
-      numFmt.format(stats.MAXHP),
-      numFmt.format(stats.ATK),
-    ];
+    const stats = motiveStatNumbers(motive, level, range.tier);
+    (motiveTierValues[String(range.tier)] ??= {})[String(level)] = [stats.MAXHP, stats.ATK];
   }
 }
-const visibleEffects = motive.Effects.filter(
-  (effect) => textOf(effect.EffectDescription, 'zh') || effect.EffectDescriptionFilled,
-);
+
+for (let level = 1; level <= maxLevel; level++) {
+  // 基准行取该等级命中的最高合法阶，精确切换由 tierValues 覆盖
+  const matchingTier = [...motiveTierRanges]
+    .reverse()
+    .find((r) => level >= r.minLevel && level <= r.maxLevel);
+  if (!matchingTier) continue;
+  const stats = motiveStatNumbers(motive, level, matchingTier.tier);
+  motiveLevelData.push({ level, values: [stats.MAXHP, stats.ATK] });
+}
+
+// B3 + A4：合法共感档位（普通 1–5，深层 1）与副属性精确联动
+const validRefineLevels = [...motive.AllowedRefineLevels].sort((a, b) => a - b);
+const defaultRefine = validRefineLevels[0] ?? 1;
+const visibleEffects = [...motive.Effects].sort((a, b) => a.RefineLevel - b.RefineLevel);
+
+const subAttrBase = motiveSubAttributeAtRefine(motive, defaultRefine, 'zh');
+const subAttrNameBind = subAttrBase
+  ? p.tf((l) => motiveSubAttributeAtRefine(motive, defaultRefine, l)?.name ?? subAttrBase.name)
+  : null;
+
+const subAttrByRefine = validRefineLevels.map((rlv) => {
+  const bind = p.tf((l) => motiveSubAttributeAtRefine(motive, rlv, l)?.formatted ?? '—');
+  return { refineLevel: rlv, bind };
+});
+
+// 升级消耗与 B2 最优 DP 经验书换算
 const levelUpCosts = motiveLevelUpCosts(motive);
 const expMats = motiveExpMaterials;
 const totalExp = levelUpCosts.slice(0, -1).reduce((sum, row) => sum + row.MaxExp, 0);
 const totalMoney = levelUpCosts.slice(0, -1).reduce((sum, row) => sum + row.Money, 0);
+const totalBreakMoney = motive.BreakSteps.reduce((sum, step) => sum + step.Money, 0);
 let expAcc = 0;
 const cumulativeExp = levelUpCosts.map((row) => {
   const value = expAcc;
   expAcc += row.MaxExp;
   return value;
 });
-const { parts: expParts, overflow: expOverflow } = decomposeExpFilled(totalExp, expMats);
+const { parts: expParts, overflow: expOverflow } = decomposeExpOptimal(totalExp, expMats);
 const currencyBind = p.tf((l) => textOf(itemById.get(1)?.names, l) || 'Ounce');
 
+// 养成差额规划器标准化输入
+const plannerBreakSteps = motive.BreakSteps.map((step) => ({
+  fromBreak: step.FromBreakLevel,
+  toBreak: step.ToBreakLevel,
+  atLevel: step.AtLevel,
+  needWorldLevel: step.NeedWorldLevel,
+  items: step.Items.map((it) => ({ id: it.ID, count: it.Count })),
+  money: step.Money,
+}));
+
+// B5：同身份匹配角色 + 同 ID 物品页 + 来源汇总（内幕交换 / 物品表来源 / 3 个自选礼盒）
+const matchingCharacters = charactersByIdentity(motive.Identity);
+const matchingItem = itemById.get(motive.ID) ?? null;
+const itemSources = matchingItem?.sources ?? [];
+const choiceBoxes = motiveChoiceBoxesOf(motive.ID);
+const caMotiveExchange = (exchangeByItemId.get(motive.ID) ?? [])[0] ?? null;
+const hasAnySource = Boolean(caMotiveExchange || itemSources.length > 0 || choiceBoxes.length > 0);
+
+// 12 语标签绑定
+const jumpStatsBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].jumpNavStats);
+const jumpUpgradeBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].jumpNavUpgrade);
+const jumpAscBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].jumpNavAscension);
+const jumpEffectsBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].jumpNavEffects);
+const jumpRelBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].jumpNavRelations);
+const jumpArtBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].jumpNavArtwork);
+const refineSyncBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].refineSyncLabel);
+const heroSummaryBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].heroEffectSummaryLabel);
+const refineRulesBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].refineRulesNote);
+const expNextBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].expToNextLevelLabel);
+const cumExpBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].cumulativeExpInvestedLabel);
+const convNoteBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].conversionExampleNote);
+const cannotBeCostBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].cannotBeCostNote);
+const rare5NoDecompBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].rare5NoDecomposeNote);
+const breakActionBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].breakActionStepLabel);
+const worldGateBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].worldLevelGateLabel);
+const worldNoneBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].worldLevelNoneLabel);
+const noOunceBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].noOunceCostLabel);
+const unlocksSkinBadgeBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].unlocksHeartMysteryBadge);
+const maxAscReachedBind = p.tf((l) =>
+  fmt(CHARACTER_MOTIVE_STRINGS[l].maxAscensionReachedFmt, { n: motive.MaxBreakLevel }),
+);
+const matchCharsTitleBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].matchingCharactersTitle);
+const matchCharsNoteBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].matchingCharactersNote);
+const sourcesTitleBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].motiveItemAndSourcesTitle);
+const viewItemLinkBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].viewMotiveItemLink);
+const sourceBoxBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].sourceChoiceBoxLabel);
+const sourceExchBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].sourceExchangeLabel);
+const sourceEmptyBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].sourceRecordedEmpty);
+const breakOunceTotalBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerBreakOunceLabel);
+const grandTotalOunceBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerGrandTotalOunceLabel);
+
+// 艺术与心谜揭示
 type MotiveViewLabelKey = Extract<keyof Strings, 'assetArtwork' | 'assetSurface' | 'assetPortrait' | 'iconLabel'>;
 
 interface MotiveStageView {
@@ -205,7 +289,6 @@ const breakGalleryItems = breakSkin ? buildMotiveGalleryItems(breakSkin, 'motive
 const rarityClass = motive.Rare >= 5 ? 'motive-stage--r5' : motive.Rare === 4 ? 'motive-stage--r4' : 'motive-stage--r3';
 const prevBind = prev ? p.tf((l) => motiveName(prev, l)) : null;
 const nextBind = next ? p.tf((l) => motiveName(next, l)) : null;
-const caMotiveExchange = (exchangeByItemId.get(motive.ID) ?? [])[0] ?? null;
 const caEyebrowBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossCardEyebrow) : null;
 const caMotiveTitleBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossMotiveExchangeTitle) : null;
 const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].crossMotiveExchangeDesc) : null;
@@ -222,6 +305,25 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
     { label: name, tKey: nameKey },
   ]}
 >
+  <nav
+    class="char-anchor-nav"
+    aria-label={ui.anchorJumpNavLabel}
+    data-i18n-attr="aria-label:anchorJumpNavLabel"
+  >
+    <a class="char-anchor-pill" href="#motive-stats" {...jumpStatsBind.attrs}>{jumpStatsBind.text}</a>
+    {levelUpCosts.length > 0 && (
+      <a class="char-anchor-pill" href="#motive-upgrade" {...jumpUpgradeBind.attrs}>{jumpUpgradeBind.text}</a>
+    )}
+    {motive.BreakSteps.length > 0 && (
+      <a class="char-anchor-pill" href="#motive-ascension" {...jumpAscBind.attrs}>{jumpAscBind.text}</a>
+    )}
+    {visibleEffects.length > 0 && (
+      <a class="char-anchor-pill" href="#motive-effects" {...jumpEffectsBind.attrs}>{jumpEffectsBind.text}</a>
+    )}
+    <a class="char-anchor-pill" href="#motive-relations" {...jumpRelBind.attrs}>{jumpRelBind.text}</a>
+    <a class="char-anchor-pill" href="#motive-skins-section" {...jumpArtBind.attrs}>{jumpArtBind.text}</a>
+  </nav>
+
   <div class:list={['motive-stage arch-frame', rarityClass]}>
     {(initialStageViews.length > 0 || breakStageViews.length > 0) && (
       <div class="motive-stage__media">
@@ -268,11 +370,15 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
         <div class="motive-stage__controls">
           <div class="motive-stage__switchers">
             {hasBreakStageViews && (
-              <div class="motive-stage__switcher motive-stage__switcher--form" id="motive-form-switcher" role="tablist">
+              <div
+                class="motive-stage__switcher motive-stage__switcher--form"
+                id="motive-form-switcher"
+                role="group"
+                {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].motiveSideTabsAriaLabel })}
+              >
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected="true"
+                  aria-pressed="true"
                   class="motive-form-btn active"
                   data-form="initial"
                   data-i18n="motiveSkinInitialLabel"
@@ -281,8 +387,7 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
                 </button>
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected="false"
+                  aria-pressed="false"
                   class="motive-form-btn"
                   data-form="break"
                   data-i18n="motiveSkinBreakLabel"
@@ -293,12 +398,16 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
             )}
 
             {initialStageViews.length > 1 && (
-              <div class="motive-stage__switcher motive-view-switcher-group" data-form="initial" role="tablist">
+              <div
+                class="motive-stage__switcher motive-view-switcher-group"
+                data-form="initial"
+                role="group"
+                {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].motiveViewTabsAriaLabel })}
+              >
                 {initialStageViews.map((v, i) => (
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={i === 0 ? 'true' : 'false'}
+                    aria-pressed={i === 0 ? 'true' : 'false'}
                     class={`motive-view-btn ${i === 0 ? 'active' : ''}`}
                     data-form="initial"
                     data-type={v.type}
@@ -311,12 +420,17 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
             )}
 
             {breakStageViews.length > 1 && (
-              <div class="motive-stage__switcher motive-view-switcher-group" data-form="break" hidden role="tablist">
+              <div
+                class="motive-stage__switcher motive-view-switcher-group"
+                data-form="break"
+                hidden
+                role="group"
+                {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].motiveViewTabsAriaLabel })}
+              >
                 {breakStageViews.map((v, i) => (
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={i === 0 ? 'true' : 'false'}
+                    aria-pressed={i === 0 ? 'true' : 'false'}
                     class={`motive-view-btn ${i === 0 ? 'active' : ''}`}
                     data-form="break"
                     data-type={v.type}
@@ -354,44 +468,493 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
           <span class="motive-stage__stars" aria-label={`Rarity: ${motive.Rare} Stars`}>
             {'★'.repeat(motive.Rare)}
           </span>
+          {isSouvenir && souvenirBadgeBind && (
+            <span class="motive-souvenir-badge" {...souvenirBadgeBind.attrs}>{souvenirBadgeBind.text}</span>
+          )}
         </div>
         <div class="motive-stage__meta">
           <span class="char-pill">
             {identIcon && <img class="char-pill-icon" src={assetUrl(identIcon)!} alt="" loading="lazy" />}
             <span {...identBind.attrs}>{identBind.text}</span>
           </span>
-          {subAttr && subAttrNameBind && (
-            <span class="char-pill">
-              {subAttr.icon && <img class="char-pill-icon icon-mono-adaptive" src={assetUrl(subAttr.icon)!} alt="" loading="lazy" />}
-              <span {...subAttrNameBind.attrs}>{subAttrNameBind.text}</span> · {subAttr.value}
+          {subAttrBase && subAttrNameBind && (
+            <span class="char-pill" id="motive-hero-subattr">
+              {subAttrBase.icon && <img class="char-pill-icon icon-mono-adaptive" src={assetUrl(subAttrBase.icon)!} alt="" loading="lazy" />}
+              <span {...subAttrNameBind.attrs}>{subAttrNameBind.text}</span>
+              {' · '}
+              {subAttrByRefine.map(({ refineLevel, bind }) => (
+                <span
+                  class="motive-hero-subval mono-num"
+                  data-refine-val={refineLevel}
+                  hidden={refineLevel !== defaultRefine}
+                  {...bind.attrs}
+                >
+                  {bind.text}
+                </span>
+              ))}
             </span>
           )}
+          {matchingItem && (
+            <a class="char-pill char-pill--link" href={itemHref(motive.ID)}>
+              <span {...viewItemLinkBind.attrs}>{viewItemLinkBind.text}</span> →
+            </a>
+          )}
         </div>
+
+        {isSouvenir && souvenirNoteBind && (
+          <p class="motive-souvenir-note" {...souvenirNoteBind.attrs}>{souvenirNoteBind.text}</p>
+        )}
+
+        {visibleEffects.length > 0 && (
+          <div class="motive-hero-refine" id="motive-refine-sync">
+            <div class="motive-hero-refine__head">
+              <span class="eyebrow" {...heroSummaryBind.attrs}>{heroSummaryBind.text}</span>
+              <div
+                class="motive-refine-pills"
+                role="group"
+                {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].refineSyncLabel })}
+              >
+                <span class="motive-refine-pills__label" {...refineSyncBind.attrs}>{refineSyncBind.text}</span>
+                {validRefineLevels.map((rlv) => (
+                  <button
+                    type="button"
+                    class={`motive-refine-btn ${rlv === defaultRefine ? 'active' : ''}`}
+                    data-refine-pick={rlv}
+                    aria-pressed={rlv === defaultRefine ? 'true' : 'false'}
+                    disabled={validRefineLevels.length <= 1}
+                  >
+                    {rlv}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {visibleEffects.map((effect) => {
+              const effNameBind = p.t(effect.EffectName);
+              const effDescBind = p.t(effect.EffectDescriptionFilled);
+              return (
+                <div
+                  class="motive-hero-refine__body"
+                  data-refine-summary={effect.RefineLevel}
+                  hidden={effect.RefineLevel !== defaultRefine}
+                >
+                  <strong class="motive-hero-refine__name" {...effNameBind.attrs}>{effNameBind.text}</strong>
+                  <p class="motive-hero-refine__desc" {...effDescBind.attrs}>{effDescBind.text}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   </div>
 
-  {caMotiveExchange && caEyebrowBind && caMotiveTitleBind && caMotiveDescBind && (
-    <a class="ca-cross-card" href={cityAffairsExchangeTabHref('materials')}>
-      <span>
-        <span class="ca-cross-card__eyebrow" {...caEyebrowBind.attrs}>{caEyebrowBind.text}</span>
-        <strong class="ca-cross-card__title" {...caMotiveTitleBind.attrs}>{caMotiveTitleBind.text}</strong>
-        <span class="ca-cross-card__desc" {...caMotiveDescBind.attrs}>{caMotiveDescBind.text}</span>
-      </span>
-      <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
-    </a>
+  {descBind && (
+    <section>
+      <div class="section-title">
+        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
+      </div>
+      <blockquote class="quote" {...descBind.attrs} set:html={descBind.html} />
+    </section>
   )}
 
-  <section id="motive-skins-section">
+  <section id="motive-stats" class="char-anchor-section">
+    <div class="section-title">
+      <h2 data-i18n="baseStatsLabel">{ui.baseStatsLabel}</h2>
+    </div>
+    <div class="card">
+      <LevelStatSlider
+        id={`motive-${motive.ID}`}
+        rows={statRows}
+        data={motiveLevelData}
+        levelLabel={ui.motiveLevelLabel}
+        levelLabelI18n="motiveLevelLabel"
+        tierLabel={ui.ascensionTierLabel}
+        tierLabelI18n="ascensionTierLabel"
+        tierRanges={motiveTierRanges}
+        tierValues={motiveTierValues}
+        enablePrecisionToggle
+        p={p}
+      />
+    </div>
+  </section>
+
+  {levelUpCosts.length > 0 && (
+    <section id="motive-upgrade" class="char-anchor-section">
+      <div class="section-title">
+        <h2 data-i18n="levelUpCostLabel">{ui.levelUpCostLabel}</h2>
+      </div>
+      <div class="card">
+        <p class="eyebrow" style="margin-bottom: 8px">
+          <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> 1 → {maxLevel}
+        </p>
+        <table class="attr-table">
+          <tbody>
+            <tr>
+              <th>
+                <span data-i18n="totalLabel">{ui.totalLabel}</span>{' '}
+                <span data-i18n="expLabel">{ui.expLabel}</span>
+              </th>
+              <td class="mono-num" data-loc-num={String(totalExp)}>{numFmt.format(totalExp)}</td>
+            </tr>
+            <tr>
+              <th>
+                <span data-i18n="totalLabel">{ui.totalLabel}</span>{' '}
+                <span {...currencyBind.attrs}>{currencyBind.text}</span>
+              </th>
+              <td class="mono-num" data-loc-num={String(totalMoney)}>{numFmt.format(totalMoney)}</td>
+            </tr>
+            <tr>
+              <th {...breakOunceTotalBind.attrs}>{breakOunceTotalBind.text}</th>
+              <td class="mono-num" data-loc-num={String(totalBreakMoney)}>{numFmt.format(totalBreakMoney)}</td>
+            </tr>
+            <tr>
+              <th {...grandTotalOunceBind.attrs}>{grandTotalOunceBind.text}</th>
+              <td class="mono-num" data-loc-num={String(totalMoney + totalBreakMoney)}>
+                {numFmt.format(totalMoney + totalBreakMoney)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {expParts.length > 0 && (
+          <>
+            <p class="eyebrow" style="margin: 14px 0 8px" data-i18n="materialConversionLabel">
+              {ui.materialConversionLabel}
+            </p>
+            <table class="attr-table refine-table material-conversion-table">
+              <thead>
+                <tr>
+                  <th data-i18n="materialLabel">{ui.materialLabel}</th>
+                  <th data-i18n="expLabel">{ui.expLabel}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {expParts.map((part) => (
+                  <tr>
+                    <td class="material-conversion-cell">
+                      <ItemLink itemId={part.item.ID} p={p} count={part.count} />
+                    </td>
+                    <td
+                      class="mono-num material-conversion-exp"
+                      data-loc-num={String(part.count * part.item.Exp)}
+                    >
+                      {numFmt.format(part.count * part.item.Exp)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p class="planner-note" style="margin-top: 8px">
+              {expOverflow > 0 && (
+                <>
+                  <span data-i18n="overflowExpLabel">{ui.overflowExpLabel}</span>：
+                  <span class="mono-num" data-loc-num={String(expOverflow)}>{numFmt.format(expOverflow)}</span>
+                  {' · '}
+                </>
+              )}
+              <span {...convNoteBind.attrs}>{convNoteBind.text}</span>
+            </p>
+          </>
+        )}
+
+        {!canBeLevelUpCost && (
+          <p class="notice-callout" style="margin-top: 12px" {...cannotBeCostBind.attrs}>
+            {cannotBeCostBind.text}
+          </p>
+        )}
+        {canBeLevelUpCost && !canDecompose && (
+          <p class="planner-note" style="margin-top: 10px" {...rare5NoDecompBind.attrs}>
+            {rare5NoDecompBind.text}
+          </p>
+        )}
+
+        <CultivationPlanner
+          id={`planner-motive-${motive.ID}`}
+          mode="motive"
+          p={p}
+          tierRanges={motiveTierRanges}
+          levelUpCosts={levelUpCosts}
+          breakSteps={plannerBreakSteps}
+          expMaterials={expMats}
+        />
+
+        <div class="growth-toolbar">
+          <button
+            id="lv-cost-toggle"
+            class="growth-toggle-btn"
+            type="button"
+            aria-expanded="false"
+            data-expand={ui.expandLabel}
+            data-collapse={ui.collapseLabel}
+          >
+            <span class="growth-toggle-icon" aria-hidden="true"></span>
+            <span class="growth-toggle-text" data-i18n="expandLabel">{ui.expandLabel}</span>
+          </button>
+        </div>
+        <div id="lv-cost-wrap" class="growth-table-wrap growth-collapsed table-scroll">
+          <table class="attr-table refine-table">
+            <thead>
+              <tr>
+                <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
+                <th {...expNextBind.attrs}>{expNextBind.text}</th>
+                {canBeLevelUpCost && <th data-i18n="recycleExpLabel">{ui.recycleExpLabel}</th>}
+                <th {...cumExpBind.attrs}>{cumExpBind.text}</th>
+                <th {...currencyBind.attrs}>{currencyBind.text}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {levelUpCosts.map((row, rowIndex) => (
+                <tr
+                  class:list={[
+                    'growth-row',
+                    milestoneLevels.has(row.Level) ? '' : 'growth-row-expand',
+                  ]}
+                >
+                  <th>{row.Level}</th>
+                  <td class="mono-num" data-loc-num={String(row.MaxExp)}>{numFmt.format(row.MaxExp)}</td>
+                  {canBeLevelUpCost && (
+                    <td class="mono-num" data-loc-num={String(row.RecycleExp)}>{numFmt.format(row.RecycleExp)}</td>
+                  )}
+                  <td class="mono-num" data-loc-num={String(cumulativeExp[rowIndex])}>{numFmt.format(cumulativeExp[rowIndex])}</td>
+                  <td class="mono-num" data-loc-num={String(row.Money)}>{numFmt.format(row.Money)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {motive.BreakSteps.length > 0 && (
+    <section id="motive-ascension" class="char-anchor-section">
+      <div class="section-title">
+        <h2 data-i18n="ascensionCostLabel">{ui.ascensionCostLabel}</h2>
+      </div>
+      <div class="card">
+        <div class="table-scroll">
+          <table class="attr-table refine-table">
+            <thead>
+              <tr>
+                <th {...breakActionBind.attrs}>{breakActionBind.text}</th>
+                <th {...worldGateBind.attrs}>{worldGateBind.text}</th>
+                <th data-i18n="materialLabel">{ui.materialLabel}</th>
+                <th {...currencyBind.attrs}>{currencyBind.text}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {motive.BreakSteps.map((step) => {
+                const stepTitleBind = p.tf((l) =>
+                  fmt(CHARACTER_MOTIVE_STRINGS[l].breakStepFmt, {
+                    lv: step.AtLevel,
+                    from: step.FromBreakLevel,
+                    to: step.ToBreakLevel,
+                  }),
+                );
+                const wlBind =
+                  step.NeedWorldLevel != null
+                    ? p.tf((l) =>
+                        fmt(CHARACTER_MOTIVE_STRINGS[l].worldLevelReqFmt, { n: step.NeedWorldLevel! }),
+                      )
+                    : null;
+                return (
+                  <tr>
+                    <th>
+                      <span {...stepTitleBind.attrs}>{stepTitleBind.text}</span>
+                      {step.UnlocksSkin && (
+                        <span class="tag motive-skin-unlock-tag" {...unlocksSkinBadgeBind.attrs}>
+                          {unlocksSkinBadgeBind.text}
+                        </span>
+                      )}
+                    </th>
+                    <td>
+                      {wlBind ? (
+                        <span class="mono-num" {...wlBind.attrs}>{wlBind.text}</span>
+                      ) : (
+                        <span class="planner-note" {...worldNoneBind.attrs}>{worldNoneBind.text}</span>
+                      )}
+                    </td>
+                    <td>
+                      <div class="star-reward-items">
+                        {step.Items.map((item) => (
+                          <ItemLink itemId={item.ID} p={p} count={item.Count} />
+                        ))}
+                      </div>
+                    </td>
+                    <td>
+                      {step.Money > 0 ? (
+                        <ItemLink itemId={1} p={p} count={step.Money} />
+                      ) : (
+                        <span class="planner-note" {...noOunceBind.attrs}>{noOunceBind.text}</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p class="planner-note" style="margin-top: 10px" {...maxAscReachedBind.attrs}>
+          {maxAscReachedBind.text}
+        </p>
+      </div>
+    </section>
+  )}
+
+  {visibleEffects.length > 0 && (
+    <section id="motive-effects" class="char-anchor-section">
+      <div class="section-title">
+        <h2 data-i18n="refineEffectsLabel">{ui.refineEffectsLabel}</h2>
+      </div>
+      <ul class="source-list" id="motive-effects-list">
+        {visibleEffects.map((effect) => {
+          const effNameBind = p.t(effect.EffectName);
+          const hasMarkup = Object.values(effect.EffectDescriptionFilled).some((s) => s && s.includes('<'));
+          const effDescHtml = hasMarkup ? p.th(effect.EffectDescriptionFilled) : null;
+          const effDescText = hasMarkup ? null : p.t(effect.EffectDescriptionFilled);
+          const subAtTier = subAttrByRefine.find((s) => s.refineLevel === effect.RefineLevel);
+          return (
+            <li
+              class:list={['motive-effect-item', effect.RefineLevel === defaultRefine && 'is-active']}
+              data-effect-refine={effect.RefineLevel}
+            >
+              <span
+                class="tag"
+                data-i18n="motiveResonationLabel"
+                data-i18n-vars={JSON.stringify({ n: effect.RefineLevel })}
+              >
+                {fmt(ui.motiveResonationLabel, { n: effect.RefineLevel })}
+              </span>
+              <div class="motive-effect-head">
+                <span class="effect-name" {...effNameBind.attrs}>{effNameBind.text}</span>
+                {subAttrBase && subAttrNameBind && subAtTier && (
+                  <span class="motive-effect-subchip">
+                    <span {...subAttrNameBind.attrs}>{subAttrNameBind.text}</span>{' '}
+                    <span class="mono-num" {...subAtTier.bind.attrs}>{subAtTier.bind.text}</span>
+                  </span>
+                )}
+              </div>
+              {effDescHtml ? (
+                <span class="effect-desc" {...effDescHtml.attrs} set:html={effDescHtml.html} />
+              ) : (
+                <span class="effect-desc" {...(effDescText?.attrs ?? {})}>{effDescText?.text ?? ''}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p class="planner-note" style="margin-top: 8px" {...refineRulesBind.attrs}>{refineRulesBind.text}</p>
+    </section>
+  )}
+
+  <section id="motive-relations" class="char-anchor-section">
+    {matchingCharacters.length > 0 && (
+      <div style="margin-bottom: 24px">
+        <div class="section-title">
+          <h2 {...matchCharsTitleBind.attrs}>{matchCharsTitleBind.text}</h2>
+        </div>
+        <p class="planner-note" style="margin-bottom: 10px" {...matchCharsNoteBind.attrs}>
+          {matchCharsNoteBind.text}
+        </p>
+        <div class="motive-match-chars">
+          {matchingCharacters.map((ch) => {
+            const cNameBind = p.tf((l) => characterName(ch, l));
+            const headIcon = ch.icons?.head || ch.icons?.card;
+            return (
+              <a class="motive-match-char-card" href={characterHref(ch.id)}>
+                {headIcon && (
+                  <img class="motive-match-char-card__img" src={assetUrl(headIcon)!} alt="" loading="lazy" />
+                )}
+                <span class="motive-match-char-card__info">
+                  <strong {...cNameBind.attrs}>{cNameBind.text}</strong>
+                  <span class="motive-match-char-card__stars">{'★'.repeat(ch.rarity)}</span>
+                </span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    )}
+
+    <div class="section-title">
+      <h2 {...sourcesTitleBind.attrs}>{sourcesTitleBind.text}</h2>
+    </div>
+    <div class="card motive-sources-card">
+      {matchingItem && (
+        <div class="motive-source-row">
+          <ItemLink itemId={motive.ID} p={p} />
+          <a class="char-quick-link" href={itemHref(motive.ID)}>
+            <span {...viewItemLinkBind.attrs}>{viewItemLinkBind.text}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      )}
+
+      {caMotiveExchange && caEyebrowBind && caMotiveTitleBind && caMotiveDescBind && (
+        <a
+          class="ca-cross-card"
+          style="margin: 10px 0 0"
+          href={cityAffairsExchangeTabHref('materials')}
+        >
+          <span>
+            <span class="ca-cross-card__eyebrow" {...sourceExchBind.attrs}>{sourceExchBind.text}</span>
+            <strong class="ca-cross-card__title" {...caMotiveTitleBind.attrs}>{caMotiveTitleBind.text}</strong>
+            <span class="ca-cross-card__desc" {...caMotiveDescBind.attrs}>{caMotiveDescBind.text}</span>
+          </span>
+          <span class="ca-cross-card__arrow" aria-hidden="true">→</span>
+        </a>
+      )}
+
+      {itemSources.length > 0 && (
+        <ul class="source-list" style="margin-top: 10px">
+          {itemSources.map((src) => {
+            const sBind = p.t(src.names);
+            return (
+              <li>
+                <span {...sBind.attrs}>{sBind.text}</span>
+                <span class="src-id">#{src.id}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {choiceBoxes.length > 0 && (
+        <div style="margin-top: 12px">
+          <p class="eyebrow" style="margin-bottom: 8px" {...sourceBoxBind.attrs}>{sourceBoxBind.text}</p>
+          <div class="star-reward-items">
+            {choiceBoxes.map((box) => (
+              <ItemLink itemId={box.itemId} p={p} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!hasAnySource && (
+        <p class="planner-note" style="margin-top: 10px" {...sourceEmptyBind.attrs}>
+          {sourceEmptyBind.text}
+        </p>
+      )}
+    </div>
+  </section>
+
+  <section id="motive-skins-section" class="char-anchor-section">
     <div class="section-title">
       <h2 data-i18n="motiveSkinsSectionLabel">{ui.motiveSkinsSectionLabel}</h2>
     </div>
     {hasBreakSkin && breakSkin ? (
       <div class="skin-showcase" id="motive-skin-showcase">
-        <div class="skin-tabs-nav" id="motive-skin-tabs" role="tablist">
+        <div
+          class="skin-tabs-nav"
+          id="motive-skin-tabs"
+          role="tablist"
+          {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].motiveSideTabsAriaLabel })}
+        >
           <button
             type="button"
             role="tab"
+            id="motive-skin-tab-initial"
+            aria-controls="motive-skin-panel-initial"
             aria-selected="true"
             class="skin-tab-btn active"
             data-form="initial"
@@ -408,6 +971,8 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
           <button
             type="button"
             role="tab"
+            id="motive-skin-tab-break"
+            aria-controls="motive-skin-panel-break"
             aria-selected="false"
             class="skin-tab-btn"
             data-form="break"
@@ -435,11 +1000,23 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
           </button>
         </div>
 
-        <div class="skin-panel active" data-form="initial" role="tabpanel">
+        <div
+          class="skin-panel active"
+          id="motive-skin-panel-initial"
+          aria-labelledby="motive-skin-tab-initial"
+          data-form="initial"
+          role="tabpanel"
+        >
           <MaterialGallery group={`motive-skins-${motive.ID}`} items={initialGalleryItems} />
         </div>
 
-        <div class="skin-panel" data-form="break" role="tabpanel">
+        <div
+          class="skin-panel"
+          id="motive-skin-panel-break"
+          aria-labelledby="motive-skin-tab-break"
+          data-form="break"
+          role="tabpanel"
+        >
           <div class="skin-dossier skin-dossier--compact">
             <div class="skin-dossier__info">
               <div class="skin-dossier__head">
@@ -477,201 +1054,6 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
     )}
   </section>
 
-  {descBind && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="descriptionLabel">{ui.descriptionLabel}</h2>
-      </div>
-      <blockquote class="quote" {...descBind.attrs} set:html={descBind.html} />
-    </section>
-  )}
-
-  <section>
-    <div class="section-title">
-      <h2 data-i18n="baseStatsLabel">{ui.baseStatsLabel}</h2>
-    </div>
-    <div class="card">
-      <LevelStatSlider
-        id={`motive-${motive.ID}`}
-        rows={statRows}
-        data={motiveLevelData}
-        levelLabel={ui.motiveLevelLabel}
-        levelLabelI18n="motiveLevelLabel"
-        tierLabel={ui.ascensionTierLabel}
-        tierLabelI18n="ascensionTierLabel"
-        tierRanges={motiveTierRanges}
-        tierValues={motiveTierValues}
-      />
-    </div>
-  </section>
-
-  {levelUpCosts.length > 0 && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="levelUpCostLabel">{ui.levelUpCostLabel}</h2>
-      </div>
-      <div class="card">
-        <p class="eyebrow" style="margin-bottom: 8px">
-          <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> 1 → 80
-        </p>
-        <table class="attr-table">
-          <tbody>
-            <tr>
-              <th>
-                <span data-i18n="totalLabel">{ui.totalLabel}</span>{' '}
-                <span data-i18n="expLabel">{ui.expLabel}</span>
-              </th>
-              <td class="mono-num">{numFmt.format(totalExp)}</td>
-            </tr>
-            <tr>
-              <th>
-                <span data-i18n="totalLabel">{ui.totalLabel}</span>{' '}
-                <span {...currencyBind.attrs}>{currencyBind.text}</span>
-              </th>
-              <td class="mono-num">{numFmt.format(totalMoney)}</td>
-            </tr>
-          </tbody>
-        </table>
-        {expParts.length > 0 && (
-          <>
-            <p class="eyebrow" style="margin: 14px 0 8px" data-i18n="materialConversionLabel">
-              {ui.materialConversionLabel}
-            </p>
-            <table class="attr-table refine-table material-conversion-table">
-              <thead>
-                <tr>
-                  <th data-i18n="materialLabel">{ui.materialLabel}</th>
-                  <th data-i18n="expLabel">{ui.expLabel}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {expParts.map((part) => (
-                  <tr>
-                    <td class="material-conversion-cell">
-                      <ItemLink itemId={part.item.ID} p={p} count={part.count} />
-                    </td>
-                    <td class="mono-num material-conversion-exp">{numFmt.format(part.count * part.item.Exp)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {expOverflow > 0 && (
-              <p class="prose" style="margin-top: 8px">
-                <span data-i18n="overflowExpLabel">{ui.overflowExpLabel}</span>：{numFmt.format(expOverflow)}
-              </p>
-            )}
-          </>
-        )}
-        <div class="growth-toolbar">
-          <button
-            id="lv-cost-toggle"
-            class="growth-toggle-btn"
-            type="button"
-            aria-expanded="false"
-            data-expand={ui.expandLabel}
-            data-collapse={ui.collapseLabel}
-          >
-            <span class="growth-toggle-icon" aria-hidden="true"></span>
-            <span class="growth-toggle-text" data-i18n="expandLabel">{ui.expandLabel}</span>
-          </button>
-        </div>
-        <div id="lv-cost-wrap" class="growth-table-wrap growth-collapsed table-scroll">
-          <table class="attr-table refine-table">
-            <thead>
-              <tr>
-                <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
-                <th data-i18n="expLabel">{ui.expLabel}</th>
-                <th data-i18n="recycleExpLabel">{ui.recycleExpLabel}</th>
-                <th data-i18n="cumulativeExpLabel">{ui.cumulativeExpLabel}</th>
-                <th {...currencyBind.attrs}>{currencyBind.text}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {levelUpCosts.map((row, rowIndex) => (
-                <tr
-                  class:list={[
-                    'growth-row',
-                    milestoneLevels.has(row.Level) ? '' : 'growth-row-expand',
-                  ]}
-                >
-                  <th>{row.Level}</th>
-                  <td class="mono-num">{numFmt.format(row.MaxExp)}</td>
-                  <td class="mono-num">{numFmt.format(row.RecycleExp)}</td>
-                  <td class="mono-num">{numFmt.format(cumulativeExp[rowIndex])}</td>
-                  <td class="mono-num">{numFmt.format(row.Money)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  )}
-
-  {motive.BreakCosts.length > 0 && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="ascensionCostLabel">{ui.ascensionCostLabel}</h2>
-      </div>
-      <div class="card">
-        <div class="table-scroll">
-          <table class="attr-table refine-table">
-            <thead>
-              <tr>
-                <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
-                <th data-i18n="materialLabel">{ui.materialLabel}</th>
-                <th {...currencyBind.attrs}>{currencyBind.text}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {motive.BreakCosts.map((cost) => (
-                <tr>
-                  <th>{cost.Level ?? cost.BreakLevel}</th>
-                  <td>
-                    <div class="star-reward-items">
-                      {cost.Items.map((item) => (
-                        <ItemLink itemId={item.ID} p={p} count={item.Count} />
-                      ))}
-                    </div>
-                  </td>
-                  <td>
-                    <ItemLink itemId={1} p={p} count={cost.Money} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  )}
-
-  {visibleEffects.length > 0 && (
-    <section>
-      <div class="section-title">
-        <h2 data-i18n="refineEffectsLabel">{ui.refineEffectsLabel}</h2>
-      </div>
-      <ul class="source-list">
-        {visibleEffects.map((effect) => {
-          const effNameBind = p.t(effect.EffectName);
-          return (
-            <li>
-              <span
-                class="tag"
-                data-i18n="motiveResonationLabel"
-                data-i18n-vars={JSON.stringify({ n: effect.RefineLevel })}
-              >
-                {fmt(ui.motiveResonationLabel, { n: effect.RefineLevel })}
-              </span>
-              <span class="effect-name" {...effNameBind.attrs}>{effNameBind.text}</span>
-              <span class="effect-desc">{effect.EffectDescriptionFilled}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  )}
-
   <nav class="pager">
     {prev && prevBind && (
       <a href={motiveHref(prev.ID)}>
@@ -688,6 +1070,24 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
   </nav>
 
   <script>
+    import '../../scripts/tabs-a11y';
+
+    // 1. 升级消耗折叠与数字本地化（C1）
+    const NUM_LOC: Record<string, string> = {
+      zh: 'zh-CN', en: 'en-US', ko: 'ko-KR', zhtw: 'zh-TW', ja: 'ja-JP',
+      de: 'de-DE', es: 'es-ES', fr: 'fr-FR', id: 'id-ID', pt: 'pt-BR', ru: 'ru-RU', th: 'th-TH',
+    };
+    const localizeStaticNumbers = () => {
+      const lang = window.__wikiI18n?.lang || document.documentElement.dataset.lang || 'zh';
+      const nf = new Intl.NumberFormat(NUM_LOC[lang] || 'en-US');
+      document.querySelectorAll<HTMLElement>('[data-loc-num]').forEach((el) => {
+        const n = Number(el.dataset.locNum);
+        if (Number.isFinite(n)) el.textContent = nf.format(n);
+      });
+    };
+    localizeStaticNumbers();
+    window.addEventListener('wiki:langchange', localizeStaticNumbers);
+
     const wrap = document.getElementById('lv-cost-wrap');
     const btn = document.getElementById('lv-cost-toggle') as HTMLButtonElement | null;
     if (wrap && btn) {
@@ -712,6 +1112,33 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
       window.addEventListener('wiki:langchange', syncToggleLabel);
     }
 
+    // 2. 共感档位与副属性 / 页首摘要 / 列表高亮三方联动（B3）
+    const refineSync = document.getElementById('motive-refine-sync');
+    if (refineSync) {
+      const setRefine = (tier: string) => {
+        refineSync.querySelectorAll<HTMLButtonElement>('[data-refine-pick]').forEach((b) => {
+          const on = b.dataset.refinePick === tier;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        refineSync.querySelectorAll<HTMLElement>('[data-refine-summary]').forEach((box) => {
+          box.hidden = box.dataset.refineSummary !== tier;
+        });
+        document.querySelectorAll<HTMLElement>('[data-refine-val]').forEach((valEl) => {
+          valEl.hidden = valEl.dataset.refineVal !== tier;
+        });
+        document.querySelectorAll<HTMLElement>('[data-effect-refine]').forEach((li) => {
+          li.classList.toggle('is-active', li.dataset.effectRefine === tier);
+        });
+      };
+      refineSync.addEventListener('click', (e) => {
+        const pick = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-refine-pick]');
+        if (!pick?.dataset.refinePick || pick.disabled) return;
+        setRefine(pick.dataset.refinePick);
+      });
+    }
+
+    // 3. 展台正背面与立绘视图联动
     const artStage = document.getElementById('motive-art-stage');
     const zoomBtn = document.getElementById('motive-stage-zoom-btn');
     const formSwitcher = document.getElementById('motive-form-switcher');
@@ -746,7 +1173,7 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
           grp.querySelectorAll<HTMLButtonElement>('.motive-view-btn').forEach((b) => {
             const on = b.dataset.type === currentType;
             b.classList.toggle('active', on);
-            b.setAttribute('aria-selected', String(on));
+            b.setAttribute('aria-pressed', String(on));
           });
         }
       });
@@ -755,7 +1182,7 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
         formSwitcher.querySelectorAll<HTMLButtonElement>('.motive-form-btn').forEach((b) => {
           const on = b.dataset.form === form;
           b.classList.toggle('active', on);
-          b.setAttribute('aria-selected', String(on));
+          b.setAttribute('aria-pressed', String(on));
         });
       }
     };
@@ -766,6 +1193,7 @@ const caMotiveDescBind = caMotiveExchange ? p.tf((l) => CITY_AFFAIRS_STRINGS[l].
           const on = b.dataset.form === form;
           b.classList.toggle('active', on);
           b.setAttribute('aria-selected', String(on));
+          b.setAttribute('tabindex', on ? '0' : '-1');
         });
       }
       if (skinShowcase) {

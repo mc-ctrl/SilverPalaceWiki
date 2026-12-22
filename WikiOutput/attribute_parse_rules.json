@@ -1,97 +1,1670 @@
 {
   "_meta": {
-    "schema_version": "1.0",
-    "generated_at": "2026-12-17T12:31:05+0800",
-    "description": "Attribute value parsing rules for Release wiki display; flat = plain number, percent = per-ten-thousand shown as .2f%",
+    "schema_version": "2.0",
+    "generated_at": "2026-12-22T09:58:16+0800",
+    "description": "Unified attribute unit & 12-language display registry derived from DataEnumTypeConfig.Attr_Enum, C_BattleAttributeTable.Allow_Permyriad, OutsideAttributeData.lua alias rules, and C_OutsideAttributeDisplayTable",
     "source_files": [
+      "Data/ScriptBytecode/PC/Global/GlobalSystem/DataManager/DataEnumTypeConfig.lua (Attr_Enum)",
+      "Data/TableData/Binary/Client/c/battleattributetable.json (C_BattleAttributeTable)",
+      "Data/TableData/Binary/Client/c/outsideattributedisplaytable.json (C_OutsideAttributeDisplayTable)",
+      "Data/TableData/Binary/Client/c/characterattrdisplaytable.json (C_CharacterAttrDisplayTable)",
+      "Data/TableData/Binary/Client/p/talentattributecontenttable.json (P_TalentAttributeContentTable)",
+      "Data/TableData/Binary/Client/p/constellationtable.json (P_ConstellationTable)",
+      "Data/TableData/Binary/Client/p/motivetable.json (P_MotiveTable)",
       "WikiOutput/equipment.json (attribute usage incl. EnchantPools)",
-      "Data/TableData/Binary/Client/c/outsideattributedisplaytable.json (C_OutsideAttributeDisplayTable)"
+      "Data/TableData/Binary/Client/c/{12 langs}.json"
     ]
   },
   "stats": {
-    "rule_count": 26,
-    "flat_count": 3,
-    "percent_count": 23
+    "rule_count": 57,
+    "flat_count": 8,
+    "percent_count": 49,
+    "curated_name_count": 1
   },
-  "default_format": "percent",
+  "strict": true,
   "rules": {
+    "ATK": {
+      "enum_id": 102,
+      "base_key": "ATK",
+      "alias_kind": "base",
+      "allow_permyriad": false,
+      "format": "flat",
+      "precision": 0,
+      "names": {
+        "zh": "攻击力",
+        "en": "ATK",
+        "ko": "공격력",
+        "zhtw": "攻擊力",
+        "ja": "攻撃力",
+        "de": "ANG",
+        "es": "ATQ",
+        "fr": "ATQ",
+        "id": "ATK",
+        "pt": "ATQ",
+        "ru": "Атака",
+        "th": "ATK"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "outside_display"
+      ]
+    },
     "ATK_Abn_CriticalChance": {
-      "format": "percent"
+      "enum_id": 1204,
+      "base_key": "ATK_Abn_CriticalChance",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "谐振暴击",
+        "en": "Resonance CRIT",
+        "ko": "공명 치명타 확률",
+        "zhtw": "諧振暴擊",
+        "ja": "共振会心",
+        "de": "Resonanz-KT",
+        "es": "CRIT de resonancia",
+        "fr": "CRIT de résonance",
+        "id": "Resonance CRIT",
+        "pt": "Crítico de Ressonância",
+        "ru": "Шанс крит. удара резонанса",
+        "th": "CRIT สั่นพ้อง"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_MultipleProbability.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "equipment_main",
+        "equipment_sub",
+        "motive",
+        "outside_display",
+        "talent"
+      ]
     },
     "ATK_Abn_CriticalDamage": {
-      "format": "percent"
+      "enum_id": 1205,
+      "base_key": "ATK_Abn_CriticalDamage",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "谐振暴击倍率",
+        "en": "Resonance CRIT Multiplier",
+        "ko": "공명 치명타 배율",
+        "zhtw": "諧振暴擊倍率",
+        "ja": "共振会心倍率",
+        "de": "Resonanz-Krit-Multiplikator",
+        "es": "Multiplicador CRIT de resonancia",
+        "fr": "Multiplicateur de CRIT de résonance",
+        "id": "Resonance CRIT Multiplier",
+        "pt": "Multiplicador de Crítico de Ressonância",
+        "ru": "Множитель крит. урона резонанса",
+        "th": "ตัวคูณ CRIT สั่นพ้อง"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_MultipleMagnification.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "equipment_main",
+        "equipment_sub",
+        "outside_display"
+      ]
     },
     "ATK_Add": {
-      "format": "flat"
+      "enum_id": 102,
+      "base_key": "ATK",
+      "alias_kind": "add",
+      "allow_permyriad": false,
+      "format": "flat",
+      "precision": 0,
+      "names": {
+        "zh": "攻击力",
+        "en": "ATK",
+        "ko": "공격력",
+        "zhtw": "攻擊力",
+        "ja": "攻撃力",
+        "de": "ANG",
+        "es": "ATQ",
+        "fr": "ATQ",
+        "id": "ATK",
+        "pt": "ATQ",
+        "ru": "Атака",
+        "th": "ATK"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "equipment_enchant",
+        "equipment_sub",
+        "outside_display"
+      ]
     },
     "ATK_BasicAttackDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 331,
+      "base_key": "ATK_BasicAttackDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "普通攻击伤害加成",
+        "en": "Basic Attack DMG Bonus",
+        "ko": "일반 공격 피해 보너스",
+        "zhtw": "普通攻擊傷害加成",
+        "ja": "通常攻撃ダメージ上昇",
+        "de": "SCH-Bonus (Grundangriff)",
+        "es": "Bonif. de daño de ataque básico",
+        "fr": "Bonus de DGT d'attaque basique",
+        "id": "Bonus Basic Attack DMG",
+        "pt": "Bônus de Dano do Ataque Básico",
+        "ru": "Бонус к урону базовой атаки",
+        "th": "โบนัส DMG โจมตีปกติ"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_BasicAttack.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "equipment_main",
+        "outside_display"
+      ]
+    },
+    "ATK_BasicAttackDamage_Add_Rate_Add": {
+      "enum_id": 331,
+      "base_key": "ATK_BasicAttackDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "普通攻击伤害加成",
+        "en": "Basic Attack DMG Bonus",
+        "ko": "일반 공격 피해 보너스",
+        "zhtw": "普通攻擊傷害加成",
+        "ja": "通常攻撃ダメージ上昇",
+        "de": "SCH-Bonus (Grundangriff)",
+        "es": "Bonif. de daño de ataque básico",
+        "fr": "Bonus de DGT d'attaque basique",
+        "id": "Bonus Basic Attack DMG",
+        "pt": "Bônus de Dano do Ataque Básico",
+        "ru": "Бонус к урону базовой атаки",
+        "th": "โบนัส DMG โจมตีปกติ"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_BasicAttack.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
+    },
+    "ATK_BlackIronDamage_Add_Rate": {
+      "enum_id": 329,
+      "base_key": "ATK_BlackIronDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "腐化伤害加成",
+        "en": "Ferrugo DMG Bonus",
+        "ko": "부식 피해 보너스",
+        "zhtw": "腐化傷害加成",
+        "ja": "腐食ダメージ上昇",
+        "de": "SCH-Bonus (Ferrugo)",
+        "es": "Bonif. de daño Ferrugio",
+        "fr": "Bonus de DGT de Ferrugo",
+        "id": "Bonus Ferrugo DMG",
+        "pt": "Bônus de Dano de Ferrugo",
+        "ru": "Бонус к урону от Ферруго",
+        "th": "โบนัส DMG กัดกร่อน"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_RustHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "outside_display"
+      ]
+    },
+    "ATK_BlackIronDamage_Add_Rate_Add": {
+      "enum_id": 329,
+      "base_key": "ATK_BlackIronDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "腐化伤害加成",
+        "en": "Ferrugo DMG Bonus",
+        "ko": "부식 피해 보너스",
+        "zhtw": "腐化傷害加成",
+        "ja": "腐食ダメージ上昇",
+        "de": "SCH-Bonus (Ferrugo)",
+        "es": "Bonif. de daño Ferrugio",
+        "fr": "Bonus de DGT de Ferrugo",
+        "id": "Bonus Ferrugo DMG",
+        "pt": "Bônus de Dano de Ferrugo",
+        "ru": "Бонус к урону от Ферруго",
+        "th": "โบนัส DMG กัดกร่อน"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_RustHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_ChainSkillDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 341,
+      "base_key": "ATK_ChainSkillDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "奇袭技伤害加成",
+        "en": "Tactical Assault DMG Bonus",
+        "ko": "기습기 피해 보너스",
+        "zhtw": "奇襲技傷害加成",
+        "ja": "奇襲ダメージ上昇",
+        "de": "SCH-Bonus (Taktischer Angriff)",
+        "es": "Bonif. de daño de asalto táctico",
+        "fr": "Bonus de DGT d'assaut tactique",
+        "id": "Bonus Tactical Assault DMG",
+        "pt": "Bônus de Dano de Ataque Tático",
+        "ru": "Бонус к урону тактической атаки",
+        "th": "โบนัส DMG สกิลจู่โจม"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_SwitchAddition.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "outside_display"
+      ]
+    },
+    "ATK_ChainSkillDamage_Add_Rate_Add": {
+      "enum_id": 341,
+      "base_key": "ATK_ChainSkillDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "奇袭技伤害加成",
+        "en": "Tactical Assault DMG Bonus",
+        "ko": "기습기 피해 보너스",
+        "zhtw": "奇襲技傷害加成",
+        "ja": "奇襲ダメージ上昇",
+        "de": "SCH-Bonus (Taktischer Angriff)",
+        "es": "Bonif. de daño de asalto táctico",
+        "fr": "Bonus de DGT d'assaut tactique",
+        "id": "Bonus Tactical Assault DMG",
+        "pt": "Bônus de Dano de Ataque Tático",
+        "ru": "Бонус к урону тактической атаки",
+        "th": "โบนัส DMG สกิลจู่โจม"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_SwitchAddition.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_ChargedAttackDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 333,
+      "base_key": "ATK_ChargedAttackDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "蓄力攻击伤害加成",
+        "en": "Charged Attack DMG Bonus",
+        "ko": "차지 공격 피해 보너스",
+        "zhtw": "蓄力攻擊傷害加成",
+        "ja": "チャージ攻撃ダメージ上昇",
+        "de": "SCH-Bonus (Aufgeladener Angriff)",
+        "es": "Bonif. de daño de ataque cargado",
+        "fr": "Bonus de DGT d'ATQ chargée",
+        "id": "Bonus Charged Attack DMG",
+        "pt": "Bônus de Dano de Ataque Carregado",
+        "ru": "Бонус к урону заряженной атаки",
+        "th": "โบนัส DMG ชาร์จพลังโจมตี"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_Power.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "outside_display"
+      ]
+    },
+    "ATK_ChargedAttackDamage_Add_Rate_Add": {
+      "enum_id": 333,
+      "base_key": "ATK_ChargedAttackDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "蓄力攻击伤害加成",
+        "en": "Charged Attack DMG Bonus",
+        "ko": "차지 공격 피해 보너스",
+        "zhtw": "蓄力攻擊傷害加成",
+        "ja": "チャージ攻撃ダメージ上昇",
+        "de": "SCH-Bonus (Aufgeladener Angriff)",
+        "es": "Bonif. de daño de ataque cargado",
+        "fr": "Bonus de DGT d'ATQ chargée",
+        "id": "Bonus Charged Attack DMG",
+        "pt": "Bônus de Dano de Ataque Carregado",
+        "ru": "Бонус к урону заряженной атаки",
+        "th": "โบนัส DMG ชาร์จพลังโจมตี"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_Power.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_CriticalChance": {
-      "format": "percent"
+      "enum_id": 104,
+      "base_key": "ATK_CriticalChance",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "暴击率",
+        "en": "CRIT Rate",
+        "ko": "치명타 확률",
+        "zhtw": "暴擊率",
+        "ja": "会心率",
+        "de": "KT",
+        "es": "Prob. CRIT",
+        "fr": "Taux CRIT",
+        "id": "CRIT Rate",
+        "pt": "Taxa de Crítico",
+        "ru": "Шанс крит. удара",
+        "th": "CRIT Rate"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_crt.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "equipment_main",
+        "equipment_sub",
+        "motive",
+        "outside_display",
+        "talent"
+      ]
+    },
+    "ATK_CriticalChance_Add": {
+      "enum_id": 104,
+      "base_key": "ATK_CriticalChance",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "暴击率",
+        "en": "CRIT Rate",
+        "ko": "치명타 확률",
+        "zhtw": "暴擊率",
+        "ja": "会心率",
+        "de": "KT",
+        "es": "Prob. CRIT",
+        "fr": "Taux CRIT",
+        "id": "CRIT Rate",
+        "pt": "Taxa de Crítico",
+        "ru": "Шанс крит. удара",
+        "th": "CRIT Rate"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_crt.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_CriticalDamage": {
-      "format": "percent"
+      "enum_id": 105,
+      "base_key": "ATK_CriticalDamage",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "暴击伤害",
+        "en": "CRIT DMG",
+        "ko": "치명타 피해",
+        "zhtw": "暴擊傷害",
+        "ja": "会心ダメージ",
+        "de": "KSCH",
+        "es": "Daño CRIT",
+        "fr": "DGT CRIT",
+        "id": "CRIT DMG",
+        "pt": "Dano Crítico",
+        "ru": "Крит. урон",
+        "th": "CRIT DMG"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_crtdmg.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "equipment_main",
+        "equipment_sub",
+        "outside_display"
+      ]
+    },
+    "ATK_CriticalDamage_Add": {
+      "enum_id": 105,
+      "base_key": "ATK_CriticalDamage",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "暴击伤害",
+        "en": "CRIT DMG",
+        "ko": "치명타 피해",
+        "zhtw": "暴擊傷害",
+        "ja": "会心ダメージ",
+        "de": "KSCH",
+        "es": "Daño CRIT",
+        "fr": "DGT CRIT",
+        "id": "CRIT DMG",
+        "pt": "Dano Crítico",
+        "ru": "Крит. урон",
+        "th": "CRIT DMG"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_crtdmg.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_Damage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 301,
+      "base_key": "ATK_Damage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "伤害加成",
+        "en": "DMG Bonus",
+        "ko": "피해 보너스",
+        "zhtw": "傷害加成",
+        "ja": "与ダメージ上昇",
+        "de": "SCH-Bonus",
+        "es": "Bonif. de daño",
+        "fr": "Bonus de DGT",
+        "id": "Bonus DMG",
+        "pt": "Bônus de Dano",
+        "ru": "Бонус к урону",
+        "th": "โบนัส DMG"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_AllElementsHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_main",
+        "outside_display"
+      ]
+    },
+    "ATK_Damage_Add_Rate_Add": {
+      "enum_id": 301,
+      "base_key": "ATK_Damage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "伤害加成",
+        "en": "DMG Bonus",
+        "ko": "피해 보너스",
+        "zhtw": "傷害加成",
+        "ja": "与ダメージ上昇",
+        "de": "SCH-Bonus",
+        "es": "Bonif. de daño",
+        "fr": "Bonus de DGT",
+        "id": "Bonus DMG",
+        "pt": "Bônus de Dano",
+        "ru": "Бонус к урону",
+        "th": "โบนัส DMG"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_AllElementsHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
+    },
+    "ATK_ElementDamage_Spec": {
+      "enum_id": 1210,
+      "base_key": "ATK_ElementDamage_Spec",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "谐振抗性穿透",
+        "en": "Resonance RES Penetration",
+        "ko": "공명 내성 관통",
+        "zhtw": "諧振抗性穿透",
+        "ja": "共振耐性貫通",
+        "de": "Resonanz-WID-Durchdringung",
+        "es": "Penetración de resistencia de resonancia",
+        "fr": "PÉN de la RÉS à la résonance",
+        "id": "Resonance RES Penetration",
+        "pt": "Penetração de RES de Ressonância",
+        "ru": "Пробивание сопротивления резонансу",
+        "th": "การเจาะต้านทานสั่นพ้อง"
+      },
+      "icon": null,
+      "name_source": "curated_official",
+      "used_in": [
+        "persona"
+      ]
+    },
+    "ATK_ExecutionDamage_Add_Rate": {
+      "enum_id": 337,
+      "base_key": "ATK_ExecutionDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "处决伤害加成",
+        "en": "Execution DMG Bonus",
+        "ko": "처형 피해 보너스",
+        "zhtw": "處決傷害加成",
+        "ja": "致命攻撃ダメージ上昇",
+        "de": "SCH-Bonus (Exekution)",
+        "es": "Bonif. de daño de ejecución",
+        "fr": "Bonus de DGT d'exécution",
+        "id": "Bonus Execution DMG",
+        "pt": "Bônus de Dano de Execução",
+        "ru": "Бонус к урону при добивании",
+        "th": "โบนัส DMG ปลิดชีพ"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_ExecutionSkills.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "outside_display"
+      ]
+    },
+    "ATK_ExecutionDamage_Add_Rate_Add": {
+      "enum_id": 337,
+      "base_key": "ATK_ExecutionDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "处决伤害加成",
+        "en": "Execution DMG Bonus",
+        "ko": "처형 피해 보너스",
+        "zhtw": "處決傷害加成",
+        "ja": "致命攻撃ダメージ上昇",
+        "de": "SCH-Bonus (Exekution)",
+        "es": "Bonif. de daño de ejecución",
+        "fr": "Bonus de DGT d'exécution",
+        "id": "Bonus Execution DMG",
+        "pt": "Bônus de Dano de Execução",
+        "ru": "Бонус к урону при добивании",
+        "th": "โบนัส DMG ปลิดชีพ"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_ExecutionSkills.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_FireDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 311,
+      "base_key": "ATK_FireDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "燃烧伤害加成",
+        "en": "Ignis DMG Bonus",
+        "ko": "연소 피해 보너스",
+        "zhtw": "燃燒傷害加成",
+        "ja": "燃焼ダメージ上昇",
+        "de": "SCH-Bonus (Ignis)",
+        "es": "Bonif. de daño Ignio",
+        "fr": "Bonus de DGT d'Ignis",
+        "id": "Bonus Ignis DMG",
+        "pt": "Bônus de Dano de Ignis",
+        "ru": "Бонус к урону от Игнис",
+        "th": "โบนัส DMG เผาไหม้"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_main",
+        "equipment_sub",
+        "outside_display",
+        "talent"
+      ]
+    },
+    "ATK_FireDamage_Add_Rate_Add": {
+      "enum_id": 311,
+      "base_key": "ATK_FireDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "燃烧伤害加成",
+        "en": "Ignis DMG Bonus",
+        "ko": "연소 피해 보너스",
+        "zhtw": "燃燒傷害加成",
+        "ja": "燃焼ダメージ上昇",
+        "de": "SCH-Bonus (Ignis)",
+        "es": "Bonif. de daño Ignio",
+        "fr": "Bonus de DGT d'Ignis",
+        "id": "Bonus Ignis DMG",
+        "pt": "Bônus de Dano de Ignis",
+        "ru": "Бонус к урону от Игнис",
+        "th": "โบนัส DMG เผาไหม้"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_FireHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_GravityDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 317,
+      "base_key": "ATK_GravityDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "重力伤害加成",
+        "en": "Gravitas DMG Bonus",
+        "ko": "중력 피해 보너스",
+        "zhtw": "重力傷害加成",
+        "ja": "重力ダメージ上昇",
+        "de": "SCH-Bonus (Gravitas)",
+        "es": "Bonif. de daño Gravitio",
+        "fr": "Bonus de DGT de Gravitas",
+        "id": "Bonus Gravitas DMG",
+        "pt": "Bônus de Dano de Gravitas",
+        "ru": "Бонус к урону от Гравитас",
+        "th": "โบนัส DMG แรงโน้มถ่วง"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_main",
+        "equipment_sub",
+        "outside_display",
+        "talent"
+      ]
+    },
+    "ATK_GravityDamage_Add_Rate_Add": {
+      "enum_id": 317,
+      "base_key": "ATK_GravityDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "重力伤害加成",
+        "en": "Gravitas DMG Bonus",
+        "ko": "중력 피해 보너스",
+        "zhtw": "重力傷害加成",
+        "ja": "重力ダメージ上昇",
+        "de": "SCH-Bonus (Gravitas)",
+        "es": "Bonif. de daño Gravitio",
+        "fr": "Bonus de DGT de Gravitas",
+        "id": "Bonus Gravitas DMG",
+        "pt": "Bônus de Dano de Gravitas",
+        "ru": "Бонус к урону от Гравитас",
+        "th": "โบนัส DMG แรงโน้มถ่วง"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_GravityHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_Heal_Add_Rate": {
-      "format": "percent"
+      "enum_id": 108,
+      "base_key": "ATK_Heal_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "治疗效果加成",
+        "en": "Healing Bonus",
+        "ko": "치료 효과 보너스",
+        "zhtw": "治療效果加成",
+        "ja": "与える回復量上昇",
+        "de": "Heilungsbonus",
+        "es": "Bonif. de curación",
+        "fr": "Bonus de soins",
+        "id": "Bonus Healing",
+        "pt": "Bônus de Cura",
+        "ru": "Бонус к исцелению",
+        "th": "โบนัสรักษา"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_treated.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_main",
+        "equipment_sub",
+        "outside_display",
+        "talent"
+      ]
+    },
+    "ATK_Heal_Add_Rate_Add": {
+      "enum_id": 108,
+      "base_key": "ATK_Heal_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "治疗效果加成",
+        "en": "Healing Bonus",
+        "ko": "치료 효과 보너스",
+        "zhtw": "治療效果加成",
+        "ja": "与える回復量上昇",
+        "de": "Heilungsbonus",
+        "es": "Bonif. de curación",
+        "fr": "Bonus de soins",
+        "id": "Bonus Healing",
+        "pt": "Bônus de Cura",
+        "ru": "Бонус к исцелению",
+        "th": "โบนัสรักษา"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_treated.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_IceDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 313,
+      "base_key": "ATK_IceDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "凝结伤害加成",
+        "en": "Glacies DMG Bonus",
+        "ko": "응결 피해 보너스",
+        "zhtw": "凝結傷害加成",
+        "ja": "凍結ダメージ上昇",
+        "de": "SCH-Bonus (Glacies)",
+        "es": "Bonif. de daño Glacio",
+        "fr": "Bonus de DGT de Glacies",
+        "id": "Bonus Glacies DMG",
+        "pt": "Bônus de Dano de Glacies",
+        "ru": "Бонус к урону от Гляцио",
+        "th": "โบนัส DMG เยือกแข็ง"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_IceHurt.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_main",
+        "outside_display",
+        "talent"
+      ]
+    },
+    "ATK_IceDamage_Add_Rate_Add": {
+      "enum_id": 313,
+      "base_key": "ATK_IceDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "凝结伤害加成",
+        "en": "Glacies DMG Bonus",
+        "ko": "응결 피해 보너스",
+        "zhtw": "凝結傷害加成",
+        "ja": "凍結ダメージ上昇",
+        "de": "SCH-Bonus (Glacies)",
+        "es": "Bonif. de daño Glacio",
+        "fr": "Bonus de DGT de Glacies",
+        "id": "Bonus Glacies DMG",
+        "pt": "Bônus de Dano de Glacies",
+        "ru": "Бонус к урону от Гляцио",
+        "th": "โบนัส DMG เยือกแข็ง"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_IceHurt.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
+    },
+    "ATK_IgnoreTargetDefence": {
+      "enum_id": 110,
+      "base_key": "ATK_IgnoreTargetDefence",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "忽略防御力影响",
+        "en": "DEF Ignore",
+        "ko": "방어력 무시",
+        "zhtw": "防禦影響忽略",
+        "ja": "防御力無視",
+        "de": "VTD-Ignorierung",
+        "es": "Ignoración de DEF",
+        "fr": "DÉF ignorée",
+        "id": "DEF Ignore",
+        "pt": "Ignorar DEF",
+        "ru": "Игнорирование защиты",
+        "th": "ไม่คำนวณผลของ DEF"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_ignoreDef.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "outside_display"
+      ]
+    },
+    "ATK_IgnoreTargetDefence_Add": {
+      "enum_id": 110,
+      "base_key": "ATK_IgnoreTargetDefence",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "忽略防御力影响",
+        "en": "DEF Ignore",
+        "ko": "방어력 무시",
+        "zhtw": "防禦影響忽略",
+        "ja": "防御力無視",
+        "de": "VTD-Ignorierung",
+        "es": "Ignoración de DEF",
+        "fr": "DÉF ignorée",
+        "id": "DEF Ignore",
+        "pt": "Ignorar DEF",
+        "ru": "Игнорирование защиты",
+        "th": "ไม่คำนวณผลของ DEF"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_ignoreDef.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_Multi": {
-      "format": "percent"
+      "enum_id": 102,
+      "base_key": "ATK",
+      "alias_kind": "multi",
+      "allow_permyriad": false,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "攻击力百分比",
+        "en": "ATK %",
+        "ko": "공격력 비율",
+        "zhtw": "攻擊力百分比",
+        "ja": "攻撃力",
+        "de": "ANG %",
+        "es": "ATQ (%)",
+        "fr": "% d'ATQ",
+        "id": "ATK %",
+        "pt": "% de ATQ",
+        "ru": "% атаки",
+        "th": "เปอร์เซ็นต์ ATK"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_atk.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "equipment_enchant",
+        "equipment_main",
+        "equipment_sub",
+        "motive",
+        "outside_display",
+        "talent"
+      ]
     },
     "ATK_NonBreakDamage": {
-      "format": "percent"
+      "enum_id": 1207,
+      "base_key": "ATK_NonBreakDamage",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "破势伤害",
+        "en": "Break DMG",
+        "ko": "격파 피해",
+        "zhtw": "破勢傷害",
+        "ja": "制圧ダメージ",
+        "de": "SCH (Schwächung)",
+        "es": "Daño de ruptura",
+        "fr": "DGT de faiblesse",
+        "id": "Break DMG",
+        "pt": "Dano de Quebra",
+        "ru": "Урон натиска",
+        "th": "DMG ทำลายจังหวะ"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_VertigoInjury.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "equipment_main",
+        "equipment_sub",
+        "motive",
+        "outside_display",
+        "talent"
+      ]
     },
     "ATK_Pursue_BreakDEF": {
-      "format": "percent"
+      "enum_id": 1164,
+      "base_key": "ATK_Pursue_BreakDEF",
+      "alias_kind": "base",
+      "allow_permyriad": false,
+      "format": "flat",
+      "precision": 0,
+      "names": {
+        "zh": "击破增势",
+        "en": "Break Exploit",
+        "ko": "격파 강화",
+        "zhtw": "擊破增勢",
+        "ja": "撃破モメンタム",
+        "de": "Schwächungsbonus",
+        "es": "Aprovechamiento de ruptura",
+        "fr": "Exploitation de faiblesse",
+        "id": "Break Exploit",
+        "pt": "Impulso de Quebra",
+        "ru": "Мастерство натиска",
+        "th": "โบนัสทำลายจุดอ่อน"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_main",
+        "outside_display",
+        "talent"
+      ]
+    },
+    "ATK_Pursue_BreakDEF_Add": {
+      "enum_id": 1164,
+      "base_key": "ATK_Pursue_BreakDEF",
+      "alias_kind": "add",
+      "allow_permyriad": false,
+      "format": "flat",
+      "precision": 0,
+      "names": {
+        "zh": "击破增势",
+        "en": "Break Exploit",
+        "ko": "격파 강화",
+        "zhtw": "擊破增勢",
+        "ja": "撃破モメンタム",
+        "de": "Schwächungsbonus",
+        "es": "Aprovechamiento de ruptura",
+        "fr": "Exploitation de faiblesse",
+        "id": "Break Exploit",
+        "pt": "Impulso de Quebra",
+        "ru": "Мастерство натиска",
+        "th": "โบนัสทำลายจุดอ่อน"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_Destroy.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_RadiationDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 319,
+      "base_key": "ATK_RadiationDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "辐射伤害加成",
+        "en": "Radiatio DMG Bonus",
+        "ko": "방사 피해 보너스",
+        "zhtw": "輻射傷害加成",
+        "ja": "輝核ダメージ上昇",
+        "de": "SCH-Bonus (Radiatio)",
+        "es": "Bonif. de daño Radiatio",
+        "fr": "Bonus de DGT de Radiatio",
+        "id": "Bonus Radiatio DMG",
+        "pt": "Bônus de Dano de Radiatio",
+        "ru": "Бонус к урону от Радиацио",
+        "th": "โบนัส DMG รังสี"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_RadiationHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_main",
+        "outside_display",
+        "talent"
+      ]
+    },
+    "ATK_RadiationDamage_Add_Rate_Add": {
+      "enum_id": 319,
+      "base_key": "ATK_RadiationDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "辐射伤害加成",
+        "en": "Radiatio DMG Bonus",
+        "ko": "방사 피해 보너스",
+        "zhtw": "輻射傷害加成",
+        "ja": "輝核ダメージ上昇",
+        "de": "SCH-Bonus (Radiatio)",
+        "es": "Bonif. de daño Radiatio",
+        "fr": "Bonus de DGT de Radiatio",
+        "id": "Bonus Radiatio DMG",
+        "pt": "Bônus de Dano de Radiatio",
+        "ru": "Бонус к урону от Радиацио",
+        "th": "โบนัส DMG รังสี"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_RadiationHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_SelfSkillDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 343,
+      "base_key": "ATK_SelfSkillDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "技能攻击伤害加成",
+        "en": "Skill DMG Bonus",
+        "ko": "스킬 공격 피해 보너스",
+        "zhtw": "技能攻擊傷害加成",
+        "ja": "スキル攻撃ダメージ上昇",
+        "de": "Fähigkeits-SCH-Bonus",
+        "es": "Bonif. de daño de habilidad",
+        "fr": "Bonus de DGT de compétence",
+        "id": "Bonus Skill DMG",
+        "pt": "Bônus de Dano de Habilidade",
+        "ru": "Бонус к урону навыка",
+        "th": "โบนัส DMG สกิลโจมตี"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_E_Bonus.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "outside_display"
+      ]
+    },
+    "ATK_SelfSkillDamage_Add_Rate_Add": {
+      "enum_id": 343,
+      "base_key": "ATK_SelfSkillDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "技能攻击伤害加成",
+        "en": "Skill DMG Bonus",
+        "ko": "스킬 공격 피해 보너스",
+        "zhtw": "技能攻擊傷害加成",
+        "ja": "スキル攻撃ダメージ上昇",
+        "de": "Fähigkeits-SCH-Bonus",
+        "es": "Bonif. de daño de habilidad",
+        "fr": "Bonus de DGT de compétence",
+        "id": "Bonus Skill DMG",
+        "pt": "Bônus de Dano de Habilidade",
+        "ru": "Бонус к урону навыка",
+        "th": "โบนัส DMG สกิลโจมตี"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_E_Bonus.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_SilverDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 327,
+      "base_key": "ATK_SilverDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "纯化伤害加成",
+        "en": "Alba DMG Bonus",
+        "ko": "정화 피해 보너스",
+        "zhtw": "純化傷害加成",
+        "ja": "純化ダメージ上昇",
+        "de": "SCH-Bonus (Alba)",
+        "es": "Bonif. de daño Albio",
+        "fr": "Bonus de DGT d'Alba",
+        "id": "Bonus Alba DMG",
+        "pt": "Bônus de Dano de Alba",
+        "ru": "Бонус к урону от Альба",
+        "th": "โบนัส DMG ชำระล้าง"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_PurificationHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_main",
+        "equipment_sub",
+        "outside_display",
+        "talent"
+      ]
+    },
+    "ATK_SilverDamage_Add_Rate_Add": {
+      "enum_id": 327,
+      "base_key": "ATK_SilverDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "纯化伤害加成",
+        "en": "Alba DMG Bonus",
+        "ko": "정화 피해 보너스",
+        "zhtw": "純化傷害加成",
+        "ja": "純化ダメージ上昇",
+        "de": "SCH-Bonus (Alba)",
+        "es": "Bonif. de daño Albio",
+        "fr": "Bonus de DGT d'Alba",
+        "id": "Bonus Alba DMG",
+        "pt": "Bônus de Dano de Alba",
+        "ru": "Бонус к урону от Альба",
+        "th": "โบนัส DMG ชำระล้าง"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_PurificationHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
+    },
+    "ATK_StrafeDamage_Add_Rate": {
+      "enum_id": 335,
+      "base_key": "ATK_StrafeDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "辅助攻击伤害加成",
+        "en": "Secondary ATK DMG Bonus",
+        "ko": "보조 공격 피해 보너스",
+        "zhtw": "輔助攻擊傷害加成",
+        "ja": "アシストダメージ上昇",
+        "de": "SCH-Bonus (Sekundärer Angriff)",
+        "es": "Bonif. de daño de ataque secundario",
+        "fr": "Bonus de DGT d'ATQ secondaire",
+        "id": "Bonus Secondary Attack DMG",
+        "pt": "Bônus de Dano de ATQ Secundário",
+        "ru": "Бонус к урону вспомогательной атаки",
+        "th": "โบนัส DMG โจมตีรอง"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_E_Bonus.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
+    },
+    "ATK_StrafeDamage_Add_Rate_Add": {
+      "enum_id": 335,
+      "base_key": "ATK_StrafeDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "辅助攻击伤害加成",
+        "en": "Secondary ATK DMG Bonus",
+        "ko": "보조 공격 피해 보너스",
+        "zhtw": "輔助攻擊傷害加成",
+        "ja": "アシストダメージ上昇",
+        "de": "SCH-Bonus (Sekundärer Angriff)",
+        "es": "Bonif. de daño de ataque secundario",
+        "fr": "Bonus de DGT d'ATQ secondaire",
+        "id": "Bonus Secondary Attack DMG",
+        "pt": "Bônus de Dano de ATQ Secundário",
+        "ru": "Бонус к урону вспомогательной атаки",
+        "th": "โบนัส DMG โจมตีรอง"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_E_Bonus.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_ThunderDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 315,
+      "base_key": "ATK_ThunderDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "电激伤害加成",
+        "en": "Fulmen DMG Bonus",
+        "ko": "전격 피해 보너스",
+        "zhtw": "電激傷害加成",
+        "ja": "電撃ダメージ上昇",
+        "de": "SCH-Bonus (Fulmen)",
+        "es": "Bonif. de daño Fulmio",
+        "fr": "Bonus de DGT de Fulmen",
+        "id": "Bonus Fulmen DMG",
+        "pt": "Bônus de Dano de Fulmen",
+        "ru": "Бонус к урону от Фульмен",
+        "th": "โบนัส DMG ไฟฟ้า"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_ThunderHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_main",
+        "equipment_sub",
+        "outside_display",
+        "talent"
+      ]
+    },
+    "ATK_ThunderDamage_Add_Rate_Add": {
+      "enum_id": 315,
+      "base_key": "ATK_ThunderDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "电激伤害加成",
+        "en": "Fulmen DMG Bonus",
+        "ko": "전격 피해 보너스",
+        "zhtw": "電激傷害加成",
+        "ja": "電撃ダメージ上昇",
+        "de": "SCH-Bonus (Fulmen)",
+        "es": "Bonif. de daño Fulmio",
+        "fr": "Bonus de DGT de Fulmen",
+        "id": "Bonus Fulmen DMG",
+        "pt": "Bônus de Dano de Fulmen",
+        "ru": "Бонус к урону от Фульмен",
+        "th": "โบนัส DMG ไฟฟ้า"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_ThunderHarm.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "ATK_UltimateDamage_Add_Rate": {
-      "format": "percent"
+      "enum_id": 339,
+      "base_key": "ATK_UltimateDamage_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "绝技伤害加成",
+        "en": "Ultimate DMG Bonus",
+        "ko": "필살기 피해 보너스",
+        "zhtw": "絕技傷害加成",
+        "ja": "必殺技ダメージ上昇",
+        "de": "SCH-Bonus (Ultimate)",
+        "es": "Bonif. de daño de la Definitiva",
+        "fr": "Bonus de DGT d'attaque ultime",
+        "id": "Bonus Ultimate DMG",
+        "pt": "Bônus de Dano de Ultimate",
+        "ru": "Бонус к урону сверхспособности",
+        "th": "โบนัส DMG ไม้ตาย"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_UltimateSkillBonus.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "outside_display",
+        "persona"
+      ]
+    },
+    "ATK_UltimateDamage_Add_Rate_Add": {
+      "enum_id": 339,
+      "base_key": "ATK_UltimateDamage_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "绝技伤害加成",
+        "en": "Ultimate DMG Bonus",
+        "ko": "필살기 피해 보너스",
+        "zhtw": "絕技傷害加成",
+        "ja": "必殺技ダメージ上昇",
+        "de": "SCH-Bonus (Ultimate)",
+        "es": "Bonif. de daño de la Definitiva",
+        "fr": "Bonus de DGT d'attaque ultime",
+        "id": "Bonus Ultimate DMG",
+        "pt": "Bônus de Dano de Ultimate",
+        "ru": "Бонус к урону сверхспособности",
+        "th": "โบนัส DMG ไม้ตาย"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_UltimateSkillBonus.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
+    },
+    "DEF": {
+      "enum_id": 103,
+      "base_key": "DEF",
+      "alias_kind": "base",
+      "allow_permyriad": false,
+      "format": "flat",
+      "precision": 0,
+      "names": {
+        "zh": "防御力",
+        "en": "DEF",
+        "ko": "방어력",
+        "zhtw": "防禦力",
+        "ja": "防御力",
+        "de": "VTD",
+        "es": "DEF",
+        "fr": "DÉF",
+        "id": "DEF",
+        "pt": "DEF",
+        "ru": "Защита",
+        "th": "DEF"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "outside_display"
+      ]
     },
     "DEF_Add": {
-      "format": "flat"
+      "enum_id": 103,
+      "base_key": "DEF",
+      "alias_kind": "add",
+      "allow_permyriad": false,
+      "format": "flat",
+      "precision": 0,
+      "names": {
+        "zh": "防御力",
+        "en": "DEF",
+        "ko": "방어력",
+        "zhtw": "防禦力",
+        "ja": "防御力",
+        "de": "VTD",
+        "es": "DEF",
+        "fr": "DÉF",
+        "id": "DEF",
+        "pt": "DEF",
+        "ru": "Защита",
+        "th": "DEF"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "equipment_enchant",
+        "equipment_sub",
+        "outside_display"
+      ]
+    },
+    "DEF_Heal_Add_Rate": {
+      "enum_id": 109,
+      "base_key": "DEF_Heal_Add_Rate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "受治疗效果加成",
+        "en": "Healing Received Bonus",
+        "ko": "받는 치료 효과 보너스",
+        "zhtw": "治療受益加成",
+        "ja": "受ける回復量上昇",
+        "de": "Passiver Heilungsbonus",
+        "es": "Bonif. de curación recibida",
+        "fr": "Bonus de soins reçus",
+        "id": "Bonus Healing Diterima",
+        "pt": "Bônus de Cura Recebida",
+        "ru": "Бонус к получаемому исцелению",
+        "th": "โบนัสรักษาที่ได้รับ"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_heal.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "outside_display"
+      ]
+    },
+    "DEF_Heal_Add_Rate_Add": {
+      "enum_id": 109,
+      "base_key": "DEF_Heal_Add_Rate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "受治疗效果加成",
+        "en": "Healing Received Bonus",
+        "ko": "받는 치료 효과 보너스",
+        "zhtw": "治療受益加成",
+        "ja": "受ける回復量上昇",
+        "de": "Passiver Heilungsbonus",
+        "es": "Bonif. de curación recibida",
+        "fr": "Bonus de soins reçus",
+        "id": "Bonus Healing Diterima",
+        "pt": "Bônus de Cura Recebida",
+        "ru": "Бонус к получаемому исцелению",
+        "th": "โบนัสรักษาที่ได้รับ"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_heal.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
     },
     "DEF_Multi": {
-      "format": "percent"
+      "enum_id": 103,
+      "base_key": "DEF",
+      "alias_kind": "multi",
+      "allow_permyriad": false,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "防御力百分比",
+        "en": "DEF %",
+        "ko": "방어력 비율",
+        "zhtw": "防禦力百分比",
+        "ja": "防御力",
+        "de": "VTD %",
+        "es": "DEF (%)",
+        "fr": "% de DÉF",
+        "id": "DEF %",
+        "pt": "DEF %",
+        "ru": "% защиты",
+        "th": "เปอร์เซ็นต์ DEF"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_defense.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "equipment_enchant",
+        "equipment_main",
+        "equipment_sub",
+        "motive",
+        "outside_display",
+        "talent"
+      ]
     },
     "Liquid_AbsorbRate": {
-      "format": "percent"
+      "enum_id": 1149,
+      "base_key": "Liquid_AbsorbRate",
+      "alias_kind": "base",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "提升绝技准备效率",
+        "en": "Ultimate Charge Efficiency",
+        "ko": "필살기 충전 효율 증가",
+        "zhtw": "提升絕技準備效率",
+        "ja": "必殺チャージ効率",
+        "de": "Aufladeeffizienz der Ultimate",
+        "es": "Eficiencia de carga de la Definitiva",
+        "fr": "Efficacité de la charge d'attaque ultime",
+        "id": "Ultimate Charge Efficiency",
+        "pt": "Eficiência de Carga da Ultimate",
+        "ru": "Эфф. заряда сверхспособности",
+        "th": "ประสิทธิภาพการชาร์จไม้ตาย"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "equipment_enchant",
+        "equipment_main",
+        "equipment_sub",
+        "motive",
+        "outside_display",
+        "persona",
+        "talent"
+      ]
+    },
+    "Liquid_AbsorbRate_Add": {
+      "enum_id": 1149,
+      "base_key": "Liquid_AbsorbRate",
+      "alias_kind": "add",
+      "allow_permyriad": true,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "提升绝技准备效率",
+        "en": "Ultimate Charge Efficiency",
+        "ko": "필살기 충전 효율 증가",
+        "zhtw": "提升絕技準備效率",
+        "ja": "必殺チャージ効率",
+        "de": "Aufladeeffizienz der Ultimate",
+        "es": "Eficiencia de carga de la Definitiva",
+        "fr": "Efficacité de la charge d'attaque ultime",
+        "id": "Ultimate Charge Efficiency",
+        "pt": "Eficiência de Carga da Ultimate",
+        "ru": "Эфф. заряда сверхспособности",
+        "th": "ประสิทธิภาพการชาร์จไม้ตาย"
+      },
+      "icon": "/icons/Character/CharacterAttribute/T_Attribute_ChargingEfficiency.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "outside_display"
+      ]
+    },
+    "MAXHP": {
+      "enum_id": 101,
+      "base_key": "MAXHP",
+      "alias_kind": "base",
+      "allow_permyriad": false,
+      "format": "flat",
+      "precision": 0,
+      "names": {
+        "zh": "生命值",
+        "en": "HP",
+        "ko": "HP",
+        "zhtw": "生命值",
+        "ja": "HP",
+        "de": "LP",
+        "es": "PV",
+        "fr": "PV",
+        "id": "HP",
+        "pt": "PV",
+        "ru": "Здоровье",
+        "th": "HP"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "char_display",
+        "outside_display"
+      ]
     },
     "MAXHP_Add": {
-      "format": "flat"
+      "enum_id": 101,
+      "base_key": "MAXHP",
+      "alias_kind": "add",
+      "allow_permyriad": false,
+      "format": "flat",
+      "precision": 0,
+      "names": {
+        "zh": "生命值",
+        "en": "HP",
+        "ko": "HP",
+        "zhtw": "生命值",
+        "ja": "HP",
+        "de": "LP",
+        "es": "PV",
+        "fr": "PV",
+        "id": "HP",
+        "pt": "PV",
+        "ru": "Здоровье",
+        "th": "HP"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "equipment_enchant",
+        "equipment_sub",
+        "outside_display"
+      ]
     },
     "MAXHP_Multi": {
-      "format": "percent"
+      "enum_id": 101,
+      "base_key": "MAXHP",
+      "alias_kind": "multi",
+      "allow_permyriad": false,
+      "format": "percent",
+      "precision": 2,
+      "names": {
+        "zh": "生命值百分比",
+        "en": "HP %",
+        "ko": "HP 비율",
+        "zhtw": "生命值百分比",
+        "ja": "HP",
+        "de": "LP %",
+        "es": "PV (%)",
+        "fr": "% de PV",
+        "id": "HP %",
+        "pt": "% de PV",
+        "ru": "% здоровья",
+        "th": "เปอร์เซ็นต์ HP"
+      },
+      "icon": "/icons/Character/CharacterAttribute/icon_attribute_maxhp.png",
+      "name_source": "outside_display",
+      "used_in": [
+        "equipment_enchant",
+        "equipment_main",
+        "equipment_sub",
+        "motive",
+        "outside_display",
+        "talent"
+      ]
     }
   }
 }

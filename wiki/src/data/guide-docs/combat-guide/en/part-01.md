@@ -87,7 +87,7 @@ Note that **Psyche** ranks add directly to your static panel too — for example
 
 Character and Motive base stats equal `Growth Base × Level & Breakthrough Multiplier`. For HP, a Lv. 1 character before breakthroughs takes `10.00%` of their growth base; by Lv. 80 (six breakthroughs) that climbs to `72.92%`, meaning Lv. 80 HP is `7.292×` Lv. 1 HP.
 
-Motive **Attune** tiers usually scale through `100% / 125% / 150% / 175% / 200%` and can be upgraded with universal Attune materials. If a character's identity does not match the Motive's requirement, **you still keep 100% of the Motive's base stats** — only the identity-locked passive turns off. Taking a Motive to Lv. 80 seven breakthroughs also unlocks its breakthrough appearance and bumps its base stats one tier higher:
+Normal Motive **Attune** tiers scale through `100% / 125% / 150% / 175% / 200%`, upgraded by consuming unequipped, unlocked duplicates of the same normal Motive (client tables only reserve an unimplemented placeholder universal item ID `11600001` on select 5★ Motives); the two **Deep Motives** cap at 6 breakthroughs and Attune 1 with no 7th breakthrough appearance. If a character's identity does not match the Motive's requirement, **you still keep 100% of the Motive's base stats** — only the identity-locked passive turns off. Taking a normal Motive to Lv. 80 seven breakthroughs also unlocks its breakthrough appearance and bumps its base stats one tier higher:
 
 #### Table 1.2 Maximum-level character and Motive growth multipliers
 

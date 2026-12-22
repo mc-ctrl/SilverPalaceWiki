@@ -1,0 +1,353 @@
+---
+import type { PageI18nCollector } from '../data/pageI18n';
+import { UI } from '../data/i18n';
+import { CHARACTER_MOTIVE_STRINGS } from '../data/characterMotiveStrings';
+import { itemById } from '../data/items';
+import { assetUrl, itemHref } from '../data/paths';
+import { numLocale } from '../data/attributeRules';
+import {
+  computeCharacterDelta,
+  computeMotiveDelta,
+  type BreakStepCost,
+  type ExpMaterialItem,
+  type LevelUpCostEntry,
+  type TalentNodeInput,
+} from '../data/cultivation';
+import { textOf, type LocalizedText } from '../data/shared';
+
+export interface PlannerTierRange {
+  tier: number;
+  minLevel: number;
+  maxLevel: number;
+}
+
+export interface PlannerTalentMeta {
+  node_id: number;
+  node_kind: 'skill' | 'attribute';
+  label: LocalizedText;
+  init_level?: number;
+  max_level?: number;
+}
+
+interface Props {
+  id: string;
+  mode: 'character' | 'motive';
+  p: PageI18nCollector;
+  tierRanges: PlannerTierRange[];
+  levelUpCosts: LevelUpCostEntry[];
+  breakSteps: BreakStepCost[];
+  expMaterials: ExpMaterialItem[];
+  talentNodes?: TalentNodeInput[];
+  talentMeta?: PlannerTalentMeta[];
+}
+
+const {
+  id,
+  mode,
+  p,
+  tierRanges,
+  levelUpCosts,
+  breakSteps,
+  expMaterials,
+  talentNodes = [],
+  talentMeta = [],
+} = Astro.props;
+
+const ui = UI.zh;
+const cm = CHARACTER_MOTIVE_STRINGS.zh;
+const firstTier = tierRanges[0]?.tier ?? 0;
+const lastTier = tierRanges[tierRanges.length - 1]?.tier ?? 0;
+const firstLevel = tierRanges[0]?.minLevel ?? 1;
+const lastLevel = tierRanges[tierRanges.length - 1]?.maxLevel ?? 80;
+
+// 收集全部涉及到的物品元数据（供客户端切语即时渲染 ItemChip）
+const itemIds = new Set<number>([1]);
+for (const m of expMaterials) itemIds.add(m.ID);
+for (const step of breakSteps) {
+  for (const it of step.items) itemIds.add(it.id);
+}
+for (const node of talentNodes) {
+  if (node.node_kind === 'attribute') {
+    for (const it of node.costs.items) itemIds.add(it.id);
+  } else {
+    for (const lv of node.levels) {
+      for (const it of lv.costs.items) itemIds.add(it.id);
+    }
+  }
+}
+
+const itemCatalog: Record<
+  string,
+  { id: number; rarity: number; icon: string | null; href: string; names: LocalizedText | null }
+> = {};
+for (const itemId of itemIds) {
+  const item = itemById.get(itemId);
+  itemCatalog[String(itemId)] = {
+    id: itemId,
+    rarity: item?.rarity ?? 1,
+    icon: (item?.icon ? assetUrl(item.icon) : null) ?? null,
+    href: itemHref(itemId),
+    names: item?.names ?? null,
+  };
+}
+
+// 默认 SSR 初始结果：从 1 级 0 阶到满级满阶（角色默认不勾天赋，方便对照升级+突破基准，一键可全选天赋）
+const initialResult =
+  mode === 'character'
+    ? computeCharacterDelta({
+        fromLevel: firstLevel,
+        fromBreak: firstTier,
+        toLevel: lastLevel,
+        toBreak: lastTier,
+        levelUpCosts,
+        breakSteps,
+        expMaterials,
+        talentNodes,
+      })
+    : computeMotiveDelta({
+        fromLevel: firstLevel,
+        fromBreak: firstTier,
+        toLevel: lastLevel,
+        toBreak: lastTier,
+        levelUpCosts,
+        breakSteps,
+        expMaterials,
+      });
+
+const numFmt = new Intl.NumberFormat(numLocale('zh'));
+const titleBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerTitle);
+const fromBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerFromLabel);
+const toBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerToLabel);
+const presetMaxBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerPresetMaxLabel);
+const presetResetBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerPresetResetLabel);
+const talentSectionBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerTalentSection);
+const talentAllBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerTalentToggleAll);
+const talentClearBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerTalentClearAll);
+const levelOunceBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerLevelOunceLabel);
+const breakOunceBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerBreakOunceLabel);
+const talentOunceBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerTalentOunceLabel);
+const grandTotalBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerGrandTotalOunceLabel);
+const mergedMatBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerMergedMaterialsLabel);
+const tierLabelI18n = mode === 'character' ? 'breakTierLabel' : 'ascensionTierLabel';
+const tierLabelZh = mode === 'character' ? ui.breakTierLabel : ui.ascensionTierLabel;
+
+const skillNodesMeta = talentMeta.filter((m) => m.node_kind === 'skill');
+const attrNodesMeta = talentMeta.filter((m) => m.node_kind === 'attribute');
+
+const payload = {
+  id,
+  mode,
+  tierRanges,
+  levelUpCosts,
+  breakSteps,
+  expMaterials,
+  talentNodes,
+  items: itemCatalog,
+};
+---
+
+<details class="cultivation-planner" id={id} data-cultivation-planner>
+  <summary class="cultivation-planner__summary">
+    <span class="cultivation-planner__title" {...titleBind.attrs}>{titleBind.text}</span>
+    <span class="cultivation-planner__pill">
+      Lv.{firstLevel} ({tierLabelZh} {firstTier}) → Lv.{lastLevel} ({tierLabelZh} {lastTier})
+    </span>
+  </summary>
+
+  <div class="cultivation-planner__body">
+    <div class="planner-controls">
+      <div class="planner-endpoint">
+        <span class="planner-endpoint__label" {...fromBind.attrs}>{fromBind.text}</span>
+        <div class="planner-endpoint__fields">
+          <label class="planner-field">
+            <span data-i18n={tierLabelI18n}>{tierLabelZh}</span>
+            <select data-planner-from-tier>
+              {tierRanges.map((tr) => (
+                <option value={tr.tier} selected={tr.tier === firstTier}>{tr.tier}</option>
+              ))}
+            </select>
+          </label>
+          <label class="planner-field">
+            <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span>
+            <input
+              type="number"
+              min={firstLevel}
+              max={tierRanges[0]?.maxLevel ?? lastLevel}
+              value={firstLevel}
+              data-planner-from-level
+            />
+          </label>
+        </div>
+      </div>
+
+      <span class="planner-arrow" aria-hidden="true">→</span>
+
+      <div class="planner-endpoint">
+        <span class="planner-endpoint__label" {...toBind.attrs}>{toBind.text}</span>
+        <div class="planner-endpoint__fields">
+          <label class="planner-field">
+            <span data-i18n={tierLabelI18n}>{tierLabelZh}</span>
+            <select data-planner-to-tier>
+              {tierRanges.map((tr) => (
+                <option value={tr.tier} selected={tr.tier === lastTier}>{tr.tier}</option>
+              ))}
+            </select>
+          </label>
+          <label class="planner-field">
+            <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span>
+            <input
+              type="number"
+              min={tierRanges[tierRanges.length - 1]?.minLevel ?? firstLevel}
+              max={lastLevel}
+              value={lastLevel}
+              data-planner-to-level
+            />
+          </label>
+        </div>
+      </div>
+
+      <div class="planner-presets">
+        <button type="button" class="planner-btn" data-planner-preset="max" {...presetMaxBind.attrs}>
+          {presetMaxBind.text}
+        </button>
+        <button type="button" class="planner-btn" data-planner-preset="reset" {...presetResetBind.attrs}>
+          {presetResetBind.text}
+        </button>
+      </div>
+    </div>
+
+    {mode === 'character' && talentNodes.length > 0 && (
+      <div class="planner-talents">
+        <div class="planner-talents__head">
+          <span class="eyebrow" {...talentSectionBind.attrs}>{talentSectionBind.text}</span>
+          <div class="planner-talents__actions">
+            <button type="button" class="planner-btn planner-btn--sm" data-planner-talents="all" {...talentAllBind.attrs}>
+              {talentAllBind.text}
+            </button>
+            <button type="button" class="planner-btn planner-btn--sm" data-planner-talents="clear" {...talentClearBind.attrs}>
+              {talentClearBind.text}
+            </button>
+          </div>
+        </div>
+        <div class="planner-skill-grid">
+          {skillNodesMeta.map((sn) => {
+            const initLv = sn.init_level ?? 1;
+            const maxLv = initLv + (sn.max_level ?? 0);
+            const labelBind = p.t(sn.label);
+            const options = Array.from({ length: maxLv - initLv + 1 }, (_, i) => initLv + i);
+            return (
+              <div class="planner-skill-row" data-skill-node-id={sn.node_id}>
+                <span class="planner-skill-row__name" {...labelBind.attrs}>{labelBind.text}</span>
+                <div class="planner-skill-row__range">
+                  <select data-skill-from={sn.node_id} aria-label={`${labelBind.text} from`}>
+                    {options.map((lv) => (
+                      <option value={lv} selected={lv === initLv}>Lv.{lv}</option>
+                    ))}
+                  </select>
+                  <span>→</span>
+                  <select data-skill-to={sn.node_id} aria-label={`${labelBind.text} to`}>
+                    {options.map((lv) => (
+                      <option value={lv} selected={lv === initLv}>Lv.{lv}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {attrNodesMeta.length > 0 && (
+          <div class="planner-attr-checks">
+            {attrNodesMeta.map((an) => {
+              const labelBind = p.t(an.label);
+              return (
+                <label class="planner-attr-check">
+                  <input type="checkbox" value={an.node_id} data-attr-node-id={an.node_id} />
+                  <span>#{an.node_id} <span {...labelBind.attrs}>{labelBind.text}</span></span>
+                </label>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    )}
+
+    <p class="planner-error" data-planner-error hidden></p>
+
+    <div class="planner-results" data-planner-results>
+      <div class="planner-stats-grid">
+        <div class="planner-stat-box">
+          <span class="planner-stat-box__label" data-i18n="expLabel">{ui.expLabel}</span>
+          <strong class="mono-num" data-planner-out="exp">{numFmt.format(initialResult.expNeeded)}</strong>
+        </div>
+        <div class="planner-stat-box">
+          <span class="planner-stat-box__label" {...levelOunceBind.attrs}>{levelOunceBind.text}</span>
+          <strong class="mono-num" data-planner-out="levelMoney">{numFmt.format(initialResult.levelMoney)}</strong>
+        </div>
+        <div class="planner-stat-box">
+          <span class="planner-stat-box__label" {...breakOunceBind.attrs}>{breakOunceBind.text}</span>
+          <strong class="mono-num" data-planner-out="breakMoney">{numFmt.format(initialResult.breakMoney)}</strong>
+        </div>
+        {mode === 'character' && (
+          <div class="planner-stat-box">
+            <span class="planner-stat-box__label" {...talentOunceBind.attrs}>{talentOunceBind.text}</span>
+            <strong class="mono-num" data-planner-out="talentMoney">{numFmt.format(initialResult.talentMoney)}</strong>
+          </div>
+        )}
+        <div class="planner-stat-box planner-stat-box--total">
+          <span class="planner-stat-box__label" {...grandTotalBind.attrs}>{grandTotalBind.text}</span>
+          <strong class="mono-num" data-planner-out="totalMoney">{numFmt.format(initialResult.totalMoney)}</strong>
+        </div>
+      </div>
+
+      <div class="planner-block">
+        <p class="eyebrow" data-i18n="materialConversionLabel">{ui.materialConversionLabel}</p>
+        <div class="planner-chip-list" data-planner-exp-mats>
+          {initialResult.expConversion.parts.map((part) => {
+            const meta = itemCatalog[String(part.item.ID)];
+            const itemName = textOf(meta?.names, 'zh') || `#${part.item.ID}`;
+            return (
+              <a class="item-link" href={meta.href}>
+                {meta.icon && <img class="item-link-icon" src={meta.icon} alt="" loading="lazy" />}
+                <span class="item-link-name">{itemName}</span>
+                <span class="item-link-count">×{numFmt.format(part.count)}</span>
+              </a>
+            );
+          })}
+        </div>
+        <p class="planner-note" data-planner-exp-overflow>
+          {initialResult.expConversion.overflow > 0
+            ? `${ui.overflowExpLabel}：${numFmt.format(initialResult.expConversion.overflow)} · ${cm.conversionExampleNote}`
+            : cm.conversionExampleNote}
+        </p>
+      </div>
+
+      <div class="planner-block">
+        <p class="eyebrow" {...mergedMatBind.attrs}>{mergedMatBind.text}</p>
+        <div class="planner-chip-list" data-planner-materials>
+          {initialResult.materials.map((mat) => {
+            const meta = itemCatalog[String(mat.id)];
+            const itemName = textOf(meta?.names, 'zh') || `#${mat.id}`;
+            return (
+              <a class="item-link" href={meta.href}>
+                {meta.icon && <img class="item-link-icon" src={meta.icon} alt="" loading="lazy" />}
+                <span class="item-link-name">{itemName}</span>
+                <span class="item-link-count">×{numFmt.format(mat.count)}</span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script
+    is:inline
+    type="application/json"
+    data-planner-payload
+    set:html={JSON.stringify(payload).replace(/</g, '\\u003c')}
+  ></script>
+</details>
+
+<script>
+  import '../scripts/cultivation-planner';
+</script>

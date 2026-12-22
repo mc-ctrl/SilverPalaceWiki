@@ -9,27 +9,34 @@ import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
 import LevelStatSlider from '../LevelStatSlider.astro';
+import CultivationPlanner from '../CultivationPlanner.astro';
 import MaterialGallery, { type GalleryItem } from '../MaterialGallery.astro';
 import { UI, fmt, type Locale, type Strings } from '../../data/i18n';
+import { CHARACTER_MOTIVE_STRINGS } from '../../data/characterMotiveStrings';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
-  characters,
+  charactersByDefaultOrder,
   characterName,
+  characterSelfGender,
+  characterTextOf,
+  characterStatNumber,
+  characterTierRangesOf,
+  characterSkillTalentNodeId,
   elementName,
   identityName,
   tagName,
   attributeOf,
-  formatStat,
-  signatureMotives,
+  sameIdentityMotives,
   motiveLabel,
   identityIcon,
   characterLevelUpCosts,
   expMaterials,
-  decomposeExpFilled,
+  decomposeExpOptimal,
   textOf,
   type Character,
   type CharacterSkin,
 } from '../../data/characters';
+import { rawTextOf } from '../../data/shared';
 import { stripRichText } from '../../data/richText';
 import { itemById } from '../../data/items';
 import { hilbertCharacterById } from '../../data/hotel';
@@ -40,7 +47,11 @@ import {
   equestrianBannedCharSet,
   equestrianQuestTracksByCharId,
 } from '../../data/cityAffairs';
-import { numLocale } from '../../data/attributeRules';
+import {
+  attributeNameOf,
+  formatAttributeValueCompact,
+  numLocale,
+} from '../../data/attributeRules';
 import { elementByIdNum } from '../../data/elements';
 import {
   acquaintanceHref,
@@ -61,10 +72,12 @@ interface Props {
 const { path, id } = Astro.props;
 const ui = UI.zh;
 const p = new PageI18nCollector();
-const index = characters.findIndex((entry) => entry.id === id);
-const character: Character = characters[index];
-const prev = index > 0 ? characters[index - 1] : null;
-const next = index < characters.length - 1 ? characters[index + 1] : null;
+// B6：详情页上下翻页统一采用列表默认排序（星级降序、ID 升序）
+const index = charactersByDefaultOrder.findIndex((entry) => entry.id === id);
+const character: Character = charactersByDefaultOrder[index];
+const prev = index > 0 ? charactersByDefaultOrder[index - 1] : null;
+const next = index < charactersByDefaultOrder.length - 1 ? charactersByDefaultOrder[index + 1] : null;
+const selfGender = characterSelfGender(character);
 const nameKey = p.keyFn((l) => characterName(character, l));
 const name = characterName(character, 'zh');
 const nameAttrs = nameKey !== undefined ? { 'data-t': String(nameKey) } : {};
@@ -92,6 +105,7 @@ const statRows = character.stats.map((stat) => {
     icon: attr?.icon ?? null,
     label: attr?.names?.zh || stat.attribute,
     tKey: p.key(attr?.names, stat.attribute),
+    format: stat.format,
   };
 });
 const fixed = character.fixed_stats;
@@ -104,20 +118,32 @@ const fixedRows = [
 const breakExample = p.tf(l => fixedStatLabels[l][3].replace(
   '{value}', `${fixed.break_coefficient_bp / 1000}%`,
 ));
-/** 突破档位：breakthrough 按 break_level 升序，档位 t 等级区间 [上一档上限, 本档上限]
- *  ——边界等级（20/30/…/70）在两个相邻等阶均可选（角色属性仅随等级变化，两档同值） */
-const sortedBreaks = [...character.breakthrough].sort((a, b) => a.break_level - b.break_level);
-const breakthroughTiers = sortedBreaks.map((breakthrough, i) => ({
-  tier: breakthrough.break_level,
-  minLevel: i === 0 ? 1 : sortedBreaks[i - 1].level,
-  maxLevel: breakthrough.level,
-}));
-const maxLevel = Math.max(...character.stats.map((stat) => stat.values.length), 1);
-const statLevelData = Array.from({ length: maxLevel }, (_, i) => ({
-  level: i + 1,
-  values: character.stats.map((stat) => formatStat(stat, i + 1, 'zh')),
-}));
-const motives = signatureMotives(character);
+// A1：严格按 86 档共享表构建角色各突破等阶与 6 个重叠边界的精确数值
+const breakthroughTiers = characterTierRangesOf(character);
+const maxLevel = breakthroughTiers[breakthroughTiers.length - 1]?.maxLevel ?? 80;
+const statTierValues: Record<string, Record<string, number[]>> = {};
+for (const range of breakthroughTiers) {
+  for (let lv = range.minLevel; lv <= range.maxLevel; lv++) {
+    (statTierValues[String(range.tier)] ??= {})[String(lv)] = character.stats.map((stat) =>
+      characterStatNumber(character.id, stat, lv, range.tier),
+    );
+  }
+}
+const statLevelData: Array<{ level: number; values: number[] }> = [];
+for (let lv = 1; lv <= maxLevel; lv++) {
+  const matchingTier = [...breakthroughTiers]
+    .reverse()
+    .find((r) => lv >= r.minLevel && lv <= r.maxLevel);
+  const tier = matchingTier?.tier ?? 0;
+  statLevelData.push({
+    level: lv,
+    values: character.stats.map((stat) => characterStatNumber(character.id, stat, lv, tier)),
+  });
+}
+
+const motives = sameIdentityMotives(character);
+const guideMotiveSet = new Set(character.guide_motive_ids ?? []);
+const hasGuideMotives = guideMotiveSet.size > 0;
 const hilbertProfile = hilbertCharacterById.get(character.id) ?? null;
 const reactorRecommend = reactorRecommendByCharId.get(character.id) ?? null;
 const caSalonSkill = salonSkillByCharacterId.get(character.id) ?? null;
@@ -129,7 +155,10 @@ const bioData = character.bio;
 const bioSummaryBind = bioData?.identity
   ? p.tf((l) => stripRichText(textOf(bioData.identity, l)))
   : null;
-const charTitleBind = character.title ? p.t(character.title) : null;
+// B6：角色称号按角色自身性别解析（1001 雾宁德语 Detektivin，1002 海基 Detektiv）
+const charTitleBind = character.title
+  ? p.tf((l) => characterTextOf(character.title, l, character))
+  : null;
 const elemBind = p.tf((l) => elementName(character.element_id, l));
 const identBind = p.tf((l) => identityName(character.identity_id, l));
 const currencyBind = p.tf((l) => textOf(itemById.get(1)?.names, l) || 'Ounce');
@@ -141,13 +170,72 @@ const levelUpCosts = characterLevelUpCosts(character);
 const expMats = expMaterials;
 const totalExp = levelUpCosts.slice(0, -1).reduce((sum, row) => sum + row.MaxExp, 0);
 const totalMoney = levelUpCosts.slice(0, -1).reduce((sum, row) => sum + row.Money, 0);
+const totalBreakMoney = character.breakthrough_steps.reduce((sum, step) => sum + step.money, 0);
+const totalTalentMoney = (character.talent_nodes ?? []).reduce((sum, node) => {
+  if (node.node_kind === 'attribute') return sum + (node.costs.money ?? 0);
+  return sum + node.levels.reduce((s, lv) => s + (lv.costs.money ?? 0), 0);
+}, 0);
 let expAcc = 0;
 const cumulativeExp = levelUpCosts.map((row) => {
   const value = expAcc;
   expAcc += row.MaxExp;
   return value;
 });
-const { parts: expParts, overflow: expOverflow } = decomposeExpFilled(totalExp, expMats);
+const { parts: expParts, overflow: expOverflow } = decomposeExpOptimal(totalExp, expMats);
+
+// 养成差额规划器标准化数据（B1）
+const plannerBreakSteps = character.breakthrough_steps.map((step) => ({
+  fromBreak: step.from_break,
+  toBreak: step.to_break,
+  atLevel: step.at_level,
+  needWorldLevel: step.need_world_level,
+  items: step.items,
+  money: step.money,
+}));
+const plannerTalentMeta = (character.talent_nodes ?? []).map((node) =>
+  node.node_kind === 'skill'
+    ? {
+        node_id: node.node_id,
+        node_kind: 'skill' as const,
+        label: node.type_names,
+        init_level: node.init_level,
+        max_level: node.max_level,
+      }
+    : {
+        node_id: node.node_id,
+        node_kind: 'attribute' as const,
+        label: node.attribute.names,
+      },
+);
+
+// 12 语标签绑定
+const jumpUpgradeBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].jumpNavUpgrade);
+const sameIdentTitleBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].sameIdentityMotivesTitle);
+const sameIdentNoteBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].sameIdentityActivationNote);
+const guideBadgeBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].guideFeaturedBadge);
+const guideNoteBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].guideFeaturedNote);
+const expNextBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].expToNextLevelLabel);
+const cumExpBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].cumulativeExpInvestedLabel);
+const convNoteBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].conversionExampleNote);
+const breakActionBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].breakActionStepLabel);
+const worldGateBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].worldLevelGateLabel);
+const worldNoneBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].worldLevelNoneLabel);
+const maxBreakReachedBind = p.tf((l) =>
+  fmt(CHARACTER_MOTIVE_STRINGS[l].maxBreakReachedFmt, { n: character.max_break_level ?? 6 }),
+);
+const breakOunceLabelBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerBreakOunceLabel);
+const talentOunceLabelBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerTalentOunceLabel);
+const grandTotalOunceLabelBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].plannerGrandTotalOunceLabel);
+const skillCapTagBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].skillRegularCapTag);
+const skillExtTagBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].skillExtendedRefTag);
+const skillExtBannerBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].skillExtendedBanner);
+const skillToTalentBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].skillToTalentLink);
+const skinVfxBadgeBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].skinBattleVfxLabel);
+const skinUnknownBadgeBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].skinUnknownScopeLabel);
+const traitItemLabelBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaTraitItemLabel);
+const traitSharedNoteBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].personaTraitSharedNote);
+const awakenItemExists = Boolean(character.awaken_item_id && itemById.has(character.awaken_item_id));
+const isSharedProtagonistTrait = character.id === 1002 && character.awaken_item_id === 11801001;
 const expMilestoneLevels = new Set<number>([1, 10, 20, 30, 40, 50, 60, 70, 80]);
 const formatSkillValue = (
   raw: string | number | undefined,
@@ -352,8 +440,8 @@ const buildSkinGalleryItems = (skin: CharacterSkin): GalleryItem[] => {
       label: ui[entry.labelKey],
       labelI18n: entry.labelKey,
       captionAttrs: p.bindAttrs({
-        'data-lightbox-caption': (l) => `${textOf(skin.names, l) || characterName(character, l)} · ${UI[l][entry.labelKey]}`,
-        'aria-label': (l) => `${textOf(skin.names, l) || characterName(character, l)} · ${UI[l][entry.labelKey]}`,
+        'data-lightbox-caption': (l) => `${characterTextOf(skin.names, l, character) || characterName(character, l)} · ${UI[l][entry.labelKey]}`,
+        'aria-label': (l) => `${characterTextOf(skin.names, l, character) || characterName(character, l)} · ${UI[l][entry.labelKey]}`,
       }),
     }));
 };
@@ -380,11 +468,20 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
     data-i18n-attr="aria-label:anchorJumpNavLabel"
   >
     <a class="char-anchor-pill" href="#char-stats" data-i18n="attributesLabel">{ui.attributesLabel}</a>
+    {levelUpCosts.length > 0 && (
+      <a class="char-anchor-pill" href="#char-upgrade" {...jumpUpgradeBind.attrs}>{jumpUpgradeBind.text}</a>
+    )}
+    {character.breakthrough_steps.length > 0 && (
+      <a class="char-anchor-pill" href="#char-breakthrough" data-i18n="breakthroughLabel">{ui.breakthroughLabel}</a>
+    )}
     {character.skills.length > 0 && (
       <a class="char-anchor-pill" href="#char-skills" data-i18n="skillsLabel">{ui.skillsLabel}</a>
     )}
-    {character.breakthrough.length > 0 && (
-      <a class="char-anchor-pill" href="#char-breakthrough" data-i18n="breakthroughLabel">{ui.breakthroughLabel}</a>
+    {character.persona.length > 0 && (
+      <a class="char-anchor-pill" href="#char-persona" data-i18n="personaLabel">{ui.personaLabel}</a>
+    )}
+    {motives.length > 0 && (
+      <a class="char-anchor-pill" href="#char-motives" {...sameIdentTitleBind.attrs}>{sameIdentTitleBind.text}</a>
     )}
     {reactorRecommend && (
       <a class="char-anchor-pill" href="#char-reactor" data-i18n="navReactor">{ui.navReactor}</a>
@@ -433,11 +530,11 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                 {...p.bindAttrs({
                   alt: (l) =>
                     hasMultiSkins && group.skin
-                      ? `${characterName(character, l)} · ${textOf(group.skin.names, l)} · ${UI[l][v.labelKey]}`
+                      ? `${characterName(character, l)} · ${characterTextOf(group.skin.names, l, character)} · ${UI[l][v.labelKey]}`
                       : `${characterName(character, l)} · ${UI[l][v.labelKey]}`,
                   'data-lightbox-caption': (l) =>
                     hasMultiSkins && group.skin
-                      ? `${characterName(character, l)} · ${textOf(group.skin.names, l)} · ${UI[l][v.labelKey]}`
+                      ? `${characterName(character, l)} · ${characterTextOf(group.skin.names, l, character)} · ${UI[l][v.labelKey]}`
                       : `${characterName(character, l)} · ${UI[l][v.labelKey]}`,
                 })}
               />
@@ -463,16 +560,22 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
 
       <div class="char-stage-controls">
         {hasMultiSkins && (
-          <div class="char-skin-switcher" id="char-stage-skin-switcher" role="tablist">
+          <div
+            class="char-skin-switcher"
+            id="char-stage-skin-switcher"
+            role="group"
+            {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].skinTabsAriaLabel })}
+          >
             {stageSkinGroups.map((group, gIdx) => {
-              const sNameBind = group.skin ? p.t(group.skin.names) : null;
+              const sNameBind = group.skin
+                ? p.tf((l) => characterTextOf(group.skin!.names, l, character))
+                : null;
               return (
                 <button
                   class={`char-skin-pill ${gIdx === 0 ? 'active' : ''}`}
                   data-skin-id={group.skinId}
                   type="button"
-                  role="tab"
-                  aria-selected={gIdx === 0 ? 'true' : 'false'}
+                  aria-pressed={gIdx === 0 ? 'true' : 'false'}
                 >
                   {group.thumb && <img class="char-skin-pill__thumb" src={group.thumb} alt="" loading="lazy" />}
                   <span {...(sNameBind?.attrs ?? {})}>{sNameBind?.text ?? group.skinId}</span>
@@ -488,7 +591,8 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
               class="char-view-switcher"
               data-skin-id={group.skinId}
               hidden={gIdx !== 0}
-              role="tablist"
+              role="group"
+              {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].motiveViewTabsAriaLabel })}
             >
               {group.views.map((v, vIdx) => (
                 <button
@@ -496,8 +600,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                   data-skin-id={group.skinId}
                   data-type={v.type}
                   type="button"
-                  role="tab"
-                  aria-selected={vIdx === 0 ? 'true' : 'false'}
+                  aria-pressed={vIdx === 0 ? 'true' : 'false'}
                   data-i18n={v.labelKey}
                 >
                   {v.label}
@@ -577,6 +680,9 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         tierLabel={breakthroughTiers.length > 0 ? ui.breakTierLabel : undefined}
         tierLabelI18n={breakthroughTiers.length > 0 ? 'breakTierLabel' : undefined}
         tierRanges={breakthroughTiers.length > 0 ? breakthroughTiers : undefined}
+        tierValues={statTierValues}
+        enablePrecisionToggle
+        p={p}
       />
       <dl class="char-fixed-stats">
         {fixedRows.map(({ label, value }) => (
@@ -591,13 +697,13 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
   </section>
 
   {levelUpCosts.length > 0 && (
-    <section>
+    <section id="char-upgrade" class="char-anchor-section">
       <div class="section-title">
         <h2 data-i18n="levelUpCostLabel">{ui.levelUpCostLabel}</h2>
       </div>
       <div class="card">
         <p class="eyebrow" style="margin-bottom: 8px">
-          <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> 1 → 80
+          <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> 1 → {maxLevel}
         </p>
         <table class="attr-table">
           <tbody>
@@ -606,14 +712,30 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                 <span data-i18n="totalLabel">{ui.totalLabel}</span>{' '}
                 <span data-i18n="expLabel">{ui.expLabel}</span>
               </th>
-              <td class="mono-num">{numFmt.format(totalExp)}</td>
+              <td class="mono-num" data-loc-num={String(totalExp)}>{numFmt.format(totalExp)}</td>
             </tr>
             <tr>
               <th>
                 <span data-i18n="totalLabel">{ui.totalLabel}</span>{' '}
                 <span {...currencyBind.attrs}>{currencyBind.text}</span>
               </th>
-              <td class="mono-num">{numFmt.format(totalMoney)}</td>
+              <td class="mono-num" data-loc-num={String(totalMoney)}>{numFmt.format(totalMoney)}</td>
+            </tr>
+            <tr>
+              <th {...breakOunceLabelBind.attrs}>{breakOunceLabelBind.text}</th>
+              <td class="mono-num" data-loc-num={String(totalBreakMoney)}>{numFmt.format(totalBreakMoney)}</td>
+            </tr>
+            {totalTalentMoney > 0 && (
+              <tr>
+                <th {...talentOunceLabelBind.attrs}>{talentOunceLabelBind.text}</th>
+                <td class="mono-num" data-loc-num={String(totalTalentMoney)}>{numFmt.format(totalTalentMoney)}</td>
+              </tr>
+            )}
+            <tr>
+              <th {...grandTotalOunceLabelBind.attrs}>{grandTotalOunceLabelBind.text}</th>
+              <td class="mono-num" data-loc-num={String(totalMoney + totalBreakMoney + totalTalentMoney)}>
+                {numFmt.format(totalMoney + totalBreakMoney + totalTalentMoney)}
+              </td>
             </tr>
           </tbody>
         </table>
@@ -635,18 +757,41 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                     <td class="material-conversion-cell">
                       <ItemLink itemId={part.item.ID} p={p} count={part.count} />
                     </td>
-                    <td class="mono-num material-conversion-exp">{numFmt.format(part.count * part.item.Exp)}</td>
+                    <td
+                      class="mono-num material-conversion-exp"
+                      data-loc-num={String(part.count * part.item.Exp)}
+                    >
+                      {numFmt.format(part.count * part.item.Exp)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {expOverflow > 0 && (
-              <p class="prose" style="margin-top: 8px">
-                <span data-i18n="overflowExpLabel">{ui.overflowExpLabel}</span>：{numFmt.format(expOverflow)}
-              </p>
-            )}
+            <p class="planner-note" style="margin-top: 8px">
+              {expOverflow > 0 && (
+                <>
+                  <span data-i18n="overflowExpLabel">{ui.overflowExpLabel}</span>：
+                  <span class="mono-num" data-loc-num={String(expOverflow)}>{numFmt.format(expOverflow)}</span>
+                  {' · '}
+                </>
+              )}
+              <span {...convNoteBind.attrs}>{convNoteBind.text}</span>
+            </p>
           </>
         )}
+
+        <CultivationPlanner
+          id={`planner-char-${character.id}`}
+          mode="character"
+          p={p}
+          tierRanges={breakthroughTiers}
+          levelUpCosts={levelUpCosts}
+          breakSteps={plannerBreakSteps}
+          expMaterials={expMats}
+          talentNodes={character.talent_nodes}
+          talentMeta={plannerTalentMeta}
+        />
+
         <div class="growth-toolbar">
           <button
             id="lv-cost-toggle"
@@ -665,8 +810,8 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
             <thead>
               <tr>
                 <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
-                <th data-i18n="expLabel">{ui.expLabel}</th>
-                <th data-i18n="cumulativeExpLabel">{ui.cumulativeExpLabel}</th>
+                <th {...expNextBind.attrs}>{expNextBind.text}</th>
+                <th {...cumExpBind.attrs}>{cumExpBind.text}</th>
                 <th {...currencyBind.attrs}>{currencyBind.text}</th>
               </tr>
             </thead>
@@ -679,9 +824,9 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                   ]}
                 >
                   <th>{row.Level}</th>
-                  <td class="mono-num">{numFmt.format(row.MaxExp)}</td>
-                  <td class="mono-num">{numFmt.format(cumulativeExp[rowIndex])}</td>
-                  <td class="mono-num">{numFmt.format(row.Money)}</td>
+                  <td class="mono-num" data-loc-num={String(row.MaxExp)}>{numFmt.format(row.MaxExp)}</td>
+                  <td class="mono-num" data-loc-num={String(cumulativeExp[rowIndex])}>{numFmt.format(cumulativeExp[rowIndex])}</td>
+                  <td class="mono-num" data-loc-num={String(row.Money)}>{numFmt.format(row.Money)}</td>
                 </tr>
               ))}
             </tbody>
@@ -691,7 +836,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
     </section>
   )}
 
-  {character.breakthrough.length > 0 && (
+  {character.breakthrough_steps.length > 0 && (
     <section id="char-breakthrough" class="char-anchor-section">
       <div class="section-title">
         <h2 data-i18n="breakthroughLabel">{ui.breakthroughLabel}</h2>
@@ -701,34 +846,60 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
           <table class="attr-table refine-table">
             <thead>
               <tr>
-                <th data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</th>
+                <th {...breakActionBind.attrs}>{breakActionBind.text}</th>
+                <th {...worldGateBind.attrs}>{worldGateBind.text}</th>
                 <th data-i18n="nodeConsumeLabel">{ui.nodeConsumeLabel}</th>
                 <th {...currencyBind.attrs}>{currencyBind.text}</th>
               </tr>
             </thead>
             <tbody>
-              {character.breakthrough.map((breakthrough) => (
-                <tr>
-                  <th>{breakthrough.level}</th>
-                  <td>
-                    <div class="star-reward-items">
-                      {breakthrough.items.map((item) => (
-                        <ItemLink itemId={item.id} p={p} count={item.count} />
-                      ))}
-                    </div>
-                  </td>
-                  <td>
-                    {breakthrough.money != null ? (
-                      <ItemLink itemId={1} p={p} count={breakthrough.money} />
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {character.breakthrough_steps.map((step) => {
+                const stepTitleBind = p.tf((l) =>
+                  fmt(CHARACTER_MOTIVE_STRINGS[l].breakStepFmt, {
+                    lv: step.at_level,
+                    from: step.from_break,
+                    to: step.to_break,
+                  }),
+                );
+                const wlBind =
+                  step.need_world_level != null
+                    ? p.tf((l) =>
+                        fmt(CHARACTER_MOTIVE_STRINGS[l].worldLevelReqFmt, { n: step.need_world_level! }),
+                      )
+                    : null;
+                return (
+                  <tr>
+                    <th {...stepTitleBind.attrs}>{stepTitleBind.text}</th>
+                    <td>
+                      {wlBind ? (
+                        <span class="mono-num" {...wlBind.attrs}>{wlBind.text}</span>
+                      ) : (
+                        <span class="planner-note" {...worldNoneBind.attrs}>{worldNoneBind.text}</span>
+                      )}
+                    </td>
+                    <td>
+                      <div class="star-reward-items">
+                        {step.items.map((item) => (
+                          <ItemLink itemId={item.id} p={p} count={item.count} />
+                        ))}
+                      </div>
+                    </td>
+                    <td>
+                      {step.money > 0 ? (
+                        <ItemLink itemId={1} p={p} count={step.money} />
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+        <p class="planner-note" style="margin-top: 10px" {...maxBreakReachedBind.attrs}>
+          {maxBreakReachedBind.text}
+        </p>
       </div>
     </section>
   )}
@@ -740,16 +911,23 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
       </div>
 
       <div class="skill-showcase" id="skill-showcase" style={`--char-elem-color: ${elementColor};`}>
-        <div class="skill-tabs-nav" id="skill-tabs-nav" role="tablist">
+        <div
+          class="skill-tabs-nav"
+          id="skill-tabs-nav"
+          role="tablist"
+          {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].skillTabsAriaLabel })}
+        >
           {character.skills.map((skill, idx) => {
             const typeBind = p.t(skill.type_names);
             const sNameBind = p.t(skill.name);
             return (
               <button
+                id={`skill-tab-${idx}`}
                 class={`skill-tab-btn ${idx === 0 ? 'active' : ''}`}
                 type="button"
                 role="tab"
                 aria-selected={idx === 0 ? 'true' : 'false'}
+                aria-controls={`skill-panel-${idx}`}
                 data-skill-idx={idx}
               >
                 {skill.icon && <img class="skill-tab-icon" src={assetUrl(skill.icon)!} alt="" loading="lazy" />}
@@ -764,14 +942,23 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
 
         {character.skills.map((skill, sIdx) => {
           const skillMaxLevel = skill.details[0]?.values.length ?? 1;
+          const regularCap = skillMaxLevel >= 10 ? 10 : skillMaxLevel;
+          // B3 已锁定决策：滑块初始默认落在常规满级 Lv.10（被动等不足 10 级者维持最高合法档）
+          const defaultSkillLv = regularCap;
+          const talentNodeId = characterSkillTalentNodeId(character, skill.skill_group_id);
           const typeBind = p.t(skill.type_names);
           const sNameBind = p.t(skill.name);
-          const introBind = p.thf((l) => textOf(skill.intro, l) || textOf(skill.brief_intro, l));
+          // B6：技能风味句按角色自身性别解析（1001 雾宁法语 prête）
+          const introBind = p.thf(
+            (l) => rawTextOf(skill.intro, l) || rawTextOf(skill.brief_intro, l),
+            { gender: selfGender },
+          );
           return (
             <div
               class={`skill-panel-card ${sIdx === 0 ? 'active' : ''}`}
               id={`skill-panel-${sIdx}`}
               role="tabpanel"
+              aria-labelledby={`skill-tab-${sIdx}`}
               data-skill-idx={sIdx}
             >
               <div class="skill-panel-header">
@@ -783,24 +970,52 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                   </div>
                 </div>
 
-                {skillMaxLevel > 1 && (
-                  <div class="skill-level-selector">
-                    <span class="skill-level-label" data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span>
-                    <input
-                      type="range"
-                      class="skill-level-slider"
-                      min="1"
-                      max={skillMaxLevel}
-                      value="1"
-                      data-skill-idx={sIdx}
-                      {...p.bindAttrs({
-                        'aria-label': (l) => `${textOf(skill.name, l)} ${UI[l].motiveLevelLabel}`,
-                      })}
-                    />
-                    <span class="skill-level-val" id={`skill-lv-val-${sIdx}`}>1</span>
-                  </div>
-                )}
+                <div class="skill-panel-actions">
+                  {talentNodeId != null && (
+                    <a
+                      class="skill-talent-link"
+                      href={`${characterSubHref(character.id, 'talents')}#node-${talentNodeId}`}
+                    >
+                      <span {...skillToTalentBind.attrs}>{skillToTalentBind.text}</span> #{talentNodeId} →
+                    </a>
+                  )}
+                  {skillMaxLevel > 1 && (
+                    <div class="skill-level-selector">
+                      <span class="skill-level-label" data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span>
+                      <input
+                        type="range"
+                        class="skill-level-slider"
+                        min="1"
+                        max={skillMaxLevel}
+                        value={defaultSkillLv}
+                        data-skill-idx={sIdx}
+                        data-regular-cap={regularCap}
+                        {...p.bindAttrs({
+                          'aria-label': (l) => `${textOf(skill.name, l)} ${UI[l].motiveLevelLabel}`,
+                        })}
+                      />
+                      <span class="skill-level-val" id={`skill-lv-val-${sIdx}`}>{defaultSkillLv}</span>
+                    </div>
+                  )}
+                </div>
               </div>
+
+              {skillMaxLevel > 10 && (
+                <>
+                  <div class="skill-tier-note">
+                    <span class="skill-tier-pill" {...skillCapTagBind.attrs}>{skillCapTagBind.text}</span>
+                    <span class="skill-tier-pill skill-tier-pill--ext" {...skillExtTagBind.attrs}>{skillExtTagBind.text}</span>
+                  </div>
+                  <p
+                    class="skill-extended-banner"
+                    id={`skill-ext-banner-${sIdx}`}
+                    hidden={defaultSkillLv <= 10}
+                    {...skillExtBannerBind.attrs}
+                  >
+                    {skillExtBannerBind.text}
+                  </p>
+                </>
+              )}
 
               <div class="skill-desc-box">
                 <p class="prose" {...introBind.attrs} set:html={introBind.html} />
@@ -818,7 +1033,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                           data-skill-idx={sIdx}
                           data-detail-idx={dIdx}
                         >
-                          {formatSkillValue(detail.values[0], detail, 'zh')}
+                          {formatSkillValue(detail.values[defaultSkillLv - 1], detail, 'zh')}
                         </span>
                       </div>
                     );
@@ -826,7 +1041,13 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                 </div>
               )}
 
-              {skill.attacks.length > 0 && <SkillAttacks skill={skill} labels={attackLabels(skill, p)} />}
+              {skill.attacks.length > 0 && (
+                <SkillAttacks
+                  skill={skill}
+                  labels={attackLabels(skill, p)}
+                  initialLevel={defaultSkillLv}
+                />
+              )}
               {skill.details.length > 0 && (
                 <details class="skill-matrix-drawer">
                   <summary>
@@ -845,7 +1066,9 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                         <tr>
                           <th></th>
                           {skill.details[0].values.map((_, lvIdx) => (
-                            <th>{lvIdx + 1}</th>
+                            <th class={lvIdx + 1 > 10 ? 'skill-matrix-ext-col' : undefined}>
+                              {lvIdx + 1}
+                            </th>
                           ))}
                         </tr>
                       </thead>
@@ -855,13 +1078,14 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                           return (
                             <tr>
                               <th {...dNameBind.attrs}>{dNameBind.text}</th>
-                              {detail.values.map((value) => {
+                              {detail.values.map((value, lvIdx) => {
                                 const hasDollar = String(value).includes('$');
+                                const extCls = lvIdx + 1 > 10 ? 'mono-num skill-matrix-ext-col' : 'mono-num';
                                 if (hasDollar) {
                                   const vb = p.tf((l) => formatSkillValue(value, detail, l));
-                                  return <td class="mono-num" {...vb.attrs}>{vb.text}</td>;
+                                  return <td class={extCls} {...vb.attrs}>{vb.text}</td>;
                                 }
-                                return <td class="mono-num">{formatSkillValue(value, detail, 'zh')}</td>;
+                                return <td class={extCls}>{formatSkillValue(value, detail, 'zh')}</td>;
                               })}
                             </tr>
                           );
@@ -879,16 +1103,25 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
   )}
 
   {character.persona.length > 0 && (
-    <section>
+    <section id="char-persona" class="char-anchor-section">
       <div class="section-title">
         <h2 data-i18n="personaLabel">{ui.personaLabel}</h2>
       </div>
+      {awakenItemExists && (
+        <div class="persona-trait-bar">
+          <span class="persona-trait-bar__label" {...traitItemLabelBind.attrs}>{traitItemLabelBind.text}</span>
+          <ItemLink itemId={character.awaken_item_id} p={p} />
+          {isSharedProtagonistTrait && (
+            <span class="planner-note" {...traitSharedNoteBind.attrs}>{traitSharedNoteBind.text}</span>
+          )}
+        </div>
+      )}
       <div class="item-grid">
         {character.persona.map((node) => {
           const pNameBind = p.t(node.names);
           const pDescBind = p.th(node.descriptions);
           return (
-            <div class="card">
+            <div class="card persona-card">
               <p class="eyebrow">
                 <span data-i18n="personaLabel">{ui.personaLabel}</span> {toRoman(node.point)}
               </p>
@@ -897,14 +1130,12 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
               {node.attributes && node.attributes.length > 0 && (
                 <div class="tags" style="margin-top: 10px">
                   {node.attributes.map((bonus) => {
-                    const bName = p.t(bonus.names, bonus.key);
-                    const bVal = bonus.is_percent
-                      ? `+${(bonus.value / 100).toFixed(bonus.value % 100 === 0 ? 0 : 2)}%`
-                      : `+${numFmt.format(bonus.value)}`;
+                    const bName = p.tf((l) => attributeNameOf(bonus.key, l));
+                    const bValBind = p.tf((l) => `+${formatAttributeValueCompact(bonus.key, bonus.value, l)}`);
                     return (
                       <span class="tag">
                         <span {...bName.attrs}>{bName.text}</span>{' '}
-                        <span class="mono-num">{bVal}</span>
+                        <span class="mono-num" {...bValBind.attrs}>{bValBind.text}</span>
                       </span>
                     );
                   })}
@@ -918,24 +1149,39 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
   )}
 
   {motives.length > 0 && (
-    <section>
+    <section id="char-motives" class="char-anchor-section">
       <div class="section-title">
-        <h2 data-i18n="motiveSection">{ui.motiveSection}</h2>
+        <h2 {...sameIdentTitleBind.attrs}>{sameIdentTitleBind.text}</h2>
       </div>
+      <p class="planner-note" style="margin-bottom: 10px" {...sameIdentNoteBind.attrs}>
+        {sameIdentNoteBind.text}
+      </p>
+      {hasGuideMotives && (
+        <p class="planner-note" style="margin-bottom: 10px" {...guideNoteBind.attrs}>
+          {guideNoteBind.text}
+        </p>
+      )}
       <ul class="source-list">
         {motives.map((motive) => {
           const mKey = p.keyFn((l) => motiveLabel(motive, l));
           const mText = motiveLabel(motive, 'zh');
           const mAttrs = mKey !== undefined ? { 'data-t': String(mKey) } : {};
+          const isGuidePick = guideMotiveSet.has(motive.ID);
           return (
-            <li>
+            <li class="char-motive-item">
               <a href={motiveHref(motive.ID)}>
                 {motive.IconPath && (
                   <ItemIcon icon={motive.IconPath} name={mText} nameKey={mKey} rarity={motive.Rare} size={48} square />
                 )}
                 <span {...mAttrs}>{mText}</span>
+                {isGuidePick && (
+                  <span class="motive-guide-badge" {...guideBadgeBind.attrs}>{guideBadgeBind.text}</span>
+                )}
               </a>
-              <span class="src-id">#{motive.ID}</span>
+              <span class="char-motive-item__meta">
+                <span class="src-id">{'★'.repeat(motive.Rare)}</span>
+                <span class="src-id">#{motive.ID}</span>
+              </span>
             </li>
           );
         })}
@@ -982,15 +1228,22 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
     {charSkins.length > 0 ? (
       <div class="skin-showcase" id="char-skin-showcase" style={`--char-elem-color: ${elementColor};`}>
         {hasMultiSkins && (
-          <div class="skin-tabs-nav" id="char-skin-tabs" role="tablist">
+          <div
+            class="skin-tabs-nav"
+            id="char-skin-tabs"
+            role="tablist"
+            {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].skinTabsAriaLabel })}
+          >
             {charSkins.map((skin, sIdx) => {
-              const sNameBind = p.t(skin.names);
+              const sNameBind = p.tf((l) => characterTextOf(skin.names, l, character));
               const thumb = assetUrl(skin.icons?.head || skin.icons?.card || skin.icons?.display);
               return (
                 <button
+                  id={`char-skin-tab-${skin.id}`}
                   class={`skin-tab-btn ${sIdx === 0 ? 'active' : ''}`}
                   type="button"
                   role="tab"
+                  aria-controls={`char-skin-panel-${skin.id}`}
                   aria-selected={sIdx === 0 ? 'true' : 'false'}
                   data-skin-id={String(skin.id)}
                 >
@@ -1011,21 +1264,23 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         )}
 
         {charSkins.map((skin, sIdx) => {
-          const sNameBind = p.t(skin.names);
+          const sNameBind = p.tf((l) => characterTextOf(skin.names, l, character));
           const sDescBind = p.th(skin.descriptions);
           const displaySrc = skin.icons?.display ? assetUrl(skin.icons.display)! : null;
           const displayCaptionAttrs = p.bindAttrs({
-            'data-lightbox-caption': (l) => `${textOf(skin.names, l) || characterName(character, l)} · ${UI[l].assetSkinDisplay}`,
-            'aria-label': (l) => `${textOf(skin.names, l) || characterName(character, l)} · ${UI[l].assetSkinDisplay}`,
+            'data-lightbox-caption': (l) => `${characterTextOf(skin.names, l, character) || characterName(character, l)} · ${UI[l].assetSkinDisplay}`,
+            'aria-label': (l) => `${characterTextOf(skin.names, l, character) || characterName(character, l)} · ${UI[l].assetSkinDisplay}`,
           });
           const hasUnlockMeta = Boolean(skin.unlock_item_id || (skin.unlock_gain_items?.length ?? 0) > 0);
           const galleryItems = buildSkinGalleryItems(skin);
 
           return (
             <div
+              id={`char-skin-panel-${skin.id}`}
               class={`skin-panel ${sIdx === 0 ? 'active' : ''}`}
               data-skin-id={String(skin.id)}
               role={hasMultiSkins ? 'tabpanel' : undefined}
+              aria-labelledby={hasMultiSkins ? `char-skin-tab-${skin.id}` : undefined}
             >
               <div class:list={['skin-dossier', !displaySrc && 'skin-dossier--no-preview']}>
                 {displaySrc && (
@@ -1054,12 +1309,21 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
                       >
                         {skin.is_default ? ui.skinDefaultLabel : ui.skinSpecialLabel}
                       </span>
-                      <span
-                        class={`skin-badge ${skin.can_battle ? 'skin-badge--battle' : 'skin-badge--nobattle'}`}
-                        data-i18n={skin.can_battle ? 'skinCanBattleLabel' : 'skinCannotBattleLabel'}
-                      >
-                        {skin.can_battle ? ui.skinCanBattleLabel : ui.skinCannotBattleLabel}
-                      </span>
+                      {skin.battle_scope === 'restricted' && (
+                        <span class="skin-badge skin-badge--nobattle" data-i18n="skinCannotBattleLabel">
+                          {ui.skinCannotBattleLabel}
+                        </span>
+                      )}
+                      {skin.battle_scope === 'unknown' && (
+                        <span class="skin-badge skin-badge--unknown" {...skinUnknownBadgeBind.attrs}>
+                          {skinUnknownBadgeBind.text}
+                        </span>
+                      )}
+                      {skin.has_battle_vfx && (
+                        <span class="skin-badge skin-badge--vfx" {...skinVfxBadgeBind.attrs}>
+                          {skinVfxBadgeBind.text}
+                        </span>
+                      )}
                       {skin.unlock_performance && (
                         <span class="skin-badge skin-badge--perf" data-i18n="skinUnlockPerfLabel">
                           {ui.skinUnlockPerfLabel}
@@ -1170,6 +1434,24 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
   ></script>
 
   <script>
+    import '../../scripts/tabs-a11y';
+
+    // 0. 静态数字随语言本地化（C1）
+    const NUM_LOC: Record<string, string> = {
+      zh: 'zh-CN', en: 'en-US', ko: 'ko-KR', zhtw: 'zh-TW', ja: 'ja-JP',
+      de: 'de-DE', es: 'es-ES', fr: 'fr-FR', id: 'id-ID', pt: 'pt-BR', ru: 'ru-RU', th: 'th-TH',
+    };
+    const localizeStaticNumbers = () => {
+      const lang = window.__wikiI18n?.lang || document.documentElement.dataset.lang || 'zh';
+      const nf = new Intl.NumberFormat(NUM_LOC[lang] || 'en-US');
+      document.querySelectorAll<HTMLElement>('[data-loc-num]').forEach((el) => {
+        const n = Number(el.dataset.locNum);
+        if (Number.isFinite(n)) el.textContent = nf.format(n);
+      });
+    };
+    localizeStaticNumbers();
+    window.addEventListener('wiki:langchange', localizeStaticNumbers);
+
     // 1. 成长消耗折叠
     const wrap = document.getElementById('lv-cost-wrap');
     const btn = document.getElementById('lv-cost-toggle') as HTMLButtonElement | null;
@@ -1251,7 +1533,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
           sw.querySelectorAll<HTMLButtonElement>('.char-view-btn').forEach((b) => {
             const on = b.dataset.type === currentViewType;
             b.classList.toggle('active', on);
-            b.setAttribute('aria-selected', String(on));
+            b.setAttribute('aria-pressed', String(on));
           });
         }
       });
@@ -1260,7 +1542,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         stageSkinSwitcher.querySelectorAll<HTMLButtonElement>('.char-skin-pill').forEach((b) => {
           const on = b.dataset.skinId === skinId;
           b.classList.toggle('active', on);
-          b.setAttribute('aria-selected', String(on));
+          b.setAttribute('aria-pressed', String(on));
         });
       }
 
@@ -1296,6 +1578,7 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
           const on = b.dataset.skinId === skinId;
           b.classList.toggle('active', on);
           b.setAttribute('aria-selected', String(on));
+          b.setAttribute('tabindex', on ? '0' : '-1');
         });
       }
       if (skinShowcase) {
@@ -1358,22 +1641,33 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
     const payloadEl = document.getElementById('char-skills-payload');
 
     if (tabsNav && showcase) {
+      const activateSkillTab = (idx: string) => {
+        tabsNav.querySelectorAll<HTMLButtonElement>('.skill-tab-btn').forEach((b) => {
+          const isTarget = b.dataset.skillIdx === idx;
+          b.classList.toggle('active', isTarget);
+          b.setAttribute('aria-selected', String(isTarget));
+          b.setAttribute('tabindex', isTarget ? '0' : '-1');
+        });
+        showcase.querySelectorAll<HTMLElement>('.skill-panel-card').forEach((panel) => {
+          panel.classList.toggle('active', panel.dataset.skillIdx === idx);
+        });
+      };
+
       tabsNav.addEventListener('click', (e) => {
         const tabBtn = (e.target as Element | null)?.closest<HTMLButtonElement>('.skill-tab-btn');
         if (!tabBtn) return;
         const idx = tabBtn.dataset.skillIdx;
         if (idx == null) return;
-
-        tabsNav.querySelectorAll<HTMLButtonElement>('.skill-tab-btn').forEach((b) => {
-          const isTarget = b === tabBtn;
-          b.classList.toggle('active', isTarget);
-          b.setAttribute('aria-selected', String(isTarget));
-        });
-
-        showcase.querySelectorAll<HTMLElement>('.skill-panel-card').forEach((panel) => {
-          panel.classList.toggle('active', panel.dataset.skillIdx === idx);
-        });
+        activateSkillTab(idx);
       });
+
+      // 从天赋页跳回 #skill-panel-N 时自动激活对应技能页签（B3）
+      const syncSkillFromHash = () => {
+        const m = location.hash.match(/^#skill-panel-(\d+)$/);
+        if (m) activateSkillTab(m[1]);
+      };
+      syncSkillFromHash();
+      window.addEventListener('hashchange', syncSkillFromHash);
 
       let skillsData: Array<{
         id: number;
@@ -1447,6 +1741,8 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         const lv = Number(slider.value);
         const lvValEl = document.getElementById(`skill-lv-val-${sIdx}`);
         if (lvValEl) lvValEl.textContent = String(lv);
+        const extBanner = document.getElementById(`skill-ext-banner-${sIdx}`);
+        if (extBanner) extBanner.hidden = lv <= 10;
         renderSkillPanel(sIdx, lv);
       });
 

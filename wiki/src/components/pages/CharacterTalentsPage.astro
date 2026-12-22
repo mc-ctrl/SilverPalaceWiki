@@ -4,6 +4,7 @@ import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
 import { itemById } from '../../data/items';
 import { UI } from '../../data/i18n';
+import { CHARACTER_MOTIVE_STRINGS } from '../../data/characterMotiveStrings';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
   characters,
@@ -28,6 +29,10 @@ const name = characterName(character, 'zh');
 const nameAttrs = nameKey !== undefined ? { 'data-t': String(nameKey) } : {};
 const titleText = p.setTitle((l) => `${UI[l].talentsLabel} · ${characterName(character, l)} · ${UI[l].charactersTitle}`);
 const nodes = character.talent_nodes ?? [];
+const skillIdxByGroupId = new Map(
+  character.skills.map((skill, idx) => [skill.skill_group_id, idx]),
+);
+const talentToSkillBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].talentToSkillLink);
 
 // Base serializes the dictionary before nested ItemLink components run.
 const costIds = new Set<number>();
@@ -131,6 +136,7 @@ const nodeTitleInfo = (node: (typeof nodes)[number]) => {
     {nodes.map((node) => {
       if (node.node_kind === 'skill') {
         const typeBind = p.t(node.type_names);
+        const skillIdx = skillIdxByGroupId.get(node.skill_group_id);
         return (
           <details class="abyss-layer" id={`node-${node.node_id}`}>
             <summary class="abyss-layer-summary">
@@ -143,6 +149,17 @@ const nodeTitleInfo = (node: (typeof nodes)[number]) => {
               </span>
             </summary>
             <div class="abyss-layer-content">
+              {skillIdx !== undefined && (
+                <p style="margin: 0 0 10px">
+                  <a
+                    class="char-quick-link"
+                    href={`${characterHref(character.id)}#skill-panel-${skillIdx}`}
+                  >
+                    <span {...talentToSkillBind.attrs}>{talentToSkillBind.text}</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                </p>
+              )}
               <div class="table-scroll">
                 <table class="attr-table refine-table">
                   <thead>

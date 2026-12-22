@@ -86,6 +86,7 @@ const serializedI18n = collector.serialize();
     <script is:inline>
       (() => {
         const r = document.documentElement;
+        r.dataset.js = '1';
         let t = 'dark';
         try { t = localStorage.getItem('wiki-theme') || 'dark'; } catch {}
         r.dataset.theme = t === 'light' ? 'light' : 'dark';

@@ -1,16 +1,31 @@
 import type { Locale } from './i18n';
-import { loadWikiJson, textOf, type LocalizedText } from './shared';
+import { loadWikiJson, rawTextOf, textOf, type LocalizedText } from './shared';
+import { resolveInlineText, type InlineGender } from './richText';
 import { motives, motiveName } from './motives';
-import { numLocale } from './attributeRules';
+import { formatStatNumber, type AttributeFormat } from './attributeRules';
+import {
+  decomposeExpOptimal,
+  type ExpMaterialItem,
+  type LevelUpCostEntry,
+} from './cultivation';
 
-export { textOf };
+export { textOf, decomposeExpOptimal };
+
+export interface CharacterLevelGrowth {
+  break_level: number;
+  level: number;
+  scale_maxhp: number;
+  scale_atk: number;
+  scale_def: number;
+}
 
 export interface CharacterStat {
   attribute: string;
   group_id: number;
   base: number;
+  scales_with_level: boolean;
+  format: AttributeFormat;
   is_percent: boolean;
-  values: number[];
 }
 
 export interface BreakItem {
@@ -18,23 +33,17 @@ export interface BreakItem {
   count: number;
 }
 
-export interface Breakthrough {
-  break_level: number;
-  level: number;
+export interface BreakthroughStep {
+  from_break: number;
+  to_break: number;
+  at_level: number;
+  need_world_level: number | null;
   items: BreakItem[];
-  money: number | null;
+  money: number;
 }
 
-export interface LevelUpCostRow {
-  Level: number;
-  MaxExp: number;
-  Money: number;
-}
-
-export interface ExpMaterial {
-  ID: number;
-  Exp: number;
-}
+export type LevelUpCostRow = LevelUpCostEntry;
+export type ExpMaterial = ExpMaterialItem;
 
 export interface SkillAttack {
   id: number;
@@ -113,7 +122,13 @@ export type CharacterTalentNode = TalentNodeBase & (
     }
   | {
       node_kind: 'attribute';
-      attribute: { key: string; names: LocalizedText; value: number; is_percent: boolean };
+      attribute: {
+        key: string;
+        names: LocalizedText;
+        value: number;
+        format?: AttributeFormat;
+        is_percent: boolean;
+      };
       costs: TalentCost;
     }
 );
@@ -122,6 +137,7 @@ export interface PersonaAttributeBonus {
   key: string;
   names: LocalizedText;
   value: number;
+  format?: AttributeFormat;
   is_percent: boolean;
 }
 
@@ -314,12 +330,15 @@ export interface CharacterBio {
   memoir_events?: BioMemoirEvent[];
 }
 
+export type SkinBattleScope = 'restricted' | 'unrestricted' | 'unknown';
+
 export interface CharacterSkin {
   id: number;
   order: number;
   is_default: boolean;
-  skin_type: number;
-  can_battle: boolean;
+  skin_type: number | null;
+  battle_scope: SkinBattleScope;
+  has_battle_vfx: boolean;
   names: LocalizedText;
   descriptions: LocalizedText;
   unlock_item_id: number | null;
@@ -334,6 +353,7 @@ export interface Character {
   name_with_job: LocalizedText;
   title: LocalizedText;
   rarity: number;
+  gender?: number | null; // DataEnumTypeConfig.lua:1844: Female=1, Male=2
   item_id: number;
   default_skin_id?: number;
   icons: Record<string, string | null>;
@@ -353,8 +373,11 @@ export interface Character {
   gem_tags: number[];
   effective_attributes: string;
   motive_ids: number[];
+  guide_motive_ids?: number[];
   stats: CharacterStat[];
-  breakthrough: Breakthrough[];
+  max_break_level: number;
+  max_level: number;
+  breakthrough_steps: BreakthroughStep[];
   skills: CharacterSkill[];
   talent_nodes: CharacterTalentNode[];
   persona: PersonaNode[];
@@ -383,15 +406,18 @@ export interface AttributeDef {
   key: string;
   names: LocalizedText;
   icon: string | null;
+  format?: AttributeFormat;
   is_percent: boolean;
 }
 
 export interface CharactersData {
-  stats: Record<string, number>;
+  stats: Record<string, number | number[]>;
   elements: ElementDef[];
   identities: IdentityDef[];
   tags: TagDef[];
   attributes: AttributeDef[];
+  level_growth_table: CharacterLevelGrowth[];
+  break_world_limits: Record<string, number | null>;
   affinity_rules?: AffinityRules;
   affinity_gifts?: AffinityGiftDef[];
   affinity_locations?: AffinityLocationDef[];
@@ -406,10 +432,31 @@ export interface CharactersData {
 
 export const charactersData = loadWikiJson<CharactersData>('characters.json');
 
-/** 清理：无技能信息的角色不加载 */
+if (!Array.isArray(charactersData.level_growth_table) || charactersData.level_growth_table.length === 0) {
+  throw new Error('[characters] characters.json missing shared level_growth_table (expected schema 1.7+)');
+}
+
+export const characterLevelGrowthTable = charactersData.level_growth_table;
+const charGrowthByKey = new Map<string, CharacterLevelGrowth>(
+  characterLevelGrowthTable.map((row) => [`${row.break_level}:${row.level}`, row]),
+);
+const charGrowthByBreak = new Map<number, CharacterLevelGrowth[]>();
+for (const row of characterLevelGrowthTable) {
+  const list = charGrowthByBreak.get(row.break_level) ?? [];
+  list.push(row);
+  charGrowthByBreak.set(row.break_level, list);
+}
+
+/** 清理：无技能信息的角色不加载；基础数组按 ID 排序 */
 export const characters = charactersData.characters
   .filter((character) => (character.skills ?? []).length > 0)
   .sort((a, b) => a.id - b.id);
+
+/** 与角色列表页默认顺序一致（星级降序、ID 升序），供详情上下翻页共用（B6） */
+export const charactersByDefaultOrder = [...characters].sort(
+  (a, b) => b.rarity - a.rarity || a.id - b.id,
+);
+
 export const characterById = new Map(characters.map((c) => [c.id, c]));
 export const elements = [...charactersData.elements].sort((a, b) => a.id - b.id);
 export const identities = [...charactersData.identities].sort((a, b) => a.id - b.id);
@@ -432,59 +479,32 @@ export function affinityTerm(key: string, lang: Locale, fallback = ''): string {
   return textOf(affinityUiTerms[key], lang) || fallback;
 }
 
+/** DataEnumTypeConfig.lua:1844 — Female = 1, Male = 2 */
+export function characterSelfGender(character: Pick<Character, 'gender'>): InlineGender {
+  return character.gender === 1 ? 'F' : 'M';
+}
+
+/** 仅用于角色自身字段（称号、默认时装名、技能风味句），避免干扰剧情玩家视角（B6） */
+export function characterTextOf(
+  text: Partial<LocalizedText> | null | undefined,
+  lang: Locale,
+  character: Pick<Character, 'gender'>,
+): string {
+  return resolveInlineText(rawTextOf(text, lang), { gender: characterSelfGender(character) });
+}
+
 /** 角色升级消耗（按稀有度），未收录时返回空数组 */
 export function characterLevelUpCosts(character: Character): LevelUpCostRow[] {
   return charactersData.level_up_costs[String(character.rarity)] ?? [];
 }
 
-/** 将总经验按最大经验材料贪心拆解为材料数量（余量保留为经验） */
-export function decomposeExp(
-  totalExp: number,
-  materials: ExpMaterial[],
-): Array<{ item: ExpMaterial; count: number }> {
-  const sorted = [...materials].sort((a, b) => b.Exp - a.Exp);
-  let rest = totalExp;
-  const parts: Array<{ item: ExpMaterial; count: number }> = [];
-  for (const material of sorted) {
-    if (material.Exp <= 0) continue;
-    const count = Math.floor(rest / material.Exp);
-    if (count > 0) {
-      parts.push({ item: material, count });
-      rest -= count * material.Exp;
-    }
-  }
-  return parts;
-}
-
-/** 贪心拆解后，用溢出经验最少的材料补足剩余经验；返回材料列表与溢出经验 */
+/** 兼容导出：已统一升级为动态规划最优经验书换算（B2） */
 export function decomposeExpFilled(
   totalExp: number,
   materials: ExpMaterial[],
 ): { parts: Array<{ item: ExpMaterial; count: number }>; overflow: number } {
-  const parts = decomposeExp(totalExp, materials);
-  const used = parts.reduce((sum, part) => sum + part.count * part.item.Exp, 0);
-  const rest = totalExp - used;
-  if (rest <= 0) {
-    return { parts, overflow: 0 };
-  }
-  let best: ExpMaterial | null = null;
-  let bestOverflow = Infinity;
-  for (const material of materials) {
-    if (material.Exp >= rest && material.Exp - rest < bestOverflow) {
-      best = material;
-      bestOverflow = material.Exp - rest;
-    }
-  }
-  if (best) {
-    const existing = parts.find((part) => part.item.ID === best!.ID);
-    if (existing) {
-      existing.count += 1;
-    } else {
-      parts.push({ item: best, count: 1 });
-    }
-    return { parts, overflow: bestOverflow };
-  }
-  return { parts, overflow: 0 };
+  const res = decomposeExpOptimal(totalExp, materials);
+  return { parts: res.parts, overflow: res.overflow };
 }
 
 const attributeByKey = new Map(attributes.map((attribute) => [attribute.key, attribute]));
@@ -492,6 +512,28 @@ const elementById = new Map(elements.map((entry) => [entry.id, entry]));
 const identityById = new Map(identities.map((entry) => [entry.id, entry]));
 const tagById = new Map(characterTags.map((entry) => [entry.id, entry]));
 const motiveById = new Map(motives.map((motive) => [motive.ID, motive]));
+
+const charsByIdentity = new Map<number, Character[]>();
+const charsByAwakenItem = new Map<number, Character[]>();
+for (const c of charactersByDefaultOrder) {
+  const byIdent = charsByIdentity.get(c.identity_id) ?? [];
+  byIdent.push(c);
+  charsByIdentity.set(c.identity_id, byIdent);
+
+  if (c.awaken_item_id) {
+    const byAwaken = charsByAwakenItem.get(c.awaken_item_id) ?? [];
+    byAwaken.push(c);
+    charsByAwakenItem.set(c.awaken_item_id, byAwaken);
+  }
+}
+
+export function charactersByIdentity(identityId: number): Character[] {
+  return charsByIdentity.get(identityId) ?? [];
+}
+
+export function charactersByAwakenItemId(itemId: number): Character[] {
+  return charsByAwakenItem.get(itemId) ?? [];
+}
 
 export function characterName(character: Character, lang: Locale): string {
   return textOf(character.names, lang) || `Character ${character.id}`;
@@ -517,27 +559,93 @@ export function attributeOf(key: string): AttributeDef | undefined {
   return attributeByKey.get(key);
 }
 
-export function statValue(stat: CharacterStat, level: number): number {
-  return stat.values[level - 1] ?? stat.base;
+export interface CharacterTierRange {
+  tier: number;
+  minLevel: number;
+  maxLevel: number;
 }
 
-export function formatStat(stat: CharacterStat, level: number, lang: Locale): string {
-  const value = statValue(stat, level);
-  if (stat.is_percent) {
-    return new Intl.NumberFormat(numLocale(lang), {
-      style: 'percent',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value / 100);
+/** 严格按共享 86 档成长表推导角色各突破等阶等级区间（含 20/30/40/50/60/70 重叠边界） */
+export function characterTierRangesOf(character: Character): CharacterTierRange[] {
+  const maxBreak = character.max_break_level ?? 6;
+  const ranges: CharacterTierRange[] = [];
+  for (let tier = 0; tier <= maxBreak; tier++) {
+    const rows = charGrowthByBreak.get(tier);
+    if (!rows || rows.length === 0) {
+      throw new Error(`[characters] Character ${character.id} break_level ${tier} missing in level_growth_table`);
+    }
+    ranges.push({
+      tier,
+      minLevel: rows[0].level,
+      maxLevel: rows[rows.length - 1].level,
+    });
   }
-  return new Intl.NumberFormat(numLocale(lang)).format(value);
+  return ranges;
 }
 
-export function signatureMotives(character: Character) {
+/**
+ * 计算角色在精确 (breakLevel, level) 下的单属性数值：
+ * - MAXHP / ATK / DEF：base * scale / 10000（精确原值，面板整数由 Math.floor 取整）
+ * - 固定百分比副属性：保留原始万分比（由 formatStatNumber 除以 10000 渲染）
+ * - 固定点数属性（如 ATK_Pursue_BreakDEF 击破增势）：原样返回 base
+ */
+export function characterStatNumber(
+  characterId: number,
+  stat: CharacterStat,
+  level: number,
+  breakLevel: number,
+): number {
+  if (!stat.scales_with_level) {
+    return stat.base;
+  }
+  const row = charGrowthByKey.get(`${breakLevel}:${level}`);
+  if (!row) {
+    throw new Error(
+      `[characters] Character ${characterId} missing growth state (break=${breakLevel}, level=${level})`,
+    );
+  }
+  const scale =
+    stat.attribute === 'MAXHP'
+      ? row.scale_maxhp
+      : stat.attribute === 'ATK'
+        ? row.scale_atk
+        : row.scale_def;
+  return (stat.base * scale) / 10000;
+}
+
+export function formatCharacterStat(
+  characterId: number,
+  stat: CharacterStat,
+  level: number,
+  breakLevel: number,
+  lang: Locale,
+  mode: 'panel' | 'exact' = 'panel',
+): string {
+  const value = characterStatNumber(characterId, stat, level, breakLevel);
+  return formatStatNumber(value, stat.format, lang, mode);
+}
+
+/** 按 skill_group_id 查找对应的天赋树技能节点 ID（105/105 精确 1:1） */
+export function characterSkillTalentNodeId(
+  character: Character,
+  skillGroupId: number,
+): number | null {
+  const node = character.talent_nodes.find(
+    (n) => n.node_kind === 'skill' && n.skill_group_id === skillGroupId,
+  );
+  return node ? node.node_id : null;
+}
+
+/** 同身份动机列表（按默认星级降序、ID 升序返回） */
+export function sameIdentityMotives(character: Character) {
   return character.motive_ids
     .map((motiveId) => motiveById.get(motiveId))
-    .filter((motive): motive is (typeof motives)[number] => Boolean(motive));
+    .filter((motive): motive is (typeof motives)[number] => Boolean(motive))
+    .sort((a, b) => b.Rare - a.Rare || a.ID - b.ID);
 }
+
+/** 兼容旧符号名 */
+export const signatureMotives = sameIdentityMotives;
 
 export function motiveLabel(motive: (typeof motives)[number], lang: Locale): string {
   return motiveName(motive, lang);

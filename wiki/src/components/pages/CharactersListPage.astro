@@ -3,13 +3,15 @@ import Base from '../../layouts/Base.astro';
 import FilterPills from '../FilterPills.astro';
 import ViewToggle from '../ViewToggle.astro';
 import { UI, fmt } from '../../data/i18n';
+import { CHARACTER_MOTIVE_STRINGS } from '../../data/characterMotiveStrings';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
-  characters,
+  charactersByDefaultOrder,
   elements,
   identities,
   characterTags,
   characterName,
+  characterTextOf,
   elementName,
   identityName,
   identityIcon,
@@ -26,8 +28,19 @@ interface Props {
 const { path } = Astro.props;
 const ui = UI.zh;
 const p = new PageI18nCollector();
-const total = characters.length;
+const total = charactersByDefaultOrder.length;
 const titleIcon = moduleIcon('characters');
+
+// B6：按公开 21 人统计定位标签计数，隐藏 3 个 0 人空标签并在有效标签显示人数
+const tagCounts = new Map<number, number>();
+for (const c of charactersByDefaultOrder) {
+  for (const tid of c.tag_ids) {
+    tagCounts.set(tid, (tagCounts.get(tid) ?? 0) + 1);
+  }
+}
+const activeTags = characterTags
+  .map((tag) => ({ tag, count: tagCounts.get(tag.id) ?? 0 }))
+  .filter((entry) => entry.count > 0);
 
 const elementOptions = elements.map((el) => {
   const def = elementByIdNum(el.id);
@@ -52,6 +65,11 @@ const rarityOptions = [5, 4].map((r) => ({
   label: '★'.repeat(r),
   color: r === 5 ? 'var(--r5)' : 'var(--r4)',
 }));
+
+const searchPhBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].charSearchPlaceholder);
+const searchPhAttrs = p.bindAttrs({
+  placeholder: (l) => CHARACTER_MOTIVE_STRINGS[l].charSearchPlaceholder,
+});
 ---
 <Base
   title={ui.charactersTitle}
@@ -81,13 +99,13 @@ const rarityOptions = [5, 4].map((r) => ({
   <form id="ch-filter-form" class="arch-filter" role="search" data-character-filter>
     <div class="arch-filter__top">
       <div class="field arch-filter__search">
-        <label for="ch-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+        <label for="ch-q" {...searchPhBind.attrs}>{searchPhBind.text}</label>
         <input
           id="ch-q"
           name="q"
           type="search"
-          placeholder={ui.searchPlaceholder}
-          data-i18n-attr="placeholder:searchPlaceholder"
+          placeholder={searchPhBind.text}
+          {...searchPhAttrs}
           autocomplete="off"
         />
       </div>
@@ -95,8 +113,8 @@ const rarityOptions = [5, 4].map((r) => ({
         <label for="ch-tag" data-i18n="gemTagLabel">{ui.gemTagLabel}</label>
         <select id="ch-tag" name="tag">
           <option value="" data-i18n="allTagsLabel">{ui.allTagsLabel}</option>
-          {characterTags.map((tag) => {
-            const tb = p.tf((l) => tagName(tag.id, l));
+          {activeTags.map(({ tag, count }) => {
+            const tb = p.tf((l) => `${tagName(tag.id, l)} (${count})`);
             return <option value={tag.id} {...tb.attrs}>{tb.text}</option>;
           })}
         </select>
@@ -156,63 +174,71 @@ const rarityOptions = [5, 4].map((r) => ({
   <div id="ch-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
 
   <div id="ch-grid" class="char-gallery-grid" data-view="gallery">
-    {[...characters]
-      .sort((a, b) => b.rarity - a.rarity || a.id - b.id)
-      .map((character) => {
-        const nameBind = p.tf((l) => characterName(character, l));
-        const identBind = p.tf((l) => identityName(character.identity_id, l));
-        const elem = elementByIdNum(character.element_id);
-        const identIcon = identityIcon(character.identity_id);
-        const art =
-          optArtUrl(character.icons?.portrait) ??
-          optArtUrl(character.icons?.character_img) ??
-          assetUrl(character.icons?.head);
-        return (
-          <a
-            class="char-gallery-card"
-            href={characterHref(character.id)}
-            data-element={character.element_id}
-            data-identity={character.identity_id}
-            data-tags={character.tag_ids.join(',')}
-            data-rarity={character.rarity}
-            data-id={character.id}
-            {...p.bindAttrs({
-              'data-name': (l) => `${characterName(character, l)} ${textOf(character.title, l)}`.toLowerCase(),
-            })}
-          >
-            {art && (
-              <img
-                class="char-gallery-card__art"
-                src={art}
-                loading="lazy"
-                {...p.bindAttrs({ alt: (l) => characterName(character, l) })}
-              />
-            )}
-            <div class="char-gallery-card__badges">
-              {elem?.element_icon_color && (
-                <span
-                  class="char-gallery-card__elem"
-                  {...p.bindAttrs({ title: (l) => elementName(character.element_id, l) })}
-                >
-                  <img src={assetUrl(elem.element_icon_color)!} alt="" loading="lazy" />
-                </span>
-              )}
-              <span class="char-gallery-card__stars" aria-hidden="true">{'★'.repeat(character.rarity)}</span>
-            </div>
-            <div class="char-gallery-card__info">
-              <span class="char-gallery-card__name" {...nameBind.attrs}>{nameBind.text}</span>
-              <span class="char-gallery-card__sub">
-                <span class="char-gallery-card__ident">
-                  {identIcon && <img src={assetUrl(identIcon)!} alt="" loading="lazy" />}
-                  <span {...identBind.attrs}>{identBind.text}</span>
-                </span>
-                <span class="char-gallery-card__id">#{character.id}</span>
+    {charactersByDefaultOrder.map((character) => {
+      const nameBind = p.tf((l) => characterName(character, l));
+      const identBind = p.tf((l) => identityName(character.identity_id, l));
+      const elem = elementByIdNum(character.element_id);
+      const identIcon = identityIcon(character.identity_id);
+      const art =
+        optArtUrl(character.icons?.portrait) ??
+        optArtUrl(character.icons?.character_img) ??
+        assetUrl(character.icons?.head);
+      return (
+        <a
+          class="char-gallery-card"
+          href={characterHref(character.id)}
+          data-element={character.element_id}
+          data-identity={character.identity_id}
+          data-tags={character.tag_ids.join(',')}
+          data-rarity={character.rarity}
+          data-id={character.id}
+          {...p.bindAttrs({
+            'data-name': (l) => characterName(character, l).toLowerCase(),
+            'data-search': (l) =>
+              [
+                String(character.id),
+                characterName(character, l),
+                characterTextOf(character.title, l, character),
+                ...character.skills.map((sk) => textOf(sk.name, l)),
+              ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase(),
+          })}
+        >
+          {art && (
+            <img
+              class="char-gallery-card__art"
+              src={art}
+              loading="lazy"
+              {...p.bindAttrs({ alt: (l) => characterName(character, l) })}
+            />
+          )}
+          <div class="char-gallery-card__badges">
+            {elem?.element_icon_color && (
+              <span
+                class="char-gallery-card__elem"
+                {...p.bindAttrs({ title: (l) => elementName(character.element_id, l) })}
+              >
+                <img src={assetUrl(elem.element_icon_color)!} alt="" loading="lazy" />
               </span>
-            </div>
-            <span class="char-gallery-card__bar" aria-hidden="true"></span>
-          </a>
-        );
-      })}
+            )}
+            <span class="char-gallery-card__stars" aria-hidden="true">{'★'.repeat(character.rarity)}</span>
+          </div>
+          <div class="char-gallery-card__info">
+            <span class="char-gallery-card__name" {...nameBind.attrs}>{nameBind.text}</span>
+            <span class="char-gallery-card__sub">
+              <span class="char-gallery-card__ident">
+                {identIcon && <img src={assetUrl(identIcon)!} alt="" loading="lazy" />}
+                <span {...identBind.attrs}>{identBind.text}</span>
+              </span>
+              <span class="char-gallery-card__id">#{character.id}</span>
+            </span>
+          </div>
+          <span class="char-gallery-card__bar" aria-hidden="true"></span>
+        </a>
+      );
+    })}
   </div>
 
   <script>
@@ -231,7 +257,38 @@ const rarityOptions = [5, 4].map((r) => ({
       const pillVal = (name: string) =>
         form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
 
-      const apply = () => {
+      const setPillVal = (name: string, val: string) => {
+        const group = form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`);
+        if (!group) return;
+        const target = group.querySelector<HTMLButtonElement>(`[data-pill-value="${CSS.escape(val)}"]`);
+        if (!target) return;
+        group.dataset.value = val;
+        group.querySelectorAll<HTMLButtonElement>('.filter-pill').forEach((btn) => {
+          const on = btn === target;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+      };
+
+      const syncUrl = (sync: boolean) => {
+        if (!sync) return;
+        const params = new URLSearchParams(location.search);
+        const setOrDel = (key: string, val: string, def = '') => {
+          if (val && val !== def) params.set(key, val);
+          else params.delete(key);
+        };
+        setOrDel('q', q.value.trim());
+        setOrDel('element', pillVal('element'));
+        setOrDel('identity', pillVal('identity'));
+        setOrDel('rarity', pillVal('rarity'));
+        setOrDel('tag', tagSel.value);
+        setOrDel('sort', sortSel.value, 'rarity');
+        const nextQs = params.toString();
+        const nextUrl = `${location.pathname}${nextQs ? `?${nextQs}` : ''}${location.hash}`;
+        history.replaceState(null, '', nextUrl);
+      };
+
+      const apply = (writeUrl = true) => {
         const query = (q.value || '').trim().toLowerCase();
         const element = pillVal('element');
         const identity = pillVal('identity');
@@ -245,7 +302,10 @@ const rarityOptions = [5, 4].map((r) => ({
           if (identity && String(card.dataset.identity) !== identity) return false;
           if (tag && !(card.dataset.tags || '').split(',').includes(tag)) return false;
           if (rarity && String(card.dataset.rarity) !== rarity) return false;
-          if (query && !(card.dataset.name || '').includes(query)) return false;
+          if (query) {
+            const hay = card.dataset.search || card.dataset.name || '';
+            if (!hay.includes(query)) return false;
+          }
           return true;
         });
 
@@ -269,20 +329,34 @@ const rarityOptions = [5, 4].map((r) => ({
           .replace('{from}', String(from))
           .replace('{to}', String(visible.length))
           .replace('{total}', String(cards.length));
+        syncUrl(writeUrl);
       };
 
+      // 从 URL 恢复筛选与排序状态（B6）
+      const initParams = new URLSearchParams(location.search);
+      if (initParams.get('q')) q.value = initParams.get('q') || '';
+      if (initParams.get('element')) setPillVal('element', initParams.get('element') || '');
+      if (initParams.get('identity')) setPillVal('identity', initParams.get('identity') || '');
+      if (initParams.get('rarity')) setPillVal('rarity', initParams.get('rarity') || '');
+      if (initParams.get('tag')) tagSel.value = initParams.get('tag') || '';
+      if (initParams.get('sort') && ['rarity', 'id', 'name'].includes(initParams.get('sort') || '')) {
+        sortSel.value = initParams.get('sort') || 'rarity';
+      }
+      apply(false);
+
       form.addEventListener('submit', (e) => e.preventDefault());
-      q.addEventListener('input', apply);
-      tagSel.addEventListener('change', apply);
-      sortSel.addEventListener('change', apply);
-      form.addEventListener('pillchange', apply);
+      q.addEventListener('input', () => apply(true));
+      tagSel.addEventListener('change', () => apply(true));
+      sortSel.addEventListener('change', () => apply(true));
+      form.addEventListener('pillchange', () => apply(true));
       resetBtn.addEventListener('click', () => {
         q.value = '';
         tagSel.value = '';
+        sortSel.value = 'rarity';
         window.__wikiResetPillGroups?.(form);
-        apply();
+        apply(true);
       });
-      window.addEventListener('wiki:langchange', apply);
+      window.addEventListener('wiki:langchange', () => apply(false));
     }
   </script>
 </Base>

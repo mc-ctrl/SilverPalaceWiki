@@ -1,7 +1,7 @@
 import type { Locale } from './i18n';
 import type { LocalizedText } from './shared';
-import { textOf } from './shared';
-import { renderRichText } from './richText';
+import { textOf, rawTextOf } from './shared';
+import { renderRichText, type RichTextOptions } from './richText';
 
 export type OtherLocale = Exclude<Locale, 'zh'>;
 
@@ -110,20 +110,27 @@ export class PageI18nCollector {
   }
 
   /** 注册构建期预编译富文本（安全 HTML 片段），返回可选 key。 */
-  keyHtml(text: Partial<LocalizedText> | null | undefined): number | undefined {
-    const zh = renderRichText(textOf(text, 'zh'));
+  keyHtml(
+    text: Partial<LocalizedText> | null | undefined,
+    opts?: RichTextOptions,
+  ): number | undefined {
+    const read = opts?.gender ? rawTextOf : textOf;
+    const zh = renderRichText(read(text, 'zh'), opts);
     return this.register(
       zh,
-      this.collect((l) => renderRichText(textOf(text, l))),
+      this.collect((l) => renderRichText(read(text, l), opts)),
     );
   }
 
   /** 注册由函数按语言生成的富文本 HTML 片段，返回可选 key。 */
-  keyHtmlFn(getter: (lang: Locale) => string): number | undefined {
-    const zh = renderRichText(getter('zh'));
+  keyHtmlFn(
+    getter: (lang: Locale) => string,
+    opts?: RichTextOptions,
+  ): number | undefined {
+    const zh = renderRichText(getter('zh'), opts);
     return this.register(
       zh,
-      this.collect((l) => renderRichText(getter(l))),
+      this.collect((l) => renderRichText(getter(l), opts)),
     );
   }
 
@@ -145,16 +152,23 @@ export class PageI18nCollector {
   }
 
   /** 便捷方法：返回已编译富文本绑定 { html: zhHtml, attrs: { 'data-th'?: id } } */
-  th(text: Partial<LocalizedText> | null | undefined): HtmlBinding {
-    const zh = renderRichText(textOf(text, 'zh'));
-    const id = this.keyHtml(text);
+  th(
+    text: Partial<LocalizedText> | null | undefined,
+    opts?: RichTextOptions,
+  ): HtmlBinding {
+    const read = opts?.gender ? rawTextOf : textOf;
+    const zh = renderRichText(read(text, 'zh'), opts);
+    const id = this.keyHtml(text, opts);
     return { html: zh, attrs: id !== undefined ? { 'data-th': String(id) } : {} };
   }
 
   /** 便捷方法：按语言函数生成已编译富文本绑定 */
-  thf(getter: (lang: Locale) => string): HtmlBinding {
-    const zh = renderRichText(getter('zh'));
-    const id = this.keyHtmlFn(getter);
+  thf(
+    getter: (lang: Locale) => string,
+    opts?: RichTextOptions,
+  ): HtmlBinding {
+    const zh = renderRichText(getter('zh'), opts);
+    const id = this.keyHtmlFn(getter, opts);
     return { html: zh, attrs: id !== undefined ? { 'data-th': String(id) } : {} };
   }
 

@@ -2165,4 +2165,158 @@
       grid-template-columns: 1fr;
     }
   }
+
+  /* B3 技能常规/扩展档位标识与天赋直达 */
+  .skill-panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .skill-tier-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 0 0 10px;
+    font-size: 12px;
+  }
+
+  .skill-tier-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+    color: var(--ink-secondary);
+    font-size: 11.5px;
+  }
+
+  .skill-tier-pill--ext {
+    border-color: var(--line-brass);
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .skill-tier-pill--ext {
+    color: var(--accent-brass);
+  }
+
+  .skill-extended-banner {
+    margin: 0 0 12px;
+    padding: 7px 11px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-brass);
+    background: color-mix(in srgb, var(--accent-brass) 10%, var(--bg-sunken));
+    color: var(--ink-primary);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .skill-matrix-ext-col {
+    background: color-mix(in srgb, var(--accent-brass) 8%, var(--bg-sunken)) !important;
+    color: var(--accent-brass-hi) !important;
+  }
+
+  :root[data-theme='light'] .skill-matrix-ext-col {
+    color: var(--accent-brass) !important;
+  }
+
+  .skill-talent-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+    color: var(--ink-secondary);
+    font-size: 12px;
+    text-decoration: none;
+    transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+
+  .skill-talent-link:hover {
+    border-color: var(--accent-brass);
+    color: var(--accent-brass-hi);
+  }
+
+  /* B4 本性卡片防溢出与 B5 特质入口 */
+  .persona-card {
+    min-width: 0;
+  }
+
+  .persona-trait-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-subtle);
+    background: var(--bg-surface);
+    font-size: 13px;
+  }
+
+  .persona-trait-bar__label {
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  /* §2.3 时装特效 / 未知范围中性徽章 */
+  .skin-badge--vfx {
+    border-color: var(--line-brass);
+    background: color-mix(in srgb, var(--accent-brass) 12%, transparent);
+    color: var(--accent-brass-hi);
+  }
+
+  :root[data-theme='light'] .skin-badge--vfx {
+    color: var(--accent-brass);
+  }
+
+  .skin-badge--unknown {
+    border-color: var(--line-strong);
+    background: var(--bg-sunken);
+    color: var(--ink-muted);
+  }
+
+  /* B5 指南收录动机徽标 */
+  .motive-guide-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-brass);
+    background: color-mix(in srgb, var(--accent-brass) 12%, transparent);
+    color: var(--accent-brass-hi);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+
+  :root[data-theme='light'] .motive-guide-badge {
+    color: var(--accent-brass);
+  }
+
+  .char-motive-item {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .char-motive-item > a {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .char-motive-item__meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    max-width: 100%;
+  }
 }

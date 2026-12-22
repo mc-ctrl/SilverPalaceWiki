@@ -8,8 +8,13 @@ import {
   type attackLabels,
 } from '../data/skillAttacks';
 
-interface Props { skill: CharacterSkill; labels: ReturnType<typeof attackLabels> }
-const { skill, labels: { title, note, headings, names, anomalyNote, anomalyTitleAttrs } } = Astro.props;
+interface Props {
+  skill: CharacterSkill;
+  labels: ReturnType<typeof attackLabels>;
+  initialLevel?: number;
+}
+const { skill, labels: { title, note, headings, names, anomalyNote, anomalyTitleAttrs }, initialLevel = 1 } = Astro.props;
+const initIdx = Math.max(0, initialLevel - 1);
 ---
 <details class="skill-matrix-drawer skill-attacks">
   <summary><span {...title.attrs}>{title.text}</span> ({skill.attacks.length})</summary>
@@ -21,16 +26,18 @@ const { skill, labels: { title, note, headings, names, anomalyNote, anomalyTitle
       <tbody>
         {skill.attacks.map((a, i) => {
           const name = names[i];
-          const rateInvalid = !isValidAttackRate(a.rates[0]);
-          const buildupInvalid = !isValidAttackBuildup(a.buildup[0]);
+          const rateVal = a.rates[initIdx] ?? a.rates[0];
+          const buildupVal = a.buildup[initIdx] ?? a.buildup[0];
+          const rateInvalid = !isValidAttackRate(rateVal);
+          const buildupInvalid = !isValidAttackBuildup(buildupVal);
           return (
             <tr data-attack-index={i}>
               <th scope="row"><small>{i + 1}</small> <span {...name.attrs}>{name.text}</span></th>
-              <td data-rate class={rateInvalid ? 'attack-val-anomaly' : undefined} {...(rateInvalid ? anomalyTitleAttrs : {})}>{formatAttackRate(a.rates[0])}</td>
+              <td data-rate class={rateInvalid ? 'attack-val-anomaly' : undefined} {...(rateInvalid ? anomalyTitleAttrs : {})}>{formatAttackRate(rateVal)}</td>
               <td>{a.temporary}</td>
               <td>{a.permanent}</td>
               <td>{a.stun_hit} + {a.stun_ailment} = {Number((a.stun_hit + a.stun_ailment).toFixed(4))}</td>
-              <td data-buildup class={buildupInvalid ? 'attack-val-anomaly' : undefined} {...(buildupInvalid ? anomalyTitleAttrs : {})}>{formatAttackBuildup(a.buildup[0])}</td>
+              <td data-buildup class={buildupInvalid ? 'attack-val-anomaly' : undefined} {...(buildupInvalid ? anomalyTitleAttrs : {})}>{formatAttackBuildup(buildupVal)}</td>
               <td>{a.stagger}</td>
               <td>×{Number(a.pursuit.toFixed(6))}</td>
             </tr>

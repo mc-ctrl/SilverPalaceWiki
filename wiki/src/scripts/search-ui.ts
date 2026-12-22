@@ -1,4 +1,5 @@
 import type { Locale, Strings } from '../data/i18n';
+import { CHARACTER_MOTIVE_STRINGS } from '../data/characterMotiveStrings';
 import { ASSET_MANIFEST } from '../generated/asset-manifest';
 
 type RawRow = [
@@ -29,6 +30,11 @@ interface IndexedEntry {
   rarity: number;
   url: string;
   icon: string;
+}
+
+interface DisplaySearchEntry {
+  entry: IndexedEntry;
+  altItemEntry?: IndexedEntry;
 }
 
 interface LoadedIndex {
@@ -115,7 +121,7 @@ let activeLang: Locale | null = null;
 let activeModule = '';
 let focusIndex = -1;
 let displayLimit = PAGE_LIMIT;
-let lastMatched: IndexedEntry[] = [];
+let lastMatched: DisplaySearchEntry[] = [];
 let loadSeq = 0;
 let basePrefix = '/';
 
@@ -308,7 +314,8 @@ function renderQuickLinks(modules: string[]): void {
   focusIndex = -1;
 }
 
-function renderResultItem(entry: IndexedEntry, tokens: string[]): HTMLAnchorElement {
+function renderResultItem(item: DisplaySearchEntry, tokens: string[]): HTMLElement {
+  const { entry, altItemEntry } = item;
   const a = document.createElement('a');
   a.className = 'search-result';
   a.href = entry.url;
@@ -362,7 +369,20 @@ function renderResultItem(entry: IndexedEntry, tokens: string[]): HTMLAnchorElem
   trailing.append(badge, idEl);
 
   a.append(iconBox, body, trailing);
-  return a;
+
+  if (!altItemEntry) return a;
+
+  // B5.3：同 ID 动机与物品合并为单行，主链进动机详情，独立兄弟次级链进物品页（避免嵌套 <a>）
+  const row = document.createElement('div');
+  row.className = 'search-result-row';
+  const altLink = document.createElement('a');
+  altLink.className = 'search-result__alt';
+  altLink.href = altItemEntry.url;
+  const cm = CHARACTER_MOTIVE_STRINGS[currentLang()] ?? CHARACTER_MOTIVE_STRINGS.en;
+  altLink.textContent = cm.searchAltItemLabel;
+  altLink.setAttribute('aria-label', `${altItemEntry.name} · ${cm.searchAltItemLabel}`);
+  row.append(a, altLink);
+  return row;
 }
 
 function syncFocusClass(): void {
@@ -423,7 +443,31 @@ function renderResults(resetLimit = true): void {
     return Number(a.entry.id) - Number(b.entry.id) || a.entry.idStr.localeCompare(b.entry.idStr);
   });
 
-  lastMatched = scored.map((s) => s.entry);
+  // B5.3：在「全部」视图下，将同 ID 的动机与其同编号物品记录合并展示，保留两个直达动作
+  if (!activeModule) {
+    const itemById = new Map<string, IndexedEntry>();
+    const motiveIdSet = new Set<string>();
+    for (const s of scored) {
+      if (s.entry.modKey === 'motives') motiveIdSet.add(s.entry.idStr);
+    }
+    for (const s of scored) {
+      if (s.entry.modKey === 'items' && motiveIdSet.has(s.entry.idStr)) {
+        itemById.set(s.entry.idStr, s.entry);
+      }
+    }
+    const merged: DisplaySearchEntry[] = [];
+    for (const s of scored) {
+      if (s.entry.modKey === 'items' && itemById.has(s.entry.idStr)) continue;
+      if (s.entry.modKey === 'motives') {
+        merged.push({ entry: s.entry, altItemEntry: itemById.get(s.entry.idStr) });
+      } else {
+        merged.push({ entry: s.entry });
+      }
+    }
+    lastMatched = merged;
+  } else {
+    lastMatched = scored.map((s) => ({ entry: s.entry }));
+  }
   if (resetLimit) displayLimit = PAGE_LIMIT;
 
   renderPills(activeIndex.modules, counts);

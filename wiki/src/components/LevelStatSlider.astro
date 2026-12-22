@@ -1,10 +1,13 @@
 ---
 import AttrLabel from './AttrLabel.astro';
 import type { Strings } from '../data/i18n';
+import type { PageI18nCollector } from '../data/pageI18n';
+import { formatStatNumber, type AttributeFormat } from '../data/attributeRules';
+import { CHARACTER_MOTIVE_STRINGS } from '../data/characterMotiveStrings';
 
 export interface LevelStatRow {
   level: number;
-  values: string[];
+  values: Array<number | string>;
 }
 
 export interface TierRange {
@@ -13,13 +16,14 @@ export interface TierRange {
   maxLevel: number;
 }
 
-export type TierValues = Record<string, Record<string, string[]>>;
+export type TierValues = Record<string, Record<string, Array<number | string>>>;
 
 export interface StatRowDef {
   icon: string | null;
   label: string;
   tKey?: number;
   i18n?: keyof Strings;
+  format?: AttributeFormat;
 }
 
 interface Props {
@@ -33,6 +37,10 @@ interface Props {
   tierRanges?: TierRange[];
   tierValues?: TierValues;
   initialLevel?: number;
+  /** 开启「面板整数 / 计算原值（最多 4 位小数）」一键切换及 numLocale 本地化 */
+  enablePrecisionToggle?: boolean;
+  /** 可选页面多语收集器（开启精确切换或无脚本边界表时用于 12 语文案） */
+  p?: PageI18nCollector;
 }
 
 const {
@@ -46,6 +54,8 @@ const {
   tierRanges,
   tierValues,
   initialLevel,
+  enablePrecisionToggle = false,
+  p,
 } = Astro.props;
 
 const hasTiers = Array.isArray(tierRanges) && tierRanges.length > 0;
@@ -60,7 +70,9 @@ const defaultLevel =
   initialLevel != null && levelByLevel.has(initialLevel) ? initialLevel : levelMax;
 const defaultTierNum = defaultTier ? defaultTier.tier : null;
 
-const resolveValues = (level: number, tier: number | null): string[] => {
+const formats: Array<AttributeFormat | null> = rows.map((row) => row.format ?? null);
+
+const resolveValues = (level: number, tier: number | null): Array<number | string> => {
   const row = levelByLevel.get(level);
   if (!row) return [];
   if (tier != null && tierValues) {
@@ -70,6 +82,18 @@ const resolveValues = (level: number, tier: number | null): string[] => {
   }
   return row.values;
 };
+
+const formatCell = (
+  val: number | string | undefined,
+  rowIdx: number,
+  mode: 'panel' | 'exact' = 'panel',
+): string => {
+  if (val == null) return '—';
+  if (typeof val === 'string') return val;
+  const fmt = formats[rowIdx] ?? 'flat';
+  return formatStatNumber(val, fmt, 'zh', mode);
+};
+
 const defaultValues = resolveValues(defaultLevel, defaultTierNum);
 
 const levelFill =
@@ -78,9 +102,39 @@ const payload = {
   levels: data,
   tiers: hasTiers ? tierRanges : null,
   tierValues: hasTiers && tierValues ? tierValues : null,
+  formats,
+  numeric: formats.some((f) => f !== null),
 };
 const defaultTierOut =
   hasTiers && tierLabel && defaultTier ? ` · ${tierLabel} ${defaultTier.tier}` : '';
+
+// 构建期静态边界表（供禁用 JS 时完整查验全部突破/升格边界前后数值，C1）
+const boundaryPoints: Array<{ tier: number | null; level: number; values: Array<number | string> }> = [];
+if (hasTiers && tierRanges) {
+  const seen = new Set<string>();
+  for (const range of tierRanges) {
+    for (const lv of [range.minLevel, range.maxLevel]) {
+      const key = `${range.tier}:${lv}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      boundaryPoints.push({
+        tier: range.tier,
+        level: lv,
+        values: resolveValues(lv, range.tier),
+      });
+    }
+  }
+}
+
+const cmZh = CHARACTER_MOTIVE_STRINGS.zh;
+const panelBind = p ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].statModePanel) : { text: cmZh.statModePanel, attrs: {} };
+const exactBind = p ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].statModeExact) : { text: cmZh.statModeExact, attrs: {} };
+const toggleLabelBind = p
+  ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].statModeToggleLabel)
+  : { text: cmZh.statModeToggleLabel, attrs: {} };
+const fallbackBind = p
+  ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].statFallbackSummary)
+  : { text: cmZh.statFallbackSummary, attrs: {} };
 ---
 
 <div
@@ -126,6 +180,33 @@ const defaultTierOut =
       />
     </div>
   )}
+  {enablePrecisionToggle && (
+    <div class="stat-slider-precision-bar">
+      <div class="stat-precision-switch" role="group" aria-label={toggleLabelBind.text}>
+        <button
+          type="button"
+          id={`${id}-mode-panel`}
+          class="stat-precision-btn active"
+          data-stat-mode="panel"
+          aria-pressed="true"
+          {...panelBind.attrs}
+        >
+          {panelBind.text}
+        </button>
+        <button
+          type="button"
+          id={`${id}-mode-exact`}
+          class="stat-precision-btn"
+          data-stat-mode="exact"
+          aria-pressed="false"
+          {...exactBind.attrs}
+        >
+          {exactBind.text}
+        </button>
+      </div>
+      <span class="stat-precision-hint" {...toggleLabelBind.attrs}>{toggleLabelBind.text}</span>
+    </div>
+  )}
   <table class="attr-table" id={`${id}-table`}>
     <tbody>
       {rows.map((row, ri) => (
@@ -133,11 +214,48 @@ const defaultTierOut =
           <th>
             <AttrLabel icon={row.icon} label={row.label} tKey={row.tKey} i18n={row.i18n} />
           </th>
-          <td id={`${id}-val-${ri}`}>{defaultValues[ri] ?? '—'}</td>
+          <td id={`${id}-val-${ri}`}>{formatCell(defaultValues[ri], ri, 'panel')}</td>
         </tr>
       ))}
     </tbody>
   </table>
+  {boundaryPoints.length > 0 && (
+    <details class="stat-boundary-fallback">
+      <summary {...fallbackBind.attrs}>{fallbackBind.text}</summary>
+      <div class="table-scroll" style="margin-top: 8px">
+        <table class="attr-table refine-table">
+          <thead>
+            <tr>
+              <th>
+                <span data-i18n={tierLabelI18n}>{tierLabel}</span> / <span data-i18n={levelLabelI18n}>{levelLabel}</span>
+              </th>
+              {rows.slice(0, 3).map((row) => (
+                <th>
+                  <AttrLabel icon={row.icon} label={row.label} tKey={row.tKey} i18n={row.i18n} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {boundaryPoints.map((pt) => (
+              <tr>
+                <th><span data-i18n={tierLabelI18n}>{tierLabel}</span> {pt.tier} · Lv.{pt.level}</th>
+                {rows.slice(0, 3).map((_, ri) => (
+                  <td
+                    class="mono-num"
+                    data-stat-cell-raw={typeof pt.values[ri] === 'number' ? String(pt.values[ri]) : undefined}
+                    data-stat-cell-fmt={formats[ri] ?? 'flat'}
+                  >
+                    {formatCell(pt.values[ri], ri, 'panel')}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )}
   <script
     is:inline
     id={`${id}-data`}

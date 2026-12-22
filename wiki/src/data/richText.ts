@@ -33,9 +33,17 @@ const STYLE_COLORS: Record<string, string> = {
   Moon: 'var(--rt-yellow)',
 };
 
+export type InlineGender = 'M' | 'F';
+
+export interface RichTextOptions {
+  gender?: InlineGender;
+}
+
 // UIManager/RichTextParser 中不需要样式栈的替换，名称、搜索等纯文本也会用到。
-export function resolveInlineText(text: string): string {
+export function resolveInlineText(text: string, opts?: RichTextOptions): string {
   if (!text.includes('<')) return text;
+  const prefer = opts?.gender === 'F' ? 'F' : 'M';
+  const fallback = prefer === 'F' ? 'M' : 'F';
   return text
     // 静态站按键盘设备展示，无法获取的玩家名、遮罩使用占位符。
     .replace(/<InputTypeOnly\s+Type="([^"]*)">([\s\S]*?)<\/InputTypeOnly>/gi,
@@ -44,11 +52,11 @@ export function resolveInlineText(text: string): string {
     .replace(/<Blank>/gi, '')
     .replace(/<NBSP>/gi, '\u00a0')
     .replace(/<Gender\s+([^<>]*)>/gi, (_, attrs: string) => {
-      // Wiki 沿用 M 分支。允许翻译中 F 在前、空值、多词和内部参数 {0}。
+      // 默认沿用 M 分支（不干扰剧情玩家视角）；角色自有字段可显式传入 gender='F'。
       const value = (key: string) => attrs.match(
         new RegExp(String.raw`(?:^|\s)${key}\s*=\s*(?:\{((?:[^{}]|\{[^{}]*\})*)\}|([^\s]+))`, 'i'),
       );
-      const branch = value('M') ?? value('F');
+      const branch = value(prefer) ?? value(fallback);
       return branch?.[1] ?? branch?.[2] ?? '';
     });
 }
@@ -100,13 +108,13 @@ function styleForTag(trimmed: string): string | null {
 }
 
 /** 同一套分词用于 HTML 与摘要。匿名 </> 只关闭一层，单值指令不入栈。 */
-function parseRichText(input: string, html: boolean): string {
+function parseRichText(input: string, html: boolean, opts?: RichTextOptions): string {
   if (!input) return '';
   if (!html && !/[<\\&\r]/.test(input)) return input;
   const text = resolveInlineText(input
     .replace(/\\+(?=<\/?[\w>])/g, '')
     .replace(/\\r\\n|\\n|\r\n?/g, '\n')
-    .replace(/&#(?:x20|32);/gi, ' '));
+    .replace(/&#(?:x20|32);/gi, ' '), opts);
   const stack: { name: string; styled: boolean }[] = [];
   const parts: string[] = [];
   const literal = (s: string) => parts.push(html ? escapeHtml(s).replace(/\n/g, '<br>') : s);
@@ -154,12 +162,12 @@ function parseRichText(input: string, html: boolean): string {
   return parts.join('');
 }
 
-export function renderRichText(text: string): string {
-  return parseRichText(text, true);
+export function renderRichText(text: string, opts?: RichTextOptions): string {
+  return parseRichText(text, true, opts);
 }
 
-export function stripRichText(text: string): string {
-  return parseRichText(text, false);
+export function stripRichText(text: string, opts?: RichTextOptions): string {
+  return parseRichText(text, false, opts);
 }
 
 export interface ProtagonistNames {

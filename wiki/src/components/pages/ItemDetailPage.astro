@@ -25,6 +25,7 @@ import {
   dungeonsListHref,
   assetUrl,
   characterHref,
+  motiveHref,
   acquaintanceHref,
   acquaintanceGiftsHref,
   sparrowMailHref,
@@ -69,7 +70,22 @@ import {
   reactorTypeName,
   legacyCatalystReplacement,
 } from '../../data/reactor';
-import { characters, characterById, characterName, type Character } from '../../data/characters';
+import {
+  characters,
+  characterById,
+  characterName,
+  charactersByAwakenItemId,
+  type Character,
+} from '../../data/characters';
+import {
+  motiveById,
+  motiveChoiceBoxByItemId,
+  motiveName,
+  identityName as motiveIdentityName,
+  isSouvenirMotive,
+  motiveTypeLabel,
+} from '../../data/motives';
+import { CHARACTER_MOTIVE_STRINGS } from '../../data/characterMotiveStrings';
 import { vaultBookByItemId, vaultFormatLabel } from '../../data/memoryVault';
 import { MEMORY_VAULT_STRINGS } from '../../data/memoryVaultStrings';
 import { sparrowMailBySpecialItemId, sparrowMailTitle } from '../../data/sparrowMail';
@@ -130,6 +146,38 @@ const legacyMainNameBind = legacyMainGroup ? p.tf((l) => equipName(legacyMainGro
 const previewSuitId = isPreviewOnly ? item.id % 100 : null;
 const previewSuit = previewSuitId != null ? (suits.find((s) => s.SuitID === previewSuitId) ?? null) : null;
 const previewSuitNameBind = previewSuit ? p.tf((l) => suitName(previewSuit, l)) : null;
+
+// B5：同 ID 动机双向互链（72 件）、本性特质物品反查角色（20 件）、自选礼盒可选动机（3 件）
+const motiveMatch = motiveById.get(item.id) ?? null;
+const motiveMatchTitleBind = motiveMatch
+  ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].viewMotiveDetailTitle)
+  : null;
+const motiveMatchMetaBind = motiveMatch
+  ? p.tf((l) => {
+      const parts = [
+        isSouvenirMotive(motiveMatch) ? motiveTypeLabel(2, l) : UI[l].navMotives,
+        motiveIdentityName(motiveMatch.Identity, l),
+        '★'.repeat(motiveMatch.Rare),
+      ].filter(Boolean);
+      return parts.join(' · ');
+    })
+  : null;
+
+const traitChars = charactersByAwakenItemId(item.id);
+const traitHeadingBind =
+  traitChars.length > 0 ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].traitItemRoleHeading) : null;
+const traitSharedBind =
+  traitChars.length > 1 ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].traitItemSharedNote) : null;
+
+const choiceBoxMatch = motiveChoiceBoxByItemId.get(item.id) ?? null;
+const choiceBoxHeadingBind = choiceBoxMatch
+  ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].choiceBoxMotivesHeading)
+  : null;
+const choiceBoxMotives = choiceBoxMatch
+  ? choiceBoxMatch.motiveIds
+      .map((mid) => motiveById.get(mid))
+      .filter((m): m is NonNullable<typeof m> => Boolean(m))
+  : [];
 
 // Equipment item variant switcher payload (93 canonical groups: 64 sub + 29 main)
 const equipVariantsMap: Record<string, number> = {};
@@ -371,6 +419,77 @@ p.setTitle((l) => `${itemName(item, l)} · ${UI[l].itemsTitle} · ${UI[l].siteTi
       </div>
     </div>
   </div>
+
+  {motiveMatch && motiveMatchTitleBind && motiveMatchMetaBind && (
+    <a class="eq-item-jump-card" href={motiveHref(motiveMatch.ID)}>
+      <span class="eq-item-jump-card__main">
+        <span class="eq-item-jump-card__title" {...motiveMatchTitleBind.attrs}>
+          {motiveMatchTitleBind.text}
+        </span>
+        <span class="eq-item-jump-card__meta">
+          <span {...motiveMatchMetaBind.attrs}>{motiveMatchMetaBind.text}</span>
+          {' · '}
+          <span class="mono-num">#{motiveMatch.ID}</span>
+        </span>
+      </span>
+      <span class="eq-item-jump-card__arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+
+  {traitChars.length > 0 && traitHeadingBind && (
+    <section class="item-trait-roles" style="margin: 0 0 18px">
+      <div class="section-title">
+        <h2 {...traitHeadingBind.attrs}>{traitHeadingBind.text}</h2>
+      </div>
+      {traitSharedBind && (
+        <p class="planner-note" style="margin: 0 0 10px" {...traitSharedBind.attrs}>
+          {traitSharedBind.text}
+        </p>
+      )}
+      <div class="motive-match-chars">
+        {traitChars.map((ch) => {
+          const cNameBind = p.tf((l) => characterName(ch, l));
+          const headIcon = ch.icons?.head || ch.icons?.card;
+          return (
+            <a class="motive-match-char-card" href={`${characterHref(ch.id)}#char-persona`}>
+              {headIcon && (
+                <img class="motive-match-char-card__img" src={assetUrl(headIcon)!} alt="" loading="lazy" />
+              )}
+              <span class="motive-match-char-card__info">
+                <strong {...cNameBind.attrs}>{cNameBind.text}</strong>
+                <span class="motive-match-char-card__stars">{'★'.repeat(ch.rarity)}</span>
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
+  {choiceBoxMotives.length > 0 && choiceBoxHeadingBind && (
+    <section style="margin: 0 0 18px">
+      <div class="section-title">
+        <h2 {...choiceBoxHeadingBind.attrs}>{choiceBoxHeadingBind.text}</h2>
+      </div>
+      <ul class="source-list">
+        {choiceBoxMotives.map((m) => {
+          const mBind = p.tf((l) => motiveName(m, l));
+          const mKey = p.keyFn((l) => motiveName(m, l));
+          return (
+            <li>
+              <a href={motiveHref(m.ID)}>
+                {m.IconPath && (
+                  <ItemIcon icon={m.IconPath} name={mBind.text} nameKey={mKey} rarity={m.Rare} size={40} square />
+                )}
+                <span {...mBind.attrs}>{mBind.text}</span>
+              </a>
+              <span class="src-id">{'★'.repeat(m.Rare)} · #{m.ID}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )}
 
   {subEquipMatch && subEquipSlotBind && (
     <a

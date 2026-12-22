@@ -3,13 +3,16 @@ import Base from '../../layouts/Base.astro';
 import FilterPills from '../FilterPills.astro';
 import ViewToggle from '../ViewToggle.astro';
 import { UI, fmt } from '../../data/i18n';
+import { CHARACTER_MOTIVE_STRINGS } from '../../data/characterMotiveStrings';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
-  motives,
+  motivesByDefaultOrder,
   motiveIdentities,
   identityName,
   motiveName,
   motiveSubAttribute,
+  isSouvenirMotive,
+  motiveTypeLabel,
 } from '../../data/motives';
 import { assetUrl, moduleIcon, motiveHref, optArtUrl } from '../../data/paths';
 import { identityIcon } from '../../data/characters';
@@ -21,7 +24,7 @@ interface Props {
 const { path } = Astro.props;
 const ui = UI.zh;
 const p = new PageI18nCollector();
-const total = motives.length;
+const total = motivesByDefaultOrder.length;
 const titleIcon = moduleIcon('motives');
 
 const identityOptions = motiveIdentities.map((id) => ({
@@ -37,7 +40,11 @@ const rarityOptions = [5, 4, 3].map((r) => ({
   color: r === 5 ? 'var(--r5)' : r === 4 ? 'var(--r4)' : 'var(--r3)',
 }));
 
-const sortedMotives = [...motives].sort((a, b) => b.Rare - a.Rare || a.ID - b.ID);
+const searchPhBind = p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].motiveSearchPlaceholder);
+const searchPhAttrs = p.bindAttrs({
+  placeholder: (l) => CHARACTER_MOTIVE_STRINGS[l].motiveSearchPlaceholder,
+});
+const souvenirLabelBind = p.tf((l) => motiveTypeLabel(2, l));
 ---
 <Base
   title={ui.motivesTitle}
@@ -67,13 +74,13 @@ const sortedMotives = [...motives].sort((a, b) => b.Rare - a.Rare || a.ID - b.ID
   <form id="mv-filter-form" class="arch-filter" role="search" data-motives-filter>
     <div class="arch-filter__top">
       <div class="field arch-filter__search">
-        <label for="mv-q" data-i18n="searchPlaceholder">{ui.searchPlaceholder}</label>
+        <label for="mv-q" {...searchPhBind.attrs}>{searchPhBind.text}</label>
         <input
           id="mv-q"
           name="q"
           type="search"
-          placeholder={ui.searchPlaceholder}
-          data-i18n-attr="placeholder:searchPlaceholder"
+          placeholder={searchPhBind.text}
+          {...searchPhAttrs}
           autocomplete="off"
         />
       </div>
@@ -122,12 +129,13 @@ const sortedMotives = [...motives].sort((a, b) => b.Rare - a.Rare || a.ID - b.ID
   </div>
 
   <div id="motive-grid" class="motive-gallery-grid" data-view="gallery">
-    {sortedMotives.map((motive) => {
+    {motivesByDefaultOrder.map((motive) => {
       const nameBind = p.tf((l) => motiveName(motive, l));
       const identBind = p.tf((l) => identityName(motive.Identity, l));
       const sub = motiveSubAttribute(motive, 'zh');
       const subNameBind = sub ? p.tf((l) => motiveSubAttribute(motive, l)?.name ?? sub.name) : null;
       const identIcon = identityIcon(motive.Identity);
+      const souvenir = isSouvenirMotive(motive);
       const cover =
         optArtUrl(motive.SurfacePath) ??
         optArtUrl(motive.ArtworkPath) ??
@@ -140,7 +148,17 @@ const sortedMotives = [...motives].sort((a, b) => b.Rare - a.Rare || a.ID - b.ID
           data-identity={motive.Identity}
           data-rarity={motive.Rare}
           {...p.bindAttrs({
-            'data-name': (l) => `${motiveName(motive, l)} ${motiveSubAttribute(motive, l)?.name ?? ''}`.toLowerCase(),
+            'data-name': (l) => motiveName(motive, l).toLowerCase(),
+            'data-search': (l) =>
+              [
+                String(motive.ID),
+                motiveName(motive, l),
+                motiveSubAttribute(motive, l)?.name ?? '',
+                souvenir ? motiveTypeLabel(2, l) : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase(),
           })}
         >
           <div class="motive-gallery-card__media">
@@ -170,6 +188,11 @@ const sortedMotives = [...motives].sort((a, b) => b.Rare - a.Rare || a.ID - b.ID
                   <span {...subNameBind.attrs}>{subNameBind.text}</span>
                 </span>
               )}
+              {souvenir && (
+                <span class="motive-gallery-card__chip motive-souvenir-badge" {...souvenirLabelBind.attrs}>
+                  {souvenirLabelBind.text}
+                </span>
+              )}
             </div>
           </div>
         </a>
@@ -180,6 +203,9 @@ const sortedMotives = [...motives].sort((a, b) => b.Rare - a.Rare || a.ID - b.ID
   <div id="mv-empty" class="empty-state" data-i18n="noResults" hidden>{ui.noResults}</div>
 
   <script>
+    import type { Locale } from '../../data/i18n';
+    import { ASSET_MANIFEST } from '../../generated/asset-manifest';
+
     const form = document.getElementById('mv-filter-form') as HTMLFormElement | null;
     const grid = document.getElementById('motive-grid');
     const emptyEl = document.getElementById('mv-empty');
@@ -194,16 +220,86 @@ const sortedMotives = [...motives].sort((a, b) => b.Rare - a.Rare || a.ID - b.ID
       const pillVal = (name: string) =>
         form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`)?.dataset.value || '';
 
-      const apply = () => {
+      const setPillVal = (name: string, val: string) => {
+        const group = form.querySelector<HTMLElement>(`[data-pill-group="${name}"]`);
+        if (!group) return;
+        const target = group.querySelector<HTMLButtonElement>(`[data-pill-value="${CSS.escape(val)}"]`);
+        if (!target) return;
+        group.dataset.value = val;
+        group.querySelectorAll<HTMLButtonElement>('.filter-pill').forEach((btn) => {
+          const on = btn === target;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+      };
+
+      // 按当前语言懒加载 12 语共感效果名与正文检索索引（防慢网切语竞态）
+      const searchCache = new Map<Locale, Record<string, string>>();
+      let loadedLang: Locale | null = null;
+      let loadSeq = 0;
+
+      const currentLang = (): Locale =>
+        (window.__wikiI18n?.lang || (document.documentElement.dataset.lang as Locale) || 'zh');
+
+      const ensureEffectIndex = async (lang: Locale): Promise<void> => {
+        const seq = ++loadSeq;
+        if (loadedLang === lang && searchCache.has(lang)) return;
+        const cached = searchCache.get(lang);
+        if (cached) {
+          loadedLang = lang;
+          apply(false);
+          return;
+        }
+        const url = ASSET_MANIFEST.data.motivesSearch?.[lang];
+        if (!url) return;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) return;
+          const data = (await res.json()) as { rows?: Record<string, string> };
+          if (seq !== loadSeq || currentLang() !== lang) return;
+          if (data?.rows) {
+            searchCache.set(lang, data.rows);
+            loadedLang = lang;
+            apply(false);
+          }
+        } catch {
+          // 离线/加载失败时静默回退至 DOM 基础检索（名称 / 编号 / 副属性）
+        }
+      };
+
+      const syncUrl = (sync: boolean) => {
+        if (!sync) return;
+        const params = new URLSearchParams(location.search);
+        const setOrDel = (key: string, val: string, def = '') => {
+          if (val && val !== def) params.set(key, val);
+          else params.delete(key);
+        };
+        setOrDel('q', q.value.trim());
+        setOrDel('identity', pillVal('identity'));
+        setOrDel('rarity', pillVal('rarity'));
+        setOrDel('sort', sortSel.value, 'rarity');
+        const nextQs = params.toString();
+        const nextUrl = `${location.pathname}${nextQs ? `?${nextQs}` : ''}${location.hash}`;
+        history.replaceState(null, '', nextUrl);
+      };
+
+      const apply = (writeUrl = true) => {
         const query = (q.value || '').trim().toLowerCase();
         const identity = pillVal('identity');
         const rarity = pillVal('rarity');
         resetBtn.hidden = !Boolean(query || identity || rarity);
 
+        const lang = currentLang();
+        const richRows = loadedLang === lang ? searchCache.get(lang) : undefined;
+
         const visible = cards.filter((card) => {
           if (identity && String(card.dataset.identity) !== identity) return false;
           if (rarity && String(card.dataset.rarity) !== rarity) return false;
-          if (query && !(card.dataset.name || '').includes(query)) return false;
+          if (query) {
+            const idStr = card.dataset.id || '';
+            const hay = richRows?.[idStr] || card.dataset.search || card.dataset.name || '';
+            if (!hay.includes(query)) return false;
+          }
           return true;
         });
 
@@ -227,18 +323,44 @@ const sortedMotives = [...motives].sort((a, b) => b.Rare - a.Rare || a.ID - b.ID
           .replace('{from}', String(from))
           .replace('{to}', String(visible.length))
           .replace('{total}', String(cards.length));
+        syncUrl(writeUrl);
       };
 
+      // 从 URL 恢复筛选与排序（若带 q 参数则立即拉取当前语共感效果索引）
+      const initParams = new URLSearchParams(location.search);
+      if (initParams.get('q')) q.value = initParams.get('q') || '';
+      if (initParams.get('identity')) setPillVal('identity', initParams.get('identity') || '');
+      if (initParams.get('rarity')) setPillVal('rarity', initParams.get('rarity') || '');
+      if (initParams.get('sort') && ['rarity', 'id', 'name'].includes(initParams.get('sort') || '')) {
+        sortSel.value = initParams.get('sort') || 'rarity';
+      }
+      apply(false);
+      if (q.value.trim()) {
+        void ensureEffectIndex(currentLang());
+      }
+
       form.addEventListener('submit', (e) => e.preventDefault());
-      q.addEventListener('input', apply);
-      sortSel.addEventListener('change', apply);
-      form.addEventListener('pillchange', apply);
+      q.addEventListener('focus', () => {
+        void ensureEffectIndex(currentLang());
+      });
+      q.addEventListener('input', () => {
+        if (q.value.trim()) void ensureEffectIndex(currentLang());
+        apply(true);
+      });
+      sortSel.addEventListener('change', () => apply(true));
+      form.addEventListener('pillchange', () => apply(true));
       resetBtn.addEventListener('click', () => {
         q.value = '';
+        sortSel.value = 'rarity';
         window.__wikiResetPillGroups?.(form);
-        apply();
+        apply(true);
       });
-      window.addEventListener('wiki:langchange', apply);
+      window.addEventListener('wiki:langchange', () => {
+        if (q.value.trim() || searchCache.size > 0) {
+          void ensureEffectIndex(currentLang());
+        }
+        apply(false);
+      });
     }
   </script>
 </Base>

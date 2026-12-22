@@ -181,6 +181,7 @@ const manifestUrls = [
   ...Object.values(ASSET_MANIFEST.data.equipment),
   ...Object.values(ASSET_MANIFEST.data.catalysts),
   ...(ASSET_MANIFEST.data.blessings ? Object.values(ASSET_MANIFEST.data.blessings) : []),
+  ...(ASSET_MANIFEST.data.motivesSearch ? Object.values(ASSET_MANIFEST.data.motivesSearch) : []),
   ...(ASSET_MANIFEST.data.dungeons ? Object.values(ASSET_MANIFEST.data.dungeons) : []),
   ...(ASSET_MANIFEST.data.achievements ? Object.values(ASSET_MANIFEST.data.achievements) : []),
   ...(ASSET_MANIFEST.data.memoryVaultBooks ? Object.values(ASSET_MANIFEST.data.memoryVaultBooks) : []),
@@ -2118,6 +2119,201 @@ for (const sampleRoute of [
       const cnt = (parsed.r || []).filter((r) => r[0] === modIdx).length;
       if (cnt !== expectedClSearch) {
         semanticErrors.push(`search index (${lang}) changelog count ${cnt} != expected ${expectedClSearch}`);
+      }
+    }
+  }
+}
+
+// 3q) Characters & Motives optimization semantic regression gates (Phase 6 Batch 4)
+{
+  const extractPageI18n = (html) => {
+    const m = html?.match(/<script[^>]+id="page-i18n"[^>]*>([\s\S]*?)<\/script>/);
+    if (!m) return null;
+    try {
+      return JSON.parse(m[1]);
+    } catch {
+      return null;
+    }
+  };
+
+  // 1) motivesSearch manifest completeness (12 langs × 72 motives)
+  const msMap = ASSET_MANIFEST.data.motivesSearch || {};
+  const msLangs = Object.keys(msMap);
+  if (msLangs.length !== 12) {
+    semanticErrors.push(`ASSET_MANIFEST.data.motivesSearch expected 12 locales, got ${msLangs.length}`);
+  }
+  for (const [lang, url] of Object.entries(msMap)) {
+    const full = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(full)) {
+      semanticErrors.push(`motivesSearch (${lang}) missing file ${url}`);
+      continue;
+    }
+    const parsed = JSON.parse(readFileSync(full, 'utf-8'));
+    const rows = parsed?.rows;
+    const count = Array.isArray(rows) ? rows.length : rows && typeof rows === 'object' ? Object.keys(rows).length : 0;
+    if (count !== 72) {
+      semanticErrors.push(`motivesSearch (${lang}) expected 72 entries, got ${count}`);
+    }
+  }
+
+  // 2) Munin (1001) & Hugin (1002): boundary tierValues, skill slider Lv.10 default, gender de/fr, guide badge, 11801001 link
+  const c1001Html = readDistHtml('characters/1001/index.html') || '';
+  if (!c1001Html) {
+    semanticErrors.push('missing dist/characters/1001/index.html');
+  } else {
+    if (!c1001Html.includes('"tierValues"') || !c1001Html.includes('data-stat-mode="exact"')) {
+      semanticErrors.push('characters/1001/index.html missing boundary tierValues payload or precision toggle');
+    }
+    if (!/<input[^>]+type="range"[^>]+value="10"/.test(c1001Html)) {
+      semanticErrors.push('characters/1001/index.html skill slider default is not Lv.10');
+    }
+    if (!c1001Html.includes('客户端指南收录')) {
+      semanticErrors.push('characters/1001/index.html missing "客户端指南收录" badge');
+    }
+    if (!c1001Html.includes('href="/items/11801001/"')) {
+      semanticErrors.push('characters/1001/index.html missing awaken trait link /items/11801001/');
+    }
+    if (!c1001Html.includes('data-cultivation-planner')) {
+      semanticErrors.push('characters/1001/index.html missing CultivationPlanner');
+    }
+    const pi1001 = extractPageI18n(c1001Html);
+    const de1001 = JSON.stringify(pi1001?.de || []);
+    const fr1001 = JSON.stringify(pi1001?.fr || []);
+    if (!de1001.includes('Detektivin')) {
+      semanticErrors.push('characters/1001/index.html German page-i18n missing feminine "Detektivin"');
+    }
+    if (!fr1001.includes('prête')) {
+      semanticErrors.push('characters/1001/index.html French page-i18n missing feminine "prête"');
+    }
+  }
+
+  const c1002Html = readDistHtml('characters/1002/index.html') || '';
+  if (c1002Html) {
+    const pi1002 = extractPageI18n(c1002Html);
+    const de1002 = JSON.stringify(pi1002?.de || []);
+    if (!de1002.includes('Detektiv') || de1002.includes('Detektivin')) {
+      semanticErrors.push('characters/1002/index.html German page-i18n should use masculine "Detektiv"');
+    }
+  }
+
+  // 3) Rex (1503) & Cynthia II (1505) Persona attributes
+  const c1503Html = readDistHtml('characters/1503/index.html') || '';
+  const c1503Visible = c1503Html.replace(/<script[\s\S]*?<\/script>/gi, '');
+  if (c1503Visible.includes('ATK_ElementDamage_Spec')) {
+    semanticErrors.push('characters/1503/index.html leaked raw attribute key ATK_ElementDamage_Spec');
+  }
+  if (!c1503Visible.includes('谐振抗性穿透') || !c1503Visible.includes('+8%') || !c1503Visible.includes('+15%')) {
+    semanticErrors.push('characters/1503/index.html missing Resonance RES Penetration +8% / +15%');
+  }
+  const c1505Visible = (readDistHtml('characters/1505/index.html') || '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  if (!c1505Visible.includes('+30%')) {
+    semanticErrors.push('characters/1505/index.html missing +30% persona bonus');
+  }
+
+  // 4) Lauren (1006) & 3 other chars talent pages: ATK_Pursue_BreakDEF flat 50 + skill backlink
+  for (const cid of [1006, 1009, 1011, 1509]) {
+    const rel = `characters/${cid}/talents/index.html`;
+    const html = readDistHtml(rel) || '';
+    const vis = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+    if (!vis.includes('击破增势') || !/击破增势<\/span>\s*<strong>50<\/strong>/.test(vis) || /击破增势[^<]*0\.50%/.test(vis)) {
+      semanticErrors.push(`${rel} ATK_Pursue_BreakDEF did not render as flat 50`);
+    }
+    if (!html.includes(`href="/characters/${cid}/#skill-panel-0"`)) {
+      semanticErrors.push(`${rel} missing return link to /characters/${cid}/#skill-panel-0`);
+    }
+  }
+
+  // 5) Ashley (1501) skins: no invented "可用于战斗", restricted on 101501002, battle VFX on 101501001
+  const c1501Visible = (readDistHtml('characters/1501/index.html') || '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  if (c1501Visible.replaceAll('无法用于战斗', '').includes('可用于战斗')) {
+    semanticErrors.push('characters/1501/index.html still contains invented "可用于战斗" badge');
+  }
+  if (!c1501Visible.includes('无法用于战斗') || !c1501Visible.includes('含入战及变身特效')) {
+    semanticErrors.push('characters/1501/index.html missing "无法用于战斗" or "含入战及变身特效" badge');
+  }
+
+  // 6) Deep Motives (12042004 & 12044008)
+  for (const mid of [12042004, 12044008]) {
+    const rel = `motives/${mid}/index.html`;
+    const html = readDistHtml(rel) || '';
+    const vis = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+    if (!vis.includes('深层动机')) {
+      semanticErrors.push(`${rel} missing "深层动机" badge`);
+    }
+    if (vis.includes('回收经验')) {
+      semanticErrors.push(`${rel} should not display recycle EXP column for Deep Motive`);
+    }
+    const effCount = (vis.match(/class="motive-effect-item/g) || []).length;
+    if (effCount !== 1) {
+      semanticErrors.push(`${rel} expected 1 motive-effect-item, got ${effCount}`);
+    }
+    const pi = extractPageI18n(html);
+    const enStr = JSON.stringify(pi?.en || []);
+    if (!enStr.includes('Deep Motive')) {
+      semanticErrors.push(`${rel} English page-i18n missing "Deep Motive"`);
+    }
+    // Verify English effect text is actually English, not zh fallback
+    const hasEnEffect = Array.isArray(pi?.en) && pi.en.some((s) => typeof s === 'string' && /[A-Za-z]{4,}/.test(s) && /Motive|DMG|ATK|HP|CRIT|character/i.test(s));
+    if (!hasEnEffect) {
+      semanticErrors.push(`${rel} English page-i18n missing translated motive effect text`);
+    }
+  }
+
+  // 7) Normal Motives (12031001 & 12051003): 6→7 key step, matching characters, item link, clean English plural
+  for (const [mid, keyItemId] of [
+    [12031001, 11500003],
+    [12051003, 11500005],
+  ]) {
+    const rel = `motives/${mid}/index.html`;
+    const html = readDistHtml(rel) || '';
+    if (!html.includes(`href="/items/${keyItemId}/"`)) {
+      semanticErrors.push(`${rel} missing 6→7 key item link /items/${keyItemId}/`);
+    }
+    if (!html.includes(`href="/items/${mid}/"`)) {
+      semanticErrors.push(`${rel} missing bidirectional item link /items/${mid}/`);
+    }
+    if (!html.includes('class="motive-match-char-card"')) {
+      semanticErrors.push(`${rel} missing matching character cards`);
+    }
+    if (!html.includes('data-cultivation-planner')) {
+      semanticErrors.push(`${rel} missing CultivationPlanner`);
+    }
+    const pi = extractPageI18n(html);
+    const enAll = JSON.stringify(pi?.en || []);
+    if (enAll.includes('|plural(') || /\{\d+\}/.test(enAll)) {
+      semanticErrors.push(`${rel} English page-i18n contains unresolved placeholder or |plural(`);
+    }
+  }
+
+  // 8) Bidirectional item pages: motive jump, 11801001 shared trait, 11801002 no fake link, 3 choice boxes, 0 dead 11600001 links
+  const item12031001 = readDistHtml('items/12031001/index.html') || '';
+  if (!item12031001.includes('href="/motives/12031001/"')) {
+    semanticErrors.push('items/12031001/index.html missing top jump card to /motives/12031001/');
+  }
+  const item11801001 = readDistHtml('items/11801001/index.html') || '';
+  if (
+    !item11801001.includes('href="/characters/1001/#char-persona"') ||
+    !item11801001.includes('href="/characters/1002/#char-persona"')
+  ) {
+    semanticErrors.push('items/11801001/index.html missing Munin & Hugin persona reverse links');
+  }
+  const item11801002 = readDistHtml('items/11801002/index.html') || '';
+  if (item11801002.includes('item-trait-roles') || item11801002.includes('/characters/1002/#char-persona')) {
+    semanticErrors.push('items/11801002/index.html must not fabricate reverse character trait link');
+  }
+  for (const boxId of [60200002, 60200008, 60200012]) {
+    const boxHtml = readDistHtml(`items/${boxId}/index.html`) || '';
+    if (!boxHtml.includes('href="/motives/')) {
+      semanticErrors.push(`items/${boxId}/index.html missing direct /motives/ links for choice box`);
+    }
+  }
+  // Zero /items/11600001/ dead links anywhere in motives/ or characters/
+  for (const file of htmlFiles) {
+    const rel = path.relative(distRoot, file).replace(/\\/g, '/');
+    if (rel.startsWith('motives/') || rel.startsWith('characters/')) {
+      const content = readFileSync(file, 'utf-8');
+      if (content.includes('/items/11600001/')) {
+        semanticErrors.push(`${rel} contains unverified dead link /items/11600001/`);
       }
     }
   }

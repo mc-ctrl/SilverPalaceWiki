@@ -36,9 +36,9 @@ function readJson(filename) {
   return JSON.parse(readFileSync(path.join(outputDir, filename), 'utf-8'));
 }
 
-function textOf(text, lang) {
+function textOf(text, lang, opts) {
   if (!text) return '';
-  return stripRichText(text[lang]?.trim() || text.zh?.trim() || '');
+  return stripRichText(text[lang]?.trim() || text.zh?.trim() || '', opts);
 }
 
 const hasLocalIcons = existsSync(path.join(publicDir, 'icons'));
@@ -242,38 +242,74 @@ export function buildSearchIndexes() {
     //   else                   -> `/${m[modIdx]}/${subPath}/${id}/`
     const rows = [];
 
-    // characters
+    // characters (+ core skill names, self-gender title, talents & persona anchors)
     const charIdx = modIdxOf('characters');
     for (const c of characters) {
+      const genderOpts = { gender: c.gender === 1 ? 'F' : 'M' };
       const name = textOf(c.names, lang) || `Character ${c.id}`;
       const elem = textOf(elemById.get(c.element_id)?.names, lang);
       const ident = textOf(identById.get(c.identity_id)?.names, lang);
-      const title = textOf(c.title, lang);
+      const title = textOf(c.title, lang, genderOpts);
       const hilbertSkill = textOf(hilbertProfileById.get(c.id)?.assist_skill?.name, lang);
-      const subParts = [elem, ident, `${c.rarity}★`, title, hilbertSkill].filter(Boolean);
+      const coreSkills = (c.skills ?? [])
+        .map((sk) => textOf(sk.name, lang))
+        .filter(Boolean);
+      const subParts = [elem, ident, `${c.rarity}★`, title, hilbertSkill, ...coreSkills].filter(
+        (v, idx, arr) => v && arr.indexOf(v) === idx,
+      );
       const icon = toShortIcon(c.icons?.head || c.icons?.card);
       rows.push([charIdx, c.id, name, subParts.join(' · '), c.rarity, '', icon]);
+
+      // Talent tree & Persona quick entries (B6 — uses native subPath/id URL schema)
+      if ((c.talent_nodes ?? []).length > 0) {
+        rows.push([
+          charIdx,
+          'talents',
+          `${name} · ${ui.talentsLabel}`,
+          [elem, ident, ui.talentsLabel, String(c.id)].filter(Boolean).join(' · '),
+          c.rarity,
+          String(c.id),
+          icon,
+        ]);
+      }
+      if ((c.persona ?? []).length > 0) {
+        const personaNames = (c.persona ?? []).map((pn) => textOf(pn.names, lang)).filter(Boolean);
+        rows.push([
+          charIdx,
+          'char-persona',
+          `${name} · ${ui.personaLabel}`,
+          [ui.personaLabel, String(c.id), ...personaNames].filter(Boolean).join(' · '),
+          c.rarity,
+          `${c.id}/#`,
+          icon,
+        ]);
+      }
     }
 
     // acquaintances (19 non-protagonist affinity dossiers)
     const acqIdx = modIdxOf('acquaintances');
     for (const c of acquaintances) {
+      const genderOpts = { gender: c.gender === 1 ? 'F' : 'M' };
       const name = textOf(c.names, lang) || `Character ${c.id}`;
       const elem = textOf(elemById.get(c.element_id)?.names, lang);
       const ident = textOf(identById.get(c.identity_id)?.names, lang);
-      const title = textOf(c.title, lang);
+      const title = textOf(c.title, lang, genderOpts);
       const subParts = [ui.navAcquaintances, elem, ident, title].filter(Boolean);
       const icon = toShortIcon(c.icons?.head || c.icons?.card);
       rows.push([acqIdx, c.id, name, subParts.join(' · '), c.rarity, '', icon]);
     }
 
-    // motives
+    // motives (+ resonation effect names & Deep Motive label)
     const motiveIdx = modIdxOf('motives');
     for (const m of motives) {
       const name = textOf(m.Name, lang) || `Motive ${m.ID}`;
       const ident = textOf(identById.get(m.Identity)?.names, lang);
       const subAttr = textOf(m.SubAttribute?.Names?.[0], lang);
-      const subParts = [ident, subAttr, `${m.Rare}★`].filter(Boolean);
+      const typeTag = m.MotiveType === 2 ? textOf(rawMotives.motive_type_names?.['2'], lang) : '';
+      const effNames = Array.from(
+        new Set((m.Effects ?? []).map((e) => textOf(e.EffectName, lang)).filter(Boolean)),
+      );
+      const subParts = [typeTag, ident, subAttr, `${m.Rare}★`, ...effNames].filter(Boolean);
       const icon = toShortIcon(m.IconPath);
       rows.push([motiveIdx, m.ID, name, subParts.join(' · '), m.Rare, '', icon]);
     }

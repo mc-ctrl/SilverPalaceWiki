@@ -143,7 +143,11 @@ function numLocaleOf(lang) {
   return NUM_LOCALES[lang] || 'en-US';
 }
 function formatAttr(type, value, lang, extraDecimals = 0) {
-  const fmt = attrRules.rules[type]?.format ?? attrRules.default_format;
+  const rule = attrRules.rules[type];
+  const fmt = rule?.format ?? attrRules.default_format;
+  if (!fmt) {
+    throw new Error(`[build-static-data] Unregistered attribute type: ${type}`);
+  }
   if (fmt === 'flat') {
     const opts = extraDecimals > 0 ? { minimumFractionDigits: extraDecimals, maximumFractionDigits: extraDecimals } : {};
     return new Intl.NumberFormat(numLocaleOf(lang), opts).format(value);
@@ -180,6 +184,10 @@ function fillParams(text, values) {
 }
 
 const rawDungeons = readJson('dungeons_wiki_data.json');
+const rawMotives = readJson('motives.json');
+const publicMotives = (rawMotives.motives ?? [])
+  .filter((m) => (m.Name?.zh || '').trim())
+  .sort((a, b) => b.Rare - a.Rare || a.ID - b.ID);
 const rawAchievements = readJson('achievements.json');
 const rawMemoryVault = readJson('memory_vault.json');
 const rawSparrowMail = readJson('sparrow_mail.json');
@@ -214,6 +222,7 @@ const ACHIEVEMENT_RARITY_NAMES = {
 const keepData = new Set();
 const itemsManifest = {};
 const equipManifest = {};
+const motivesSearchManifest = {};
 const catalystsManifest = {};
 const blessingsManifest = {};
 const dungeonsManifest = {};
@@ -273,6 +282,44 @@ for (const lang of LOCALES) {
   }));
   const itemsFile = writeHashed(publicDataDir, `items-${lang}`, { categories: itemCats, items: itemRows }, keepData);
   itemsManifest[lang] = `/data/${itemsFile}`;
+
+  // Motives list lazy search index (B6: name + ID + sub-attribute + 12-lang resonation effect names & body)
+  const motiveSearchRows = {};
+  for (const m of publicMotives) {
+    const name = textOf(m.Name, lang) || `Motive ${m.ID}`;
+    const subName = textOf(m.SubAttribute?.Names?.[0], lang);
+    const typeName = m.MotiveType === 2 ? textOf(rawMotives.motive_type_names?.['2'], lang) : '';
+    const effectParts = [];
+    const seenEffNames = new Set();
+    for (const eff of m.Effects ?? []) {
+      const en = textOf(eff.EffectName, lang);
+      if (en && !seenEffNames.has(en)) {
+        seenEffNames.add(en);
+        effectParts.push(en);
+      }
+      const ed = textOf(eff.EffectDescriptionFilled, lang);
+      if (ed) effectParts.push(ed);
+    }
+    const desc = textOf(m.Description, lang).replace(/\s+/g, ' ').trim();
+    motiveSearchRows[String(m.ID)] = [
+      String(m.ID),
+      name,
+      subName,
+      typeName,
+      desc,
+      ...effectParts,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+  }
+  const motivesSearchFile = writeHashed(
+    publicDataDir,
+    `motives-search-${lang}`,
+    { rows: motiveSearchRows },
+    keepData,
+  );
+  motivesSearchManifest[lang] = `/data/${motivesSearchFile}`;
 
   // Equipment sub list dataset (grouped into 64 canonical pieces)
   const attrSet = new Set();
@@ -1118,6 +1165,7 @@ export type OtherLocale = Exclude<Locale, 'zh'>;
 export type ListDataKind =
   | 'items'
   | 'equipment'
+  | 'motivesSearch'
   | 'catalysts'
   | 'blessings'
   | 'dungeons'
@@ -1142,6 +1190,7 @@ export const ASSET_MANIFEST: {
     data: {
       items: itemsManifest,
       equipment: equipManifest,
+      motivesSearch: motivesSearchManifest,
       catalysts: catalystsManifest,
       blessings: blessingsManifest,
       dungeons: dungeonsManifest,
