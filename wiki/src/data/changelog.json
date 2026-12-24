@@ -75,6 +75,87 @@
   ],
   "entries": [
     {
+      "id": "2026-12-24-798769f",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-24",
+      "type": "refactor",
+      "modules": [
+        "characters",
+        "motives",
+        "equipment",
+        "items",
+        "enemies",
+        "dungeons",
+        "hotel",
+        "achievements",
+        "commissions"
+      ],
+      "title": {
+        "zh": "桌面端可收起侧边栏，长页面新增返回顶部按钮",
+        "en": "Collapse the desktop sidebar and jump back to the top of long pages"
+      },
+      "summary": {
+        "zh": "点击顶栏左侧的按钮可收起或展开侧边栏。刷新或切换页面后，浏览器会记住你的选择。",
+        "en": "Use the button on the left of the header to hide or show the sidebar. Your browser remembers the setting across pages and reloads."
+      },
+      "highlights": [
+        {
+          "zh": "向下滚动一屏后，点击右下角的箭头即可返回顶部。",
+          "en": "After scrolling down one screen, use the arrow in the lower-right corner to return to the top."
+        },
+        {
+          "zh": "在桌面端浏览物品、成就等列表时，结果工具栏会停在顶栏下方。点击「返回筛选区」即可重新设置筛选条件。",
+          "en": "On desktop, the results toolbar stays below the header on lists such as Items and Achievements. Select “Back to filters” to adjust your search."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "798769fdfc0913c5c7a91c5ea84304a3e96f0ed2",
+          "short": "798769f",
+          "committedAt": "2026-12-24T23:01:37+08:00"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-24-e687c2d",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-24",
+      "type": "refactor",
+      "modules": [
+        "characters",
+        "acquaintances",
+        "motives",
+        "equipment",
+        "hotel",
+        "commissions"
+      ],
+      "title": {
+        "zh": "角色等详情页的快速跳转栏随滚动保持可见",
+        "en": "Section links stay visible as you scroll through character and other detail pages"
+      },
+      "summary": {
+        "zh": "查看角色、同谋、动机、主副装备或旅馆层级与掉落时，可直接切换章节。导航栏会高亮当前章节。",
+        "en": "Jump between sections on character, acquaintance, motive and equipment pages, as well as the hotel’s Tiers and Drops page. The navigation bar highlights the current section."
+      },
+      "highlights": [
+        {
+          "zh": "窄屏下可左右滑动查看全部入口，当前章节的入口会自动滚入视野。",
+          "en": "On narrow screens, swipe left or right to see more links. The current section’s link scrolls into view automatically."
+        },
+        {
+          "zh": "修复了跳转到旅馆层级或委托对话时，顶栏遮挡章节标题的问题。",
+          "en": "Fixed an issue where the header covered section titles after jumping to a hotel tier or commission dialogue."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "e687c2df158cb4dc5703497e8ee6780d263517fb",
+          "short": "e687c2d",
+          "committedAt": "2026-12-24T23:01:34+08:00"
+        }
+      ]
+    },
+    {
       "id": "2026-12-24-d9972b9",
       "gameVersion": "1.0.0.41",
       "date": "2026-12-24",
@@ -1508,6 +1589,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "ea5a8e525101e505f813200b61b3592f822e4a12",
+      "short": "ea5a8e5",
+      "reason": "Changelog maintenance only"
+    },
     {
       "hash": "5020dacdcc0ec1b8123c4d4df9c46ade4213e167",
       "short": "5020dac",
