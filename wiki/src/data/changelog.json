@@ -94,9 +94,18 @@
         {
           "zh": "角色详情页和顶部导航都将技能、本性排在升级消耗和潜质突破之前。",
           "en": "Skills and Psyche now come before leveling costs and Potential Break on character pages and in the navigation bar."
+        },
+        {
+          "zh": "满天赋属性汇总中，每项属性名称前都显示对应的游戏图标。",
+          "en": "Each stat in the talent bonus summary now appears alongside its in-game icon."
         }
       ],
       "commits": [
+        {
+          "hash": "a300b75d13a8a898fb11c70b441f5fddecb6e705",
+          "short": "a300b75",
+          "committedAt": "2026-12-24T17:45:17+08:00"
+        },
         {
           "hash": "d9972b9d3cfce97382c31a8f0c5d48b399ecc58b",
           "short": "d9972b9",
@@ -1499,6 +1508,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "5020dacdcc0ec1b8123c4d4df9c46ade4213e167",
+      "short": "5020dac",
+      "reason": "Changelog and font subset maintenance only"
+    },
     {
       "hash": "e89b114c62b10fe88be9e01ef41b2f51f0b088be",
       "short": "e89b114",
