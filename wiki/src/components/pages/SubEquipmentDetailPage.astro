@@ -211,7 +211,7 @@ p.setTitle((l) => `${equipName(equip, l)} · ${UI[l].equipmentTitle} · ${UI[l].
       </div>
     </div>
 
-    <nav class="eq-quick-nav" aria-label={ui.equipmentTitle} data-i18n-attr="aria-label:equipmentTitle">
+    <nav class="eq-quick-nav section-nav" aria-label={ui.equipmentTitle} data-i18n-attr="aria-label:equipmentTitle">
       <a href="#eq-stats" {...anchorStatsBind.attrs}>{anchorStatsBind.text}</a>
       <a href="#eq-matrices" {...anchorMatricesBind.attrs}>{anchorMatricesBind.text}</a>
       {(suitBind || dungeonGroupRefs.length > 0) && (

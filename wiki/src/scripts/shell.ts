@@ -1,4 +1,5 @@
 import { initI18n } from './i18n-runtime';
+import { initSectionNav } from './section-nav';
 
 declare global {
   interface Window {
@@ -229,6 +230,7 @@ function initViewToggle(): void {
 if (!window.__wikiShellInit) {
   window.__wikiShellInit = true;
   initI18n();
+  initSectionNav();
   initAppleShortcuts();
   initMobileDrawer();
   initThemeToggle();
