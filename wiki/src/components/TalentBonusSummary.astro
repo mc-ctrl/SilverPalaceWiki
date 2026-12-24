@@ -3,7 +3,8 @@ import type { CharacterTalentNode } from '../data/characters';
 import type { PageI18nCollector } from '../data/pageI18n';
 import { UI } from '../data/i18n';
 import { textOf, type LocalizedText } from '../data/shared';
-import { formatAttributeValueCompact } from '../data/attributeRules';
+import { attributeRuleOf, formatAttributeValueCompact } from '../data/attributeRules';
+import AttrLabel from './AttrLabel.astro';
 
 interface Props {
   nodes: CharacterTalentNode[];
@@ -24,11 +25,17 @@ for (const node of nodes) {
     <strong data-i18n="maxTalentBonusLabel">{UI.zh.maxTalentBonusLabel}</strong>
     <dl>
       {Array.from(totals, ([key, { names, value }]) => {
-        const label = p.tf((l) => textOf(names, l) || key);
         const bonus = p.tf((l) => (value > 0 ? '+' : '') + formatAttributeValueCompact(key, value, l));
         return (
           <div>
-            <dt {...label.attrs}>{label.text}</dt>
+            <dt>
+              <AttrLabel
+                icon={attributeRuleOf(key)?.icon}
+                label={textOf(names, 'zh') || key}
+                tKey={p.key(names, key)}
+                size={24}
+              />
+            </dt>
             <dd {...bonus.attrs}>{bonus.text}</dd>
           </div>
         );
@@ -58,8 +65,17 @@ for (const node of nodes) {
 
   dl > div {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 6px;
+  }
+
+  dt {
+    display: flex;
+    min-width: 0;
+  }
+
+  :global(:root[data-theme='light']) .talent-summary :global(.attr-icon) {
+    background: #23201c;
   }
 
   dd {
