@@ -75,6 +75,49 @@
   ],
   "entries": [
     {
+      "id": "2026-12-24-d9972b9",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-24",
+      "type": "feature",
+      "modules": [
+        "characters"
+      ],
+      "title": {
+        "zh": "角色页新增满天赋属性汇总，技能与本性移至基础属性下方",
+        "en": "Character pages now show total talent bonuses and place Skills and Psyche below base stats"
+      },
+      "summary": {
+        "zh": "在角色简介下方或天赋页顶部，即可查看点满天赋后各项属性的总加成。",
+        "en": "See the total bonus to each stat with all talents unlocked below the character bio or at the top of the Talents page."
+      },
+      "highlights": [
+        {
+          "zh": "角色详情页和顶部导航都将技能、本性排在升级消耗和潜质突破之前。",
+          "en": "Skills and Psyche now come before leveling costs and Potential Break on character pages and in the navigation bar."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "d9972b9d3cfce97382c31a8f0c5d48b399ecc58b",
+          "short": "d9972b9",
+          "committedAt": "2026-12-24T17:39:25+08:00"
+        }
+      ],
+      "links": [
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        },
+        {
+          "href": "/characters/1504/talents/",
+          "label": {
+            "zh": "红蔷薇的天赋",
+            "en": "Red Rose’s talents"
+          }
+        }
+      ]
+    },
+    {
       "id": "2026-12-24-fafb3bf",
       "gameVersion": "1.0.0.41",
       "date": "2026-12-24",
@@ -1456,6 +1499,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "e89b114c62b10fe88be9e01ef41b2f51f0b088be",
+      "short": "e89b114",
+      "reason": "Changelog and font subset maintenance only"
+    },
     {
       "hash": "1ffff386e14090316582dcf9953201dc0c5616ef",
       "short": "1ffff38",
