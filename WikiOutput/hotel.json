@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "2.0",
-    "generated_at": "2026-12-21T19:44:16+0800",
+    "generated_at": "2026-12-24T17:26:05+0800",
     "description": "Structured Hilbert Hotel (Wanted Poster) data for Release wiki consumption (12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/p/wproomtable.json (P_WPRoomTable)",
@@ -63453,9 +63453,9 @@
           "recommend_level": 50,
           "monster_level": 50,
           "max_world_level": 6,
-          "route_id": 203,
-          "step_count": 13,
-          "has_double_boss": true,
+          "route_id": 202,
+          "step_count": 12,
+          "has_double_boss": false,
           "exp_award": 150,
           "talent_point": 80,
           "weekly_score": 1000,

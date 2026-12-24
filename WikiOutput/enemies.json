@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-17T12:30:59+0800",
+    "generated_at": "2026-12-24T17:25:32+0800",
     "description": "Structured Enemy template data for Release wiki consumption (12 languages)",
     "source_files": [
       "WikiOutput/monster_templates.json (由 export_monster_templates.py 生成)",
@@ -1608,7 +1608,7 @@
         "en": "Security Elite \"Scorpion Tail\"",
         "ko": "보안부 정예·스콜피온",
         "zhtw": "安全部精銳「蠍尾」",
-        "ja": "セキュリティ部門の精鋭・スコーピオン",
+        "ja": "警備精鋭・スコーピオン",
         "de": "Sicherheitselite „Skorpionschwanz“",
         "es": "Élite de seguridad \"Cola de Escorpión\"",
         "fr": "« Queue de scorpion », élite de la sécurité",
@@ -5880,7 +5880,7 @@
         "en": "Security Captain \"Redback Spider\"",
         "ko": "보안부 대장·붉은 거미",
         "zhtw": "安全部領隊「赤背蛛」",
-        "ja": "セキュリティ部門の主任・レッドスパイダー",
+        "ja": "警備隊長・レッドスパイダー",
         "de": "Sicherheitskapitänin „Rotrückenspinne“",
         "es": "Capitán de seguridad \"Araña Carmesí\"",
         "fr": "« La Veuve noire », capitaine de la sécurité",

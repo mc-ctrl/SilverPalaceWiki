@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.8",
-    "generated_at": "2026-12-22T14:14:27+0800",
+    "generated_at": "2026-12-24T17:25:44+0800",
     "description": "Normalized Character data for Release wiki (shared 86-state level_growth_table, unified attribute registry, action breakthrough_steps with world-level limits, tri-state skin battle_scope, direct source-table motive_ids & guide_motive_ids, verified per-stage persona diamond art & gold/silver Roman badges)",
     "source_files": [
       "Data/TableData/Binary/Client/c/fixedattributetable.json",
@@ -123700,7 +123700,7 @@
             "id": "Fleeting Arcane",
             "pt": "Arcano Efêmero",
             "ru": "Эфемерное таинство",
-            "th": "เวทมนต์เลือนหายในพริบตา"
+            "th": "เวทมนตร์เลือนหายในพริบตา"
           },
           "descriptions": {
             "zh": "释放奇袭技后，自身攻击力提升30%，持续25秒。",

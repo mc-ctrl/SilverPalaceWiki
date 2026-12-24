@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.0",
-    "generated_at": "2026-12-22T15:01:02+0800",
+    "generated_at": "2026-12-24T17:27:24+0800",
     "description": "Normalized Tutorials (GraphicHandBook) encyclopedia data for Release wiki (110 catalog entries, 233 pages across 4 categories, 12-language deduplicated texts, verified 122 original images, reserved video_key metadata with 0 playable videos in v1)",
     "source_files": [
       "Data/TableData/Binary/Client/c/graphicguidebooktable.json (C_GraphicGuideBookTable)",
@@ -3415,7 +3415,7 @@
       "en": "In Case Overview, you may browse unlocked cases. Select a case to go over its Evidence Board.",
       "ko": "해당 화면에서 해제된 사건 목록을 확인할 수 있습니다. 사건을 선택하면 해당 사건의 단서판을 열람할 수 있습니다.",
       "zhtw": "該介面可瀏覽已解鎖的案件列表，選擇對應的案件，即可查閱該案件的線索板。",
-      "ja": "この画面では、解放済みの事件を確認できます。事件を選択すると、その事件に関する捜査ボードを確認できます。",
+      "ja": "この画面では、解放済みの事件を確認できます。事件を選択すると、その事件の捜査ボードを確認できます。",
       "de": "In der Fallübersicht kannst du freigeschaltete Fälle durchsuchen. Wähle einen Fall aus, um dessen Beweisboard zu überprüfen.",
       "es": "En Resumen de casos, puedes consultar los casos desbloqueados. Selecciona uno para revisar su Tablero de pruebas.",
       "fr": "À l'écran d'aperçu des affaires, vous pouvez parcourir les affaires déverrouillées. Sélectionnez-en une pour accéder à son tableau d'enquête.",

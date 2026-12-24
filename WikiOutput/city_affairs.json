@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-21T18:27:29+0800",
+    "generated_at": "2026-12-24T17:27:14+0800",
     "source_files": [
       "Data/TableData/Binary/Client/p/intellevel.json (P_IntelLevel)",
       "Data/TableData/Binary/Client/p/intelcenterconfig.json (P_IntelCenterConfig)",
@@ -30863,7 +30863,7 @@
                 {
                   "enemy_id": 42001,
                   "monster_type": "Normal",
-                  "count": 2
+                  "count": 14
                 }
               ]
             }
@@ -31286,7 +31286,7 @@
                 {
                   "enemy_id": 42001,
                   "monster_type": "Normal",
-                  "count": 2
+                  "count": 7
                 }
               ]
             }
@@ -31906,9 +31906,9 @@
               "wave": 1,
               "enemies": [
                 {
-                  "enemy_id": 42011,
+                  "enemy_id": 42001,
                   "monster_type": "Normal",
-                  "count": 10
+                  "count": 9
                 }
               ]
             }

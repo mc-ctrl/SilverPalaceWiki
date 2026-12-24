@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.3",
-    "generated_at": "2026-12-21T12:27:40+0800",
+    "generated_at": "2026-12-24T17:25:47+0800",
     "description": "Structured Item data for Release wiki consumption (12 languages, AccessPathIDs + DescParams + disambiguation & affinity gift metadata)",
     "source_files": [
       "Data/TableData/Binary/Client/p/itemtable.json (P_ItemTable)",
@@ -15050,7 +15050,7 @@
     {
       "id": 11801001,
       "names": {
-        "zh": "雾宁的特质",
+        "zh": "侦探的特质",
         "en": "Munin's Trait",
         "ko": "무닌의 자질",
         "zhtw": "霧寧的特質",
@@ -15064,7 +15064,7 @@
         "th": "คุณลักษณะของ Munin"
       },
       "descriptions": {
-        "zh": "诞生自意识的深处，可使雾宁觉醒自身的本性。",
+        "zh": "诞生自意识的深处，可使侦探觉醒自身的本性。",
         "en": "Born from the depths of the mind. Used to awaken Munin's Psyche.",
         "ko": "의식의 깊은 곳에서 태어나 무닌의 천성을 각성시킬 수 있다.",
         "zhtw": "誕生自意識的深處，可使霧寧覺醒自身的本性。",
@@ -15127,7 +15127,7 @@
     {
       "id": 11801002,
       "names": {
-        "zh": "海基的特质",
+        "zh": "侦探的特质",
         "en": "Hugin's Trait",
         "ko": "후긴의 자질",
         "zhtw": "海基的特質",
@@ -15141,7 +15141,7 @@
         "th": "คุณลักษณะของ Hugin"
       },
       "descriptions": {
-        "zh": "诞生自意识的深处，可使海基觉醒自身的本性。",
+        "zh": "诞生自意识的深处，可使侦探觉醒自身的本性。",
         "en": "Born from the depths of the mind. Used to awaken Hugin's Psyche.",
         "ko": "의식의 깊은 곳에서 태어나 후긴의 천성을 각성시킬 수 있다.",
         "zhtw": "誕生自意識的深處，可使海基覺醒自身的本性。",
@@ -49346,28 +49346,6 @@
       "limit_discard": 0,
       "sources": [
         {
-          "id": 10104,
-          "jump_id": 10104,
-          "jump_type_id": 1,
-          "args": [
-            110
-          ],
-          "names": {
-            "zh": "城中漫游",
-            "en": "City Roaming",
-            "ko": "도시 유람",
-            "zhtw": "城中漫遊",
-            "ja": "街角の残響",
-            "de": "Stadterkundung",
-            "es": "Recorrido por la ciudad",
-            "fr": "Exploration de la ville",
-            "id": "Jelajah Kota",
-            "pt": "Exploração Urbana",
-            "ru": "Прогулка по городу",
-            "th": "สำรวจเมือง"
-          }
-        },
-        {
           "id": 10109,
           "jump_id": 10109,
           "jump_type_id": 69,
@@ -49386,7 +49364,7 @@
             "id": "Rencana Bertahap",
             "pt": "Plano de Fases",
             "ru": "Поэтапный план",
-            "th": "แผนประจำขั้น"
+            "th": "แผนประจำช่วง"
           }
         },
         {
@@ -49530,7 +49508,7 @@
             "id": "Rencana Bertahap",
             "pt": "Plano de Fases",
             "ru": "Поэтапный план",
-            "th": "แผนประจำขั้น"
+            "th": "แผนประจำช่วง"
           }
         }
       ],
@@ -49658,7 +49636,7 @@
             "id": "Rencana Bertahap",
             "pt": "Plano de Fases",
             "ru": "Поэтапный план",
-            "th": "แผนประจำขั้น"
+            "th": "แผนประจำช่วง"
           }
         }
       ],
@@ -49789,7 +49767,7 @@
             "id": "Rencana Bertahap",
             "pt": "Plano de Fases",
             "ru": "Поэтапный план",
-            "th": "แผนประจำขั้น"
+            "th": "แผนประจำช่วง"
           }
         }
       ],
@@ -49921,7 +49899,7 @@
             "id": "Rencana Bertahap",
             "pt": "Plano de Fases",
             "ru": "Поэтапный план",
-            "th": "แผนประจำขั้น"
+            "th": "แผนประจำช่วง"
           }
         }
       ],
@@ -50049,7 +50027,7 @@
             "id": "Rencana Bertahap",
             "pt": "Plano de Fases",
             "ru": "Поэтапный план",
-            "th": "แผนประจำขั้น"
+            "th": "แผนประจำช่วง"
           }
         }
       ],
@@ -50181,7 +50159,7 @@
             "id": "Rencana Bertahap",
             "pt": "Plano de Fases",
             "ru": "Поэтапный план",
-            "th": "แผนประจำขั้น"
+            "th": "แผนประจำช่วง"
           }
         }
       ],
@@ -55732,7 +55710,7 @@
         "th": "การ์เนตทอง"
       },
       "descriptions": {
-        "zh": "与【木星】一同携带时，每秒额外获得1层【星屑】。若触发时拥有12层【星屑】，则触发后重新获得1层【木星】。",
+        "zh": "与【金托帕】一同携带时，每秒额外获得1层【星屑】。若触发时拥有12层【星屑】，则触发后重新获得1层【木星】。",
         "en": "When equipped alongside Jupiter, gain an additional 1 stacks of Stardust per second. If you have 12 stacks of Stardust when this effect triggers, regain 1 stacks of Jupiter afterwards.",
         "ko": "[목성]과 함께 장착하면 매초 [별가루]를 1스택 추가로 획득한다. [별가루]가 12스택일 때 발동하면 발동 시 [목성]을 1스택 다시 획득한다.",
         "zhtw": "與【木星】一同攜帶時，每秒額外獲得1層【星屑】。若觸發時擁有12層【星屑】，則觸發後重新獲得1層【木星】。",
@@ -55963,7 +55941,7 @@
         "th": "แคสซิเทอไรต์"
       },
       "descriptions": {
-        "zh": "与【引雷】一同携带时，触发【雷击】所需的【导电】层数需求减半。触发【雷击】后，重置【引雷】的持续时间。",
+        "zh": "与【电气石】一同携带时，触发【雷击】所需的【导电】层数需求减半。触发【雷击】后，重置【引雷】的持续时间。",
         "en": "When equipped alongside Thundercall, halves the number of Conductivity stacks required to trigger Lightning Strike. Triggering Lightning Strike resets Thundercall's duration.",
         "ko": "[낙뢰 유도]와 함께 장착하면 [낙뢰] 발동에 필요한 [전도] 스택 수가 절반으로 감소한다. [낙뢰] 발동 시 [낙뢰 유도]의 지속시간이 초기화된다.",
         "zhtw": "與【引雷】一同攜帶時，觸發【雷擊】所需的【導電】層數需求減半。觸發【雷擊】後，重置【引雷】的持續時間。",
@@ -56194,7 +56172,7 @@
         "th": "แร่เพลิงพิสดาร"
       },
       "descriptions": {
-        "zh": "与【灼烧】一同携带时，【识破】的获取速率翻倍。触发【炎爆】后，重置【灼烧】的持续时间。",
+        "zh": "与【异火盐】一同携带时，【识破】的获取速率翻倍。触发【炎爆】后，重置【灼烧】的持续时间。",
         "en": "When equipped alongside Scorch, doubles the rate at which Anticipation is gained. Triggering Flame Burst resets Scorch's duration.",
         "ko": "[작열]과 함께 장착하면 [간파] 획득 속도가 2배가 된다. [화염 폭발] 발동 후 [작열]의 지속시간이 초기화된다.",
         "zhtw": "與【灼燒】一同攜帶時，【識破】的獲得速率翻倍。觸發【炎爆】後，重置【灼燒】的持續時間。",
@@ -56425,7 +56403,7 @@
         "th": "ยูเรเนียมเรืองแสง"
       },
       "descriptions": {
-        "zh": "与【创伤】一同携带时，【创伤】的持续时间增加至50秒。",
+        "zh": "与【沥青铀】一同携带时，【创伤】的持续时间增加至50秒。",
         "en": "When equipped alongside Trauma, increases Trauma's duration to 50s.",
         "ko": "[상처]와 함께 장착하면 [상처]의 지속시간이 50초로 증가한다.",
         "zhtw": "與【創傷】一同攜帶時，【創傷】的持續時間增加至50秒。",
@@ -125327,7 +125305,7 @@
         "en": "Use to choose 1 from the following: The Science of All Things: Volume IV ×1, Crystal Bookmark of Provenance ×1, or 20000 Ounces.",
         "ko": "사용 시 <만물 연구> 숙련편x1, 근원의 수정 책갈피x1, 온스x20000 중 1개를 선택할 수 있다.",
         "zhtw": "使用後可以從《萬物研究》精通篇×1、溯源的晶石書籤×1、20000盎司中選擇一個。",
-        "ja": "使用すると、『万物の研究』応用×1、起源の結晶しおり×1、20000オンスの中から1つ選択して獲得できます。",
+        "ja": "使用すると、『万物の研究』応用×1、起源の結晶しおり×1、オンス×20000の中から1つ選択して獲得できます。",
         "de": "Wähle bei Verwendung 1 der folgenden Belohnungen aus: Die Wissenschaft aller Dinge: Band IV ×1, Kristall-Lesezeichen der Herkunft ×1 oder 20000 Unzen.",
         "es": "Permite elegir 1 de los siguientes: La ciencia de todas las cosas: Volumen IV ×1, Separador de páginas de cristal del origen ×1 o 20000 Onzas.",
         "fr": "À utiliser pour choisir un des éléments suivants : Science universelle, volume IV ×1, Marque-page en cristal des origines ×1 ou 20000 onces.",

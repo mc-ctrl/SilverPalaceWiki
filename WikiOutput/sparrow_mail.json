@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.0",
-    "generated_at": "2026-12-21T14:18:31+0800",
+    "generated_at": "2026-12-24T17:27:04+0800",
     "description": "Structured Sparrow Mail (LetterUI) data for Release wiki consumption (36 live letters, 40 follow-up replies, 12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/p/letters.json (P_Letters)",
@@ -265,7 +265,7 @@
               "id": "Yang paling enak, Alf",
               "pt": "Com carinho e sabor,\nAlf",
               "ru": "Ваша вкусняша,\nАльф",
-              "th": "Alf แสนอร่อยแของนายท่าน"
+              "th": "Alf แสนอร่อยของนายท่าน"
             },
             "content": {
               "zh": "嗯！王人可以大声念出来哦！\n\n《侦探之歌》\n阿芙的王人，最长的王人\n有时是大猫，有时是小狗\n能打的王人，每次都让犯人死无对证\n聪明的王人，阿芙也要学喝咸咸的茶",
@@ -355,7 +355,7 @@
               "id": "Yang paling enak, Alf",
               "pt": "Com carinho e sabor,\nAlf",
               "ru": "Ваша вкусняша,\nАльф",
-              "th": "Alf แสนอร่อยแของนายท่าน"
+              "th": "Alf แสนอร่อยของนายท่าน"
             },
             "content": {
               "zh": "主人好聪明！主人怎么知道是点心？\n因为昨天厨房的黄奶油打翻了，滑溜溜的……阿芙写字的时候，脑子就像在奶油里游泳，游得慢吞吞，还黏糊糊的！\n总之就是黄黄的！\n\n说到点心，阿芙最近在练习做松饼哦！",
@@ -3681,7 +3681,7 @@
       "receiver": {
         "zh": "侦探，",
         "en": "Detective,",
-        "ko": "To. 탐정,",
+        "ko": "탐정,",
         "zhtw": "偵探：",
         "ja": "探偵へ",
         "de": "<Gender M={Detektiv} F={Detektivin}>,",
@@ -5522,7 +5522,7 @@
         "id": "Yang paling enak, Alf",
         "pt": "Com carinho e sabor,\nAlf",
         "ru": "Ваша вкусняша,\nАльф",
-        "th": "Alf แสนอร่อยแของนายท่าน"
+        "th": "Alf แสนอร่อยของนายท่าน"
       },
       "reply_receiver": {
         "zh": "",

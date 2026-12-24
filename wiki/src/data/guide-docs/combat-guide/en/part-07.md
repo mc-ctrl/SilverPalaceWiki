@@ -138,14 +138,14 @@ Choosing an entry locks in its route length, enemy level, and Catalyst pool — 
 | Theme | Enemy levels | Final steps | Levels with elite endpoints |
 | :---: | :---: | :---: | :---: |
 | Tiers of Glory | 20, 30, 40, 50, 60, 75 | 8, 12, 12, 12, 13, 13 | 60, 75 |
-| Tiers of Hardship | 30, 40, 50, 60, 75 | 12, 12, 13, 13, 13 | 50, 60, 75 |
+| Tiers of Hardship | 30, 40, 50, 60, 75 | 12, 12, 12, 13, 13 | 60, 75 |
 | Tiers of Modernity | 30, 40, 50, 60, 75 | 12, 12, 12, 13, 13 | 60, 75 |
 
 Match enemy levels to final steps in order. *Tiers of Glory* Lv. 20 forks only at step 3, while all other routes fork at steps 3, 6, 7, and 8. At a fork, check your Main Character's HP first — shops offer both healing and purchases, whereas Encounters depend on the options rolled.
 
 Base shop prices in Hospitality Vouchers are crisp: **`180` per Catalyst, `120 / 180 / 360 / 720` per Privilege Card, and `180 / 300 / 400` per Memento**, with refreshes costing **`20 / 30 / 50`**. If you plan to refresh once (`20`) and still buy a `400`-Voucher *Shears of Golden Boughs* or *Hidden Spike*, keep at least **`420` Vouchers** on hand.
 
-Enemy stats scale in two stages: **enemy level growth first, then current step multiplier** (the top entry recommends Lv. 80 but scales enemies at Lv. 75; all 7 entries reaching step 13 end in an elite fight, while the 8 ending at step 12 use step-12 multipliers). Taking a typical enemy base profile (`1,920` HP, `28` ATK, `200` DEF; Lv. 75 growth `102.0359 / 22.4035 / 4.75`; step-13 scaling `486 / 1.5 / 2`) along *Tiers of Glory* Lv. 75 shows how explosively numbers ramp (HP grows first to `195,908.928`, then multiplies by `486` at step 13):
+Enemy stats scale in two stages: **enemy level growth first, then current step multiplier** (the top entry recommends Lv. 80 but scales enemies at Lv. 75; all 6 entries reaching step 13 end in an elite fight, while the 9 ending at step 12 use step-12 multipliers). Taking a typical enemy base profile (`1,920` HP, `28` ATK, `200` DEF; Lv. 75 growth `102.0359 / 22.4035 / 4.75`; step-13 scaling `486 / 1.5 / 2`) along *Tiers of Glory* Lv. 75 shows how explosively numbers ramp (HP grows first to `195,908.928`, then multiplies by `486` at step 13):
 
 #### Table 7.5 Sample enemy stat progression along Tiers of Glory Lv. 75
 

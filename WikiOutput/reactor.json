@@ -16,7 +16,7 @@
       "th": "เครื่องปฏิกรณ์"
     },
     "schema_version": "1.0",
-    "generated_at": "2026-12-19T22:29:42+0800",
+    "generated_at": "2026-12-24T17:27:08+0800",
     "source_files": [
       "Data/TableData/Binary/Client/p/gemtable.json (P_GemTable)",
       "Data/TableData/Binary/Client/p/gemglobalconfig.json (P_GemGlobalConfig)",
@@ -1792,7 +1792,7 @@
         "th": "การ์เนตทอง"
       },
       "descriptions": {
-        "zh": "与【木星】一同携带时，每秒额外获得1层【星屑】。若触发时拥有12层【星屑】，则触发后重新获得1层【木星】。",
+        "zh": "与【金托帕】一同携带时，每秒额外获得1层【星屑】。若触发时拥有12层【星屑】，则触发后重新获得1层【木星】。",
         "en": "When equipped alongside Jupiter, gain an additional 1 stacks of Stardust per second. If you have 12 stacks of Stardust when this effect triggers, regain 1 stacks of Jupiter afterwards.",
         "ko": "[목성]과 함께 장착하면 매초 [별가루]를 1스택 추가로 획득한다. [별가루]가 12스택일 때 발동하면 발동 시 [목성]을 1스택 다시 획득한다.",
         "zhtw": "與【木星】一同攜帶時，每秒額外獲得1層【星屑】。若觸發時擁有12層【星屑】，則觸發後重新獲得1層【木星】。",
@@ -2054,7 +2054,7 @@
         "th": "แคสซิเทอไรต์"
       },
       "descriptions": {
-        "zh": "与【引雷】一同携带时，触发【雷击】所需的【导电】层数需求减半。触发【雷击】后，重置【引雷】的持续时间。",
+        "zh": "与【电气石】一同携带时，触发【雷击】所需的【导电】层数需求减半。触发【雷击】后，重置【引雷】的持续时间。",
         "en": "When equipped alongside Thundercall, halves the number of Conductivity stacks required to trigger Lightning Strike. Triggering Lightning Strike resets Thundercall's duration.",
         "ko": "[낙뢰 유도]와 함께 장착하면 [낙뢰] 발동에 필요한 [전도] 스택 수가 절반으로 감소한다. [낙뢰] 발동 시 [낙뢰 유도]의 지속시간이 초기화된다.",
         "zhtw": "與【引雷】一同攜帶時，觸發【雷擊】所需的【導電】層數需求減半。觸發【雷擊】後，重置【引雷】的持續時間。",
@@ -2277,7 +2277,7 @@
         "th": "แร่เพลิงพิสดาร"
       },
       "descriptions": {
-        "zh": "与【灼烧】一同携带时，【识破】的获取速率翻倍。触发【炎爆】后，重置【灼烧】的持续时间。",
+        "zh": "与【异火盐】一同携带时，【识破】的获取速率翻倍。触发【炎爆】后，重置【灼烧】的持续时间。",
         "en": "When equipped alongside Scorch, doubles the rate at which Anticipation is gained. Triggering Flame Burst resets Scorch's duration.",
         "ko": "[작열]과 함께 장착하면 [간파] 획득 속도가 2배가 된다. [화염 폭발] 발동 후 [작열]의 지속시간이 초기화된다.",
         "zhtw": "與【灼燒】一同攜帶時，【識破】的獲得速率翻倍。觸發【炎爆】後，重置【灼燒】的持續時間。",
@@ -2497,7 +2497,7 @@
         "th": "ยูเรเนียมเรืองแสง"
       },
       "descriptions": {
-        "zh": "与【创伤】一同携带时，【创伤】的持续时间增加至50秒。",
+        "zh": "与【沥青铀】一同携带时，【创伤】的持续时间增加至50秒。",
         "en": "When equipped alongside Trauma, increases Trauma's duration to 50s.",
         "ko": "[상처]와 함께 장착하면 [상처]의 지속시간이 50초로 증가한다.",
         "zhtw": "與【創傷】一同攜帶時，【創傷】的持續時間增加至50秒。",
