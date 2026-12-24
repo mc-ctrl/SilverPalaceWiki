@@ -1,4 +1,5 @@
 ---
+import TalentBonusSummary from '../TalentBonusSummary.astro';
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
@@ -96,6 +97,8 @@ const nodeTitleInfo = (node: (typeof nodes)[number]) => {
       <span {...nameAttrs}>{name}</span> · <span data-i18n="talentsLabel">{ui.talentsLabel}</span>
     </h1>
   </div>
+
+  <TalentBonusSummary nodes={nodes} p={p} />
 
   {nodes.length > 0 && (
     <div class="card talent-tree-card arch-frame">

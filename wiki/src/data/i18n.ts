@@ -190,6 +190,7 @@ export interface Strings {
   breakthroughLabel: string;
   skillsLabel: string;
   talentsLabel: string;
+  maxTalentBonusLabel: string;
   personaLabel: string;
   bioLabel: string;
   motiveSection: string;
@@ -767,6 +768,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: '潜质突破',
     skillsLabel: '技能',
     talentsLabel: '天赋',
+    maxTalentBonusLabel: '满天赋属性加成',
     personaLabel: '本性',
     bioLabel: '档案',
     motiveSection: '可用动机',
@@ -1301,6 +1303,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: 'Potential Break',
     skillsLabel: 'Skills',
     talentsLabel: 'Talents',
+    maxTalentBonusLabel: 'Stat bonuses at max talents',
     personaLabel: 'Psyche',
     bioLabel: 'Biography',
     motiveSection: 'Available Motives',
@@ -1835,6 +1838,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: '잠재 능력 돌파',
     skillsLabel: '스킬',
     talentsLabel: '특성',
+    maxTalentBonusLabel: '특성 최대 강화 시 능력치 보너스',
     personaLabel: '천성',
     bioLabel: '프로필',
     motiveSection: '사용 가능한 동기',
@@ -2369,6 +2373,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: '潛質突破',
     skillsLabel: '技能',
     talentsLabel: '天賦',
+    maxTalentBonusLabel: '滿天賦屬性加成',
     personaLabel: '本性',
     bioLabel: '檔案',
     motiveSection: '可用動機',
@@ -2903,6 +2908,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: 'ポテンシャル突破',
     skillsLabel: 'スキル',
     talentsLabel: '才能',
+    maxTalentBonusLabel: '才能全解放時のステータスボーナス',
     personaLabel: '心象深度',
     bioLabel: 'プロフィール',
     motiveSection: '使用可能なモーティヴ',
@@ -3437,6 +3443,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: 'Potenzialdurchbruch',
     skillsLabel: 'Fähigkeiten',
     talentsLabel: 'Talente',
+    maxTalentBonusLabel: 'Attributsboni bei maximalen Talenten',
     personaLabel: 'Psyche',
     bioLabel: 'Biografie',
     motiveSection: 'Verfügbare Motive',
@@ -3971,6 +3978,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: 'Ruptura de potencial',
     skillsLabel: 'Habilidades',
     talentsLabel: 'Talentos',
+    maxTalentBonusLabel: 'Bonificaciones de atributos con talentos al máximo',
     personaLabel: 'Psique',
     bioLabel: 'Biografía',
     motiveSection: 'Motivos disponibles',
@@ -4505,6 +4513,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: 'Percée de Potentiel',
     skillsLabel: 'Compétences',
     talentsLabel: 'Talents',
+    maxTalentBonusLabel: 'Bonus de stats des talents au maximum',
     personaLabel: 'Psyché',
     bioLabel: 'Biographie',
     motiveSection: 'Mobiles compatibles',
@@ -5039,6 +5048,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: 'Potential Break',
     skillsLabel: 'Skill',
     talentsLabel: 'Talent',
+    maxTalentBonusLabel: 'Bonus atribut saat semua talent maksimal',
     personaLabel: 'Psyche',
     bioLabel: 'Biografi',
     motiveSection: 'Motive Tersedia',
@@ -5573,6 +5583,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: 'Avanço de Potencial',
     skillsLabel: 'Habilidades',
     talentsLabel: 'Talentos',
+    maxTalentBonusLabel: 'Bônus de atributos com talentos no máximo',
     personaLabel: 'Psique',
     bioLabel: 'Biografia',
     motiveSection: 'Motivos Disponíveis',
@@ -6107,6 +6118,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: 'Повышение потенциала',
     skillsLabel: 'Навыки',
     talentsLabel: 'Таланты',
+    maxTalentBonusLabel: 'Бонусы характеристик при полной прокачке талантов',
     personaLabel: 'Прообраз',
     bioLabel: 'Досье',
     motiveSection: 'Доступные мотивы',
@@ -6641,6 +6653,7 @@ export const UI: Record<Locale, Strings> = {
     breakthroughLabel: 'ปลดล็อกศักยภาพ',
     skillsLabel: 'สกิล',
     talentsLabel: 'พรสวรรค์',
+    maxTalentBonusLabel: 'โบนัสค่าสถานะเมื่ออัปพรสวรรค์เต็มขั้น',
     personaLabel: 'ธาตุแท้',
     bioLabel: 'ประวัติ',
     motiveSection: 'แรงจูงใจที่ใช้ได้',

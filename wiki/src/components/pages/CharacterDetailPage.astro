@@ -6,6 +6,7 @@ import CharacterHilbertSection from '../CharacterHilbertSection.astro';
 import CharacterReactorSection from '../CharacterReactorSection.astro';
 import CharacterCityAffairsSection from '../CharacterCityAffairsSection.astro';
 import CharacterPersona from '../CharacterPersona.astro';
+import TalentBonusSummary from '../TalentBonusSummary.astro';
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
@@ -509,17 +510,17 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
     data-i18n-attr="aria-label:anchorJumpNavLabel"
   >
     <a class="char-anchor-pill" href="#char-stats" data-i18n="attributesLabel">{ui.attributesLabel}</a>
-    {levelUpCosts.length > 0 && (
-      <a class="char-anchor-pill" href="#char-upgrade" {...jumpUpgradeBind.attrs}>{jumpUpgradeBind.text}</a>
-    )}
-    {character.breakthrough_steps.length > 0 && (
-      <a class="char-anchor-pill" href="#char-breakthrough" data-i18n="breakthroughLabel">{ui.breakthroughLabel}</a>
-    )}
     {character.skills.length > 0 && (
       <a class="char-anchor-pill" href="#char-skills" data-i18n="skillsLabel">{ui.skillsLabel}</a>
     )}
     {character.persona.length > 0 && (
       <a class="char-anchor-pill" href="#char-persona" data-i18n="personaLabel">{ui.personaLabel}</a>
+    )}
+    {levelUpCosts.length > 0 && (
+      <a class="char-anchor-pill" href="#char-upgrade" {...jumpUpgradeBind.attrs}>{jumpUpgradeBind.text}</a>
+    )}
+    {character.breakthrough_steps.length > 0 && (
+      <a class="char-anchor-pill" href="#char-breakthrough" data-i18n="breakthroughLabel">{ui.breakthroughLabel}</a>
     )}
     {motives.length > 0 && (
       <a class="char-anchor-pill" href="#char-motives" {...sameIdentTitleBind.attrs}>{sameIdentTitleBind.text}</a>
@@ -693,6 +694,8 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         <p class="char-stage-bio" {...bioSummaryBind.attrs}>{bioSummaryBind.text}</p>
       )}
 
+      <TalentBonusSummary nodes={character.talent_nodes ?? []} p={p} />
+
       <div class="char-stage-actions">
         {(character.talent_nodes?.length ?? 0) > 0 && (
           <a class="char-quick-link" href={characterSubHref(character.id, 'talents')}>
@@ -739,6 +742,208 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
       <p class="char-break-example" {...breakExample.attrs}>{breakExample.text}</p>
     </div>
   </section>
+
+  {character.skills.length > 0 && (
+    <section id="char-skills" class="char-anchor-section">
+      <div class="section-title">
+        <h2 data-i18n="skillsLabel">{ui.skillsLabel}</h2>
+      </div>
+
+      <div class="skill-showcase" id="skill-showcase" style={`--char-elem-color: ${elementColor};`}>
+        <div
+          class="skill-tabs-nav"
+          id="skill-tabs-nav"
+          role="tablist"
+          {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].skillTabsAriaLabel })}
+        >
+          {character.skills.map((skill, idx) => {
+            const typeBind = p.t(skill.type_names);
+            const sNameBind = p.t(skill.name);
+            return (
+              <button
+                id={`skill-tab-${idx}`}
+                class={`skill-tab-btn ${idx === 0 ? 'active' : ''}`}
+                type="button"
+                role="tab"
+                aria-selected={idx === 0 ? 'true' : 'false'}
+                aria-controls={`skill-panel-${idx}`}
+                data-skill-idx={idx}
+              >
+                {skill.icon && <img class="skill-tab-icon" src={assetUrl(skill.icon)!} alt="" loading="lazy" />}
+                <div>
+                  <span class="skill-tab-type" {...typeBind.attrs}>{typeBind.text}</span>
+                  <span class="skill-tab-name" {...sNameBind.attrs}>{sNameBind.text}</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {character.skills.map((skill, sIdx) => {
+          const skillMaxLevel = skill.details[0]?.values.length ?? 1;
+          const regularCap = skillMaxLevel >= 10 ? 10 : skillMaxLevel;
+          // B3 已锁定决策：滑块初始默认落在常规满级 Lv.10（被动等不足 10 级者维持最高合法档）
+          const defaultSkillLv = regularCap;
+          const talentNodeId = characterSkillTalentNodeId(character, skill.skill_group_id);
+          const typeBind = p.t(skill.type_names);
+          const sNameBind = p.t(skill.name);
+          // B6：技能风味句按角色自身性别解析（1001 雾宁法语 prête）
+          const introBind = p.thf(
+            (l) => rawTextOf(skill.intro, l) || rawTextOf(skill.brief_intro, l),
+            { gender: selfGender },
+          );
+          return (
+            <div
+              class={`skill-panel-card ${sIdx === 0 ? 'active' : ''}`}
+              id={`skill-panel-${sIdx}`}
+              role="tabpanel"
+              aria-labelledby={`skill-tab-${sIdx}`}
+              data-skill-idx={sIdx}
+            >
+              <div class="skill-panel-header">
+                <div class="skill-panel-title-wrap">
+                  {skill.icon && <img class="skill-panel-icon" src={assetUrl(skill.icon)!} alt="" loading="lazy" />}
+                  <div>
+                    <span class="skill-panel-type-badge" {...typeBind.attrs}>{typeBind.text}</span>
+                    <h3 class="skill-panel-name" {...sNameBind.attrs}>{sNameBind.text}</h3>
+                  </div>
+                </div>
+
+                <div class="skill-panel-actions">
+                  {talentNodeId != null && (
+                    <a
+                      class="skill-talent-link"
+                      href={`${characterSubHref(character.id, 'talents')}#node-${talentNodeId}`}
+                    >
+                      <span {...skillToTalentBind.attrs}>{skillToTalentBind.text}</span> #{talentNodeId} →
+                    </a>
+                  )}
+                  {skillMaxLevel > 1 && (
+                    <div class="skill-level-selector">
+                      <span class="skill-level-label" data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span>
+                      <input
+                        type="range"
+                        class="skill-level-slider"
+                        min="1"
+                        max={skillMaxLevel}
+                        value={defaultSkillLv}
+                        data-skill-idx={sIdx}
+                        data-regular-cap={regularCap}
+                        {...p.bindAttrs({
+                          'aria-label': (l) => `${textOf(skill.name, l)} ${UI[l].motiveLevelLabel}`,
+                        })}
+                      />
+                      <span class="skill-level-val" id={`skill-lv-val-${sIdx}`}>{defaultSkillLv}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {skillMaxLevel > 10 && (
+                <>
+                  <div class="skill-tier-note">
+                    <span class="skill-tier-pill" {...skillCapTagBind.attrs}>{skillCapTagBind.text}</span>
+                    <span class="skill-tier-pill skill-tier-pill--ext" {...skillExtTagBind.attrs}>{skillExtTagBind.text}</span>
+                  </div>
+                  <p
+                    class="skill-extended-banner"
+                    id={`skill-ext-banner-${sIdx}`}
+                    hidden={defaultSkillLv <= 10}
+                    {...skillExtBannerBind.attrs}
+                  >
+                    {skillExtBannerBind.text}
+                  </p>
+                </>
+              )}
+
+              <div class="skill-desc-box">
+                <p class="prose" {...introBind.attrs} set:html={introBind.html} />
+              </div>
+
+              {skill.details.length > 0 && (
+                <div class="skill-attr-grid">
+                  {skill.details.map((detail, dIdx) => {
+                    const dNameBind = p.t(detail.name);
+                    return (
+                      <div class="skill-attr-item">
+                        <span class="skill-attr-name" {...dNameBind.attrs}>{dNameBind.text}</span>
+                        <span
+                          class="skill-attr-val"
+                          data-skill-idx={sIdx}
+                          data-detail-idx={dIdx}
+                        >
+                          {formatSkillValue(detail.values[defaultSkillLv - 1], detail, 'zh')}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {skill.attacks.length > 0 && (
+                <SkillAttacks
+                  skill={skill}
+                  labels={attackLabels(skill, p)}
+                  initialLevel={defaultSkillLv}
+                />
+              )}
+              {skill.details.length > 0 && (
+                <details class="skill-matrix-drawer">
+                  <summary>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <line x1="3" y1="9" x2="21" y2="9" />
+                      <line x1="9" y1="21" x2="9" y2="9" />
+                    </svg>
+                    <span>
+                      <span data-i18n="attributesLabel">{ui.attributesLabel}</span> (1 → {skillMaxLevel})
+                    </span>
+                  </summary>
+                  <div class="talent-tree-scroll" style="margin-top: 12px">
+                    <table class="attr-table refine-table">
+                      <thead>
+                        <tr>
+                          <th></th>
+                          {skill.details[0].values.map((_, lvIdx) => (
+                            <th class={lvIdx + 1 > 10 ? 'skill-matrix-ext-col' : undefined}>
+                              {lvIdx + 1}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {skill.details.map((detail) => {
+                          const dNameBind = p.t(detail.name);
+                          return (
+                            <tr>
+                              <th {...dNameBind.attrs}>{dNameBind.text}</th>
+                              {detail.values.map((value, lvIdx) => {
+                                const hasDollar = String(value).includes('$');
+                                const extCls = lvIdx + 1 > 10 ? 'mono-num skill-matrix-ext-col' : 'mono-num';
+                                if (hasDollar) {
+                                  const vb = p.tf((l) => formatSkillValue(value, detail, l));
+                                  return <td class={extCls} {...vb.attrs}>{vb.text}</td>;
+                                }
+                                return <td class={extCls}>{formatSkillValue(value, detail, 'zh')}</td>;
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  )}
+
+  {character.persona.length > 0 && (
+    <CharacterPersona character={character} p={p} toRoman={toRoman} />
+  )}
 
   {levelUpCosts.length > 0 && (
     <section id="char-upgrade" class="char-anchor-section">
@@ -946,208 +1151,6 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         </p>
       </div>
     </section>
-  )}
-
-  {character.skills.length > 0 && (
-    <section id="char-skills" class="char-anchor-section">
-      <div class="section-title">
-        <h2 data-i18n="skillsLabel">{ui.skillsLabel}</h2>
-      </div>
-
-      <div class="skill-showcase" id="skill-showcase" style={`--char-elem-color: ${elementColor};`}>
-        <div
-          class="skill-tabs-nav"
-          id="skill-tabs-nav"
-          role="tablist"
-          {...p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].skillTabsAriaLabel })}
-        >
-          {character.skills.map((skill, idx) => {
-            const typeBind = p.t(skill.type_names);
-            const sNameBind = p.t(skill.name);
-            return (
-              <button
-                id={`skill-tab-${idx}`}
-                class={`skill-tab-btn ${idx === 0 ? 'active' : ''}`}
-                type="button"
-                role="tab"
-                aria-selected={idx === 0 ? 'true' : 'false'}
-                aria-controls={`skill-panel-${idx}`}
-                data-skill-idx={idx}
-              >
-                {skill.icon && <img class="skill-tab-icon" src={assetUrl(skill.icon)!} alt="" loading="lazy" />}
-                <div>
-                  <span class="skill-tab-type" {...typeBind.attrs}>{typeBind.text}</span>
-                  <span class="skill-tab-name" {...sNameBind.attrs}>{sNameBind.text}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {character.skills.map((skill, sIdx) => {
-          const skillMaxLevel = skill.details[0]?.values.length ?? 1;
-          const regularCap = skillMaxLevel >= 10 ? 10 : skillMaxLevel;
-          // B3 已锁定决策：滑块初始默认落在常规满级 Lv.10（被动等不足 10 级者维持最高合法档）
-          const defaultSkillLv = regularCap;
-          const talentNodeId = characterSkillTalentNodeId(character, skill.skill_group_id);
-          const typeBind = p.t(skill.type_names);
-          const sNameBind = p.t(skill.name);
-          // B6：技能风味句按角色自身性别解析（1001 雾宁法语 prête）
-          const introBind = p.thf(
-            (l) => rawTextOf(skill.intro, l) || rawTextOf(skill.brief_intro, l),
-            { gender: selfGender },
-          );
-          return (
-            <div
-              class={`skill-panel-card ${sIdx === 0 ? 'active' : ''}`}
-              id={`skill-panel-${sIdx}`}
-              role="tabpanel"
-              aria-labelledby={`skill-tab-${sIdx}`}
-              data-skill-idx={sIdx}
-            >
-              <div class="skill-panel-header">
-                <div class="skill-panel-title-wrap">
-                  {skill.icon && <img class="skill-panel-icon" src={assetUrl(skill.icon)!} alt="" loading="lazy" />}
-                  <div>
-                    <span class="skill-panel-type-badge" {...typeBind.attrs}>{typeBind.text}</span>
-                    <h3 class="skill-panel-name" {...sNameBind.attrs}>{sNameBind.text}</h3>
-                  </div>
-                </div>
-
-                <div class="skill-panel-actions">
-                  {talentNodeId != null && (
-                    <a
-                      class="skill-talent-link"
-                      href={`${characterSubHref(character.id, 'talents')}#node-${talentNodeId}`}
-                    >
-                      <span {...skillToTalentBind.attrs}>{skillToTalentBind.text}</span> #{talentNodeId} →
-                    </a>
-                  )}
-                  {skillMaxLevel > 1 && (
-                    <div class="skill-level-selector">
-                      <span class="skill-level-label" data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span>
-                      <input
-                        type="range"
-                        class="skill-level-slider"
-                        min="1"
-                        max={skillMaxLevel}
-                        value={defaultSkillLv}
-                        data-skill-idx={sIdx}
-                        data-regular-cap={regularCap}
-                        {...p.bindAttrs({
-                          'aria-label': (l) => `${textOf(skill.name, l)} ${UI[l].motiveLevelLabel}`,
-                        })}
-                      />
-                      <span class="skill-level-val" id={`skill-lv-val-${sIdx}`}>{defaultSkillLv}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {skillMaxLevel > 10 && (
-                <>
-                  <div class="skill-tier-note">
-                    <span class="skill-tier-pill" {...skillCapTagBind.attrs}>{skillCapTagBind.text}</span>
-                    <span class="skill-tier-pill skill-tier-pill--ext" {...skillExtTagBind.attrs}>{skillExtTagBind.text}</span>
-                  </div>
-                  <p
-                    class="skill-extended-banner"
-                    id={`skill-ext-banner-${sIdx}`}
-                    hidden={defaultSkillLv <= 10}
-                    {...skillExtBannerBind.attrs}
-                  >
-                    {skillExtBannerBind.text}
-                  </p>
-                </>
-              )}
-
-              <div class="skill-desc-box">
-                <p class="prose" {...introBind.attrs} set:html={introBind.html} />
-              </div>
-
-              {skill.details.length > 0 && (
-                <div class="skill-attr-grid">
-                  {skill.details.map((detail, dIdx) => {
-                    const dNameBind = p.t(detail.name);
-                    return (
-                      <div class="skill-attr-item">
-                        <span class="skill-attr-name" {...dNameBind.attrs}>{dNameBind.text}</span>
-                        <span
-                          class="skill-attr-val"
-                          data-skill-idx={sIdx}
-                          data-detail-idx={dIdx}
-                        >
-                          {formatSkillValue(detail.values[defaultSkillLv - 1], detail, 'zh')}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {skill.attacks.length > 0 && (
-                <SkillAttacks
-                  skill={skill}
-                  labels={attackLabels(skill, p)}
-                  initialLevel={defaultSkillLv}
-                />
-              )}
-              {skill.details.length > 0 && (
-                <details class="skill-matrix-drawer">
-                  <summary>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="3" y="3" width="18" height="18" rx="2" />
-                      <line x1="3" y1="9" x2="21" y2="9" />
-                      <line x1="9" y1="21" x2="9" y2="9" />
-                    </svg>
-                    <span>
-                      <span data-i18n="attributesLabel">{ui.attributesLabel}</span> (1 → {skillMaxLevel})
-                    </span>
-                  </summary>
-                  <div class="talent-tree-scroll" style="margin-top: 12px">
-                    <table class="attr-table refine-table">
-                      <thead>
-                        <tr>
-                          <th></th>
-                          {skill.details[0].values.map((_, lvIdx) => (
-                            <th class={lvIdx + 1 > 10 ? 'skill-matrix-ext-col' : undefined}>
-                              {lvIdx + 1}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {skill.details.map((detail) => {
-                          const dNameBind = p.t(detail.name);
-                          return (
-                            <tr>
-                              <th {...dNameBind.attrs}>{dNameBind.text}</th>
-                              {detail.values.map((value, lvIdx) => {
-                                const hasDollar = String(value).includes('$');
-                                const extCls = lvIdx + 1 > 10 ? 'mono-num skill-matrix-ext-col' : 'mono-num';
-                                if (hasDollar) {
-                                  const vb = p.tf((l) => formatSkillValue(value, detail, l));
-                                  return <td class={extCls} {...vb.attrs}>{vb.text}</td>;
-                                }
-                                return <td class={extCls}>{formatSkillValue(value, detail, 'zh')}</td>;
-                              })}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </details>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  )}
-
-  {character.persona.length > 0 && (
-    <CharacterPersona character={character} p={p} toRoman={toRoman} />
   )}
 
   {motives.length > 0 && (
