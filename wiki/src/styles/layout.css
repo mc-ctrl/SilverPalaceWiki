@@ -41,8 +41,9 @@
     overflow: hidden;
   }
 
-  /* Mobile drawer trigger */
-  .menu-trigger {
+  .menu-trigger,
+  .sidebar-toggle,
+  .back-to-top {
     display: none;
     align-items: center;
     justify-content: center;
@@ -58,15 +59,49 @@
       background var(--dur-fast) var(--ease-out);
   }
 
-  .menu-trigger:hover {
+  .menu-trigger:hover,
+  .sidebar-toggle:hover,
+  .back-to-top:hover {
     border-color: var(--line-brass);
     color: var(--ink-primary);
     background: var(--bg-hover);
   }
 
-  .menu-trigger svg {
+  .menu-trigger svg,
+  .sidebar-toggle svg {
     width: 18px;
     height: 18px;
+  }
+
+  @media (min-width: 961px) {
+    html[data-js] .sidebar-toggle {
+      display: inline-flex;
+    }
+
+    html[data-sidebar='collapsed'] .sidebar-shell {
+      display: none;
+    }
+
+    html[data-sidebar='collapsed'] .layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar-toggle[aria-expanded='false'] .sidebar-chevron {
+      transform: translateX(31px) scaleX(-1);
+    }
+  }
+
+  .back-to-top {
+    display: inline-flex;
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    z-index: var(--z-sticky);
+    width: 44px;
+    height: 44px;
+    background: var(--bg-elevated);
+    color: var(--accent-brass);
+    box-shadow: var(--shadow-card);
   }
 
   /* Brand lockup with official Silveria spire emblem */

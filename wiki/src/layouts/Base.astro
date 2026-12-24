@@ -87,6 +87,9 @@ const serializedI18n = collector.serialize();
       (() => {
         const r = document.documentElement;
         r.dataset.js = '1';
+        try {
+          if (localStorage.getItem('wiki-sidebar') === 'collapsed') r.dataset.sidebar = 'collapsed';
+        } catch {}
         let t = 'dark';
         try { t = localStorage.getItem('wiki-theme') || 'dark'; } catch {}
         r.dataset.theme = t === 'light' ? 'light' : 'dark';
@@ -120,9 +123,26 @@ const serializedI18n = collector.serialize();
     </script>
   </head>
   <body>
-    <header class="site-header">
+    <header class="site-header" tabindex="-1">
       <div class:list={['wrap site-header__inner', isEditorial && 'wrap--editorial']}>
         <div class="header-left">
+          {!isEditorial && (
+            <button
+              type="button"
+              class="sidebar-toggle"
+              aria-controls="wiki-sidebar"
+              aria-expanded="true"
+              aria-label={ui.sidebarToggleLabel}
+              title={ui.sidebarToggleLabel}
+              data-i18n-attr="aria-label:sidebarToggleLabel,title:sidebarToggleLabel"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="M9 4v16" />
+                <path class="sidebar-chevron" d="m17 9-3 3 3 3" />
+              </svg>
+            </button>
+          )}
           <button
             type="button"
             class="menu-trigger"
@@ -209,7 +229,7 @@ const serializedI18n = collector.serialize();
       </div>
     ) : (
       <div class="wrap layout">
-        <aside class="sidebar-shell">
+        <aside class="sidebar-shell" id="wiki-sidebar">
           <ModuleNav active={activeNav} />
         </aside>
         <main class="main-content">
@@ -218,6 +238,19 @@ const serializedI18n = collector.serialize();
         </main>
       </div>
     )}
+
+    <button
+      type="button"
+      class="back-to-top"
+      hidden
+      title={ui.backToTopLabel}
+      aria-label={ui.backToTopLabel}
+      data-i18n-attr="title:backToTopLabel,aria-label:backToTopLabel"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 4h14M12 20V8m-6 6 6-6 6 6" />
+      </svg>
+    </button>
 
     <footer class="site-footer">
       <div class:list={['wrap site-footer__inner', isEditorial && 'wrap--editorial']}>

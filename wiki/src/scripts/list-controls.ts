@@ -54,8 +54,12 @@ export function scrollToListResults(anchor: HTMLElement | null | undefined): voi
   if (!anchor) return;
   const headerH =
     parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-h'), 10) || 68;
-  const rect = anchor.getBoundingClientRect();
-  const top = Math.max(0, window.scrollY + rect.top - headerH - 12);
+  // A pinned toolbar's viewport position no longer marks the start of the results.
+  const form = anchor.previousElementSibling;
+  const start = form?.matches('form.arch-filter') && getComputedStyle(anchor).position === 'sticky'
+    ? form.getBoundingClientRect().bottom + parseFloat(getComputedStyle(anchor).marginTop)
+    : anchor.getBoundingClientRect().top;
+  const top = Math.max(0, window.scrollY + start - headerH - 12);
   window.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
   if (!anchor.hasAttribute('tabindex')) {
     anchor.setAttribute('tabindex', '-1');

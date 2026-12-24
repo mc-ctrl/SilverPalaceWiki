@@ -43,6 +43,57 @@ function initMobileDrawer(): void {
   });
 }
 
+function initSidebar(): void {
+  const toggle = document.querySelector<HTMLButtonElement>('.sidebar-toggle');
+  if (!toggle) return;
+  const root = document.documentElement;
+  const sync = () => toggle.setAttribute('aria-expanded', String(root.dataset.sidebar !== 'collapsed'));
+  sync();
+  toggle.addEventListener('click', () => {
+    root.dataset.sidebar = root.dataset.sidebar === 'collapsed' ? 'expanded' : 'collapsed';
+    sync();
+    try { localStorage.setItem('wiki-sidebar', root.dataset.sidebar); } catch {}
+  });
+}
+
+function initBackToTop(): void {
+  const button = document.querySelector<HTMLButtonElement>('.back-to-top');
+  if (!button) return;
+  const sync = () => {
+    const hidden = window.scrollY < window.innerHeight;
+    if (button.hidden !== hidden) button.hidden = hidden;
+  };
+  sync();
+  window.addEventListener('scroll', sync, { passive: true });
+  window.addEventListener('resize', sync);
+  button.addEventListener('click', () => {
+    document.querySelector<HTMLElement>('.site-header')?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  });
+}
+
+function initFilterShortcuts(): void {
+  document.querySelectorAll<HTMLElement>('form.arch-filter + .filter-toolbar').forEach(toolbar => {
+    const form = toolbar.previousElementSibling as HTMLFormElement;
+    const meta = toolbar.querySelector('.filter-toolbar__meta');
+    if (!meta) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'filter-reset-btn filter-return';
+    button.dataset.i18n = 'backToFiltersLabel';
+    button.textContent = window.__wikiI18n?.ui.backToFiltersLabel || '返回筛选区';
+    button.addEventListener('click', () => {
+      form.querySelector<HTMLElement>('input:not([type="hidden"]), select')?.focus({ preventScroll: true });
+      form.scrollIntoView({ block: 'start' });
+    });
+    meta.append(button);
+    const observer = new IntersectionObserver(([entry]) => {
+      button.classList.toggle('is-visible', !entry.isIntersecting);
+    });
+    observer.observe(form);
+  });
+}
+
 function initThemeToggle(): void {
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.theme-toggle'));
   if (buttons.length === 0) return;
@@ -233,6 +284,9 @@ if (!window.__wikiShellInit) {
   initSectionNav();
   initAppleShortcuts();
   initMobileDrawer();
+  initSidebar();
+  initBackToTop();
+  initFilterShortcuts();
   initThemeToggle();
   initLangMenu();
   initSearchModal();
