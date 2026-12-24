@@ -3,6 +3,16 @@
   "repoUrl": "https://github.com/mc-ctrl/SilverPalaceWiki",
   "versions": [
     {
+      "version": "1.0.0.41",
+      "anchor": "v-1-0-0-41",
+      "dateFrom": "2026-12-24",
+      "dateTo": "2026-12-24",
+      "headline": {
+        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线和三处高危人员的敌方编成。",
+        "en": "Updated The Last Leaf’s Addenda pity pool, the Tiers of Hardship route and three Perilous Personage encounters for Release 1.0.0.41."
+      }
+    },
+    {
       "version": "1.0.0.36",
       "anchor": "v-1-0-0-36",
       "dateFrom": "2026-12-21",
@@ -64,6 +74,95 @@
     }
   ],
   "entries": [
+    {
+      "id": "2026-12-24-fafb3bf",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-24",
+      "type": "data",
+      "modules": [
+        "equipment",
+        "hotel",
+        "city-affairs",
+        "items",
+        "reactor",
+        "guides",
+        "characters",
+        "commissions",
+        "enemies",
+        "achievements",
+        "dungeons",
+        "abyss",
+        "sparrow-mail",
+        "tutorials"
+      ],
+      "title": {
+        "zh": "《最后一叶》保底池加入双暴，「窃语与秘辛」难度Ⅲ缩短至 12 步",
+        "en": "The Last Leaf gains both CRIT stats in its pity pool, and Tiers of Hardship III drops to 12 steps"
+      },
+      "summary": {
+        "zh": "1 至 5 星《最后一叶》的附记保底池新增暴击率和暴击伤害，移除固定攻击力和破势伤害。固定攻击力仍可从常规池抽取。",
+        "en": "At every rarity, The Last Leaf’s Addenda pity pool now offers CRIT Rate and CRIT DMG in place of flat ATK and Break DMG. Flat ATK remains available from the regular pool."
+      },
+      "highlights": [
+        {
+          "zh": "「窃语与秘辛」难度Ⅲ（Lv.50）首次和重复挑战都在第 12 步结束，取消第 13 步的第二场首领战。中英文机制导论已同步更新。",
+          "en": "First clears and repeat runs of Tiers of Hardship III (Lv. 50) now end at step 12, removing the second boss fight at step 13. Both editions of the mechanics guide reflect this change."
+        },
+        {
+          "zh": "「侦破高危人员」中，两处遭遇的蜡尸由各 2 只增至 14 只和 7 只，另一处的 10 名蜡封人·男性改为 9 只蜡尸。",
+          "en": "In Perilous Personage, two encounters that each had 2 Waxghouls now have 14 and 7 respectively. A third replaces 10 male Waxbound with 9 Waxghouls."
+        },
+        {
+          "zh": "雾宁和海基的本性材料在简体中文中统一称为「侦探的特质」。稳定剂的获取途径移除了「城中漫游」。",
+          "en": "Munin’s and Hugin’s Psyche materials now share the name “侦探的特质” in Simplified Chinese. City Roaming has been removed from the listed sources for Stabiliser."
+        },
+        {
+          "zh": "反应釜和物品页的四条简中联动说明已改用搭配材料名（金托帕、电气石、异火盐、沥青铀）。同步更新日语敌人名称、委托与教程用语，以及韩语和泰语邮件文案。",
+          "en": "Four Simplified Chinese descriptions in the Reactor and Items now name the required materials. Japanese enemy names, commission text and tutorials have also been updated, along with Korean and Thai Sparrow Mail text."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "fafb3bf4dd03c0f461b6fcad0e8b2c1c77295f88",
+          "short": "fafb3bf",
+          "committedAt": "2026-12-24T17:28:56+08:00"
+        }
+      ],
+      "links": [
+        {
+          "href": "/equipment/main/009/",
+          "label": {
+            "zh": "最后一叶",
+            "en": "The Last Leaf"
+          }
+        },
+        {
+          "href": "/hotel/tiers/",
+          "label": {
+            "zh": "层级与掉落",
+            "en": "Tiers & Drops"
+          }
+        },
+        {
+          "href": "/city-affairs/perilous/",
+          "label": {
+            "zh": "侦破高危人员",
+            "en": "Perilous Personage"
+          }
+        },
+        {
+          "href": "/reactor/",
+          "moduleKey": "reactor"
+        },
+        {
+          "href": "/items/21308001/",
+          "label": {
+            "zh": "稳定剂",
+            "en": "Stabiliser"
+          }
+        }
+      ]
+    },
     {
       "id": "2026-12-22-motive-enigma-resolution",
       "gameVersion": "1.0.0.36",
@@ -1357,6 +1456,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "1ffff386e14090316582dcf9953201dc0c5616ef",
+      "short": "1ffff38",
+      "reason": "Changelog sync commit only"
+    },
     {
       "hash": "d8dea7a82dc83535aa3d0d73db29af1b62201e7f",
       "short": "d8dea7a",
