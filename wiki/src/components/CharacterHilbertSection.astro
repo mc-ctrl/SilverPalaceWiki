@@ -400,7 +400,7 @@ const hilbertAssistPayload = {
         <summary>
           <span {...attackLbls.title.attrs}>{attackLbls.title.text}</span> ({sk.attacks.length})
         </summary>
-        <p {...attackLbls.note.attrs}>{attackLbls.note.text}</p>
+        {attackLbls.notes.map(note => <p {...note.attrs}>{note.text}</p>)}
         <p class="hilbert-attack-addendum" {...hilbertNoteAddendumBind.attrs}>
           {hilbertNoteAddendumBind.text}
         </p>
@@ -460,6 +460,9 @@ const hilbertAssistPayload = {
                     </td>
                     <td>{a.stagger}</td>
                     <td>×{Number(a.pursuit.toFixed(6))}</td>
+                    <td>{a.counterattack}</td>
+                    <td>{a.weak_increase_ms ?? <span {...attackLbls.unset.attrs}>{attackLbls.unset.text}</span>}</td>
+                    <td>{a.valid_hit_sec}</td>
                     <td>
                       {growthBind ? (
                         <span class="hilbert-scale-pill" {...growthBind.attrs}>{growthBind.text}</span>

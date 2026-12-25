@@ -73,7 +73,7 @@ const EN_PACK: HilbertLocalePack = {
   embeddedHot: "Skill HoT {min}%–{max}% caster's Max HP (+{fmin}–{fmax}), {dur}s",
   superArmor: 'Super Armor',
   hilbertAttackNoteAddendum:
-    "Hilbert's Hotel note: Each hit scales with the linked regular skill level shown in the last column (rows marked Fixed Lv.1 do not scale with skill level). Backstage assist casts do not generate regular bleed drops in Hilbert's Hotel; temporary drop values shown are base skill values.",
+    "Hilbert's Hotel note: Each hit scales with the linked regular skill level shown in the last column (rows marked Fixed Lv.1 do not scale with skill level). Backstage assist casts do not generate regular bleed drops in Hilbert's Hotel; reactor energy values shown are base skill values.",
   anomalies: {
     intro_copied_from_ultimate:
       'In-game Assist description currently reuses this character’s normal Ultimate text and omits the actual Hotel-exclusive bonus shown above.',
@@ -147,7 +147,7 @@ const ZH_PACK: HilbertLocalePack = {
   embeddedHot: '常规技能持续治疗：施法者最大生命 {min}%–{max}%（+{fmin}–{fmax}），持续 {dur}s',
   superArmor: '附带霸体',
   hilbertAttackNoteAddendum:
-    '希尔伯特旅馆补充：各攻击段的倍率与元素累积随末列标注的常规技能等级成长（标为“固定 Lv.1”的条目不随技能升级成长）；此外后台协战位在旅馆中不按常规产出出血液滴，表中临时液滴仅列技能原始基础值。',
+    '希尔伯特旅馆补充：各攻击段的倍率与谐振值随末列标注的常规技能等级成长（标为“固定 Lv.1”的条目不随技能升级成长）；此外后台协战位在旅馆中不按常规产出出血液滴，表中反应釜能量仅列技能原始基础值。',
   anomalies: {
     intro_copied_from_ultimate:
       '游戏内协战技文案直接复用了常规绝技说明，未写明上方实际生效的旅馆专属额外增益。',
@@ -221,7 +221,7 @@ const ZHTW_PACK: HilbertLocalePack = {
   embeddedHot: '常規技能持續治療：施法者最大生命 {min}%–{max}%（+{fmin}–{fmax}），持續 {dur}s',
   superArmor: '附帶霸體',
   hilbertAttackNoteAddendum:
-    '希爾伯特旅館補充：各攻擊段的倍率與元素累積隨末列標註的常規技能等級成長（標為「固定 Lv.1」的條目不隨技能升級成長）；此外後台協戰位在旅館中不按常規產出出血液滴，表中臨時液滴僅列技能原始基礎值。',
+    '希爾伯特旅館補充：各攻擊段的倍率與諧振值隨末列標註的常規技能等級成長（標為「固定 Lv.1」的條目不隨技能升級成長）；此外後台協戰位在旅館中不按常規產出出血液滴，表中反應釜能量僅列技能原始基礎值。',
   anomalies: {
     intro_copied_from_ultimate:
       '遊戲內協戰技文案直接複用了常規絕技說明，未寫明上方實際生效的旅館專屬額外增益。',
@@ -295,7 +295,7 @@ const JA_PACK: HilbertLocalePack = {
   embeddedHot: '通常スキル継続回復：発動者最大HP {min}%–{max}%（+{fmin}–{fmax}）、{dur}秒',
   superArmor: 'スーパーアーマー付',
   hilbertAttackNoteAddendum:
-    'ヒルベルトホテル補足：各ヒットの倍率と元素蓄積は最終列の参照先通常スキルLvに応じて成長します（Lv.1固定表記の行はスキルLv非連動）。またホテルでは控え協戦枠の通常の出血液滴生成が抑制されるため、表内の一時液滴はスキル本来の基礎値です。',
+    'ヒルベルトホテル補足：各ヒットの倍率と共振値は最終列の参照先通常スキルLvに応じて成長します（Lv.1固定表記の行はスキルLv非連動）。またホテルでは控え協戦枠の通常の出血液滴生成が抑制されるため、表内のリアクターエネルギーはスキル本来の基礎値です。',
   anomalies: {
     ...EN_PACK.anomalies,
     intro_copied_from_ultimate:
@@ -370,7 +370,7 @@ const KO_PACK: HilbertLocalePack = {
   embeddedHot: '일반 스킬 지속 회복: 시전자 최대 HP {min}%–{max}% (+{fmin}–{fmax}), {dur}초',
   superArmor: '슈퍼아머 포함',
   hilbertAttackNoteAddendum:
-    '힐베르트 호텔 참고: 각 타격의 배율과 원소 축적은 마지막 열에 표기된 연동 일반 스킬 레벨에 따라 성장합니다(Lv.1 고정 항목은 스킬 레벨 미연동). 또한 호텔에서는 대기 지원 슬롯의 일반 출혈 액적 생성이 억제되므로 표의 임시 액적은 스킬 원래 기초값입니다.',
+    '힐베르트 호텔 참고: 각 타격의 배율과 공명 수치은 마지막 열에 표기된 연동 일반 스킬 레벨에 따라 성장합니다(Lv.1 고정 항목은 스킬 레벨 미연동). 또한 호텔에서는 대기 지원 슬롯의 일반 출혈 액적 생성이 억제되므로 표의 반응기 에너지은 스킬 원래 기초값입니다.',
   anomalies: {
     ...EN_PACK.anomalies,
     intro_copied_from_ultimate:

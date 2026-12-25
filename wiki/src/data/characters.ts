@@ -59,6 +59,9 @@ export interface SkillAttack {
   stun_ailment: number;
   stagger: number;
   pursuit: number;
+  counterattack: number;
+  weak_increase_ms: number | null;
+  valid_hit_sec: number;
 }
 
 export interface CharacterSkill {

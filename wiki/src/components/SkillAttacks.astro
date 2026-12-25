@@ -13,12 +13,12 @@ interface Props {
   labels: ReturnType<typeof attackLabels>;
   initialLevel?: number;
 }
-const { skill, labels: { title, note, headings, names, anomalyNote, anomalyTitleAttrs }, initialLevel = 1 } = Astro.props;
+const { skill, labels: { title, notes, unset, headings, names, anomalyNote, anomalyTitleAttrs }, initialLevel = 1 } = Astro.props;
 const initIdx = Math.max(0, initialLevel - 1);
 ---
 <details class="skill-matrix-drawer skill-attacks">
   <summary><span {...title.attrs}>{title.text}</span> ({skill.attacks.length})</summary>
-  <p {...note.attrs}>{note.text}</p>
+  {notes.map(note => <p {...note.attrs}>{note.text}</p>)}
   {anomalyNote && <p class="notice-callout notice-callout--warn attack-anomaly-note" {...anomalyNote.attrs}>{anomalyNote.text}</p>}
   <div class="attack-scroll">
     <table class="attr-table">
@@ -40,6 +40,9 @@ const initIdx = Math.max(0, initialLevel - 1);
               <td data-buildup class={buildupInvalid ? 'attack-val-anomaly' : undefined} {...(buildupInvalid ? anomalyTitleAttrs : {})}>{formatAttackBuildup(buildupVal)}</td>
               <td>{a.stagger}</td>
               <td>×{Number(a.pursuit.toFixed(6))}</td>
+              <td>{a.counterattack}</td>
+              <td>{a.weak_increase_ms ?? <span {...unset.attrs}>{unset.text}</span>}</td>
+              <td>{a.valid_hit_sec}</td>
             </tr>
           );
         })}
