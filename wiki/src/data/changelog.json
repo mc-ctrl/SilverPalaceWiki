@@ -6,10 +6,10 @@
       "version": "1.0.0.41",
       "anchor": "v-1-0-0-41",
       "dateFrom": "2026-12-24",
-      "dateTo": "2026-12-24",
+      "dateTo": "2026-12-25",
       "headline": {
-        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线和三处高危人员的敌方编成。",
-        "en": "Updated The Last Leaf’s Addenda pity pool, the Tiers of Hardship route and three Perilous Personage encounters for Release 1.0.0.41."
+        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线与高危人员编成，并补齐敌人基础属性、固有机制与历练/假想实验战斗数值面板。",
+        "en": "Synced Release 1.0.0.41 (The Last Leaf’s Addenda pity pool, Tiers of Hardship route and Perilous Personage encounters) and added enemy base stats, inherent combat traits and full battle stat panels across Challenges and Thought Experiment."
       }
     },
     {
@@ -74,6 +74,78 @@
     }
   ],
   "entries": [
+    {
+      "id": "2026-12-25-f75362a",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-25",
+      "type": "feature",
+      "modules": [
+        "enemies",
+        "dungeons",
+        "abyss",
+        "hotel"
+      ],
+      "title": {
+        "zh": "补齐敌人基础属性与破韧机制，历练和假想实验上线完整战斗数值面板",
+        "en": "Enemy base stats, combat traits and full battle stat panels for Challenges and Thought Experiment"
+      },
+      "summary": {
+        "zh": "敌人图鉴现已接入 1–120 级生命、攻击与防御成长模拟，并重整晕眩、体型、抗性与破韧参数；历练与假想实验详情页同步展示各波敌人的实战数值面板。",
+        "en": "Enemy pages now include a Lv. 1–120 HP, ATK and DEF simulator alongside reworked Stun, size, resistance and break mechanics. Challenge and Thought Experiment pages now show full combat stat panels for each enemy wave."
+      },
+      "highlights": [
+        {
+          "zh": "89 名公开敌人支持 1–120 级自由模拟，并可切换「面板整数」与「计算原值」精度；含多套实战配置的敌人（如蜡封人·男性）可在顶部下拉切换变体，暂缺基础属性的 13 名敌人保留抗性与固有特性。",
+          "en": "89 public enemies support free Lv. 1–120 simulation with Panel and Exact value modes. Enemies with alternate encounter profiles (such as Waxbound: Male) offer a variant selector, while the 13 entries awaiting base stats retain their resistances and inherent traits."
+        },
+        {
+          "zh": "敌人详情页新增「破韧与谐振参数」与重整后的「固有特性与破韧机制」分区，清晰列出韧性极值、最大眩晕值、等分踉跄次数、谐振抗性与元素异常阈值，以及脱击回退延迟、回退速率、免疫默认牵引、常态减伤、处决冷却缩时与常规物理抗性。",
+          "en": "Enemy pages add a Break & Resonance Parameters section and a reworked Inherent Traits & Break Mechanics table covering extreme Tenacity, Max Stun, Stagger triggers, Resonance resistance, anomaly thresholds, Stun recovery delay and speed, pull immunity, unstunned damage reduction, execution cooldown reduction and standard physical resistance."
+        },
+        {
+          "zh": "历练全部 156 关与假想实验全部 44 个房间均已补齐敌怪 8 项实战数值，自动合并属性与机制一致的同名敌怪，按需高亮免疫牵引、常态减伤与异常回退速率等关键机制，并支持展开查看精确原值与倍率来源。",
+          "en": "All 156 Challenges and 44 Thought Experiment rooms now display 8 calculated combat stats per enemy, merge identical encounters into cleaner cards, surface key combat alerts (such as pull immunity and unstunned damage reduction) and offer an expandable exact-value breakdown."
+        },
+        {
+          "zh": "修复假想实验课题一 2-1 与希尔伯特旅馆部分战斗事件的敌人图鉴跳转错链，确保关卡与事件卡准确指向对应敌人条目。",
+          "en": "Fixed misdirected enemy links in Thought Experiment Topic I 2-1 and Hilbert’s Hotel battle events so encounter cards route to the right enemy entry."
+        }
+      ],
+      "links": [
+        {
+          "href": "/enemies/",
+          "moduleKey": "enemies"
+        },
+        {
+          "href": "/enemies/42011/",
+          "label": {
+            "zh": "蜡封人·男性",
+            "en": "Waxbound: Male"
+          }
+        },
+        {
+          "href": "/dungeons/201011/",
+          "label": {
+            "zh": "历练战斗面板",
+            "en": "Challenge battle panel"
+          }
+        },
+        {
+          "href": "/abyss/1000/",
+          "label": {
+            "zh": "假想实验课题一",
+            "en": "Thought Experiment I"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "hash": "f75362a300310a5c80952358c6c0de68f1eb32a3",
+          "short": "f75362a",
+          "committedAt": "2026-12-25T14:17:45+08:00"
+        }
+      ]
+    },
     {
       "id": "2026-12-24-798769f",
       "gameVersion": "1.0.0.41",
@@ -323,9 +395,26 @@
         }
       ],
       "links": [
-        { "href": "/motives/", "moduleKey": "motives" },
-        { "href": "/motives/12031001/#motive-skins-section", "moduleKey": "motives", "label": { "zh": "硬币之谜", "en": "The Coin Mystery" } },
-        { "href": "/motives/12051001/", "moduleKey": "motives", "label": { "zh": "镜中你我之谜", "en": "The Doppelganger Mystery" } }
+        {
+          "href": "/motives/",
+          "moduleKey": "motives"
+        },
+        {
+          "href": "/motives/12031001/#motive-skins-section",
+          "moduleKey": "motives",
+          "label": {
+            "zh": "硬币之谜",
+            "en": "The Coin Mystery"
+          }
+        },
+        {
+          "href": "/motives/12051001/",
+          "moduleKey": "motives",
+          "label": {
+            "zh": "镜中你我之谜",
+            "en": "The Doppelganger Mystery"
+          }
+        }
       ],
       "commits": [
         {
@@ -371,9 +460,18 @@
         }
       ],
       "links": [
-        { "href": "/tutorials/", "moduleKey": "tutorials" },
-        { "href": "/tutorials/200625/#step-2006252", "moduleKey": "tutorials" },
-        { "href": "/tutorials/200012/", "moduleKey": "tutorials" }
+        {
+          "href": "/tutorials/",
+          "moduleKey": "tutorials"
+        },
+        {
+          "href": "/tutorials/200625/#step-2006252",
+          "moduleKey": "tutorials"
+        },
+        {
+          "href": "/tutorials/200012/",
+          "moduleKey": "tutorials"
+        }
       ],
       "commits": [
         {
@@ -414,8 +512,14 @@
         }
       ],
       "links": [
-        { "href": "/characters/", "moduleKey": "characters" },
-        { "href": "/characters/1505/#char-persona", "moduleKey": "characters" }
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        },
+        {
+          "href": "/characters/1505/#char-persona",
+          "moduleKey": "characters"
+        }
       ],
       "commits": [
         {
@@ -463,10 +567,22 @@
         }
       ],
       "links": [
-        { "href": "/equipment/", "moduleKey": "equipment" },
-        { "href": "/items/", "moduleKey": "items" },
-        { "href": "/characters/", "moduleKey": "characters" },
-        { "href": "/guides/", "moduleKey": "guides" }
+        {
+          "href": "/equipment/",
+          "moduleKey": "equipment"
+        },
+        {
+          "href": "/items/",
+          "moduleKey": "items"
+        },
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        },
+        {
+          "href": "/guides/",
+          "moduleKey": "guides"
+        }
       ],
       "commits": [
         {
@@ -503,7 +619,10 @@
         }
       ],
       "links": [
-        { "href": "/characters/", "moduleKey": "characters" }
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        }
       ],
       "commits": [
         {
@@ -551,10 +670,22 @@
         }
       ],
       "links": [
-        { "href": "/characters/", "moduleKey": "characters" },
-        { "href": "/motives/", "moduleKey": "motives" },
-        { "href": "/items/", "moduleKey": "items" },
-        { "href": "/guides/", "moduleKey": "guides" }
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        },
+        {
+          "href": "/motives/",
+          "moduleKey": "motives"
+        },
+        {
+          "href": "/items/",
+          "moduleKey": "items"
+        },
+        {
+          "href": "/guides/",
+          "moduleKey": "guides"
+        }
       ],
       "commits": [
         {
@@ -603,10 +734,22 @@
         }
       ],
       "links": [
-        { "href": "/dungeons/", "moduleKey": "dungeons" },
-        { "href": "/abyss/", "moduleKey": "abyss" },
-        { "href": "/enemies/", "moduleKey": "enemies" },
-        { "href": "/items/", "moduleKey": "items" }
+        {
+          "href": "/dungeons/",
+          "moduleKey": "dungeons"
+        },
+        {
+          "href": "/abyss/",
+          "moduleKey": "abyss"
+        },
+        {
+          "href": "/enemies/",
+          "moduleKey": "enemies"
+        },
+        {
+          "href": "/items/",
+          "moduleKey": "items"
+        }
       ],
       "commits": [
         {
@@ -645,7 +788,13 @@
         }
       ],
       "links": [
-        { "href": "/changelog/", "label": { "zh": "更新日志", "en": "Changelog" } }
+        {
+          "href": "/changelog/",
+          "label": {
+            "zh": "更新日志",
+            "en": "Changelog"
+          }
+        }
       ],
       "commits": [
         {
@@ -696,10 +845,31 @@
         }
       ],
       "links": [
-        { "href": "/hotel/", "moduleKey": "hotel" },
-        { "href": "/hotel/tiers/", "label": { "zh": "层级与掉落", "en": "Tiers & Drops" } },
-        { "href": "/hotel/events/", "label": { "zh": "旅馆事件", "en": "Hotel Events" } },
-        { "href": "/hotel/rewards/", "label": { "zh": "奖励与规则", "en": "Rewards & Rules" } }
+        {
+          "href": "/hotel/",
+          "moduleKey": "hotel"
+        },
+        {
+          "href": "/hotel/tiers/",
+          "label": {
+            "zh": "层级与掉落",
+            "en": "Tiers & Drops"
+          }
+        },
+        {
+          "href": "/hotel/events/",
+          "label": {
+            "zh": "旅馆事件",
+            "en": "Hotel Events"
+          }
+        },
+        {
+          "href": "/hotel/rewards/",
+          "label": {
+            "zh": "奖励与规则",
+            "en": "Rewards & Rules"
+          }
+        }
       ],
       "commits": [
         {
@@ -714,7 +884,12 @@
       "gameVersion": "1.0.0.36",
       "date": "2026-12-21",
       "type": "feature",
-      "modules": ["city-affairs", "characters", "enemies", "achievements"],
+      "modules": [
+        "city-affairs",
+        "characters",
+        "enemies",
+        "achievements"
+      ],
       "title": {
         "zh": "城中动向「万能事务」新增 37 个关卡详情页与侦破高危升级",
         "en": "City Affairs Adds 37 Stage Detail Pages & Perilous Personage Upgrade"
@@ -738,10 +913,34 @@
         }
       ],
       "links": [
-        { "href": "/city-affairs/scarlet-gambit/", "label": { "zh": "红藤秘弈", "en": "Scarlet Gambit" } },
-        { "href": "/city-affairs/coffeehouse/", "label": { "zh": "咖啡工坊", "en": "Coffeehouse" } },
-        { "href": "/city-affairs/equestrian/", "label": { "zh": "皇家骑术", "en": "Royal Equestrian" } },
-        { "href": "/city-affairs/perilous/", "label": { "zh": "侦破高危人员", "en": "Perilous Personage" } }
+        {
+          "href": "/city-affairs/scarlet-gambit/",
+          "label": {
+            "zh": "红藤秘弈",
+            "en": "Scarlet Gambit"
+          }
+        },
+        {
+          "href": "/city-affairs/coffeehouse/",
+          "label": {
+            "zh": "咖啡工坊",
+            "en": "Coffeehouse"
+          }
+        },
+        {
+          "href": "/city-affairs/equestrian/",
+          "label": {
+            "zh": "皇家骑术",
+            "en": "Royal Equestrian"
+          }
+        },
+        {
+          "href": "/city-affairs/perilous/",
+          "label": {
+            "zh": "侦破高危人员",
+            "en": "Perilous Personage"
+          }
+        }
       ],
       "commits": [
         {
@@ -789,9 +988,24 @@
         }
       ],
       "links": [
-        { "href": "/city-affairs/", "moduleKey": "city-affairs" },
-        { "href": "/city-affairs/exchange/", "label": { "zh": "内幕交换", "en": "Curio Exchange" } },
-        { "href": "/city-affairs/salons/", "label": { "zh": "流动沙龙", "en": "Intel Zone" } }
+        {
+          "href": "/city-affairs/",
+          "moduleKey": "city-affairs"
+        },
+        {
+          "href": "/city-affairs/exchange/",
+          "label": {
+            "zh": "内幕交换",
+            "en": "Curio Exchange"
+          }
+        },
+        {
+          "href": "/city-affairs/salons/",
+          "label": {
+            "zh": "流动沙龙",
+            "en": "Intel Zone"
+          }
+        }
       ],
       "commits": [
         {
@@ -806,7 +1020,13 @@
       "gameVersion": "1.0.0.36",
       "date": "2026-12-21",
       "type": "feature",
-      "modules": ["sparrow-mail", "acquaintances", "characters", "items", "commissions"],
+      "modules": [
+        "sparrow-mail",
+        "acquaintances",
+        "characters",
+        "items",
+        "commissions"
+      ],
       "title": {
         "zh": "新增「雀鸟邮件」模块并拆分「同谋」独立总览大厅",
         "en": "Launched Sparrow Mail & Split Standalone Acquaintances Hub"
@@ -830,8 +1050,14 @@
         }
       ],
       "links": [
-        { "href": "/sparrow-mail/", "moduleKey": "sparrow-mail" },
-        { "href": "/acquaintances/", "moduleKey": "acquaintances" }
+        {
+          "href": "/sparrow-mail/",
+          "moduleKey": "sparrow-mail"
+        },
+        {
+          "href": "/acquaintances/",
+          "moduleKey": "acquaintances"
+        }
       ],
       "commits": [
         {
@@ -846,7 +1072,11 @@
       "gameVersion": "1.0.0.36",
       "date": "2026-12-21",
       "type": "refactor",
-      "modules": ["acquaintances", "characters", "items"],
+      "modules": [
+        "acquaintances",
+        "characters",
+        "items"
+      ],
       "title": {
         "zh": "重构角色档案与送礼指南系统，补齐 27 件礼物物品页反链",
         "en": "Refactored Character Dossiers & Gift Guide with 27-Gift Backlinks"
@@ -866,8 +1096,14 @@
         }
       ],
       "links": [
-        { "href": "/acquaintances/", "moduleKey": "acquaintances" },
-        { "href": "/items/", "moduleKey": "items" }
+        {
+          "href": "/acquaintances/",
+          "moduleKey": "acquaintances"
+        },
+        {
+          "href": "/items/",
+          "moduleKey": "items"
+        }
       ],
       "commits": [
         {
@@ -882,7 +1118,11 @@
       "gameVersion": "1.0.0.36",
       "date": "2026-12-21",
       "type": "data",
-      "modules": ["items", "motives", "characters"],
+      "modules": [
+        "items",
+        "motives",
+        "characters"
+      ],
       "title": {
         "zh": "同步全站数据至公测 1.0.0.36，新增动机逐级回收经验展示",
         "en": "Synced Wiki Data to Release 1.0.0.36 & Added Motive Recovery EXP"
@@ -906,8 +1146,14 @@
         }
       ],
       "links": [
-        { "href": "/motives/", "moduleKey": "motives" },
-        { "href": "/items/", "moduleKey": "items" }
+        {
+          "href": "/motives/",
+          "moduleKey": "motives"
+        },
+        {
+          "href": "/items/",
+          "moduleKey": "items"
+        }
       ],
       "commits": [
         {
@@ -922,7 +1168,9 @@
       "gameVersion": "1.0.0.31",
       "date": "2026-12-20",
       "type": "refactor",
-      "modules": ["equipment"],
+      "modules": [
+        "equipment"
+      ],
       "title": {
         "zh": "重构启示「附记」双池与保底规则展示，全站 12 语对齐官方术语",
         "en": "Refactored Epiphany Dual-Pool Addenda & Aligned 12-Language Official Terms"
@@ -942,7 +1190,10 @@
         }
       ],
       "links": [
-        { "href": "/equipment/", "moduleKey": "equipment" }
+        {
+          "href": "/equipment/",
+          "moduleKey": "equipment"
+        }
       ],
       "commits": [
         {
@@ -957,7 +1208,9 @@
       "gameVersion": "1.0.0.31",
       "date": "2026-12-20",
       "type": "refactor",
-      "modules": ["commissions"],
+      "modules": [
+        "commissions"
+      ],
       "title": {
         "zh": "重构委托模块分组排序与任务链导航（198 公开 / 36 归档）",
         "en": "Refactored Commissions Grouping, Ordering & Quest-Chain Navigation"
@@ -977,7 +1230,10 @@
         }
       ],
       "links": [
-        { "href": "/commissions/", "moduleKey": "commissions" }
+        {
+          "href": "/commissions/",
+          "moduleKey": "commissions"
+        }
       ],
       "commits": [
         {
@@ -992,7 +1248,11 @@
       "gameVersion": "1.0.0.31",
       "date": "2026-12-20",
       "type": "refactor",
-      "modules": ["hotel", "items", "equipment"],
+      "modules": [
+        "hotel",
+        "items",
+        "equipment"
+      ],
       "title": {
         "zh": "重构旅馆礼宾卡实装筛选与物品装备镜像聚合（精简 1,332 冗余页）",
         "en": "Curated Hotel Privilege Cards & Collapsed 1,332 Duplicate Equipment Item Pages"
@@ -1012,8 +1272,17 @@
         }
       ],
       "links": [
-        { "href": "/hotel/blessings/", "label": { "zh": "礼宾卡", "en": "Privilege Cards" } },
-        { "href": "/items/", "moduleKey": "items" }
+        {
+          "href": "/hotel/blessings/",
+          "label": {
+            "zh": "礼宾卡",
+            "en": "Privilege Cards"
+          }
+        },
+        {
+          "href": "/items/",
+          "moduleKey": "items"
+        }
       ],
       "commits": [
         {
@@ -1028,7 +1297,12 @@
       "gameVersion": "1.0.0.31",
       "date": "2026-12-19",
       "type": "feature",
-      "modules": ["reactor", "memory-vault", "characters", "items"],
+      "modules": [
+        "reactor",
+        "memory-vault",
+        "characters",
+        "items"
+      ],
       "title": {
         "zh": "新增「反应釜（催化剂）」与「记忆宫殿」两大模块",
         "en": "Launched Reactor (Catalysts) & Memory Vault Modules"
@@ -1052,8 +1326,14 @@
         }
       ],
       "links": [
-        { "href": "/reactor/", "moduleKey": "reactor" },
-        { "href": "/memory-vault/", "moduleKey": "memory-vault" }
+        {
+          "href": "/reactor/",
+          "moduleKey": "reactor"
+        },
+        {
+          "href": "/memory-vault/",
+          "moduleKey": "memory-vault"
+        }
       ],
       "commits": [
         {
@@ -1068,7 +1348,9 @@
       "gameVersion": "1.0.0.31",
       "date": "2026-12-19",
       "type": "refactor",
-      "modules": ["equipment"],
+      "modules": [
+        "equipment"
+      ],
       "title": {
         "zh": "合并装备模块「启示」多星级冗余页（175 → 29 页）",
         "en": "Consolidated Epiphany Multi-Rarity Pages (175 → 29 Pages)"
@@ -1088,7 +1370,10 @@
         }
       ],
       "links": [
-        { "href": "/equipment/", "moduleKey": "equipment" }
+        {
+          "href": "/equipment/",
+          "moduleKey": "equipment"
+        }
       ],
       "commits": [
         {
@@ -1103,7 +1388,9 @@
       "gameVersion": "1.0.0.31",
       "date": "2026-12-19",
       "type": "refactor",
-      "modules": ["equipment"],
+      "modules": [
+        "equipment"
+      ],
       "title": {
         "zh": "合并装备模块「行装」多档位冗余页（1,280 → 64 页）",
         "en": "Consolidated Implement Multi-Tier Pages (1,280 → 64 Pages)"
@@ -1123,7 +1410,10 @@
         }
       ],
       "links": [
-        { "href": "/equipment/", "moduleKey": "equipment" }
+        {
+          "href": "/equipment/",
+          "moduleKey": "equipment"
+        }
       ],
       "commits": [
         {
@@ -1138,7 +1428,10 @@
       "gameVersion": "1.0.0.31",
       "date": "2026-12-18",
       "type": "feature",
-      "modules": ["hotel", "characters"],
+      "modules": [
+        "hotel",
+        "characters"
+      ],
       "title": {
         "zh": "新增希尔伯特旅馆角色档案与协战技系统，接入维基枢纽与开源仓库外链",
         "en": "Added Hilbert's Hotel Character Profiles, Assist Skills & Open-Source Links"
@@ -1162,8 +1455,17 @@
         }
       ],
       "links": [
-        { "href": "/hotel/characters/", "label": { "zh": "旅馆角色与配队", "en": "Hotel Characters & Teams" } },
-        { "href": "/characters/", "moduleKey": "characters" }
+        {
+          "href": "/hotel/characters/",
+          "label": {
+            "zh": "旅馆角色与配队",
+            "en": "Hotel Characters & Teams"
+          }
+        },
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        }
       ],
       "commits": [
         {
@@ -1178,7 +1480,11 @@
       "gameVersion": "1.0.0.31",
       "date": "2026-12-17",
       "type": "data",
-      "modules": ["commissions", "items", "hotel"],
+      "modules": [
+        "commissions",
+        "items",
+        "hotel"
+      ],
       "title": {
         "zh": "升级数据至 1.0.0.31 并正式上线「委托」模块（含 12 语剧情对话）",
         "en": "Synced Data to 1.0.0.31 & Launched Commissions with 12-Language Story Scripts"
@@ -1198,7 +1504,10 @@
         }
       ],
       "links": [
-        { "href": "/commissions/", "moduleKey": "commissions" }
+        {
+          "href": "/commissions/",
+          "moduleKey": "commissions"
+        }
       ],
       "commits": [
         {
@@ -1213,7 +1522,11 @@
       "gameVersion": "1.0.0.28",
       "date": "2026-12-16",
       "type": "data",
-      "modules": ["items", "commissions", "guides"],
+      "modules": [
+        "items",
+        "commissions",
+        "guides"
+      ],
       "title": {
         "zh": "更新全站数据至 1.0.0.28 并修订《数据机制导论》",
         "en": "Synced Data to 1.0.0.28 & Revised Combat Mechanics Guide"
@@ -1233,8 +1546,14 @@
         }
       ],
       "links": [
-        { "href": "/items/", "moduleKey": "items" },
-        { "href": "/guides/mechanics/combat-guide/", "moduleKey": "guides" }
+        {
+          "href": "/items/",
+          "moduleKey": "items"
+        },
+        {
+          "href": "/guides/mechanics/combat-guide/",
+          "moduleKey": "guides"
+        }
       ],
       "commits": [
         {
@@ -1249,7 +1568,9 @@
       "gameVersion": "1.0.0.26",
       "date": "2026-12-16",
       "type": "feature",
-      "modules": ["guides"],
+      "modules": [
+        "guides"
+      ],
       "title": {
         "zh": "《白银之城》数据机制导论升级至 v4.0（公测 1.0.0.26）",
         "en": "Combat Mechanics & Data Guide Upgraded to v4.0 (Release 1.0.0.26)"
@@ -1269,7 +1590,10 @@
         }
       ],
       "links": [
-        { "href": "/guides/mechanics/combat-guide/", "moduleKey": "guides" }
+        {
+          "href": "/guides/mechanics/combat-guide/",
+          "moduleKey": "guides"
+        }
       ],
       "commits": [
         {
@@ -1284,7 +1608,9 @@
       "gameVersion": "1.0.0.25",
       "date": "2026-12-14",
       "type": "fix",
-      "modules": ["guides"],
+      "modules": [
+        "guides"
+      ],
       "title": {
         "zh": "勘误并更新《白银之城》数据机制导论正文与核心图解",
         "en": "Revised Combat Mechanics Guide Chapters & Core Diagrams"
@@ -1300,7 +1626,10 @@
         }
       ],
       "links": [
-        { "href": "/guides/mechanics/combat-guide/", "moduleKey": "guides" }
+        {
+          "href": "/guides/mechanics/combat-guide/",
+          "moduleKey": "guides"
+        }
       ],
       "commits": [
         {
@@ -1315,7 +1644,9 @@
       "gameVersion": "1.0.0.25",
       "date": "2026-12-14",
       "type": "feature",
-      "modules": ["guides"],
+      "modules": [
+        "guides"
+      ],
       "title": {
         "zh": "新增「攻略」模块并上架《白银之城》数据机制导论专栏",
         "en": "Launched Guides Module & Bilingual Combat Mechanics Column"
@@ -1335,8 +1666,17 @@
         }
       ],
       "links": [
-        { "href": "/guides/", "moduleKey": "guides" },
-        { "href": "/guides/mechanics/combat-guide/", "label": { "zh": "数据机制导论", "en": "Combat Mechanics Guide" } }
+        {
+          "href": "/guides/",
+          "moduleKey": "guides"
+        },
+        {
+          "href": "/guides/mechanics/combat-guide/",
+          "label": {
+            "zh": "数据机制导论",
+            "en": "Combat Mechanics Guide"
+          }
+        }
       ],
       "commits": [
         {
@@ -1351,7 +1691,9 @@
       "gameVersion": "1.0.0.25",
       "date": "2026-12-14",
       "type": "fix",
-      "modules": ["characters"],
+      "modules": [
+        "characters"
+      ],
       "title": {
         "zh": "为角色技能隐藏攻击参数增加异常数值兜底与说明提示",
         "en": "Added Anomaly Safeguards for Character Hidden Attack Parameters"
@@ -1371,7 +1713,10 @@
         }
       ],
       "links": [
-        { "href": "/characters/", "moduleKey": "characters" }
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        }
       ],
       "commits": [
         {
@@ -1386,7 +1731,14 @@
       "gameVersion": "1.0.0.25",
       "date": "2026-12-14",
       "type": "data",
-      "modules": ["characters", "motives", "equipment", "items", "dungeons", "hotel"],
+      "modules": [
+        "characters",
+        "motives",
+        "equipment",
+        "items",
+        "dungeons",
+        "hotel"
+      ],
       "title": {
         "zh": "更新全站 Wiki 数据与静态图标资源至游戏版本 1.0.0.25",
         "en": "Synced Wiki Datasets & Visual Assets to Release 1.0.0.25"
@@ -1402,8 +1754,14 @@
         }
       ],
       "links": [
-        { "href": "/characters/", "moduleKey": "characters" },
-        { "href": "/items/", "moduleKey": "items" }
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        },
+        {
+          "href": "/items/",
+          "moduleKey": "items"
+        }
       ],
       "commits": [
         {
@@ -1418,7 +1776,13 @@
       "gameVersion": "1.0.0.17",
       "date": "2026-12-13",
       "type": "fix",
-      "modules": ["dungeons", "equipment", "items", "characters", "achievements"],
+      "modules": [
+        "dungeons",
+        "equipment",
+        "items",
+        "characters",
+        "achievements"
+      ],
       "title": {
         "zh": "按全站审阅报告全面修订历练掉落、多语言、窄屏布局与性能",
         "en": "Sitewide Audit Fixes: Drop Rate Breakdowns, i18n, Mobile Layout & Performance"
@@ -1442,9 +1806,18 @@
         }
       ],
       "links": [
-        { "href": "/dungeons/", "moduleKey": "dungeons" },
-        { "href": "/equipment/", "moduleKey": "equipment" },
-        { "href": "/items/", "moduleKey": "items" }
+        {
+          "href": "/dungeons/",
+          "moduleKey": "dungeons"
+        },
+        {
+          "href": "/equipment/",
+          "moduleKey": "equipment"
+        },
+        {
+          "href": "/items/",
+          "moduleKey": "items"
+        }
       ],
       "commits": [
         {
@@ -1459,7 +1832,9 @@
       "gameVersion": "1.0.0.17",
       "date": "2026-12-12",
       "type": "fix",
-      "modules": ["characters"],
+      "modules": [
+        "characters"
+      ],
       "title": {
         "zh": "修正角色天赋树布局、前置连线关系与技能升级消耗",
         "en": "Fixed Character Talent Tree Layout, Prerequisite Links & Skill Upgrade Costs"
@@ -1479,7 +1854,10 @@
         }
       ],
       "links": [
-        { "href": "/characters/", "moduleKey": "characters" }
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        }
       ],
       "commits": [
         {
@@ -1494,7 +1872,11 @@
       "gameVersion": "1.0.0.17",
       "date": "2026-12-12",
       "type": "feature",
-      "modules": ["characters", "motives", "items"],
+      "modules": [
+        "characters",
+        "motives",
+        "items"
+      ],
       "title": {
         "zh": "上线角色时装展示、动机 7 阶「心谜揭示」背面皮肤与技能详情增强",
         "en": "Added Character Outfits, Motive Breakthrough-7 Flip Skins & Skill Hit Details"
@@ -1518,8 +1900,14 @@
         }
       ],
       "links": [
-        { "href": "/characters/", "moduleKey": "characters" },
-        { "href": "/motives/", "moduleKey": "motives" }
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        },
+        {
+          "href": "/motives/",
+          "moduleKey": "motives"
+        }
       ],
       "commits": [
         {
@@ -1568,11 +1956,26 @@
         }
       ],
       "links": [
-        { "href": "/characters/", "moduleKey": "characters" },
-        { "href": "/motives/", "moduleKey": "motives" },
-        { "href": "/equipment/", "moduleKey": "equipment" },
-        { "href": "/dungeons/", "moduleKey": "dungeons" },
-        { "href": "/hotel/", "moduleKey": "hotel" }
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        },
+        {
+          "href": "/motives/",
+          "moduleKey": "motives"
+        },
+        {
+          "href": "/equipment/",
+          "moduleKey": "equipment"
+        },
+        {
+          "href": "/dungeons/",
+          "moduleKey": "dungeons"
+        },
+        {
+          "href": "/hotel/",
+          "moduleKey": "hotel"
+        }
       ],
       "commits": [
         {
@@ -1589,6 +1992,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "55c8349d6a64e378db0123f667b522ef52a13294",
+      "short": "55c8349",
+      "reason": "Changelog maintenance only"
+    },
     {
       "hash": "ea5a8e525101e505f813200b61b3592f822e4a12",
       "short": "ea5a8e5",
