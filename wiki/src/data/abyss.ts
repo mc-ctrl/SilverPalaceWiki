@@ -2,7 +2,7 @@ import type { Locale } from './i18n';
 import { loadWikiJson, normalizeUeIcon, textOf, type LocalizedText } from './shared';
 import { itemById } from './items';
 import { enemies as enemyList, enemyIds } from './enemies';
-import type { DungeonWaveDevice, EnemyAttributeScale, ScaleStatKey } from './dungeons';
+import type { DungeonEnemyAttributes, DungeonWaveDevice, EnemyAttributeScale } from './dungeons';
 import {
   extractAttributeScale,
   formatScalePercent,
@@ -10,6 +10,10 @@ import {
   getScaleEntries,
   getUniformResistanceValue,
 } from './dungeons';
+import {
+  groupBattleEnemyEntries,
+  resolveEnemyNpcRouteId,
+} from './enemyStats';
 
 export {
   textOf,
@@ -70,15 +74,19 @@ export interface AbyssEnemy {
   Name: LocalizedText;
   IconPath: string | null;
   SpawnDeviceIDs?: number[];
+  InherentAttributeID?: number | null;
+  InherentAttributeSource?: string;
+  InherentMissingReason?: string | null;
+  ArmorID?: number | null;
+  ArmorMissingReason?: string | null;
   Resistances?: Record<string, number>;
-  Attributes?: {
-    stats_available?: boolean;
-    Level: number;
-    ScaleID?: number;
-    ScaleBasisPoints?: Partial<Record<ScaleStatKey, number>>;
-    ScaleFactors?: Partial<Record<ScaleStatKey, string>>;
-    FinalStats: Record<string, number>;
-  };
+  ResistancesBp?: Record<string, number> | null;
+  NormalResBp?: number | null;
+  StunTime?: number | null;
+  StunRecoverTime?: number | null;
+  StunRecoverSpeed?: number | null;
+  InherentParams?: Record<string, unknown> | null;
+  Attributes?: DungeonEnemyAttributes;
 }
 
 export interface AbyssEnemyDataOk {
@@ -86,6 +94,12 @@ export interface AbyssEnemyDataOk {
   BattleFieldID?: number;
   AttributeID?: number;
   AttributeScale?: EnemyAttributeScale;
+  StatsAvailable?: boolean;
+  StatsCoverage?: {
+    all_available: boolean;
+    available_count: number;
+    total_count: number;
+  };
   SpawnDeviceGroupKey?: string;
   Waves: AbyssWave[];
   Enemies: AbyssEnemy[];
@@ -191,17 +205,21 @@ export function roomEnemyName(room: AbyssRoom, npcId: number, lang: Locale): str
   return enemy ? textOf(enemy.Name, lang) || `Enemy ${npcId}` : `Enemy ${npcId}`;
 }
 
-/** 解析深渊波次敌怪的公开敌人原型路由 ID（补齐全部 16 条缺失链接） */
+/** 优先按原型 ArcheTypeID 解析深渊波次敌怪的公开敌人页路由（修复 100201 NPC 30002 -> 30001 错链） */
 export function resolveAbyssNpcRouteId(
   room: AbyssRoom,
   npcId: number,
   explicitArcheTypeId?: number,
 ): number | null {
-  if (enemyIds.has(npcId)) return npcId;
-  if (explicitArcheTypeId != null && enemyIds.has(explicitArcheTypeId)) return explicitArcheTypeId;
-  const entry = roomEnemyEntry(room, npcId);
-  if (entry && enemyIds.has(entry.ArcheTypeID)) return entry.ArcheTypeID;
-  return null;
+  const exactEntry = !isAbyssEnemyDataError(room.EnemyData)
+    ? room.EnemyData.Enemies.find((entry) => entry.NPCID === npcId)
+    : undefined;
+  return resolveEnemyNpcRouteId(
+    npcId,
+    explicitArcheTypeId,
+    exactEntry?.ArcheTypeID,
+    enemyIds,
+  );
 }
 
 const enemyIconById = new Map(enemyList.map((enemy) => [enemy.id, enemy.icon]));
@@ -232,39 +250,7 @@ export interface GroupedAbyssEnemy {
 
 export function groupRoomEnemies(room: AbyssRoom): GroupedAbyssEnemy[] {
   if (isAbyssEnemyDataError(room.EnemyData)) return [];
-  const byKey = new Map<string, GroupedAbyssEnemy>();
-  const ordered: GroupedAbyssEnemy[] = [];
-
-  for (const enemy of room.EnemyData.Enemies) {
-    const zhName = textOf(enemy.Name, 'zh') || `Enemy ${enemy.NPCID}`;
-    const lv = enemy.Attributes?.Level ?? '';
-    const statsSig =
-      enemy.Attributes?.stats_available === false
-        ? 'na'
-        : JSON.stringify(enemy.Attributes?.FinalStats ?? {});
-    const resSig = JSON.stringify(
-      Object.entries(enemy.Resistances ?? {}).sort((a, b) => a[0].localeCompare(b[0])),
-    );
-    const sig = `${zhName}|${lv}|${statsSig}|${resSig}`;
-    const existing = byKey.get(sig);
-    const devIds = enemy.SpawnDeviceIDs ?? [];
-    if (existing) {
-      if (!existing.members.some((m) => m.NPCID === enemy.NPCID)) {
-        existing.members.push(enemy);
-      }
-      for (const d of devIds) {
-        if (!existing.deviceIds.includes(d)) existing.deviceIds.push(d);
-      }
-    } else {
-      const grp: GroupedAbyssEnemy = {
-        primary: enemy,
-        members: [enemy],
-        routeId: resolveAbyssNpcRouteId(room, enemy.NPCID, enemy.ArcheTypeID),
-        deviceIds: [...devIds],
-      };
-      byKey.set(sig, grp);
-      ordered.push(grp);
-    }
-  }
-  return ordered;
+  return groupBattleEnemyEntries(room.EnemyData.Enemies, (enemy) =>
+    resolveAbyssNpcRouteId(room, enemy.NPCID, enemy.ArcheTypeID),
+  );
 }

@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "2.0",
-    "generated_at": "2026-12-24T17:26:05+0800",
+    "generated_at": "2026-12-25T13:21:45+0800",
     "description": "Structured Hilbert Hotel (Wanted Poster) data for Release wiki consumption (12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/p/wproomtable.json (P_WPRoomTable)",
@@ -52869,11 +52869,27 @@
                     "enemies": [
                       {
                         "monster_id": 30010,
-                        "count": 1
+                        "archetype_id": 30010,
+                        "npc_id": 30010,
+                        "count": 1,
+                        "instances": [
+                          {
+                            "npc_id": 30010,
+                            "count": 1
+                          }
+                        ]
                       },
                       {
-                        "monster_id": 30002,
-                        "count": 3
+                        "monster_id": 30001,
+                        "archetype_id": 30001,
+                        "npc_id": 30002,
+                        "count": 3,
+                        "instances": [
+                          {
+                            "npc_id": 30002,
+                            "count": 3
+                          }
+                        ]
                       }
                     ]
                   }
@@ -52920,8 +52936,16 @@
                     "wave_index": 1,
                     "enemies": [
                       {
-                        "monster_id": 30002,
-                        "count": 3
+                        "monster_id": 30001,
+                        "archetype_id": 30001,
+                        "npc_id": 30002,
+                        "count": 3,
+                        "instances": [
+                          {
+                            "npc_id": 30002,
+                            "count": 3
+                          }
+                        ]
                       }
                     ]
                   }
@@ -59970,11 +59994,27 @@
                     "enemies": [
                       {
                         "monster_id": 36008,
-                        "count": 3
+                        "archetype_id": 36008,
+                        "npc_id": 36008,
+                        "count": 3,
+                        "instances": [
+                          {
+                            "npc_id": 36008,
+                            "count": 3
+                          }
+                        ]
                       },
                       {
                         "monster_id": 36007,
-                        "count": 3
+                        "archetype_id": 36007,
+                        "npc_id": 36007,
+                        "count": 3,
+                        "instances": [
+                          {
+                            "npc_id": 36007,
+                            "count": 3
+                          }
+                        ]
                       }
                     ]
                   }
@@ -60024,11 +60064,27 @@
                     "enemies": [
                       {
                         "monster_id": 30003,
-                        "count": 4
+                        "archetype_id": 30003,
+                        "npc_id": 30003,
+                        "count": 4,
+                        "instances": [
+                          {
+                            "npc_id": 30003,
+                            "count": 4
+                          }
+                        ]
                       },
                       {
                         "monster_id": 30001,
-                        "count": 2
+                        "archetype_id": 30001,
+                        "npc_id": 30001,
+                        "count": 2,
+                        "instances": [
+                          {
+                            "npc_id": 30001,
+                            "count": 2
+                          }
+                        ]
                       }
                     ]
                   },
@@ -60037,11 +60093,27 @@
                     "enemies": [
                       {
                         "monster_id": 30010,
-                        "count": 1
+                        "archetype_id": 30010,
+                        "npc_id": 30010,
+                        "count": 1,
+                        "instances": [
+                          {
+                            "npc_id": 30010,
+                            "count": 1
+                          }
+                        ]
                       },
                       {
                         "monster_id": 30003,
-                        "count": 2
+                        "archetype_id": 30003,
+                        "npc_id": 30003,
+                        "count": 2,
+                        "instances": [
+                          {
+                            "npc_id": 30003,
+                            "count": 2
+                          }
+                        ]
                       }
                     ]
                   }

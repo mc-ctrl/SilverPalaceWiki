@@ -9,6 +9,10 @@ import {
   ITEM_SOURCE_TO_DUNGEON_GROUP,
   formatLocaleNumber,
 } from './dungeonStrings';
+import {
+  groupBattleEnemyEntries,
+  resolveEnemyNpcRouteId,
+} from './enemyStats';
 
 export { textOf, DUNGEON_STRINGS, ITEM_SOURCE_TO_DUNGEON_GROUP, formatLocaleNumber };
 
@@ -121,15 +125,55 @@ export interface DungeonBattleTarget {
   Text: LocalizedText;
 }
 
-export type ScaleStatKey = 'HP' | 'ATK' | 'DEF' | 'Tenacity' | 'MaxStun' | 'Stagger';
+export type ScaleStatKey =
+  | 'HP'
+  | 'ATK'
+  | 'DEF'
+  | 'Tenacity'
+  | 'MaxStun'
+  | 'Stagger'
+  | 'ResonanceRes'
+  | 'ResonanceThreshold';
 
 export interface EnemyAttributeScale {
   ScaleID: number;
+  RequestedScaleID?: number;
+  EffectiveScaleID?: number;
+  ScaleAttributeID?: number | null;
   Source?: string;
   SourceTable?: string | null;
+  ScaleResolved?: boolean;
+  ScaleWarning?: string | null;
+  ZeroScaleFields?: string[];
   HasNonDefault: boolean;
   BasisPoints: Record<ScaleStatKey, number>;
   Factors: Record<ScaleStatKey, string>;
+}
+
+export interface DungeonEnemyAttributes {
+  stats_available?: boolean;
+  FightAttributeID?: number | null;
+  FightAttributeSource?: string;
+  GrowthID?: number | null;
+  RequestedLevelID?: number;
+  EffectiveLevelID?: number;
+  LevelSource?: string;
+  WorldLevel?: number | null;
+  Level: number | null;
+  LevelAmbiguousReason?: string | null;
+  ScaleID?: number;
+  RequestedScaleID?: number;
+  EffectiveScaleID?: number;
+  ScaleSource?: string;
+  ScaleResolved?: boolean;
+  ScaleWarning?: string | null;
+  ScaleBasisPoints?: Partial<Record<ScaleStatKey, number>>;
+  ScaleFactors?: Partial<Record<ScaleStatKey, string>>;
+  StaggerTriggerCount?: number | null;
+  BaseStats?: Partial<Record<ScaleStatKey, number>> | null;
+  FinalStatsExact?: Record<string, number>;
+  FinalStats: Record<string, number>;
+  MissingReason?: string | null;
 }
 
 export interface DungeonEnemy {
@@ -138,15 +182,19 @@ export interface DungeonEnemy {
   Name: LocalizedText;
   IconPath: string | null;
   SpawnDeviceIDs?: number[];
+  InherentAttributeID?: number | null;
+  InherentAttributeSource?: string;
+  InherentMissingReason?: string | null;
+  ArmorID?: number | null;
+  ArmorMissingReason?: string | null;
   Resistances?: Record<string, number>;
-  Attributes?: {
-    stats_available?: boolean;
-    Level: number;
-    ScaleID?: number;
-    ScaleBasisPoints?: Partial<Record<ScaleStatKey, number>>;
-    ScaleFactors?: Partial<Record<ScaleStatKey, string>>;
-    FinalStats: Record<string, number>;
-  };
+  ResistancesBp?: Record<string, number> | null;
+  NormalResBp?: number | null;
+  StunTime?: number | null;
+  StunRecoverTime?: number | null;
+  StunRecoverSpeed?: number | null;
+  InherentParams?: Record<string, unknown> | null;
+  Attributes?: DungeonEnemyAttributes;
 }
 
 export interface DungeonWaveDeviceMember {
@@ -207,6 +255,11 @@ export interface DungeonBattleOk {
   AttributeID?: number;
   AttributeScale?: EnemyAttributeScale;
   StatsAvailable?: boolean;
+  StatsCoverage?: {
+    all_available: boolean;
+    available_count: number;
+    total_count: number;
+  };
   Waves: DungeonWave[];
   Enemies: DungeonEnemy[];
   _error?: undefined;
@@ -387,17 +440,19 @@ export function battleEnemyName(battle: DungeonBattleOk, npcId: number, lang: Lo
   return enemy ? textOf(enemy.Name, lang) || `Enemy ${npcId}` : `Enemy ${npcId}`;
 }
 
-/** 先精确匹配实例 ID，再解析原型 ArcheTypeID，统一按公开 enemyIds 路由解析（修复 B1 42 条断链） */
+/** 优先按原型 ArcheTypeID 解析公开敌人页路由，仅在无实例映射记录时回退同号 npcId */
 export function resolveBattleNpcRouteId(
   battle: DungeonBattleOk,
   npcId: number,
   explicitArcheTypeId?: number,
 ): number | null {
-  if (enemyIds.has(npcId)) return npcId;
-  if (explicitArcheTypeId != null && enemyIds.has(explicitArcheTypeId)) return explicitArcheTypeId;
-  const entry = battleEnemyEntry(battle, npcId);
-  if (entry && enemyIds.has(entry.ArcheTypeID)) return entry.ArcheTypeID;
-  return null;
+  const exactEntry = battle.Enemies.find((entry) => entry.NPCID === npcId);
+  return resolveEnemyNpcRouteId(
+    npcId,
+    explicitArcheTypeId,
+    exactEntry?.ArcheTypeID,
+    enemyIds,
+  );
 }
 
 const enemyIconById = new Map(enemyList.map((enemy) => [enemy.id, enemy.icon]));
@@ -426,46 +481,13 @@ export interface GroupedBattleEnemy {
 }
 
 /**
- * B1 同名多实例折叠：将同中文名、同等级、同基础属性与同抗性签名的多条实例（如 202011 四条灰姑娘）
- * 聚合为一张主卡片，同时完整保留全部实例 NPCID、ArcheTypeID、设备归属与原型链接供展开核查。
+ * B1 同名多实例折叠：按中文名、实际等级、完整 8 项 FinalStats、等分踉跄次数、展示固有特性
+ * （体型/重型/常态减伤/晕眩三项/有效处决开关状态）与护甲抗性分组，不将纯编号 FA/IA 纳入分卡键。
  */
 export function groupBattleEnemies(battle: DungeonBattleOk): GroupedBattleEnemy[] {
-  const byKey = new Map<string, GroupedBattleEnemy>();
-  const ordered: GroupedBattleEnemy[] = [];
-
-  for (const enemy of battle.Enemies) {
-    const zhName = textOf(enemy.Name, 'zh') || `Enemy ${enemy.NPCID}`;
-    const lv = enemy.Attributes?.Level ?? '';
-    const statsSig =
-      enemy.Attributes?.stats_available === false
-        ? 'na'
-        : JSON.stringify(enemy.Attributes?.FinalStats ?? {});
-    const resSig = JSON.stringify(
-      Object.entries(enemy.Resistances ?? {}).sort((a, b) => a[0].localeCompare(b[0])),
-    );
-    const sig = `${zhName}|${lv}|${statsSig}|${resSig}`;
-    const existing = byKey.get(sig);
-    const devIds = enemy.SpawnDeviceIDs ?? [];
-    if (existing) {
-      if (!existing.members.some((m) => m.NPCID === enemy.NPCID)) {
-        existing.members.push(enemy);
-      }
-      for (const d of devIds) {
-        if (!existing.deviceIds.includes(d)) existing.deviceIds.push(d);
-      }
-    } else {
-      const routeId = resolveBattleNpcRouteId(battle, enemy.NPCID, enemy.ArcheTypeID);
-      const grp: GroupedBattleEnemy = {
-        primary: enemy,
-        members: [enemy],
-        routeId,
-        deviceIds: [...devIds],
-      };
-      byKey.set(sig, grp);
-      ordered.push(grp);
-    }
-  }
-  return ordered;
+  return groupBattleEnemyEntries(battle.Enemies, (enemy) =>
+    resolveBattleNpcRouteId(battle, enemy.NPCID, enemy.ArcheTypeID),
+  );
 }
 
 /** 检测七项元素抗性是否全部一致（当前历练 294/294、深渊 56/56 均全为 10%） */
@@ -484,6 +506,8 @@ export const SCALE_STAT_ORDER: readonly ScaleStatKey[] = [
   'Tenacity',
   'MaxStun',
   'Stagger',
+  'ResonanceRes',
+  'ResonanceThreshold',
 ];
 
 export interface FormattedScaleEntry {
@@ -504,6 +528,8 @@ export function extractAttributeScale(
     Tenacity: 10000,
     MaxStun: 10000,
     Stagger: 10000,
+    ResonanceRes: 10000,
+    ResonanceThreshold: 10000,
   };
   const factors: Record<ScaleStatKey, string> = {
     HP: '1.0000',
@@ -512,6 +538,8 @@ export function extractAttributeScale(
     Tenacity: '1.0000',
     MaxStun: '1.0000',
     Stagger: '1.0000',
+    ResonanceRes: '1.0000',
+    ResonanceThreshold: '1.0000',
   };
   for (const k of SCALE_STAT_ORDER) {
     const rawBp = enemyAttrs?.ScaleBasisPoints?.[k];
@@ -529,8 +557,8 @@ export function extractAttributeScale(
   const hasNonDefault = SCALE_STAT_ORDER.some((k) => bp[k] !== 10000);
   return {
     ScaleID: enemyAttrs?.ScaleID ?? 0,
-    Source: enemyAttrs?.ScaleID ? 'c/monsterattributescaletable.json' : 'default',
-    SourceTable: enemyAttrs?.ScaleID ? 'c/monsterattributescaletable.json' : null,
+    Source: enemyAttrs?.ScaleID ? 'battlefield' : 'default',
+    SourceTable: null,
     HasNonDefault: hasNonDefault,
     BasisPoints: bp,
     Factors: factors,

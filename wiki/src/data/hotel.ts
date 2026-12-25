@@ -345,9 +345,17 @@ export interface HotelEventLine {
   text: LocalizedText;
 }
 
+export interface HotelEventBattleWaveEnemyInstance {
+  npc_id: number;
+  count: number;
+}
+
 export interface HotelEventBattleWaveEnemy {
   monster_id: number;
+  archetype_id?: number;
+  npc_id?: number;
   count: number;
+  instances?: HotelEventBattleWaveEnemyInstance[];
   level?: number | null;
 }
 
@@ -659,11 +667,12 @@ for (const ev of adventureEvents) {
       const seen = new Set<number>();
       for (const w of opt.battle_waves) {
         for (const e of w.enemies) {
-          if (seen.has(e.monster_id)) continue;
-          seen.add(e.monster_id);
-          const arr = enemyToEventsMap.get(e.monster_id) ?? [];
+          const archId = e.archetype_id ?? e.monster_id;
+          if (seen.has(archId)) continue;
+          seen.add(archId);
+          const arr = enemyToEventsMap.get(archId) ?? [];
           arr.push({ event: ev, optionId: opt.id });
-          enemyToEventsMap.set(e.monster_id, arr);
+          enemyToEventsMap.set(archId, arr);
         }
       }
     }

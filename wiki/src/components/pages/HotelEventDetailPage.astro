@@ -355,15 +355,23 @@ const nextBind = nextEv
                               <span class="he-wave__label" {...wLblBind.attrs}>{wLblBind.text}</span>
                               <div class="he-wave__enemies">
                                 {wave.enemies.map((we) => {
-                                  const enemy = enemyById.get(we.monster_id);
+                                  const archId = we.archetype_id ?? we.monster_id;
+                                  const enemy = enemyById.get(archId);
                                   const eBind = enemy
                                     ? p.tf((l) => enemyName(enemy, l))
-                                    : { text: `#${we.monster_id}`, attrs: {} };
+                                    : { text: `#${archId}`, attrs: {} };
                                   const rarity = enemy ? monsterTypeRarity(enemy.monster_type) : 1;
+                                  const npcHint =
+                                    we.instances && we.instances.some((inst) => inst.npc_id !== archId)
+                                      ? we.instances.map((inst) => `NPC #${inst.npc_id} ×${inst.count}`).join(', ')
+                                      : we.npc_id != null && we.npc_id !== archId
+                                        ? `NPC #${we.npc_id}`
+                                        : undefined;
                                   return (
                                     <a
                                       class="he-enemy-pill"
                                       href={enemy ? enemyHref(enemy.id) : undefined}
+                                      title={npcHint}
                                     >
                                       <span class={`capsule cap-${rarity} he-enemy-pill__icon`}>
                                         {enemy?.icon ? (

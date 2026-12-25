@@ -616,6 +616,8 @@ for (const lang of LOCALES) {
           Tenacity: 'statTenacity',
           MaxStun: 'statMaxStun',
           Stagger: 'statStagger',
+          ResonanceRes: 'statResonanceRes',
+          ResonanceThreshold: 'statResonanceThreshold',
         };
         for (const bat of dun.Enemies ?? []) {
           if (bat?._error) continue;

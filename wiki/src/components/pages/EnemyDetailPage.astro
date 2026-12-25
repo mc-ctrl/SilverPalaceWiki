@@ -2,37 +2,51 @@
 import Base from '../../layouts/Base.astro';
 import AttrLabel from '../AttrLabel.astro';
 import ItemIcon from '../ItemIcon.astro';
-import LevelStatSlider, { type StatRowDef } from '../LevelStatSlider.astro';
-import { UI } from '../../data/i18n';
+import LevelStatSlider, { type LevelStatRow, type StatRowDef } from '../LevelStatSlider.astro';
+import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
   enemies,
+  enemyDerivedStatsAt,
+  enemyLevels,
   enemyName,
   enemyRarity,
+  enemyValidVariants,
   resistanceName,
-  enemyLevels,
-  enemyStatsAt,
   textOf,
 } from '../../data/enemies';
+import {
+  formatEnemyNumber,
+  formatPursuitRegainSec,
+  formatResistancePercent,
+  formatResonanceResFromBp,
+  formatStunDurationSec,
+  formatStunRecoverDelay,
+  formatStunRecoverSpeedRate,
+  isExtremeTenacity,
+  isHiddenStagger,
+  isValidEnemyStatNumber,
+  normalizeInherentParams,
+} from '../../data/enemyStats';
 import { stripRichText } from '../../data/richText';
 import { elementResistanceColor, elementResistanceIcon } from '../../data/elements';
 import {
   artUrl,
+  cityAffairsTargetAnchorHref,
   dungeonHref,
   dungeonsListHref,
   enemyHref,
-  moduleHref,
-  cityAffairsTargetAnchorHref,
   hotelEventHref,
   hotelTierAnchorHref,
+  moduleHref,
 } from '../../data/paths';
 import {
   DUNGEON_STRINGS,
   categoryName,
-  groupName,
   dungeonAppearancesByEnemyId,
+  groupName,
 } from '../../data/dungeons';
-import { perilousTargetByEnemyId, perilousEnemyStatsByEnemyId } from '../../data/cityAffairs';
+import { perilousEnemyStatsByEnemyId, perilousTargetByEnemyId } from '../../data/cityAffairs';
 import { CITY_AFFAIRS_STRINGS } from '../../data/cityAffairsStrings';
 import { hotelRefsOfEnemy } from '../../data/hotel';
 import { HOTEL_NEW_STRINGS } from '../../data/hotelExpansionStrings';
@@ -55,14 +69,235 @@ const name = p.tf((l) => enemyName(enemy, l));
 const nameKey = p.keyFn((l) => enemyName(enemy, l));
 const descZh = textOf(enemy.descriptions, 'zh');
 const descBind = descZh ? p.th(enemy.descriptions) : null;
-const numFmt = new Intl.NumberFormat('zh-CN');
+
+const validVariants = enemyValidVariants(enemy);
+const hasVariants = validVariants.length > 0;
 const levels = enemyLevels(enemy);
-const hasBaseStats = enemy.has_base_stats !== false && levels.length > 0;
-const resistanceEntries = Object.entries(enemy.resistances ?? {});
+const hasBaseStats = enemy.has_base_stats === true && enemy.base_stats != null && levels.length > 0;
+const canRenderSlider = hasBaseStats || hasVariants;
+
 const isBoss = /boss/i.test(enemy.monster_type);
 const isElite = /elite/i.test(enemy.monster_type);
-const fmtStun = (v: number | null | undefined): string =>
-  v != null && !Number.isNaN(v) ? numFmt.format(v) : '—';
+
+const sliderId = `enemy-${enemy.id}`;
+const statRows: StatRowDef[] = [
+  { icon: enemy.stat_icons?.HP ?? null, label: ui.statMAXHP, i18n: 'statMAXHP', format: 'flat' },
+  { icon: enemy.stat_icons?.ATK ?? null, label: ui.statATK, i18n: 'statATK', format: 'flat' },
+  { icon: enemy.stat_icons?.DEF ?? null, label: ui.statDEF, i18n: 'statDEF', format: 'flat' },
+];
+
+const buildSliderLevels = (variant?: (typeof validVariants)[number] | null): LevelStatRow[] => {
+  const lvList = enemyLevels(enemy, variant);
+  const out: LevelStatRow[] = [];
+  for (const lv of lvList) {
+    const derived = enemyDerivedStatsAt(enemy, lv, variant);
+    if (!derived) continue;
+    out.push({
+      level: lv,
+      values: [derived.exact.HP, derived.exact.ATK, derived.exact.DEF],
+    });
+  }
+  return out;
+};
+
+const defaultSliderLevels = hasBaseStats ? buildSliderLevels(null) : [];
+const initialSliderData =
+  defaultSliderLevels.length > 0
+    ? defaultSliderLevels
+    : validVariants[0]
+      ? buildSliderLevels(validVariants[0])
+      : [];
+
+const defaultBase = enemy.base_stats;
+const defaultInherent = normalizeInherentParams(
+  (enemy.inherent_params ?? null) as unknown as Record<string, unknown> | null,
+);
+const hasInherentMissing = Boolean(enemy.inherent_missing_reason) || defaultInherent?.inherentMissingReason != null;
+const hasArmorMissing = !hasInherentMissing && Boolean(enemy.armor_missing_reason) && enemy.resistances_bp == null;
+
+const resistanceBpEntries = enemy.resistances_bp ? Object.entries(enemy.resistances_bp) : [];
+const resistanceFallbackEntries =
+  !hasInherentMissing && !hasArmorMissing && resistanceBpEntries.length === 0
+    ? Object.entries(enemy.resistances ?? {})
+    : [];
+const variantResistElemKeys =
+  resistanceBpEntries.length === 0 && resistanceFallbackEntries.length === 0 && hasVariants
+    ? Array.from(new Set(validVariants.flatMap((v) => Object.keys(v.resistances_bp ?? {}))))
+    : [];
+
+// 静态战斗参数初值（原型默认，切变体时由 enemy-variants.ts 同步刷新）
+const tenacityIsExtreme = defaultBase != null && isExtremeTenacity(defaultBase.Tenacity);
+const staggerHidden = defaultBase == null || isHiddenStagger(defaultBase.Stagger);
+const tenacityBind =
+  defaultBase != null
+    ? tenacityIsExtreme
+      ? p.tf((l) => UI[l].tenacityExtremeLabel)
+      : p.tf((l) => formatEnemyNumber(defaultBase.Tenacity, l, 0))
+    : null;
+const maxStunBind =
+  defaultBase != null ? p.tf((l) => formatEnemyNumber(defaultBase.MaxStun, l, 0)) : null;
+const staggerCntBind = p.tf((l) => {
+  const c = enemy.stagger_trigger_count;
+  if (c == null) return '—';
+  return c > 0 ? fmt(UI[l].staggerTriggerCountFmt, { n: c }) : UI[l].staggerTriggerNone;
+});
+const staggerValBind =
+  defaultBase != null && !staggerHidden
+    ? p.tf((l) => formatEnemyNumber(defaultBase.Stagger, l, 0))
+    : null;
+const resResBind =
+  defaultBase != null ? p.tf((l) => formatResonanceResFromBp(defaultBase.ResonanceRes, l)) : null;
+const resThrBind =
+  defaultBase != null
+    ? p.tf((l) => {
+        const unit = UI[l].resonanceThresholdUnit;
+        return `${formatEnemyNumber(defaultBase.ResonanceThreshold, l, 0)}${unit ? ` ${unit}` : ''}`;
+      })
+    : null;
+
+const baseSourceNoteBind =
+  hasBaseStats && defaultBase
+    ? p.tf((l) =>
+        fmt(UI[l].enemyBaseStatsSourceNoteFmt, {
+          fa: enemy.fight_attribute_id ?? '—',
+          gid: enemy.growth_id,
+          hp: formatEnemyNumber(defaultBase.HP, l, 0),
+          atk: formatEnemyNumber(defaultBase.ATK, l, 0),
+          def: formatEnemyNumber(defaultBase.DEF, l, 0),
+        }),
+      )
+    : null;
+
+const missingStatsBind =
+  enemy.fight_attribute_id != null
+    ? p.tf((l) => fmt(UI[l].enemyStatsPendingAttrFmt, { fa: enemy.fight_attribute_id! }))
+    : p.tf((l) => UI[l].enemyStatsPending);
+
+const inherentMissingBind = hasInherentMissing
+  ? p.tf((l) => fmt(UI[l].enemyInherentMissingFmt, { ia: enemy.inherent_attribute_id ?? '—' }))
+  : null;
+
+const armorMissingBind = hasArmorMissing
+  ? p.tf((l) => fmt(UI[l].enemyArmorMissingFmt, { id: enemy.armor_id ?? '—' }))
+  : null;
+
+const normalResNoteBind =
+  !hasInherentMissing && !hasArmorMissing && enemy.armor_id != null && isValidEnemyStatNumber(enemy.normal_res_bp)
+    ? p.tf((l) =>
+        fmt(UI[l].enemyNormalResNoteFmt, {
+          v: formatEnemyNumber(Math.round((enemy.normal_res_bp! / 100) * 10000) / 10000, l, 2),
+          id: enemy.armor_id!,
+        }),
+      )
+    : null;
+
+// Inherent traits bindings
+const stunTimeMs = defaultInherent?.stunTimeMs ?? enemy.stun_params?.StunTime ?? null;
+const stunDelayMs = defaultInherent?.stunRecoverTimeMs ?? enemy.stun_params?.StunRecoverTime ?? null;
+const stunSpeedBp = defaultInherent?.stunRecoverSpeedRateBp ?? enemy.stun_params?.StunRecoverSpeed ?? null;
+const stunTimeBind = p.tf((l) => formatStunDurationSec(stunTimeMs, l, 's'));
+const stunDelayInfoZh = formatStunRecoverDelay(stunDelayMs, 'zh', 's', ui.stunRecoverDelayExtreme);
+const stunDelayBind = p.tf(
+  (l) => formatStunRecoverDelay(stunDelayMs, l, 's', UI[l].stunRecoverDelayExtreme).text,
+);
+const stunSpeedInfoZh = formatStunRecoverSpeedRate(stunSpeedBp, 'zh', 's', ui.stunRecoverSpeedInstant);
+const stunSpeedBind = p.tf(
+  (l) => formatStunRecoverSpeedRate(stunSpeedBp, l, 's', UI[l].stunRecoverSpeedInstant).text,
+);
+const sizeLevel = defaultInherent?.monsterSizeLevel ?? null;
+const isPullImmune = sizeLevel != null && sizeLevel >= 3;
+const sizeBind =
+  sizeLevel != null
+    ? p.tf((l) => fmt(UI[l].enemyMonsterSizeFmt, { n: sizeLevel }))
+    : null;
+const heavyBind =
+  defaultInherent?.isHeavy != null
+    ? p.tf((l) => (defaultInherent.isHeavy ? UI[l].enemyHeavyYes : UI[l].enemyHeavyNo))
+    : null;
+const unStunDrBp = defaultInherent?.unStunDamSubRateBp ?? null;
+const hasUnStunDr = unStunDrBp != null && unStunDrBp > 0;
+const unStunDrBind =
+  unStunDrBp != null ? p.tf((l) => formatResistancePercent(unStunDrBp, l)) : null;
+const pursuitBind = p.tf(
+  (l) =>
+    `${formatPursuitRegainSec(defaultInherent?.enterStunRegainPursuitBp, l, 's')} / ${formatPursuitRegainSec(
+      defaultInherent?.deadlyRegainPursuitBp,
+      l,
+      's',
+    )}`,
+);
+const execClosed = defaultInherent?.executeSwitch?.status === 'closed';
+
+// Variant payload (only emitted when enemy has valid MFA override variants)
+const variantsPayload = hasVariants
+  ? {
+      sliderId,
+      profiles: [
+        {
+          key: 'default',
+          isDefault: true,
+          hasBaseStats,
+          fightAttributeId: enemy.fight_attribute_id ?? null,
+          growthId: enemy.growth_id,
+          baseStats: enemy.base_stats,
+          staggerTriggerCount: enemy.stagger_trigger_count ?? null,
+          missingReason: enemy.missing_reason ?? null,
+          npcIds: [],
+          npcLevelOverrides: {},
+          sliderLevels: defaultSliderLevels,
+          armorId: enemy.armor_id ?? null,
+          armorMissingReason: enemy.armor_missing_reason ?? null,
+          resistancesBp: enemy.resistances_bp ?? null,
+          normalResBp: enemy.normal_res_bp ?? null,
+          inherentMissingReason: enemy.inherent_missing_reason ?? null,
+          inherentAttributeId: enemy.inherent_attribute_id ?? null,
+          stunTimeMs,
+          stunRecoverTimeMs: stunDelayMs,
+          stunRecoverSpeedRateBp: stunSpeedBp,
+          monsterSizeLevel: sizeLevel,
+          isHeavy: defaultInherent?.isHeavy ?? null,
+          unStunDamSubRateBp: unStunDrBp,
+          enterStunRegainPursuitBp: defaultInherent?.enterStunRegainPursuitBp ?? null,
+          deadlyRegainPursuitBp: defaultInherent?.deadlyRegainPursuitBp ?? null,
+          executeSwitchStatus: defaultInherent?.executeSwitch?.status ?? 'unknown',
+        },
+        ...validVariants.map((v) => {
+          const vInh = normalizeInherentParams(
+            (v.inherent_params ?? null) as unknown as Record<string, unknown> | null,
+          );
+          return {
+            key: v.variant_key,
+            isDefault: false,
+            hasBaseStats: v.has_base_stats,
+            fightAttributeId: v.fight_attribute_id,
+            growthId: v.growth_id,
+            baseStats: v.base_stats,
+            staggerTriggerCount: v.stagger_trigger_count,
+            missingReason: v.missing_reason,
+            npcIds: v.npc_ids,
+            npcLevelOverrides: v.npc_level_overrides ?? {},
+            sliderLevels: buildSliderLevels(v),
+            armorId: v.armor_id,
+            armorMissingReason: v.armor_missing_reason,
+            resistancesBp: v.resistances_bp,
+            normalResBp: v.normal_res_bp,
+            inherentMissingReason: v.inherent_missing_reason,
+            inherentAttributeId: v.inherent_attribute_id,
+            stunTimeMs: vInh?.stunTimeMs ?? v.stun_params?.StunTime ?? null,
+            stunRecoverTimeMs: vInh?.stunRecoverTimeMs ?? v.stun_params?.StunRecoverTime ?? null,
+            stunRecoverSpeedRateBp:
+              vInh?.stunRecoverSpeedRateBp ?? v.stun_params?.StunRecoverSpeed ?? null,
+            monsterSizeLevel: vInh?.monsterSizeLevel ?? null,
+            isHeavy: vInh?.isHeavy ?? null,
+            unStunDamSubRateBp: vInh?.unStunDamSubRateBp ?? null,
+            enterStunRegainPursuitBp: vInh?.enterStunRegainPursuitBp ?? null,
+            deadlyRegainPursuitBp: vInh?.deadlyRegainPursuitBp ?? null,
+            executeSwitchStatus: vInh?.executeSwitch?.status ?? 'unknown',
+          };
+        }),
+      ],
+    }
+  : null;
 
 const hotelEnemyRefs = hotelRefsOfEnemy(enemy.id);
 const hotelEnemyEyebrowBind =
@@ -77,26 +312,6 @@ const hotelEventRoleBind =
 const dungeonAppearances = dungeonAppearancesByEnemyId(enemy.id);
 const dunAppearEyebrowBind =
   dungeonAppearances.length > 0 ? p.tf((l) => DUNGEON_STRINGS[l].enemyDungeonSectionTitle) : null;
-
-const statRows: StatRowDef[] = [
-  { icon: enemy.stat_icons?.HP ?? null, label: ui.statMAXHP, i18n: 'statMAXHP' },
-  { icon: enemy.stat_icons?.ATK ?? null, label: ui.statATK, i18n: 'statATK' },
-  { icon: enemy.stat_icons?.DEF ?? null, label: ui.statDEF, i18n: 'statDEF' },
-  { icon: null, label: ui.statTenacity, i18n: 'statTenacity' },
-  { icon: null, label: ui.statMaxStun, i18n: 'statMaxStun' },
-  { icon: null, label: ui.statStagger, i18n: 'statStagger' },
-];
-const enemyLevelData = levels.map((level) => {
-  const stats = enemyStatsAt(enemy, level);
-  return {
-    level,
-    values: stats
-      ? [stats.HP, stats.ATK, stats.DEF, stats.Tenacity, stats.MaxStun, stats.Stagger].map((value) =>
-          numFmt.format(value),
-        )
-      : statRows.map(() => '—'),
-  };
-});
 
 const perilousStats = perilousEnemyStatsByEnemyId.get(enemy.id) ?? null;
 const perilousTarget = perilousStats?.target ?? perilousTargetByEnemyId.get(enemy.id) ?? null;
@@ -154,6 +369,37 @@ p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].si
             {enemy.monster_type}
           </span>
           <span class="tag"><span data-i18n="monsterTypeLabel">{ui.monsterTypeLabel}</span> · {enemy.exterior_id}</span>
+          {(isPullImmune || hasVariants) && (
+            <span
+              class="dun-badge dun-badge--preview"
+              data-enemy-pull-hero-badge
+              hidden={!isPullImmune}
+            >
+              <span data-i18n="enemyPullImmuneBadge">{ui.enemyPullImmuneBadge}</span>
+            </span>
+          )}
+          {(hasUnStunDr || hasVariants) && (
+            <span
+              class="dun-badge dun-badge--warn"
+              data-enemy-unstun-hero-badge
+              hidden={!hasUnStunDr}
+            >
+              <span data-i18n="enemyUnStunDamSubLabel">{ui.enemyUnStunDamSubLabel}</span>{' '}
+              <span class="mono-num" data-enemy-unstun-hero-val {...(unStunDrBind?.attrs ?? {})}>
+                {unStunDrBind?.text ?? '0%'}
+              </span>
+            </span>
+          )}
+          {(execClosed || hasVariants) && (
+            <span
+              class="dun-badge dun-badge--warn"
+              data-enemy-exec-hero-badge
+              data-i18n="enemyExecuteSwitchClosedBadge"
+              hidden={!execClosed}
+            >
+              {ui.enemyExecuteSwitchClosedBadge}
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -249,74 +495,339 @@ p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].si
       <h2 data-i18n="baseStatsLabel">{ui.baseStatsLabel}</h2>
     </div>
     <div class="card">
-      {hasBaseStats ? (
-        <LevelStatSlider
-          id={`enemy-${enemy.id}`}
-          rows={statRows}
-          data={enemyLevelData}
-          levelLabel={ui.motiveLevelLabel}
-          levelLabelI18n="motiveLevelLabel"
-        />
-      ) : (
-        <p class="prose" style="color: var(--ink-secondary); margin: 0" data-i18n="enemyStatsPending">
-          {ui.enemyStatsPending}
-        </p>
+      {hasVariants && (
+        <div class="enemy-variant-bar">
+          <label class="enemy-variant-bar__label" for="enemy-variant-select" data-i18n="enemyVariantLabel">
+            {ui.enemyVariantLabel}
+          </label>
+          <select id="enemy-variant-select" class="enemy-variant-select" data-enemy-variant-select>
+            <option value="default">
+              {ui.enemyVariantDefault}
+              {enemy.fight_attribute_id != null ? ` (FA #${enemy.fight_attribute_id})` : ''}
+            </option>
+            {validVariants.map((v) => (
+              <option value={v.variant_key}>
+                {fmt(ui.enemyVariantOverrideFmt, {
+                  fa: v.fight_attribute_id ?? '—',
+                  npcs: v.npc_ids.join(', '),
+                })}
+              </option>
+            ))}
+          </select>
+          <p class="enemy-variant-preset" data-enemy-variant-preset hidden></p>
+        </div>
       )}
+
+      {canRenderSlider && (
+        <div data-enemy-slider-wrap hidden={!hasBaseStats}>
+          <LevelStatSlider
+            id={sliderId}
+            rows={statRows}
+            data={initialSliderData}
+            levelLabel={ui.motiveLevelLabel}
+            levelLabelI18n="motiveLevelLabel"
+            initialLevel={80}
+            enablePrecisionToggle={true}
+            p={p}
+          />
+          <div class="enemy-slider-meta">
+            <span class="enemy-slider-meta__base" data-enemy-base-note {...(baseSourceNoteBind?.attrs ?? {})}>
+              {baseSourceNoteBind?.text ?? ''}
+            </span>
+            <span data-i18n="enemyLevelSimulatorNote">{ui.enemyLevelSimulatorNote}</span>
+          </div>
+        </div>
+      )}
+
+      <div data-enemy-missing-wrap hidden={hasBaseStats}>
+        <p class="prose" style="color: var(--ink-secondary); margin: 0" data-enemy-missing-text {...missingStatsBind.attrs}>
+          {missingStatsBind.text}
+        </p>
+      </div>
     </div>
   </section>
 
-  {resistanceEntries.length > 0 && (
-    <section>
+  {canRenderSlider && (
+    <section data-enemy-combat-params hidden={!hasBaseStats}>
       <div class="section-title">
-        <h2 data-i18n="resistancesLabel">{ui.resistancesLabel}</h2>
+        <h2 data-i18n="enemyCombatParamsTitle">{ui.enemyCombatParamsTitle}</h2>
       </div>
       <div class="card">
-        <div class="resist-matrix">
-          {resistanceEntries.map(([key, value]) => {
-            const color = elementResistanceColor(key);
-            return (
-              <div class="resist-tile">
-                <AttrLabel
-                  icon={elementResistanceIcon(key) ?? enemy.resistance_icons?.[key]}
-                  label={resistanceName(key, 'zh')}
-                  tKey={p.keyFn((l) => resistanceName(key, l))}
-                  color={color}
-                  size={20}
-                />
-                <span class="resist-tile__val" style={color ? `color: ${color}` : undefined}>
-                  {numFmt.format(value)}%
+        <table class="attr-table">
+          <tbody>
+            <tr>
+              <th data-i18n="statTenacity">{ui.statTenacity}</th>
+              <td>
+                <span
+                  class:list={['mono-num', tenacityIsExtreme && 'enemy-val--highlight']}
+                  data-combat-tenacity
+                  title={tenacityIsExtreme && defaultBase ? String(defaultBase.Tenacity) : undefined}
+                  {...(tenacityBind?.attrs ?? {})}
+                >
+                  {tenacityBind?.text ?? '—'}
                 </span>
-              </div>
-            );
-          })}
-        </div>
+                <span
+                  class="enemy-param-subhint"
+                  data-combat-tenacity-hint
+                  data-i18n="tenacityExtremeHint"
+                  hidden={!tenacityIsExtreme}
+                >
+                  {ui.tenacityExtremeHint}
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th data-i18n="statMaxStun">{ui.statMaxStun}</th>
+              <td class="mono-num" data-combat-maxstun {...(maxStunBind?.attrs ?? {})}>
+                {maxStunBind?.text ?? '—'}
+              </td>
+            </tr>
+            <tr>
+              <th data-i18n="statStaggerTriggerCount">{ui.statStaggerTriggerCount}</th>
+              <td class="mono-num" data-combat-stagger-cnt {...staggerCntBind.attrs}>
+                {staggerCntBind.text}
+              </td>
+            </tr>
+            <tr data-combat-stagger-row hidden={staggerHidden}>
+              <th data-i18n="statStagger">{ui.statStagger}</th>
+              <td class="mono-num" data-combat-stagger {...(staggerValBind?.attrs ?? {})}>
+                {staggerValBind?.text ?? '—'}
+              </td>
+            </tr>
+            <tr>
+              <th data-i18n="statResonanceRes">{ui.statResonanceRes}</th>
+              <td>
+                <span class="mono-num" data-combat-res-res {...(resResBind?.attrs ?? {})}>
+                  {resResBind?.text ?? '—'}
+                </span>
+                <span class="enemy-param-subhint" data-i18n="resonanceResFormulaHint">
+                  {ui.resonanceResFormulaHint}
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th data-i18n="statResonanceThreshold">{ui.statResonanceThreshold}</th>
+              <td>
+                <span class="mono-num" data-combat-res-thr {...(resThrBind?.attrs ?? {})}>
+                  {resThrBind?.text ?? '—'}
+                </span>
+                <span class="enemy-param-subhint" data-i18n="resonanceThresholdHint">
+                  {ui.resonanceThresholdHint}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
   )}
 
   <section>
     <div class="section-title">
-      <h2 data-i18n="stunParamsLabel">{ui.stunParamsLabel}</h2>
+      <h2 data-i18n="resistancesLabel">{ui.resistancesLabel}</h2>
     </div>
     <div class="card">
-      <table class="attr-table">
-        <tbody>
-          <tr>
-            <th data-i18n="stunTimeLabel">{ui.stunTimeLabel}</th>
-            <td class="mono-num">{fmtStun(enemy.stun_params?.StunTime)}</td>
-          </tr>
-          <tr>
-            <th data-i18n="stunRecoverTimeLabel">{ui.stunRecoverTimeLabel}</th>
-            <td class="mono-num">{fmtStun(enemy.stun_params?.StunRecoverTime)}</td>
-          </tr>
-          <tr>
-            <th data-i18n="stunRecoverSpeedLabel">{ui.stunRecoverSpeedLabel}</th>
-            <td class="mono-num">{fmtStun(enemy.stun_params?.StunRecoverSpeed)}</td>
-          </tr>
-        </tbody>
-      </table>
+      {(inherentMissingBind || armorMissingBind || hasVariants) && (
+        <p
+          class="prose"
+          style="color: var(--ink-secondary); margin: 0"
+          data-enemy-resist-missing
+          hidden={!(inherentMissingBind || armorMissingBind)}
+          {...((inherentMissingBind ?? armorMissingBind)?.attrs ?? {})}
+        >
+          {(inherentMissingBind ?? armorMissingBind)?.text ?? ''}
+        </p>
+      )}
+      {(!(inherentMissingBind || armorMissingBind) || hasVariants) && (
+        <div data-enemy-resist-content hidden={Boolean(inherentMissingBind || armorMissingBind)}>
+          <div class="resist-matrix">
+            {resistanceBpEntries.length > 0
+              ? resistanceBpEntries.map(([key, rawBp]) => {
+                  const color = elementResistanceColor(key);
+                  const valBind = p.tf((l) => formatResistancePercent(rawBp, l));
+                  return (
+                    <div class="resist-tile">
+                      <AttrLabel
+                        icon={elementResistanceIcon(key) ?? enemy.resistance_icons?.[key]}
+                        label={resistanceName(key, 'zh')}
+                        tKey={p.keyFn((l) => resistanceName(key, l))}
+                        color={color}
+                        size={20}
+                      />
+                      <span class="resist-tile__val" data-resist-elem={key} {...valBind.attrs}>
+                        {valBind.text}
+                      </span>
+                    </div>
+                  );
+                })
+              : resistanceFallbackEntries.length > 0
+                ? resistanceFallbackEntries.map(([key, value]) => {
+                    const color = elementResistanceColor(key);
+                    const valBind = p.tf((l) => `${formatEnemyNumber(value, l, 2)}%`);
+                    return (
+                      <div class="resist-tile">
+                        <AttrLabel
+                          icon={elementResistanceIcon(key) ?? enemy.resistance_icons?.[key]}
+                          label={resistanceName(key, 'zh')}
+                          tKey={p.keyFn((l) => resistanceName(key, l))}
+                          color={color}
+                          size={20}
+                        />
+                        <span class="resist-tile__val" data-resist-elem={key} {...valBind.attrs}>
+                          {valBind.text}
+                        </span>
+                      </div>
+                    );
+                  })
+                : variantResistElemKeys.map((key) => {
+                    const color = elementResistanceColor(key);
+                    return (
+                      <div class="resist-tile">
+                        <AttrLabel
+                          icon={elementResistanceIcon(key) ?? enemy.resistance_icons?.[key]}
+                          label={resistanceName(key, 'zh')}
+                          tKey={p.keyFn((l) => resistanceName(key, l))}
+                          color={color}
+                          size={20}
+                        />
+                        <span class="resist-tile__val" data-resist-elem={key}>
+                          —
+                        </span>
+                      </div>
+                    );
+                  })}
+          </div>
+          <p
+            class="resist-matrix-note"
+            data-enemy-normal-res-note
+            hidden={!normalResNoteBind}
+            {...(normalResNoteBind?.attrs ?? {})}
+          >
+            {normalResNoteBind?.text ?? ''}
+          </p>
+        </div>
+      )}
     </div>
   </section>
+
+  <section>
+    <div class="section-title">
+      <h2 data-i18n="enemyInherentTraitsTitle">{ui.enemyInherentTraitsTitle}</h2>
+    </div>
+    <div class="card">
+      {(inherentMissingBind || hasVariants) && (
+        <p
+          class="prose"
+          style="color: var(--ink-secondary); margin: 0"
+          data-enemy-inherent-missing
+          hidden={!inherentMissingBind}
+          {...(inherentMissingBind?.attrs ?? {})}
+        >
+          {inherentMissingBind?.text ?? ''}
+        </p>
+      )}
+      {(!inherentMissingBind || hasVariants) && (
+        <div data-enemy-inherent-content hidden={Boolean(inherentMissingBind)}>
+        <table class="attr-table">
+          <tbody>
+            <tr>
+              <th data-i18n="stunTimeLabel">{ui.stunTimeLabel}</th>
+              <td class="mono-num" data-inherent-stun-time {...stunTimeBind.attrs}>
+                {stunTimeBind.text}
+              </td>
+            </tr>
+            <tr>
+              <th data-i18n="stunRecoverTimeLabel">{ui.stunRecoverTimeLabel}</th>
+              <td
+                class:list={['mono-num', stunDelayInfoZh.isExtreme && 'enemy-val--highlight']}
+                data-inherent-stun-delay
+                title={stunDelayInfoZh.isExtreme && stunDelayMs != null ? `${stunDelayMs} ms` : undefined}
+                {...stunDelayBind.attrs}
+              >
+                {stunDelayBind.text}
+              </td>
+            </tr>
+            <tr>
+              <th data-i18n="stunRecoverSpeedLabel">{ui.stunRecoverSpeedLabel}</th>
+              <td>
+                <span
+                  class:list={['mono-num', stunSpeedInfoZh.isAbnormal && 'enemy-val--highlight']}
+                  data-inherent-stun-speed
+                  title={stunSpeedInfoZh.isInstant && stunSpeedBp != null ? `${stunSpeedBp} bp/s` : undefined}
+                  {...stunSpeedBind.attrs}
+                >
+                  {stunSpeedBind.text}
+                </span>
+                <span class="enemy-param-subhint" data-i18n="stunRecoverSpeedHint">
+                  {ui.stunRecoverSpeedHint}
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th data-i18n="enemyMonsterSizeLabel">{ui.enemyMonsterSizeLabel}</th>
+              <td>
+                <span class="mono-num" data-inherent-size {...(sizeBind?.attrs ?? {})}>{sizeBind?.text ?? '—'}</span>
+                {' '}
+                <span
+                  class="dun-badge dun-badge--preview"
+                  data-inherent-pull-badge
+                  data-i18n="enemyPullImmuneBadge"
+                  hidden={!isPullImmune}
+                >
+                  {ui.enemyPullImmuneBadge}
+                </span>
+              </td>
+            </tr>
+            <tr>
+              <th data-i18n="enemyHeavyUnitLabel">{ui.enemyHeavyUnitLabel}</th>
+              <td data-inherent-heavy {...(heavyBind?.attrs ?? {})}>{heavyBind?.text ?? '—'}</td>
+            </tr>
+            <tr>
+              <th data-i18n="enemyUnStunDamSubLabel">{ui.enemyUnStunDamSubLabel}</th>
+              <td
+                class:list={['mono-num', hasUnStunDr && 'enemy-val--highlight']}
+                data-inherent-unstun-dr
+                {...(unStunDrBind?.attrs ?? {})}
+              >
+                {unStunDrBind?.text ?? '—'}
+              </td>
+            </tr>
+            <tr>
+              <th data-i18n="enemyPursuitRegainLabel">{ui.enemyPursuitRegainLabel}</th>
+              <td class="mono-num" data-inherent-pursuit {...pursuitBind.attrs}>
+                {pursuitBind.text}
+              </td>
+            </tr>
+            {(execClosed || hasVariants) && (
+              <tr data-enemy-exec-row hidden={!execClosed}>
+                <th data-i18n="enemyExecuteSwitchLabel">{ui.enemyExecuteSwitchLabel}</th>
+                <td>
+                  <span class="dun-badge dun-badge--warn" data-i18n="enemyExecuteSwitchClosedBadge">
+                    {ui.enemyExecuteSwitchClosedBadge}
+                  </span>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        </div>
+      )}
+    </div>
+  </section>
+
+  {variantsPayload && (
+    <>
+      <script
+        is:inline
+        id="enemy-variants-data"
+        type="application/json"
+        set:html={JSON.stringify(variantsPayload).replace(/</g, '\\u003c')}
+      ></script>
+      <script>
+        import '../../scripts/enemy-variants';
+      </script>
+    </>
+  )}
 
   <nav class="pager">
     {prev && (() => {

@@ -132,6 +132,9 @@ const exactBind = p ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].statModeExact) : {
 const toggleLabelBind = p
   ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].statModeToggleLabel)
   : { text: cmZh.statModeToggleLabel, attrs: {} };
+const toggleAriaAttrs = p
+  ? p.bindAttrs({ 'aria-label': (l) => CHARACTER_MOTIVE_STRINGS[l].statModeToggleLabel })
+  : { 'aria-label': cmZh.statModeToggleLabel };
 const fallbackBind = p
   ? p.tf((l) => CHARACTER_MOTIVE_STRINGS[l].statFallbackSummary)
   : { text: cmZh.statFallbackSummary, attrs: {} };
@@ -182,7 +185,7 @@ const fallbackBind = p
   )}
   {enablePrecisionToggle && (
     <div class="stat-slider-precision-bar">
-      <div class="stat-precision-switch" role="group" aria-label={toggleLabelBind.text}>
+      <div class="stat-precision-switch" role="group" {...toggleAriaAttrs}>
         <button
           type="button"
           id={`${id}-mode-panel`}

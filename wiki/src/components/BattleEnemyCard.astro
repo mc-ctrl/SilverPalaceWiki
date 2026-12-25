@@ -1,0 +1,896 @@
+---
+import AttrLabel from './AttrLabel.astro';
+import ItemIcon from './ItemIcon.astro';
+import { UI, fmt, type Locale, type Strings } from '../data/i18n';
+import type { PageI18nCollector } from '../data/pageI18n';
+import {
+  DUNGEON_STRINGS,
+  formatLocaleNumber,
+  formatScalePercent,
+  getScaleEntries,
+  getUniformResistanceValue,
+  type DungeonEnemy,
+  type EnemyAttributeScale,
+  type ScaleStatKey,
+} from '../data/dungeons';
+import {
+  extractNonDefaultInherentAlerts,
+  formatEnemyExactNumber,
+  formatEnemyFixed4,
+  formatEnemyNumber,
+  formatPursuitRegainSec,
+  formatResistancePercent,
+  formatResonanceResFromPercent,
+  formatStunDurationSec,
+  formatStunRecoverDelay,
+  formatStunRecoverSpeedRate,
+  isExtremeTenacity,
+  isHiddenStagger,
+  isValidEnemyStatNumber,
+  normalizeInherentParams,
+  projectAttrSourceKind,
+  projectMissingReasonKind,
+  projectScaleSourceKind,
+  projectScaleWarningKind,
+} from '../data/enemyStats';
+import { enemyStatIcon, resistanceName } from '../data/enemies';
+import { elementResistanceColor, elementResistanceIcon } from '../data/elements';
+import { enemyHref } from '../data/paths';
+
+interface Props {
+  primary: DungeonEnemy;
+  members: DungeonEnemy[];
+  routeId: number | null;
+  icon: string | null;
+  rarity: number;
+  nameText: string;
+  nameAttrs: Record<string, string>;
+  nameKey?: number;
+  memberRouteIds: Array<number | null>;
+  battleScale: EnemyAttributeScale | null;
+  p: PageI18nCollector;
+  showArchAttr?: boolean;
+}
+
+const {
+  primary: enemy,
+  members,
+  routeId,
+  icon,
+  rarity,
+  nameText,
+  nameAttrs,
+  nameKey,
+  memberRouteIds,
+  battleScale,
+  p,
+  showArchAttr = false,
+} = Astro.props;
+
+const ui = UI.zh;
+const attrs = enemy.Attributes;
+const statsAvailable = attrs?.stats_available === true && attrs?.FinalStats != null;
+const finalStats = statsAvailable ? attrs.FinalStats : undefined;
+const exactStats = statsAvailable ? attrs.FinalStatsExact : undefined;
+const inherent = normalizeInherentParams(enemy.InherentParams);
+const alerts = extractNonDefaultInherentAlerts(inherent);
+
+const scaleSourceLabel = (raw: string | null | undefined, l: Locale): string => {
+  const kind = projectScaleSourceKind(raw);
+  const s = UI[l];
+  if (kind === 'battlefield') return s.enemySourceBattlefield;
+  if (kind === 'abyss_room') return s.enemySourceAbyssRoom;
+  if (kind === 'default') return s.enemySourceDefault;
+  if (kind === 'explicit') return s.enemySourceExplicit;
+  return s.enemySourceGeneric;
+};
+
+const attrSourceLabel = (raw: string | null | undefined, l: Locale): string => {
+  const kind = projectAttrSourceKind(raw);
+  const s = UI[l];
+  if (kind === 'instance_override') return s.enemySourceInstanceOverride;
+  if (kind === 'archetype_default') return s.enemySourceArchetypeDefault;
+  if (kind === 'battle_config') return s.enemySourceBattleConfig;
+  return s.enemySourceGeneric;
+};
+
+const missingReasonLabel = (raw: string | null | undefined, l: Locale): string => {
+  const kind = projectMissingReasonKind(raw);
+  const s = UI[l];
+  if (kind === 'mfa_row_missing') return s.enemyMissingMfa;
+  if (kind === 'growth_point_missing') return s.enemyMissingGrowth;
+  if (kind === 'world_level_divergent') return s.enemyMissingWorldLevel;
+  if (kind === 'unknown_level_id') return s.enemyMissingLevelId;
+  return s.enemyMissingGeneric;
+};
+
+const scaleWarningLabel = (raw: string | null | undefined, l: Locale): string | null => {
+  const kind = projectScaleWarningKind(raw);
+  if (!kind) return null;
+  const s = UI[l];
+  if (kind === 'scale_row_missing') return s.enemyScaleWarnMissing;
+  if (kind === 'zero_scale_fallback') return s.enemyScaleWarnZero;
+  return s.enemyScaleWarnGeneric;
+};
+
+const scaleStatMeta: Record<ScaleStatKey, { icon: string | null; i18n: keyof Strings }> = {
+  HP: { icon: enemyStatIcon('HP'), i18n: 'statMAXHP' },
+  ATK: { icon: enemyStatIcon('ATK'), i18n: 'statATK' },
+  DEF: { icon: enemyStatIcon('DEF'), i18n: 'statDEF' },
+  Tenacity: { icon: null, i18n: 'statTenacity' },
+  MaxStun: { icon: null, i18n: 'statMaxStun' },
+  Stagger: { icon: null, i18n: 'statStagger' },
+  ResonanceRes: { icon: null, i18n: 'statResonanceRes' },
+  ResonanceThreshold: { icon: null, i18n: 'statResonanceThreshold' },
+};
+
+interface VisibleStatCol {
+  key: string;
+  icon: string | null;
+  label: string;
+  i18nKey: keyof Strings;
+  kind: 'int' | 'tenacity' | 'stagger_cnt' | 'res_res' | 'res_thr';
+  raw: number;
+  exact?: number;
+}
+
+const visibleCols: VisibleStatCol[] = [];
+if (finalStats) {
+  if (isValidEnemyStatNumber(finalStats.HP)) {
+    visibleCols.push({
+      key: 'HP',
+      icon: enemyStatIcon('HP'),
+      label: ui.statMAXHP,
+      i18nKey: 'statMAXHP',
+      kind: 'int',
+      raw: finalStats.HP,
+      exact: exactStats?.HP,
+    });
+  }
+  if (isValidEnemyStatNumber(finalStats.ATK)) {
+    visibleCols.push({
+      key: 'ATK',
+      icon: enemyStatIcon('ATK'),
+      label: ui.statATK,
+      i18nKey: 'statATK',
+      kind: 'int',
+      raw: finalStats.ATK,
+      exact: exactStats?.ATK,
+    });
+  }
+  if (isValidEnemyStatNumber(finalStats.DEF)) {
+    visibleCols.push({
+      key: 'DEF',
+      icon: enemyStatIcon('DEF'),
+      label: ui.statDEF,
+      i18nKey: 'statDEF',
+      kind: 'int',
+      raw: finalStats.DEF,
+      exact: exactStats?.DEF,
+    });
+  }
+  if (isValidEnemyStatNumber(finalStats.Tenacity)) {
+    visibleCols.push({
+      key: 'Tenacity',
+      icon: null,
+      label: ui.statTenacity,
+      i18nKey: 'statTenacity',
+      kind: 'tenacity',
+      raw: finalStats.Tenacity,
+      exact: exactStats?.Tenacity,
+    });
+  }
+  if (isValidEnemyStatNumber(finalStats.MaxStun)) {
+    visibleCols.push({
+      key: 'MaxStun',
+      icon: null,
+      label: ui.statMaxStun,
+      i18nKey: 'statMaxStun',
+      kind: 'int',
+      raw: finalStats.MaxStun,
+      exact: exactStats?.MaxStun,
+    });
+  }
+  if (isValidEnemyStatNumber(attrs?.StaggerTriggerCount)) {
+    visibleCols.push({
+      key: 'StaggerTriggerCount',
+      icon: null,
+      label: ui.statStaggerTriggerCount,
+      i18nKey: 'statStaggerTriggerCount',
+      kind: 'stagger_cnt',
+      raw: attrs.StaggerTriggerCount,
+    });
+  }
+  if (isValidEnemyStatNumber(finalStats.Stagger) && !isHiddenStagger(finalStats.Stagger)) {
+    visibleCols.push({
+      key: 'Stagger',
+      icon: null,
+      label: ui.statStagger,
+      i18nKey: 'statStagger',
+      kind: 'int',
+      raw: finalStats.Stagger,
+      exact: exactStats?.Stagger,
+    });
+  }
+  if (isValidEnemyStatNumber(finalStats.ResonanceRes)) {
+    visibleCols.push({
+      key: 'ResonanceRes',
+      icon: null,
+      label: ui.statResonanceRes,
+      i18nKey: 'statResonanceRes',
+      kind: 'res_res',
+      raw: finalStats.ResonanceRes,
+      exact: exactStats?.ResonanceRes,
+    });
+  }
+  if (isValidEnemyStatNumber(finalStats.ResonanceThreshold)) {
+    visibleCols.push({
+      key: 'ResonanceThreshold',
+      icon: null,
+      label: ui.statResonanceThreshold,
+      i18nKey: 'statResonanceThreshold',
+      kind: 'res_thr',
+      raw: finalStats.ResonanceThreshold,
+      exact: exactStats?.ResonanceThreshold,
+    });
+  }
+}
+
+const bindDs = (pick: (pack: (typeof DUNGEON_STRINGS)['zh']) => string) =>
+  p.tf((l) => pick(DUNGEON_STRINGS[l]));
+
+const uniformResistsExpandBind = bindDs((s) => s.uniformResistsExpandLabel);
+const uniformResistsTemplateNoteBind = bindDs((s) => s.uniformResistsTemplateNote);
+const enemyScaleLabelBind = bindDs((s) => s.enemyScaleLabel);
+const enemyScaleDefaultSummaryBind = bindDs((s) => s.enemyScaleDefaultSummary);
+const enemyScaleExpandBind = bindDs((s) => s.enemyScaleExpandLabel);
+const enemyScaleDefaultNoteBind = bindDs((s) => s.enemyScaleDefaultNote);
+
+const allScaleEntries = battleScale ? getScaleEntries(battleScale) : [];
+const scaleSourceNoteBind = battleScale?.ScaleID
+  ? p.tf((l) =>
+      DUNGEON_STRINGS[l].enemyScaleSourceNoteFmt.replace('{id}', String(battleScale.ScaleID)),
+    )
+  : enemyScaleDefaultNoteBind;
+
+const hasArmorMissing = Boolean(enemy.ArmorMissingReason) && enemy.ResistancesBp == null;
+const resistsBpEntries = enemy.ResistancesBp ? Object.entries(enemy.ResistancesBp) : [];
+const resistsFallbackEntries =
+  !hasArmorMissing && resistsBpEntries.length === 0 && enemy.Resistances
+    ? Object.entries(enemy.Resistances)
+    : [];
+const uniformRes = !hasArmorMissing ? getUniformResistanceValue(enemy.Resistances) : null;
+const uniformSummaryBind =
+  uniformRes != null
+    ? p.tf((l) =>
+        DUNGEON_STRINGS[l].uniformResistsSummaryFmt.replace(
+          '{v}',
+          formatLocaleNumber(uniformRes, l, 2),
+        ),
+      )
+    : null;
+
+const multiInstancesBind =
+  members.length > 1
+    ? p.tf((l) =>
+        DUNGEON_STRINGS[l].sameNameInstancesFmt.replace('{n}', String(members.length)),
+      )
+    : null;
+
+// 白名单投影缺失原因（禁止回显内部错误码或路径）
+const missingStatsBind =
+  !statsAvailable && attrs?.MissingReason
+    ? p.tf((l) =>
+        fmt(UI[l].enemyBattleStatsMissingFmt, {
+          reason: missingReasonLabel(attrs.MissingReason, l),
+        }),
+      )
+    : null;
+
+const normalResNoteBind =
+  enemy.ArmorID != null && isValidEnemyStatNumber(enemy.NormalResBp)
+    ? p.tf((l) =>
+        fmt(UI[l].enemyNormalResNoteFmt, {
+          v: formatEnemyNumber(Math.round((enemy.NormalResBp! / 100) * 10000) / 10000, l, 2),
+          id: enemy.ArmorID!,
+        }),
+      )
+    : null;
+
+const armorMissingBind = hasArmorMissing
+  ? p.tf((l) =>
+      enemy.ArmorID != null
+        ? fmt(UI[l].enemyArmorMissingFmt, { id: enemy.ArmorID })
+        : fmt(UI[l].enemyInherentMissingFmt, { ia: enemy.InherentAttributeID ?? '—' }),
+    )
+  : null;
+
+// 12 语溯源明细精确值与来源绑定
+const exactHpBind =
+  statsAvailable && exactStats && isValidEnemyStatNumber(exactStats.HP)
+    ? p.tf((l) => formatEnemyExactNumber(exactStats.HP, l))
+    : null;
+const exactAtkBind =
+  statsAvailable && exactStats && isValidEnemyStatNumber(exactStats.ATK)
+    ? p.tf((l) => formatEnemyExactNumber(exactStats.ATK, l))
+    : null;
+const exactDefBind =
+  statsAvailable && exactStats && isValidEnemyStatNumber(exactStats.DEF)
+    ? p.tf((l) => formatEnemyExactNumber(exactStats.DEF, l))
+    : null;
+const exactMaxStunBind =
+  statsAvailable && exactStats && isValidEnemyStatNumber(exactStats.MaxStun)
+    ? p.tf((l) => formatEnemyExactNumber(exactStats.MaxStun, l))
+    : null;
+const exactResRatioBind =
+  statsAvailable && exactStats && isValidEnemyStatNumber(exactStats.ResonanceRes)
+    ? p.tf((l) => formatEnemyFixed4(exactStats.ResonanceRes, l))
+    : null;
+const exactResThrBind =
+  statsAvailable && exactStats && isValidEnemyStatNumber(exactStats.ResonanceThreshold)
+    ? p.tf((l) => formatEnemyExactNumber(exactStats.ResonanceThreshold, l))
+    : null;
+
+const faSourceBind =
+  attrs?.FightAttributeID != null
+    ? p.tf((l) => attrSourceLabel(attrs.FightAttributeSource, l))
+    : null;
+const lvSourceBind =
+  attrs?.EffectiveLevelID != null ? p.tf((l) => attrSourceLabel(attrs.LevelSource, l)) : null;
+const scaleSourceBind = p.tf((l) => scaleSourceLabel(attrs?.ScaleSource, l));
+const scaleWarnBind = projectScaleWarningKind(attrs?.ScaleWarning)
+  ? p.tf((l) => scaleWarningLabel(attrs?.ScaleWarning, l) ?? '')
+  : null;
+const iaSourceBind =
+  inherent?.inherentAttributeId != null
+    ? p.tf((l) => attrSourceLabel(inherent.inherentAttributeSource, l))
+    : null;
+
+const stunTimeBind = inherent ? p.tf((l) => formatStunDurationSec(inherent.stunTimeMs, l, 's')) : null;
+const stunDelayBind = inherent
+  ? p.tf((l) =>
+      formatStunRecoverDelay(inherent.stunRecoverTimeMs, l, 's', UI[l].stunRecoverDelayExtreme).text,
+    )
+  : null;
+const stunSpeedBind = inherent
+  ? p.tf((l) =>
+      formatStunRecoverSpeedRate(
+        inherent.stunRecoverSpeedRateBp,
+        l,
+        's',
+        UI[l].stunRecoverSpeedInstant,
+      ).text,
+    )
+  : null;
+const sizeProvBind =
+  inherent?.monsterSizeLevel != null
+    ? p.tf((l) => fmt(UI[l].enemyMonsterSizeFmt, { n: inherent.monsterSizeLevel! }))
+    : null;
+const heavyProvBind =
+  inherent?.isHeavy != null
+    ? p.tf((l) => (inherent.isHeavy ? UI[l].enemyHeavyYes : UI[l].enemyHeavyNo))
+    : null;
+const unStunProvBind =
+  inherent?.unStunDamSubRateBp != null && inherent.unStunDamSubRateBp > 0
+    ? p.tf((l) => formatResistancePercent(inherent.unStunDamSubRateBp!, l))
+    : null;
+const pursuitBind = inherent
+  ? p.tf(
+      (l) =>
+        `${formatPursuitRegainSec(inherent.enterStunRegainPursuitBp, l, 's')} / ${formatPursuitRegainSec(
+          inherent.deadlyRegainPursuitBp,
+          l,
+          's',
+        )}`,
+    )
+  : null;
+const execStatusBind = inherent?.executeSwitch
+  ? p.tf((l) => {
+      const st = inherent.executeSwitch!.status;
+      if (st === 'closed') return UI[l].enemyExecuteSwitchClosedBadge;
+      if (st === 'open') return UI[l].enemyExecuteSwitchOpen;
+      return UI[l].enemyExecuteSwitchUnknown;
+    })
+  : null;
+---
+
+<div class="abyss-enemy" data-enemy-arch-id={showArchAttr ? enemy.ArcheTypeID : undefined}>
+  <ItemIcon
+    icon={icon}
+    name={nameText}
+    nameKey={nameKey}
+    rarity={rarity}
+    size={64}
+    square
+    decorative
+  />
+  <div class="abyss-enemy-info">
+    {routeId != null ? (
+      <a href={enemyHref(routeId)} {...nameAttrs}>
+        {nameText}
+      </a>
+    ) : (
+      <span {...nameAttrs}>{nameText}</span>
+    )}
+    {attrs?.Level != null && (
+      <span class="abyss-enemy-level">
+        <span data-i18n="motiveLevelLabel">{ui.motiveLevelLabel}</span> {attrs.Level}
+      </span>
+    )}
+    {alerts.length > 0 && (
+      <div class="enemy-inherent-badges" data-enemy-inherent-alerts>
+        {alerts.map((al) => {
+          if (al.kind === 'pull_immune' && al.sizeLevel != null) {
+            const b = p.tf((l) => fmt(UI[l].enemyPullImmuneShortFmt, { n: al.sizeLevel! }));
+            return <span class="dun-badge dun-badge--preview" data-alert-kind="pull_immune" {...b.attrs}>{b.text}</span>;
+          }
+          if (al.kind === 'un_stun_dam_sub' && al.damSubPct != null) {
+            const b = p.tf((l) =>
+              fmt(UI[l].enemyUnStunDamSubBadgeFmt, { v: formatEnemyNumber(al.damSubPct!, l, 2) }),
+            );
+            return <span class="dun-badge dun-badge--warn" data-alert-kind="un_stun_dam_sub" {...b.attrs}>{b.text}</span>;
+          }
+          if (al.kind === 'stun_delay_extreme') {
+            return (
+              <span
+                class="dun-badge dun-badge--preview"
+                data-alert-kind="stun_delay_extreme"
+                data-i18n="enemyStunDelayExtremeBadge"
+                title={al.recoverDelayMs != null ? `${al.recoverDelayMs} ms` : undefined}
+              >
+                {ui.enemyStunDelayExtremeBadge}
+              </span>
+            );
+          }
+          if (al.kind === 'stun_speed_abnormal' && al.recoverSpeedBp != null) {
+            const b = p.tf((l) => {
+              const spd = formatStunRecoverSpeedRate(
+                al.recoverSpeedBp,
+                l,
+                's',
+                UI[l].stunRecoverSpeedInstant,
+              );
+              return fmt(UI[l].enemyStunSpeedAbnormalBadgeFmt, { v: spd.text });
+            });
+            return <span class="dun-badge dun-badge--ok" data-alert-kind="stun_speed_abnormal" {...b.attrs}>{b.text}</span>;
+          }
+          if (al.kind === 'execute_closed') {
+            return (
+              <span
+                class="dun-badge dun-badge--warn"
+                data-alert-kind="execute_closed"
+                data-i18n="enemyExecuteSwitchClosedBadge"
+              >
+                {ui.enemyExecuteSwitchClosedBadge}
+              </span>
+            );
+          }
+          return null;
+        })}
+      </div>
+    )}
+    {multiInstancesBind && (
+      <details class="dun-instance-list">
+        <summary {...multiInstancesBind.attrs}>{multiInstancesBind.text}</summary>
+        <ul>
+          {members.map((m, mIdx) => {
+            const mRoute = memberRouteIds[mIdx] ?? null;
+            const devs = m.SpawnDeviceIDs?.length ? m.SpawnDeviceIDs.join(', ') : '—';
+            const mInh = normalizeInherentParams(m.InherentParams);
+            const mExec = mInh?.executeSwitch;
+            const mExecStatusBind =
+              mExec && mExec.instanceExecuteIdOverride != null
+                ? p.tf((l) =>
+                    mExec.status === 'closed'
+                      ? UI[l].enemyExecuteSwitchClosedBadge
+                      : mExec.status === 'open'
+                        ? UI[l].enemyExecuteSwitchOpen
+                        : UI[l].enemyExecuteSwitchUnknown,
+                  )
+                : null;
+            return (
+              <li class="mono-num">
+                NPC #{m.NPCID} ·{' '}
+                {mRoute != null ? (
+                  <a href={enemyHref(mRoute)}>ArcheType #{m.ArcheTypeID}</a>
+                ) : (
+                  <span>ArcheType #{m.ArcheTypeID}</span>
+                )}
+                {m.Attributes?.FightAttributeID != null && ` · FA #${m.Attributes.FightAttributeID}`}
+                {m.InherentAttributeID != null && ` · IA #${m.InherentAttributeID}`}
+                {mExecStatusBind && (
+                  <>
+                    {' · '}
+                    <span data-i18n="enemyExecuteSwitchLabel">{ui.enemyExecuteSwitchLabel}</span>:{' '}
+                    <span {...mExecStatusBind.attrs}>{mExecStatusBind.text}</span>
+                  </>
+                )}
+                {' · '}Dev {devs}
+              </li>
+            );
+          })}
+        </ul>
+      </details>
+    )}
+  </div>
+
+  <div class="abyss-enemy-tables">
+    {visibleCols.length > 0 ? (
+      <div class="table-scroll">
+        <table class="attr-table abyss-enemy-stats">
+          <thead>
+            <tr>
+              {visibleCols.map((col) => (
+                <th>
+                  <AttrLabel icon={col.icon} label={col.label} i18n={col.i18nKey} size={20} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              {visibleCols.map((col) => {
+                if (col.kind === 'tenacity' && isExtremeTenacity(col.raw)) {
+                  return (
+                    <td
+                      class="enemy-val--highlight"
+                      data-stat-col="Tenacity"
+                      {...p.bindAttrs({ title: (l) => UI[l].tenacityExtremeHint })}
+                    >
+                      <span data-i18n="tenacityExtremeLabel">{ui.tenacityExtremeLabel}</span>
+                    </td>
+                  );
+                }
+                if (col.kind === 'stagger_cnt') {
+                  const cntBind =
+                    col.raw > 0
+                      ? p.tf((l) => fmt(UI[l].staggerTriggerCountFmt, { n: col.raw }))
+                      : p.tf((l) => UI[l].staggerTriggerNone);
+                  return <td data-stat-col="StaggerTriggerCount" {...cntBind.attrs}>{cntBind.text}</td>;
+                }
+                if (col.kind === 'res_res') {
+                  const rrBind = p.tf((l) => formatResonanceResFromPercent(col.raw, l));
+                  return (
+                    <td
+                      data-stat-col="ResonanceRes"
+                      {...p.bindAttrs({ title: (l) => UI[l].resonanceResFormulaHint })}
+                      {...rrBind.attrs}
+                    >
+                      {rrBind.text}
+                    </td>
+                  );
+                }
+                if (col.kind === 'res_thr') {
+                  const rtBind = p.tf((l) => formatEnemyNumber(col.raw, l, 0));
+                  return (
+                    <td
+                      data-stat-col="ResonanceThreshold"
+                      {...p.bindAttrs({ title: (l) => UI[l].resonanceThresholdHint })}
+                      {...rtBind.attrs}
+                    >
+                      {rtBind.text}
+                    </td>
+                  );
+                }
+                const vBind = p.tf((l) => formatLocaleNumber(col.raw, l, 0));
+                const exactTitleAttrs =
+                  col.exact != null
+                    ? p.bindAttrs({ title: (l) => formatEnemyExactNumber(col.exact!, l) })
+                    : {};
+                return (
+                  <td
+                    data-stat-col={col.key}
+                    {...exactTitleAttrs}
+                    {...vBind.attrs}
+                  >
+                    {vBind.text}
+                  </td>
+                );
+              })}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    ) : missingStatsBind ? (
+      <p class="dun-resist-note" data-enemy-stats-missing {...missingStatsBind.attrs}>
+        {missingStatsBind.text}
+      </p>
+    ) : null}
+
+    <details class="dun-resist-fold dun-provenance-fold" data-enemy-provenance>
+      <summary>
+        <span data-i18n="enemyStatsProvenanceLabel">{ui.enemyStatsProvenanceLabel}</span>
+      </summary>
+      <div class="dun-provenance-grid">
+        {statsAvailable && exactStats && (
+          <div class="dun-provenance-row" data-provenance-exact>
+            {exactHpBind && (
+              <span>
+                <span data-i18n="statMAXHP">{ui.statMAXHP}</span>:{' '}
+                <span {...exactHpBind.attrs}>{exactHpBind.text}</span>
+              </span>
+            )}
+            {exactAtkBind && (
+              <span>
+                <span data-i18n="statATK">{ui.statATK}</span>:{' '}
+                <span {...exactAtkBind.attrs}>{exactAtkBind.text}</span>
+              </span>
+            )}
+            {exactDefBind && (
+              <span>
+                <span data-i18n="statDEF">{ui.statDEF}</span>:{' '}
+                <span {...exactDefBind.attrs}>{exactDefBind.text}</span>
+              </span>
+            )}
+            {exactMaxStunBind && (
+              <span>
+                <span data-i18n="statMaxStun">{ui.statMaxStun}</span>:{' '}
+                <span {...exactMaxStunBind.attrs}>{exactMaxStunBind.text}</span>
+              </span>
+            )}
+            {exactResRatioBind && (
+              <span>
+                <span data-i18n="enemyProvenanceResRatioLabel">{ui.enemyProvenanceResRatioLabel}</span>:{' '}
+                <span {...exactResRatioBind.attrs}>{exactResRatioBind.text}</span>
+              </span>
+            )}
+            {exactResThrBind && (
+              <span>
+                <span data-i18n="statResonanceThreshold">{ui.statResonanceThreshold}</span>:{' '}
+                <span {...exactResThrBind.attrs}>{exactResThrBind.text}</span>
+              </span>
+            )}
+          </div>
+        )}
+        <div class="dun-provenance-row dun-provenance-row--muted" data-provenance-meta>
+          <span>NPC #{enemy.NPCID}</span>
+          <span>ArcheType #{enemy.ArcheTypeID}</span>
+          {attrs?.FightAttributeID != null && faSourceBind && (
+            <span>
+              FA #{attrs.FightAttributeID} (<span {...faSourceBind.attrs}>{faSourceBind.text}</span>)
+            </span>
+          )}
+          {attrs?.GrowthID != null && (
+            <span>
+              <span data-i18n="enemyProvenanceGrowthLabel">{ui.enemyProvenanceGrowthLabel}</span> #{attrs.GrowthID}
+            </span>
+          )}
+          {attrs?.EffectiveLevelID != null && lvSourceBind && (
+            <span>
+              <span data-i18n="enemyProvenanceLevelIdLabel">{ui.enemyProvenanceLevelIdLabel}</span> #{attrs.EffectiveLevelID}
+              {attrs.RequestedLevelID != null && attrs.RequestedLevelID !== attrs.EffectiveLevelID
+                ? ` / #${attrs.RequestedLevelID}`
+                : ''}{' '}
+              (<span {...lvSourceBind.attrs}>{lvSourceBind.text}</span>)
+            </span>
+          )}
+          <span>
+            <span data-i18n="enemyProvenanceScaleLabel">{ui.enemyProvenanceScaleLabel}</span> #{attrs?.EffectiveScaleID ?? 0}{' '}
+            (<span {...scaleSourceBind.attrs}>{scaleSourceBind.text}</span>)
+            {scaleWarnBind && (
+              <>
+                {' · '}
+                <span {...scaleWarnBind.attrs}>{scaleWarnBind.text}</span>
+              </>
+            )}
+          </span>
+        </div>
+        {inherent && (
+          <div class="dun-provenance-row" data-provenance-inherent>
+            {inherent.inherentAttributeId != null && iaSourceBind && (
+              <span>
+                IA #{inherent.inherentAttributeId} (<span {...iaSourceBind.attrs}>{iaSourceBind.text}</span>)
+              </span>
+            )}
+            {stunTimeBind && (
+              <span>
+                <span data-i18n="stunTimeLabel">{ui.stunTimeLabel}</span>: <span {...stunTimeBind.attrs}>{stunTimeBind.text}</span>
+              </span>
+            )}
+            {stunDelayBind && (
+              <span title={inherent.stunRecoverTimeMs != null ? `${inherent.stunRecoverTimeMs} ms` : undefined}>
+                <span data-i18n="stunRecoverTimeLabel">{ui.stunRecoverTimeLabel}</span>: <span {...stunDelayBind.attrs}>{stunDelayBind.text}</span>
+              </span>
+            )}
+            {stunSpeedBind && (
+              <span>
+                <span data-i18n="stunRecoverSpeedLabel">{ui.stunRecoverSpeedLabel}</span>: <span {...stunSpeedBind.attrs}>{stunSpeedBind.text}</span>
+              </span>
+            )}
+            {sizeProvBind && (
+              <span>
+                <span data-i18n="enemyMonsterSizeLabel">{ui.enemyMonsterSizeLabel}</span>: <span {...sizeProvBind.attrs}>{sizeProvBind.text}</span>
+              </span>
+            )}
+            {heavyProvBind && (
+              <span>
+                <span data-i18n="enemyHeavyUnitLabel">{ui.enemyHeavyUnitLabel}</span>: <span {...heavyProvBind.attrs}>{heavyProvBind.text}</span>
+              </span>
+            )}
+            {unStunProvBind && (
+              <span>
+                <span data-i18n="enemyUnStunDamSubLabel">{ui.enemyUnStunDamSubLabel}</span>: <span {...unStunProvBind.attrs}>{unStunProvBind.text}</span>
+              </span>
+            )}
+            {pursuitBind && (
+              <span>
+                <span data-i18n="enemyPursuitRegainLabel">{ui.enemyPursuitRegainLabel}</span>: <span {...pursuitBind.attrs}>{pursuitBind.text}</span>
+              </span>
+            )}
+            {execStatusBind && (
+              <span>
+                <span data-i18n="enemyExecuteSwitchLabel">{ui.enemyExecuteSwitchLabel}</span>: <span {...execStatusBind.attrs}>{execStatusBind.text}</span>
+              </span>
+            )}
+            {normalResNoteBind && <span {...normalResNoteBind.attrs}>{normalResNoteBind.text}</span>}
+          </div>
+        )}
+      </div>
+    </details>
+
+    {battleScale && battleScale.HasNonDefault ? (
+      <div class="dun-scale-block" data-enemy-scale-table data-scale-id={battleScale.ScaleID}>
+        <div class="dun-scale-block__head">
+          <span class="dun-scale-block__title" {...enemyScaleLabelBind.attrs}>
+            {enemyScaleLabelBind.text}
+          </span>
+          <span class="dun-scale-block__id mono-num">Scale #{battleScale.ScaleID}</span>
+        </div>
+        <div class="table-scroll">
+          <table class="attr-table abyss-enemy-scales">
+            <thead>
+              <tr>
+                {allScaleEntries.map((sc) => {
+                  const meta = scaleStatMeta[sc.key];
+                  return (
+                    <th>
+                      <AttrLabel icon={meta.icon} label={ui[meta.i18n]} i18n={meta.i18n} size={18} />
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                {allScaleEntries.map((sc) => {
+                  const pctBind = p.tf((l) => formatScalePercent(sc.bp, l));
+                  return (
+                    <td
+                      class:list={[
+                        sc.dir === 'up' && 'dun-scale-val--up',
+                        sc.dir === 'down' && 'dun-scale-val--down',
+                      ]}
+                      data-scale-stat={sc.key}
+                      {...pctBind.attrs}
+                    >
+                      {pctBind.text}
+                    </td>
+                  );
+                })}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="dun-resist-note" {...scaleSourceNoteBind.attrs}>{scaleSourceNoteBind.text}</p>
+      </div>
+    ) : battleScale ? (
+      <details class="dun-resist-fold dun-scale-fold" data-enemy-scale-default>
+        <summary>
+          <span {...enemyScaleDefaultSummaryBind.attrs}>{enemyScaleDefaultSummaryBind.text}</span>
+          <span class="dun-resist-fold__cue" {...enemyScaleExpandBind.attrs}>
+            {enemyScaleExpandBind.text}
+          </span>
+        </summary>
+        <div class="table-scroll">
+          <table class="attr-table abyss-enemy-scales">
+            <thead>
+              <tr>
+                {allScaleEntries.map((sc) => {
+                  const meta = scaleStatMeta[sc.key];
+                  return (
+                    <th>
+                      <AttrLabel icon={meta.icon} label={ui[meta.i18n]} i18n={meta.i18n} size={18} />
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                {allScaleEntries.map((sc) => {
+                  const pctBind = p.tf((l) => formatScalePercent(sc.bp, l));
+                  return <td data-scale-stat={sc.key} {...pctBind.attrs}>{pctBind.text}</td>;
+                })}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="dun-resist-note" {...scaleSourceNoteBind.attrs}>{scaleSourceNoteBind.text}</p>
+      </details>
+    ) : null}
+
+    {armorMissingBind ? (
+      <p class="dun-resist-note" data-enemy-armor-missing {...armorMissingBind.attrs}>
+        {armorMissingBind.text}
+      </p>
+    ) : (resistsBpEntries.length > 0 || resistsFallbackEntries.length > 0) && uniformSummaryBind ? (
+      <details class="dun-resist-fold">
+        <summary>
+          <span {...uniformSummaryBind.attrs}>{uniformSummaryBind.text}</span>
+          <span class="dun-resist-fold__cue" {...uniformResistsExpandBind.attrs}>
+            {uniformResistsExpandBind.text}
+          </span>
+        </summary>
+        <div class="table-scroll">
+          <table class="attr-table abyss-enemy-resists">
+            <thead>
+              <tr>
+                {(resistsBpEntries.length > 0 ? resistsBpEntries : resistsFallbackEntries).map(([key]) => (
+                  <th>
+                    <AttrLabel
+                      icon={elementResistanceIcon(key)}
+                      label={resistanceName(key, 'zh')}
+                      tKey={p.keyFn((l) => resistanceName(key, l))}
+                      size={20}
+                      color={elementResistanceColor(key)}
+                    />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                {resistsBpEntries.length > 0
+                  ? resistsBpEntries.map(([, rawBp]) => {
+                      const rvBind = p.tf((l) => formatResistancePercent(rawBp, l));
+                      return <td {...rvBind.attrs}>{rvBind.text}</td>;
+                    })
+                  : resistsFallbackEntries.map(([, value]) => {
+                      const rvBind = p.tf((l) => `${formatLocaleNumber(value, l, 2)}%`);
+                      return <td {...rvBind.attrs}>{rvBind.text}</td>;
+                    })}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="dun-resist-note" {...uniformResistsTemplateNoteBind.attrs}>
+          {uniformResistsTemplateNoteBind.text}
+        </p>
+        {normalResNoteBind && <p class="dun-resist-note" {...normalResNoteBind.attrs}>{normalResNoteBind.text}</p>}
+      </details>
+    ) : resistsBpEntries.length > 0 || resistsFallbackEntries.length > 0 ? (
+      <div class="table-scroll">
+        <table class="attr-table abyss-enemy-resists">
+          <thead>
+            <tr>
+              {(resistsBpEntries.length > 0 ? resistsBpEntries : resistsFallbackEntries).map(([key]) => (
+                <th>
+                  <AttrLabel
+                    icon={elementResistanceIcon(key)}
+                    label={resistanceName(key, 'zh')}
+                    tKey={p.keyFn((l) => resistanceName(key, l))}
+                    size={20}
+                    color={elementResistanceColor(key)}
+                  />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              {resistsBpEntries.length > 0
+                ? resistsBpEntries.map(([, rawBp]) => {
+                    const rvBind = p.tf((l) => formatResistancePercent(rawBp, l));
+                    return <td {...rvBind.attrs}>{rvBind.text}</td>;
+                  })
+                : resistsFallbackEntries.map(([, value]) => {
+                    const rvBind = p.tf((l) => `${formatLocaleNumber(value, l, 2)}%`);
+                    return <td {...rvBind.attrs}>{rvBind.text}</td>;
+                  })}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    ) : null}
+  </div>
+</div>

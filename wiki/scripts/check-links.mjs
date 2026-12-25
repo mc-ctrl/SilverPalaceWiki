@@ -1036,8 +1036,19 @@ if (existsSync(path.join(outputDir, 'hotel.json'))) {
     semanticErrors.push('hotel/events/102/index.html missing tutorial #100 note or server boundary callout');
   }
   const ev119Html = readDistHtml('hotel/events/119/index.html') || '';
-  if (!ev119Html.includes('href="/enemies/30010/"') || !ev119Html.includes('href="/enemies/30002/"')) {
-    semanticErrors.push('hotel/events/119/index.html missing combat enemy wave links (30010 / 30002)');
+  if (!ev119Html.includes('href="/enemies/30010/"') || !ev119Html.includes('href="/enemies/30001/"')) {
+    semanticErrors.push('hotel/events/119/index.html missing combat enemy wave links (30010 / 30001)');
+  }
+  if (ev119Html.includes('href="/enemies/30002/"')) {
+    semanticErrors.push('hotel/events/119/index.html should route NPC 30002 to archetype /enemies/30001/, not /enemies/30002/');
+  }
+  const en30001Html = readDistHtml('enemies/30001/index.html') || '';
+  const en30002Html = readDistHtml('enemies/30002/index.html') || '';
+  if (en30001Html && !en30001Html.includes('href="/hotel/events/119/"')) {
+    semanticErrors.push('enemies/30001/index.html missing hotel event #119 backlink');
+  }
+  if (en30002Html && en30002Html.includes('href="/hotel/events/119/"')) {
+    semanticErrors.push('enemies/30002/index.html should not carry stale hotel event #119 backlink');
   }
   const ev209Html = readDistHtml('hotel/events/209/index.html') || '';
   if (!ev209Html.includes('href="/enemies/36007/"') || !ev209Html.includes('href="/enemies/36008/"')) {
@@ -1496,9 +1507,17 @@ if (d202011) {
       semanticErrors.push(`dungeons/202011 missing per-device attribution ${sdid}`);
     }
   }
+  for (const aid of [900101, 900201, 900301, 900401]) {
+    if (!d202011.includes(`href="/enemies/${aid}/"`)) {
+      semanticErrors.push(`dungeons/202011 missing archetype link /enemies/${aid}/`);
+    }
+  }
   const enemyCardMatches = d202011.match(/class="abyss-enemy"/g) || [];
-  if (enemyCardMatches.length !== 1) {
-    semanticErrors.push(`dungeons/202011 expected 1 collapsed Cinderella enemy card, got ${enemyCardMatches.length}`);
+  if (enemyCardMatches.length !== 2) {
+    semanticErrors.push(`dungeons/202011 expected 2 Cinderella enemy cards (70001-70003 + 70004), got ${enemyCardMatches.length}`);
+  }
+  if (!d202011.includes('data-alert-kind="pull_immune"')) {
+    semanticErrors.push('dungeons/202011 missing size-tier-3 pull-immune badge');
   }
   if (!d202011.includes('每周共享 3 次领奖') || !d202011.includes('重案追踪-焚尽灰姑娘')) {
     semanticErrors.push('dungeons/202011 missing verified weekly shared limit or prerequisite text');
@@ -1552,13 +1571,13 @@ if (existsSync(path.join(outputDir, 'dungeons_wiki_data.json')) && existsSync(pa
   }
 }
 
-// 深渊 Formation 修复、波次链接与 C_MonsterAttributeScaleTable 属性倍率回归
+// 深渊 Formation 修复、波次链接与敌怪属性倍率回归
 const d203021 = readDistHtml('dungeons/203021/index.html');
 if (d201011 && (!d201011.includes('data-scale-id="204"') || !d201011.includes('70%'))) {
-  semanticErrors.push('dungeons/201011 missing C_MonsterAttributeScaleTable #204 (ATK 70%) display');
+  semanticErrors.push('dungeons/201011 missing attribute scale #204 (ATK 70%) display');
 }
 if (d203021 && (!d203021.includes('data-scale-id="1006"') || !d203021.includes('160%'))) {
-  semanticErrors.push('dungeons/203021 missing C_MonsterAttributeScaleTable #1006 (HP 160%) display');
+  semanticErrors.push('dungeons/203021 missing attribute scale #1006 (HP 160%) display');
 }
 if (d204012 && !d204012.includes('data-enemy-scale-default')) {
   semanticErrors.push('dungeons/204012 missing default 100% enemy scale fold');
@@ -1569,7 +1588,7 @@ if (ab2000) {
     semanticErrors.push('abyss/2000 missing fixed Formation/ArcheType enemy link /enemies/37001/');
   }
   if (!ab2000.includes('data-scale-id="2058"') || !ab2000.includes('400%')) {
-    semanticErrors.push('abyss/2000 missing C_MonsterAttributeScaleTable #2058 (MaxStun 400%) display');
+    semanticErrors.push('abyss/2000 missing attribute scale #2058 (MaxStun 400%) display');
   }
 }
 const ab3000 = readDistHtml('abyss/3000/index.html');
@@ -1580,7 +1599,174 @@ if (ab3000) {
     }
   }
   if (!ab3000.includes('data-scale-id="2081"') || !ab3000.includes('683.6%') || !ab3000.includes('data-scale-id="2082"') || !ab3000.includes('450.68%')) {
-    semanticErrors.push('abyss/3000 missing C_MonsterAttributeScaleTable #2081/#2082 HP multipliers');
+    semanticErrors.push('abyss/3000 missing attribute scale #2081/#2082 HP multipliers');
+  }
+}
+
+// 敌人基础属性、固有属性与护甲语义门禁（剥离 JSON script 与标签属性检查可见正文）
+{
+  const stripForVisibleText = (html) =>
+    html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ');
+
+  const sentinelLeakRe = /\b(?:999,999,999|999999999|99,999,999|99999999)\b/;
+  const enemyAndBattleFiles = htmlFiles.filter((f) => {
+    const rel = path.relative(distRoot, f).replace(/\\/g, '/');
+    return (
+      /^enemies\/\d+\/index\.html$/.test(rel) ||
+      /^dungeons\/\d+\/index\.html$/.test(rel) ||
+      /^abyss\/\d+\/index\.html$/.test(rel)
+    );
+  });
+  let sentinelLeaks = 0;
+  let resistColorLeaks = 0;
+  for (const abs of enemyAndBattleFiles) {
+    const rel = path.relative(distRoot, abs).replace(/\\/g, '/');
+    const html = readFileSync(abs, 'utf-8');
+    const visible = stripForVisibleText(html);
+    if (sentinelLeakRe.test(visible)) {
+      sentinelLeaks += 1;
+      if (sentinelLeaks <= 5) {
+        semanticErrors.push(`${rel} leaked raw sentinel extreme value (999999999 / 99999999) in visible text`);
+      }
+    }
+    if (rel.startsWith('enemies/') && /class="resist-tile__val"[^>]*\bstyle="[^"]*color\s*:/i.test(html)) {
+      resistColorLeaks += 1;
+      if (resistColorLeaks <= 5) {
+        semanticErrors.push(`${rel} .resist-tile__val must not carry inline element color style`);
+      }
+    }
+  }
+
+  // 深渊 100201 房间作用域精准校验：1 张合并卡 + NPC 30001/30002 均指 /enemies/30001/，禁止 /enemies/30002/
+  const ab1000 = readDistHtml('abyss/1000/index.html');
+  if (ab1000) {
+    const room100201Match = /data-abyss-room-id="100201"[\s\S]*?(?=data-abyss-room-id="|<\/section>)/i.exec(ab1000);
+    if (!room100201Match) {
+      semanticErrors.push('abyss/1000 missing data-abyss-room-id="100201" slice');
+    } else {
+      const slice = room100201Match[0];
+      const cards100201 = slice.match(/class="abyss-enemy"/g) || [];
+      if (cards100201.length !== 1) {
+        semanticErrors.push(`abyss/1000 room 100201 expected 1 merged enemy card, got ${cards100201.length}`);
+      }
+      if (!slice.includes('href="/enemies/30001/"') || !slice.includes('NPC #30001') || !slice.includes('NPC #30002')) {
+        semanticErrors.push('abyss/1000 room 100201 missing merged NPC #30001/#30002 -> /enemies/30001/ links');
+      }
+      if (slice.includes('href="/enemies/30002/"')) {
+        semanticErrors.push('abyss/1000 room 100201 must not route NPC 30002 to /enemies/30002/');
+      }
+    }
+    const room100902Match = /data-abyss-room-id="100902"[\s\S]*?(?=data-abyss-room-id="|<\/section>)/i.exec(ab1000);
+    if (!room100902Match || !room100902Match[0].includes('data-alert-kind="pull_immune"')) {
+      semanticErrors.push('abyss/1000 room 100902 missing pull_immune badge for 80101');
+    }
+  }
+
+  // 滑块编译产物属性与变体下拉抽检
+  for (const eid of [31007, 42011]) {
+    const html = readDistHtml(`enemies/${eid}/index.html`) || '';
+    if (!html.includes('data-enemy-variant-select')) {
+      semanticErrors.push(`enemies/${eid} missing variant dropdown data-enemy-variant-select`);
+    }
+    if (!html.includes('data-stat-mode="exact"') || !html.includes('max="120"') || !html.includes('value="80"')) {
+      semanticErrors.push(`enemies/${eid} missing precision toggle / max="120" / default Lv.80 slider attributes`);
+    }
+    if (html.includes('MFA 配置基数') || html.includes('MFA Base')) {
+      semanticErrors.push(`enemies/${eid} leaked internal "MFA" abbreviation in player-facing copy`);
+    }
+    for (const hook of [
+      'data-enemy-exec-hero-badge',
+      'data-enemy-exec-row',
+      'data-enemy-resist-missing',
+      'data-enemy-inherent-missing',
+    ]) {
+      if (!html.includes(hook)) {
+        semanticErrors.push(`enemies/${eid} missing variant toggle DOM hook ${hook}`);
+      }
+    }
+  }
+
+  // 固有属性与护甲特例抽检：33001 / 36002 / 70101 / 42999 + 历练 202021
+  const e33001Html = readDistHtml('enemies/33001/index.html') || '';
+  if (e33001Html) {
+    for (const needle of ['0%', '25%', '极长', '0.14%/s', '— / —', 'Armor #1001']) {
+      if (!e33001Html.includes(needle)) {
+        semanticErrors.push(`enemies/33001 missing expected inherent/armor content "${needle}"`);
+      }
+    }
+    if (e33001Html.includes('处决开关关闭')) {
+      semanticErrors.push('enemies/33001 prototype page must not show 处决开关关闭');
+    }
+  }
+  const e36002Html = readDistHtml('enemies/36002/index.html') || '';
+  if (e36002Html && !e36002Html.includes('2.27%/s')) {
+    semanticErrors.push('enemies/36002 missing 2.27%/s stun decay rate');
+  }
+  const e70101Html = readDistHtml('enemies/70101/index.html') || '';
+  if (e70101Html && (!e70101Html.includes('免疫默认聚怪牵引') || !e70101Html.includes('极高'))) {
+    semanticErrors.push('enemies/70101 missing pull-immune badge or extreme tenacity label');
+  }
+  const d202021Html = readDistHtml('dungeons/202021/index.html') || '';
+  if (d202021Html && !d202021Html.includes('data-alert-kind="pull_immune"')) {
+    semanticErrors.push('dungeons/202021 missing pull_immune badge for 70101');
+  }
+  const e42999Html = readDistHtml('enemies/42999/index.html') || '';
+  if (e42999Html && !e42999Html.includes('#501')) {
+    semanticErrors.push('enemies/42999 missing explicit MIA #501 missing notice');
+  }
+
+  // 基于 enemies.json 公开数据态（不依赖已移除的 _meta.mfa_audit）校验 3000101 恢复与 42999 缺失提示
+  if (existsSync(path.join(outputDir, 'enemies.json'))) {
+    const enData = JSON.parse(readFileSync(path.join(outputDir, 'enemies.json'), 'utf-8'));
+    const enMeta = enData._meta || {};
+    if ('mfa_audit' in enMeta || 'mia_armor_audit' in enMeta) {
+      semanticErrors.push('WikiOutput/enemies.json _meta must not expose mfa_audit or mia_armor_audit');
+    }
+    const enById = new Map((enData.enemies || []).map((e) => [e.id, e]));
+    if (enById.get(3000101)?.has_base_stats) {
+      const e3000101Html = readDistHtml('enemies/3000101/index.html') || '';
+      if (!e3000101Html.includes('data-stat-mode="exact"') || !e3000101Html.includes('max="120"')) {
+        semanticErrors.push('enemies/3000101 expected restored base stats slider');
+      }
+    }
+    if (enById.get(42999) && !enById.get(42999).has_base_stats) {
+      if (e42999Html && !e42999Html.includes('#9999004')) {
+        semanticErrors.push('enemies/42999 expected missing FightAttributeID #9999004 notice');
+      }
+    }
+  }
+
+  // 全站构建产物（HTML 正文/属性/内联 JSON、JS 包、i18n/data JSON）内部表名与 SHA-256 防泄露扫描
+  const distLeakPatterns = [
+    ['table_path', /[cps]\/\w+table\.json/i],
+    ['data_dir', /Data\/(?:TableData|LogicRes)\//i],
+    [
+      'internal_table_name',
+      /(?:MonsterFightAttributeTable|monsterfightattributetable|monsterattributescaletable|battlefieldsystemtable|abyssroomtable|monsterinherentattributetable|armorattributetable)/i,
+    ],
+    ['mfa_sha256', /8FC51B84D27BD0E565C21504CFA01E9157C901F34A706481C8709876D0AB3601/i],
+  ];
+  let leakCount = 0;
+  for (const abs of allFiles) {
+    const rel = path.relative(distRoot, abs).replace(/\\/g, '/');
+    const shouldScan =
+      rel.endsWith('.html') ||
+      rel.endsWith('.js') ||
+      ((rel.startsWith('i18n/') || rel.startsWith('data/')) && rel.endsWith('.json'));
+    if (!shouldScan) continue;
+    const raw = readFileSync(abs, 'utf-8');
+    for (const [kind, re] of distLeakPatterns) {
+      const m = re.exec(raw);
+      if (m) {
+        leakCount += 1;
+        if (leakCount <= 15) {
+          semanticErrors.push(`dist anti-leak (${kind}): ${rel} matched "${m[0]}"`);
+        }
+      }
+    }
   }
 }
 
