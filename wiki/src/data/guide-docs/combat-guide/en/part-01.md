@@ -53,7 +53,7 @@ One quick reminder: Resonance damage ignores ordinary CRIT Rate and CRIT DMG, us
 
 Because base stats, flat bonuses, and totals are each floored on screen, plugging displayed integers straight into your calculator will often leave you 1–2 points short of the real panel. Here is a classic example:
 
-Take a Lv. 70 (five breakthroughs) **Gratia** equipping a Lv. 70 (five breakthroughs) 5★ Motive *The Cinderella Mystery*, two 5★ Lv. 70 Refinement 1 Simulations (*The Monarch as State* and *Fox's Cunning, Lion's Might*), and a 5★ Epiphany *The Last Leaf*.
+Take a Lv. 70 (five breakthroughs) **Gratia** equipping a Lv. 70 (five breakthroughs) 5★ Motive *The Cinderella Mystery*, two 5★ Lv. 70 Refinement 1 Implements (*The Monarch as State* and *Fox's Cunning, Lion's Might*), and a 5★ Epiphany *The Last Leaf*.
 
 - **Using the rounded numbers shown on screen**: The panel displays `371` character base ATK, `412` Motive base ATK, `+194` and `+325` flat ATK from the two pieces, and `+46%` total ATK %. Plugging those straight in gives:
   $$(371 + 412) \times (1 + 46\%) + 194 + 325 = 1662.18 \to 1662$$
@@ -77,7 +77,7 @@ $$\text{Final Stat} = \text{Base Stat} \times (1 + \text{Total Percentage Bonus}
 Numbers feed into this formula from **eight sources**:
 
 - **Four base-stat sources**: character base, experience base, potential base, and Motive base.
-- **Four bonus sources (percentage or flat)**: Methods, Simulations (including Epiphanies and Epiphany Upgrades), in-combat buffs, and Psyche (Motive secondary attributes also enter the matching bonus pool).
+- **Four bonus sources (percentage or flat)**: Methods, Implements (including Epiphanies, Study, and Addenda), in-combat buffs, and Psyche (Motive secondary attributes also enter the matching bonus pool).
 
 No matter whether a percentage bonus comes from gear, Methods, or combat buffs, every percentage bonus is **added together first**, applied once to the combined base stat, and then flat bonuses are added on top. Rate stats such as CRIT Rate, elemental DMG Bonus, RES, and Ultimate Charge Efficiency also generally add directly.
 

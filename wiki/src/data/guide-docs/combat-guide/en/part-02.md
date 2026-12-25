@@ -72,6 +72,20 @@ Here is a quick side-by-side number check showing the difference between a move 
 - **Captain Kaboom's Lv. 1 Pursuit Attack (standard direct DMG)**: Against an unstunned target, each hit deals $2000 \times 50\% \times 10.20\% = \mathbf{102}$, or **`306`** across all three hits.
 - **A true direct Pursuit hit scaling from 1.25% of target Max HP** (base flat `10`, level coefficient `1.5`): While the target is not stunned, the stat-scaling term shuts off completely and only the flat term lands: $10 \times 1.5 = \mathbf{15}$. Once the target is stunned, the Max HP term turns on (DEF scales only the stat term, not the flat term), jumping base damage to $100000 \times 50\% \times 1.25\% + 15 = \mathbf{640}$, which then multiplies by `150%` DEF Reduction for $640 \times 1.50 = \mathbf{960}$.
 
+The **direct Pursuit flat-DMG level coefficient** looks up the **attacker's (pursuer's) level** and scales *only* the base Pursuit flat damage, completely bypassing DEF (by contrast, the Resonance level coefficient stays a flat `1.0000` from Lv. 1 to Lv. 120). Remarkably, across all 120 levels this curve matches the standard enemy HP growth curve from [§1.3](/guides/mechanics/combat-guide/part-01/#en-sec-1-3) to the fourth decimal place. The example above uses a tidy `1.5` for easy mental arithmetic; at Lv. 80 in live combat, the real coefficient is **`124.0584`**, scaling a `10` base flat term straight up to `1,240.5840`. Table 2.2 gives quick milestone values, and [Table 8.6](/guides/mechanics/combat-guide/part-08/#en-sec-8-6) lists every single level from Lv. 1 to Lv. 120:
+
+#### Table 2.2 Milestone direct Pursuit flat-DMG level coefficients
+
+| Attacker level | Flat-DMG level coeff. | Attacker level | Flat-DMG level coeff. |
+| :---: | :---: | :---: | :---: |
+| Lv. 1 | 1.0000 | Lv. 70 | 82.2454 |
+| Lv. 10 | 1.8453 | Lv. 75 | 102.0359 |
+| Lv. 20 | 3.7575 | Lv. 80 | 124.0584 |
+| Lv. 30 | 7.6495 | Lv. 90 | 179.7552 |
+| Lv. 40 | 15.1442 | Lv. 100 | 260.4574 |
+| Lv. 50 | 28.5267 | Lv. 110 | 377.3913 |
+| Lv. 60 | 50.3135 | Lv. 120 | 546.8235 |
+
 ![Figure 2.1 Seven paths and the checks each uses](/guides/combat-guide/en/fig2_1_seven_pipelines_matrix.webp)
 
 *Figure 2.1 Multiplier coverage, state checks, Final DMG, and resolution steps across all seven paths.*
@@ -106,7 +120,7 @@ Finally, the game applies any mode difficulty factor, clamps the result between 
 
 When evaluating any damage buff, the most important habit is identifying whether it modifies **Layer 1 (base multiplier)**, **Layer 2 (DMG Bonus)**, **Layer 3 (DMG amplification)**, or **Layer 4 (Final DMG after shields)**. All four layers **multiply independently**, so stacking inside a crowded layer gives far smaller relative returns than picking up an untouched layer:
 
-#### Table 2.2 The four damage layers of standard direct DMG
+#### Table 2.3 The four damage layers of standard direct DMG
 
 | Layer | Formula | What stacks inside this layer |
 | :---: | :---: | :--- |
@@ -154,7 +168,7 @@ $$\text{Defender Effective DEF} = \text{Defender DEF} \times (1 - \text{DEF Igno
 
 At max character level (Lv. 80), **Attacker Level Base** is exactly **`1,000`**. Against a `1,000` DEF enemy, that puts the DEF Multiplier right at `50.00%` (cutting damage in half). Just like in most RPGs, **the higher the defender's DEF, the bigger the relative DPS gain from the same DEF Ignore**:
 
-#### Table 2.3 DEF Multiplier and 30% DEF Ignore gains for a Lv. 80 attacker
+#### Table 2.4 DEF Multiplier and 30% DEF Ignore gains for a Lv. 80 attacker
 
 | Defender DEF | 0% DEF Ignore | 30% DEF Ignore | Relative gain from 30% DEF Ignore |
 | :---: | :---: | :---: | :---: |
@@ -190,7 +204,7 @@ Right alongside CRIT sits a unique stat called **Break DMG**, which **applies on
 
 Here is the crucial catch: **Normal Break Ratio is ADDED to CRIT Multiplier, not multiplied by it** (recall `× (CRIT Multiplier + Normal Break Ratio)` from §2.1). That means CRIT does *not* amplify Break DMG — the higher your CRIT Multiplier climbs, the smaller the relative share Break DMG adds (`Relative Gain = Normal Break Ratio / CRIT Multiplier`).
 
-Innate Break coefficients vary wildly across the 21 playable profiles, ranging from **`64.90%`** all the way up to **`260.09%`** (Munin and Hugin sit at `68.69%`, Lorin hits `259.94%`, and Tinsley tops the roster at `260.09%`; see [Table 8.1](/guides/mechanics/combat-guide/part-08/#en-sec-8-1) for all 21). For reference, the Simulation set *Hey, Jack* grants `+8%` Break DMG per stack for 5s, up to 3 stacks.
+Innate Break coefficients vary wildly across the 21 playable profiles, ranging from **`64.90%`** all the way up to **`260.09%`** (Munin and Hugin sit at `68.69%`, Lorin hits `259.94%`, and Tinsley tops the roster at `260.09%`; see [Table 8.1](/guides/mechanics/combat-guide/part-08/#en-sec-8-1) for all 21). For reference, the Implement set *Hey, Jack* grants `+8%` Break DMG per stack for 5s, up to 3 stacks.
 
 ![Figure 2.4 Innate Break coefficients and critical multipliers](/guides/combat-guide/en/fig2_4_nonbreak_crit_dilution.webp)
 
@@ -250,7 +264,7 @@ Stage-2 state and Parry modifiers — and Stage-3 hit zones and blocks — follo
 Two quick **direct Pursuit / Execution** checks show how sharply the Stun state multiplier kicks in (showing both the assumed `20%` Stun DMG Vulnerability case and the current `0%` default):
 
 - **Direct Pursuit CRIT check**: Take `1,000` effective ATK after DEF (e.g., Lv. 10 attacker with `2,000` ATK vs. `300` DEF) hitting a stunned enemy (`150%` DEF Reduction, assumed `20%` Stun DMG Vulnerability) with a `300%` direct Pursuit hit and $100 \times 1.5 = 150$ scaled flat damage, no other bonuses. Base damage is $1000 \times 300\% + 150 = 3{,}150$. With the assumed `20%` Stun DMG Vulnerability, a non-CRIT lands for $3150 \times 1.50 \times 1.20 = \mathbf{5{,}670}$, and a `2.50×` CRIT jumps to $3150 \times 2.50 \times 1.50 \times 1.20 = \mathbf{14{,}175}$ (at the current `0%` Stun DMG Vulnerability default with `1.50×` DEF Reduction alone, those are **`4,725`** and **`11,813`**).
-- **Gratia's Lv. 1 Execution (1% target Max HP Pursuit hit)**: Against a stunned enemy with `50%` DEF Multiplier and `100,000` Max HP (`10` base flat × `1.5` level coeff., `150%` DEF Reduction, assumed `20%` Stun DMG Vulnerability), base damage is $100000 \times 50\% \times 1\% + 10 \times 1.5 = \mathbf{515}$. With the assumed `20%` Stun DMG Vulnerability, a non-CRIT deals $515 \times 1.50 \times 1.20 = \mathbf{927}$, and a `2.50×` CRIT deals $515 \times 2.50 \times 1.50 \times 1.20 = 2{,}317.5$, rounding up to **`2,318`** (at the current `0%` default with `1.50×` DEF Reduction alone, those are **`773`** and **`1,932`**; the other two hits of her ground Execution scale from ATK instead).
+- **Gratia's Lv. 1 Execution (1% target Max HP Pursuit hit)**: Against a stunned enemy with `50%` DEF Multiplier and `100,000` Max HP (`10` base flat × an assumed `1.5` level coeff., `150%` DEF Reduction, assumed `20%` Stun DMG Vulnerability), base damage is $100000 \times 50\% \times 1\% + 10 \times 1.5 = \mathbf{515}$. With the assumed `20%` Stun DMG Vulnerability, a non-CRIT deals $515 \times 1.50 \times 1.20 = \mathbf{927}$, and a `2.50×` CRIT deals $515 \times 2.50 \times 1.50 \times 1.20 = 2{,}317.5$, rounding up to **`2,318`** (at the current `0%` default with `1.50×` DEF Reduction alone, those are **`773`** and **`1,932`**; plugging in the real Lv. 80 coefficient `124.0584` from [Table 2.2](#en-sec-2-1) / [Table 8.6](/guides/mechanics/combat-guide/part-08/#en-sec-8-6) scales her `10` base flat to `1,240.5840` instead; the other two hits of her ground Execution scale from ATK instead).
 
 > **Deep Dive (Advanced)**
 >
@@ -264,7 +278,7 @@ Outside direct hits and Resonance, three other HP-loss mechanics trip players up
 - **True DMG**: Ignores DEF, CRIT, DMG Bonus, RES, and Final DMG, taking `Source Stat × (Base Multiplier + Summon Bonus Multiplier) + Base Flat DMG` directly. **However, ordinary shields still absorb True DMG**, and any overflow still multiplies by hit-zone conversion plus zone-break damage. For example, the Hotel Catalyst *Fire Quartz* says *"Basic Attacks trigger a True Pummel effect, dealing additional Basic Attack DMG"* — meaning it triggers on Basic Attacks via the True DMG path, and shields still soak it first.
 - **Affix direct HP loss**: Subtracts straight from the target's current HP, **completely bypassing shields**, all damage multipliers, and final ceiling rounding — though a **persistent 1-HP floor** still prevents it from killing the target.
 
-#### Table 2.4 How standard DoT, True DMG and direct HP loss compare
+#### Table 2.5 How standard DoT, True DMG and direct HP loss compare
 
 | Resolution step | Standard DoT | True DMG | Direct HP loss |
 | :---: | :---: | :---: | :---: |

@@ -4,7 +4,7 @@ This final chapter brings together every reference table used throughout the gui
 
 The table lists **21 profiles representing 20 distinct characters**. Munin and Hugin are the two protagonist profiles with identical base stats, Methods, and Hotel on-field bonuses, though their skills and resource pools are listed separately; Ashley appears under her revealed name (before that story unlock, you may see Cinderella or a masked icon).
 
-All base stats are **unequipped Lv. 80 (six breakthroughs)** values in **`HP / ATK / DEF`** order (excluding Motives, Simulations, and Methods), computed by multiplying starting values by `0.7292`, `1.25`, and `2.2053` respectively to four decimal places. Break Exploit shows `innate → all Methods unlocked` (Lorin, Captain Kaboom, Cordelia, and Tinsley each gain `+50` five times). The innate Break coefficient feeds strictly into the Break DMG formula in [§2.5](/guides/mechanics/combat-guide/part-02/#en-sec-2-5) — never add it directly to general DMG Bonus.
+All base stats are **unequipped Lv. 80 (six breakthroughs)** values in **`HP / ATK / DEF`** order (excluding Motives, Implements, and Methods), computed by multiplying starting values by `0.7292`, `1.25`, and `2.2053` respectively to four decimal places. Break Exploit shows `innate → all Methods unlocked` (Lorin, Captain Kaboom, Cordelia, and Tinsley each gain `+50` five times). The innate Break coefficient feeds strictly into the Break DMG formula in [§2.5](/guides/mechanics/combat-guide/part-02/#en-sec-2-5) — never add it directly to general DMG Bonus.
 
 #### Table 8.1 Character profiles and maximum-level base stats
 
@@ -34,7 +34,7 @@ All base stats are **unequipped Lv. 80 (six breakthroughs)** values in **`HP / A
 
 ## 8.2 Ultimate Capacity, Costs and Reactor Recharge
 
-`Cap / Cost` lists the permanent Silverdrip cap and base Ultimate cost; **Direct recharge** and **Ultimate affixes** both supply temporary Silverdrips per qualifying cast unless labelled otherwise (do not sum separate variants; `—` means none configured). In Hilbert's Hotel, all base Tactical Assaults cost `50`.
+`Cap / Cost` lists the Ultimate Charge cap and base Ultimate cost; **Direct recharge** and **Ultimate affixes** both supply Reactor Energy per qualifying cast unless labelled otherwise (do not sum separate variants; `—` means none configured). In Hilbert's Hotel, all base Tactical Assaults cost `50`.
 
 #### Table 8.2 Reactor recharge and character resource caps
 
@@ -219,6 +219,45 @@ Out of 44 rooms, Stun cap multipliers of `1×`, `2×`, and `4×` appear in `36`,
 | HP and Ultimate | 6 | 2 | Goods Guardian "Clam-Class" | 100 | 4.5068 | 0.2149 | 2 |
 | HP and Ultimate | 7 | 1 | Security Captain "Redback Spider" | 110 | 1.5918 | 0.2047 | 1 |
 | HP and Ultimate | 7 | 2 | The Devourer "Glutton" | 110 | 1.9395 | 0.1774 | 1 |
+
+## 8.6 Direct Pursuit Flat-DMG Level Coefficients
+
+The table below lists all **120 levels (Lv. 1–120)** of the level coefficient used by the `Base Pursuit Flat × Level Coeff.` term in [§2.1](/guides/mechanics/combat-guide/part-02/#en-sec-2-1), looked up by attacker (pursuer) level rounded up and kept to four decimal places. It multiplies only the base Pursuit flat damage (bypassing DEF) before Layers 2–4, elemental RES, CRIT / Break DMG, and Stun state multipliers, and matches the standard enemy HP growth curve at every single level. Playable characters currently cap at Lv. 80 (**`124.0584`**), while Lv. 81–120 cover higher-level encounters and enemy Pursuit scaling; the paired Resonance level coefficient stays `1.0000` across all 120 levels.
+
+#### Table 8.6 Complete direct Pursuit flat-DMG level coefficients (Lv. 1–120)
+
+| Lv. | Flat-DMG coeff. | Lv. | Flat-DMG coeff. | Lv. | Flat-DMG coeff. | Lv. | Flat-DMG coeff. |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | 1.0000 | 31 | 8.2038 | 61 | 53.0352 | 91 | 186.5464 |
+| 2 | 1.0681 | 32 | 8.7956 | 62 | 55.8609 | 92 | 193.5942 |
+| 3 | 1.1416 | 33 | 9.4269 | 63 | 58.7914 | 93 | 200.9083 |
+| 4 | 1.2209 | 34 | 10.1000 | 64 | 61.8272 | 94 | 208.4988 |
+| 5 | 1.3063 | 35 | 10.8170 | 65 | 64.9684 | 95 | 216.3760 |
+| 6 | 1.3985 | 36 | 11.5803 | 66 | 68.2150 | 96 | 224.5508 |
+| 7 | 1.4980 | 37 | 12.3922 | 67 | 71.5668 | 97 | 233.0344 |
+| 8 | 1.6052 | 38 | 13.2552 | 68 | 75.0230 | 98 | 241.8386 |
+| 9 | 1.7207 | 39 | 14.1717 | 69 | 78.5829 | 99 | 250.9754 |
+| 10 | 1.8453 | 40 | 15.1442 | 70 | 82.2454 | 100 | 260.4574 |
+| 11 | 1.9795 | 41 | 16.1754 | 71 | 86.0089 | 101 | 270.2976 |
+| 12 | 2.1241 | 42 | 17.2678 | 72 | 89.8719 | 102 | 280.5096 |
+| 13 | 2.2799 | 43 | 18.4240 | 73 | 93.8323 | 103 | 291.1074 |
+| 14 | 2.4476 | 44 | 19.6467 | 74 | 97.8878 | 104 | 302.1056 |
+| 15 | 2.6281 | 45 | 20.9385 | 75 | 102.0359 | 105 | 313.5193 |
+| 16 | 2.8224 | 46 | 22.3021 | 76 | 106.2739 | 106 | 325.3642 |
+| 17 | 3.0314 | 47 | 23.7401 | 77 | 110.5985 | 107 | 337.6567 |
+| 18 | 3.2562 | 48 | 25.2552 | 78 | 115.0066 | 108 | 350.4135 |
+| 19 | 3.4978 | 49 | 26.8499 | 79 | 119.4945 | 109 | 363.6523 |
+| 20 | 3.7575 | 50 | 28.5267 | 80 | 124.0584 | 110 | 377.3913 |
+| 21 | 4.0364 | 51 | 30.2882 | 81 | 128.7454 | 111 | 391.6494 |
+| 22 | 4.3359 | 52 | 32.1368 | 82 | 133.6094 | 112 | 406.4461 |
+| 23 | 4.6572 | 53 | 34.0747 | 83 | 138.6573 | 113 | 421.8018 |
+| 24 | 5.0019 | 54 | 36.1043 | 84 | 143.8958 | 114 | 437.7378 |
+| 25 | 5.3714 | 55 | 38.2275 | 85 | 149.3323 | 115 | 454.2757 |
+| 26 | 5.7674 | 56 | 40.4465 | 86 | 154.9742 | 116 | 471.4385 |
+| 27 | 6.1914 | 57 | 42.7630 | 87 | 160.8292 | 117 | 489.2497 |
+| 28 | 6.6452 | 58 | 45.1787 | 88 | 166.9054 | 118 | 507.7338 |
+| 29 | 7.1306 | 59 | 47.6951 | 89 | 173.2112 | 119 | 526.9163 |
+| 30 | 7.6495 | 60 | 50.3135 | 90 | 179.7552 | 120 | 546.8235 |
 
 ---
 
