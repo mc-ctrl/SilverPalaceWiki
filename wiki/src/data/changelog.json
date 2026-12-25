@@ -75,6 +75,62 @@
   ],
   "entries": [
     {
+      "id": "2026-12-25-28dd237",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-25",
+      "type": "feature",
+      "modules": [
+        "characters",
+        "hotel"
+      ],
+      "title": {
+        "zh": "角色与旅馆协战技能新增三项攻击隐藏参数",
+        "en": "Three new hidden attack stats for character and hotel assist skills"
+      },
+      "summary": {
+        "zh": "角色技能和希尔伯特旅馆协战技能现可逐段查看反击值基础增量、虚弱延长量和有效攻击时间。表格说明同步更新，标明虚弱延长的启用状态及有效攻击时间对部分怪物行为的影响。",
+        "en": "Each hit in character skills and Hilbert’s Hotel assist skills now lists base counterattack gain, weakness extension and valid attack time. The notes explain the status of weakness extension and how valid attack time can affect some monsters’ behavior."
+      },
+      "highlights": [
+        {
+          "zh": "「临时液滴」「永久液滴」「元素累积」分别更名为「反应釜能量」「绝技准备进度」「谐振值」。角色基础属性中的「永久液滴上限（绝技基础消耗）」改为「绝技准备进度上限」。",
+          "en": "Temporary drops, Permanent drops and Element buildup are now labeled Reactor energy, Ultimate charge and Resonance. The corresponding character stat is now Ultimate charge cap."
+        },
+        {
+          "zh": "虚弱延长量以毫秒显示，当前版本未确认启用。源表缺少该项的攻击标为「未配置」，与明确填零的记录区分。",
+          "en": "Weakness extension is shown in milliseconds. Whether it is active in this version remains unconfirmed. Missing values appear as “Unset” so players can distinguish them from zero."
+        },
+        {
+          "zh": "有效攻击时间按命中累计。主控角色累计有效攻击时间除以有效战斗时间，得到战斗调节值。部分怪物会根据对应等级选择技能或决定是否派生后续连招。",
+          "en": "Valid attack time adds up with each hit. Dividing the controlled character’s total valid attack time by valid battle time gives the combat regulation value. Some monsters use the resulting level to choose skills or decide whether to continue a combo."
+        }
+      ],
+      "links": [
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        },
+        {
+          "href": "/characters/1001/",
+          "label": {
+            "zh": "角色技能示例",
+            "en": "Example skill breakdown"
+          }
+        },
+        {
+          "href": "/hotel/",
+          "moduleKey": "hotel"
+        }
+      ],
+      "commits": [
+        {
+          "hash": "28dd237da42ff14b8b30883fa5a2d789831b3ec8",
+          "short": "28dd237",
+          "committedAt": "2026-12-25T15:02:53+08:00"
+        }
+      ]
+    },
+    {
       "id": "2026-12-25-f75362a",
       "gameVersion": "1.0.0.41",
       "date": "2026-12-25",
@@ -1992,6 +2048,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "bba518efc52005541cd7cc9a2fb668b87b205a25",
+      "short": "bba518e",
+      "reason": "Changelog maintenance only"
+    },
     {
       "hash": "55c8349d6a64e378db0123f667b522ef52a13294",
       "short": "55c8349",
