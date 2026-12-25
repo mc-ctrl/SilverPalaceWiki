@@ -75,6 +75,71 @@
   ],
   "entries": [
     {
+      "id": "2026-12-25-66f09dc",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-25",
+      "type": "data",
+      "modules": [
+        "guides"
+      ],
+      "title": {
+        "zh": "《白银之城》数据机制导论同步至 1.0.0.41，统一能源术语并增补追击固伤系数表",
+        "en": "Combat Mechanics & Data Guide synced to 1.0.0.41 with unified energy terms and Pursuit flat-DMG table"
+      },
+      "summary": {
+        "zh": "中英双语《白银之城》数据机制导论适用版本更新至公测 1.0.0.41，全文及配图能源称谓与全站保持一致，并在 PART 02 与 PART 08 增补追击直伤固伤等级系数表（Lv.1–120）。",
+        "en": "Updated the bilingual Combat Mechanics & Data Guide target version to Release 1.0.0.41, aligned energy terminology across all text and figures with the rest of the Wiki, and added direct Pursuit flat-DMG level coefficient tables (Lv. 1–120) in PART 02 and PART 08."
+      },
+      "highlights": [
+        {
+          "zh": "适用版本与 12 语首页导论脚标统一更新至公测 1.0.0.41，完整同步行装/研读/附记术语、深层动机上限、《最后一叶》附记保底池及希尔伯特旅馆「窃语与秘辛」Lv.50 12 步路线。",
+          "en": "Updated the guide baseline and 12-language homepage guide footer to Release 1.0.0.41, fully aligning Implements/Study/Addenda terms, Deep Motive caps, The Last Leaf’s Addenda pity pool, and the 12-step Tiers of Hardship Lv. 50 route."
+        },
+        {
+          "zh": "全文与配图统一将「临时液滴」更名为「反应釜能量」、「永久液滴」更名为「绝技准备进度」，保留场上掉落球体为「液滴」，并同步更新 6.2 节标题与目录。",
+          "en": "Standardized Reactor Energy and Ultimate Charge across all chapters, headings, and figures (retaining Silverdrips for battlefield drops) to match sitewide skill tables."
+        },
+        {
+          "zh": "在 PART 02 §2.1 增补追击直伤固伤等级系数里程碑速查表（表 2.2），并在 PART 08 §8.6 增补完整的 Lv.1–120 全量系数表（表 8.6）；同步重绘更新图 1.2、图 6.1、图 6.2、图 7.4 共 4 组中英无损图解。",
+          "en": "Added a milestone lookup table (Table 2.2) in PART 02 §2.1 and the complete Lv. 1–120 direct Pursuit flat-DMG level coefficient table (Table 8.6) in PART 08 §8.6, alongside 4 refreshed CN/EN lossless diagram pairs (Figures 1.2, 6.1, 6.2, and 7.4)."
+        }
+      ],
+      "links": [
+        {
+          "href": "/guides/mechanics/combat-guide/",
+          "moduleKey": "guides"
+        },
+        {
+          "href": "/guides/mechanics/combat-guide/part-02/",
+          "label": {
+            "zh": "PART 02 伤害结算",
+            "en": "PART 02 Damage Calculations"
+          }
+        },
+        {
+          "href": "/guides/mechanics/combat-guide/part-06/",
+          "label": {
+            "zh": "PART 06 能量循环",
+            "en": "PART 06 Energy Cycles"
+          }
+        },
+        {
+          "href": "/guides/mechanics/combat-guide/part-08/",
+          "label": {
+            "zh": "PART 08 追击系数全表",
+            "en": "PART 08 Pursuit Coefficient Table"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "hash": "66f09dc4742f202cf1189ab514ac0b31777eac76",
+          "short": "66f09dc",
+          "committedAt": "2026-12-25T17:31:42+08:00"
+        }
+      ]
+    },
+    {
       "id": "2026-12-25-28dd237",
       "gameVersion": "1.0.0.41",
       "date": "2026-12-25",
@@ -2048,6 +2113,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "7fa1d03d51721ee2281af96cba304e31c1730e4d",
+      "short": "7fa1d03",
+      "reason": "Changelog maintenance only"
+    },
     {
       "hash": "bba518efc52005541cd7cc9a2fb668b87b205a25",
       "short": "bba518e",
