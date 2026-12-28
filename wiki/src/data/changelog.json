@@ -8,8 +8,8 @@
       "dateFrom": "2026-12-24",
       "dateTo": "2026-12-28",
       "headline": {
-        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线与高危人员编成，补齐敌人基础属性、固有机制与关卡战斗数值面板，并上线全角色攻击标签、打断力与动作抗打断时间轴。",
-        "en": "Synced Release 1.0.0.41 (The Last Leaf’s Addenda pity pool, Tiers of Hardship route and Perilous Personage encounters), added enemy base stats, inherent combat traits and battle stat panels across Challenges and Thought Experiment, and launched per-character attack tags, interrupt force and action poise/cancel timelines."
+        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线与高危人员编成，补齐敌人基础属性、固有机制、关卡战斗数值面板与招式预警时间轴，并上线全角色攻击标签、打断力与动作抗打断时间轴。",
+        "en": "Synced Release 1.0.0.41 (The Last Leaf’s Addenda pity pool, Tiers of Hardship route and Perilous Personage encounters), added enemy base stats, inherent combat traits, battle stat panels and move/warning timelines, and launched per-character attack tags, interrupt force and action poise/cancel timelines."
       }
     },
     {
@@ -74,6 +74,71 @@
     }
   ],
   "entries": [
+    {
+      "id": "2026-12-28-441e5d4",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-28",
+      "type": "feature",
+      "modules": [
+        "enemies"
+      ],
+      "title": {
+        "zh": "敌人详情页上线招式参数、预警时间轴与战斗场景变体",
+        "en": "Enemy pages add move parameters, warning timelines and combat scenario variants"
+      },
+      "summary": {
+        "zh": "98 名公开敌人原型详情页新增默认折叠、按需加载的「敌人招式与预警时间轴」分区，覆盖 1,054 项战斗招式与 1,725 个阶段、46 个原型的 70 套战斗场景变体，支持「时间轴视图 ↔ 参数明细表」双视图查看攻击倍率、打断力、三色预警窗口与敌方霸体/韧性变化。",
+        "en": "98 public enemy archetypes now feature a lazy-loaded Enemy Moves & Warning Timelines section covering 1,054 combat moves, 1,725 phases, and 70 combat scenario variants across 46 archetypes, offering Timeline View and Parameter Table dual views for attack multipliers, interrupt force, warning flashes, and enemy poise windows."
+      },
+      "highlights": [
+        {
+          "zh": "新增「时间轴视图 ↔ 参数明细表」双视图与 60 Hz 帧/毫秒实时切换，并按 46 个原型提供 70 套战斗场景变体切换器（过滤纯剧情与教学非战斗动作）；参数明细表完整呈现各段攻击倍率、元素与攻击/打击标签、打断力、破普通霸体、地面/空中/倒地九级打击等级、移动/闪避受击硬直、攻守顿帧、弹反回馈与一跳召唤及友军效果。",
+          "en": "Added Timeline View and Parameter Table dual views with a live 60 Hz frame/ms toggle and scenario switchers for 70 combat variants across 46 archetypes (filtering out non-combat scripted/tutorial actions); parameter tables expose full damage multipliers, element and attack/strike tags, interrupt force, normal super-armor breaking, 9-tier Ground/Air/Downed hit priorities, move/dodge hitstun, hitstop, parry bonuses, 1-hop summons and ally-team effects."
+        },
+        {
+          "zh": "三轨水平时间条按 [起帧, 止帧) 统一口径呈现黄光（可弹反/化解）/红光（不可格挡）/蓝光（特殊可化解）预警闪光窗口、直接/持续/召唤命中判定，以及敌方双层霸体、正负动态韧性（含易伤破绽窗）、眩晕锁/眩晕上限锁、踉跄锁与正面格挡值明细。",
+          "en": "3-track horizontal timelines align Yellow (parry/deflectable), Red (unblockable) and Blue (special deflectable) flash warnings, direct/interval/summon hit frames, and enemy defensive states including dual super-armor, positive/negative dynamic tenacity (vulnerable windows), stun lock & stun-cap lock, stagger lock, and frontal block guard values."
+        },
+        {
+          "zh": "完成 98 份按敌人拆分的脱敏招式数据分片与 12 语界面词典（同步支持社区可选招式命名覆盖层），全量通过零内部代号泄露断言、40 项单元测试与构建期断链校验。",
+          "en": "Shipped 98 sanitized per-enemy move shards and 12-language UI dictionaries (with an optional community editorial naming overlay), verified by automated zero-leak assertions, 40 unit tests and build-time link checks."
+        }
+      ],
+      "links": [
+        {
+          "href": "/enemies/",
+          "moduleKey": "enemies"
+        },
+        {
+          "href": "/enemies/71001/#enemy-moves",
+          "label": {
+            "zh": "雷可司·督察 · 招式与多场景变体",
+            "en": "Rex | Superintendent · Moves & Variants"
+          }
+        },
+        {
+          "href": "/enemies/31006/#enemy-moves",
+          "label": {
+            "zh": "安保部精锐“蝎尾” · 负韧性破绽窗",
+            "en": "Security Elite \"Scorpion Tail\" · Vulnerable Window"
+          }
+        },
+        {
+          "href": "/enemies/70101/#enemy-moves",
+          "label": {
+            "zh": "生与死 · 蓝/黄/红三色预警示例",
+            "en": "Vita et Mors · Multi-Flash Warnings"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "hash": "441e5d432e86c809832ca988a5a9e009e3f835c7",
+          "short": "441e5d4",
+          "committedAt": "2026-12-28T16:33:34+08:00"
+        }
+      ]
+    },
     {
       "id": "2026-12-28-fb9e33c",
       "gameVersion": "1.0.0.41",
@@ -2178,6 +2243,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "8dc83e94c96c972afbda0d82e1132f62a9c5427f",
+      "short": "8dc83e9",
+      "reason": "Changelog sync commit only"
+    },
     {
       "hash": "8d1b243bf88dd7ccd22fce9d3e1b4f400387bd99",
       "short": "8d1b243",
