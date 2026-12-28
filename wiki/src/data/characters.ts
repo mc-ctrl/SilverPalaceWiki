@@ -4,6 +4,15 @@ import { resolveInlineText, type InlineGender } from './richText';
 import { motives, motiveName } from './motives';
 import { formatStatNumber, type AttributeFormat } from './attributeRules';
 import {
+  buildActionSlugDirectory,
+  type ActionDirectoryEntry,
+  type CharacterActionsIndex,
+  type CharacterActionsIndexCharSummary,
+  type RawCharacterActionShard,
+  type SkillAttackInfo,
+  type SkillAttackSourceSummary,
+} from './characterActions';
+import {
   decomposeExpOptimal,
   type ExpMaterialItem,
   type LevelUpCostEntry,
@@ -62,6 +71,12 @@ export interface SkillAttack {
   counterattack: number;
   weak_increase_ms: number | null;
   valid_hit_sec: number;
+  cal_type?: string | null;
+  blood_type?: string | null;
+  sub_type?: string | null;
+  source_attr?: string | null;
+  attack_info?: SkillAttackInfo | null;
+  source_summary?: SkillAttackSourceSummary | null;
 }
 
 export interface CharacterSkill {
@@ -665,4 +680,26 @@ export function motiveLabel(motive: (typeof motives)[number], lang: Locale): str
 
 export function characterIcon(character: Character, key: string): string | null {
   return character.icons?.[key] ?? null;
+}
+
+export const characterActionsIndex = loadWikiJson<CharacterActionsIndex>('character_actions/index.json');
+
+export function characterActionSummary(characterId: number): CharacterActionsIndexCharSummary | null {
+  return characterActionsIndex.stats.characters[String(characterId)] ?? null;
+}
+
+const actionDirectoryCache = new Map<number, Map<string, ActionDirectoryEntry>>();
+
+export function characterActionDirectory(characterId: number): Map<string, ActionDirectoryEntry> {
+  const cached = actionDirectoryCache.get(characterId);
+  if (cached) return cached;
+  if (!characterActionSummary(characterId)) {
+    const empty = new Map<string, ActionDirectoryEntry>();
+    actionDirectoryCache.set(characterId, empty);
+    return empty;
+  }
+  const raw = loadWikiJson<RawCharacterActionShard>(`character_actions/${characterId}.json`);
+  const dir = buildActionSlugDirectory(raw);
+  actionDirectoryCache.set(characterId, dir);
+  return dir;
 }

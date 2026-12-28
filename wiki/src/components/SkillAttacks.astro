@@ -1,6 +1,13 @@
 ---
 import type { CharacterSkill } from '../data/characters';
 import {
+  formatCompactNum,
+  formatFrameRange,
+  parseStatePhase,
+  type ActionDirectoryEntry,
+  type SkillAttackInfo,
+} from '../data/characterActions';
+import {
   formatAttackBuildup,
   formatAttackRate,
   isValidAttackBuildup,
@@ -10,13 +17,36 @@ import {
 
 interface Props {
   skill: CharacterSkill;
+  skillIndex: number;
   labels: ReturnType<typeof attackLabels>;
+  actionDirectory?: Map<string, ActionDirectoryEntry>;
   initialLevel?: number;
 }
-const { skill, labels: { title, notes, unset, headings, names, anomalyNote, anomalyTitleAttrs }, initialLevel = 1 } = Astro.props;
+const {
+  skill,
+  skillIndex,
+  labels: { title, notes, unset, headings, names, anomalyNote, anomalyTitleAttrs, ext },
+  actionDirectory,
+  initialLevel = 1,
+} = Astro.props;
 const initIdx = Math.max(0, initialLevel - 1);
+
+function attackTypeBind(ai: SkillAttackInfo | null | undefined) {
+  if (!ai?.attack_type) return null;
+  if (ai.attack_type === 'Melee') return ext.melee;
+  if (ai.attack_type === 'Range') return ext.range;
+  return null;
+}
+
+function strikeTypeBind(ai: SkillAttackInfo | null | undefined) {
+  if (!ai?.strike_type) return null;
+  if (ai.strike_type === 'Strike') return ext.strike;
+  if (ai.strike_type === 'Slash') return ext.slash;
+  if (ai.strike_type === 'Pierce') return ext.pierce;
+  return null;
+}
 ---
-<details class="skill-matrix-drawer skill-attacks">
+<details class="skill-matrix-drawer skill-attacks" data-skill-attacks-panel={skillIndex}>
   <summary><span {...title.attrs}>{title.text}</span> ({skill.attacks.length})</summary>
   {notes.map(note => <p {...note.attrs}>{note.text}</p>)}
   {anomalyNote && <p class="notice-callout notice-callout--warn attack-anomaly-note" {...anomalyNote.attrs}>{anomalyNote.text}</p>}
@@ -30,20 +60,302 @@ const initIdx = Math.max(0, initialLevel - 1);
           const buildupVal = a.buildup[initIdx] ?? a.buildup[0];
           const rateInvalid = !isValidAttackRate(rateVal);
           const buildupInvalid = !isValidAttackBuildup(buildupVal);
+          const ai = a.attack_info;
+          const ss = a.source_summary;
+          const atkTypeB = attackTypeBind(ai);
+          const strikeB = strikeTypeBind(ai);
+          const gHit = ai?.ground_hit;
+          const aHit = ai?.air_hit;
+          const lHit = ai?.lying_hit;
+          const gHitBind = gHit ? ext.hitType(gHit.type) : null;
+          const aHitBind = aHit ? ext.hitType(aHit.type) : null;
+          const lHitBind = lHit ? ext.hitType(lHit.type) : null;
+          const bloodBind = a.blood_type ? ext.bloodType(a.blood_type) : null;
+          const subTypeBind =
+            a.sub_type === 'Default'
+              ? ext.subTypeStandard
+              : a.sub_type
+                ? ext.subTypeSpecial
+                : null;
+          const primaryKind = ss?.primary_kind ?? 'unresolved';
+          const primaryKindBind = ext.sourceKind(primaryKind);
+          const primaryHintBind = ext.sourceKindHint(primaryKind);
+          const firstRef = ss?.action_refs?.[0] ?? null;
+          const hasMoreRefs = (ss?.action_refs?.length ?? 0) > 1;
+          const isPursue = a.cal_type === 'Pursue_Damage';
+          const isBreakSa = ai?.break_super_armor_normal === true;
+          const isHighBf = (ai?.break_force ?? 0) >= 100000;
+          const isPosClash = (ai?.clash_break_force ?? -1) > 0;
+          const isSpecialBpf = ai?.body_part_force != null && ai.body_part_force !== 10;
+          const hasClashWindow = Boolean(ai?.clash_window_id && ai.clash_window_id !== 'None');
+          const hasOneSideClash = ai?.clash_trigger_override === 'OneSide';
+
           return (
-            <tr data-attack-index={i}>
-              <th scope="row"><small>{i + 1}</small> <span {...name.attrs}>{name.text}</span></th>
-              <td data-rate class={rateInvalid ? 'attack-val-anomaly' : undefined} {...(rateInvalid ? anomalyTitleAttrs : {})}>{formatAttackRate(rateVal)}</td>
-              <td>{a.temporary}</td>
-              <td>{a.permanent}</td>
-              <td>{a.stun_hit} + {a.stun_ailment} = {Number((a.stun_hit + a.stun_ailment).toFixed(4))}</td>
-              <td data-buildup class={buildupInvalid ? 'attack-val-anomaly' : undefined} {...(buildupInvalid ? anomalyTitleAttrs : {})}>{formatAttackBuildup(buildupVal)}</td>
-              <td>{a.stagger}</td>
-              <td>×{Number(a.pursuit.toFixed(6))}</td>
-              <td>{a.counterattack}</td>
-              <td>{a.weak_increase_ms ?? <span {...unset.attrs}>{unset.text}</span>}</td>
-              <td>{a.valid_hit_sec}</td>
-            </tr>
+            <>
+              <tr data-attack-index={i} data-attack-id={a.id} id={`attack-row-${a.id}`}>
+                <th scope="row">
+                  <div class="atk-name-cell">
+                    <button
+                      type="button"
+                      class="atk-expand-btn"
+                      data-attack-toggle={a.id}
+                      aria-expanded="false"
+                      aria-controls={`attack-detail-${skillIndex}-${a.id}`}
+                      {...ext.expandTitleAttrs}
+                    >
+                      <span class="atk-expand-caret" aria-hidden="true">▸</span>
+                      <small>{i + 1}</small>
+                      <span class="atk-name-text" {...name.attrs}>{name.text}</span>
+                    </button>
+                    <span class="atk-src-preview">
+                      {firstRef && (primaryKind === 'direct_hit' || primaryKind === 'summon_spawn') ? (
+                        <span
+                          class:list={['atk-src-chip', `atk-src-chip--${primaryKind}`]}
+                          {...(firstRef.start_frame == null ? ext.implicitStartTitleAttrs : {})}
+                        >
+                          {primaryKind === 'summon_spawn' && <span {...primaryKindBind.attrs}>{primaryKindBind.text}</span>}
+                          <span class="mono-num">
+                            {formatFrameRange(firstRef.start_frame, firstRef.end_frame, 'frame')}
+                          </span>
+                          {hasMoreRefs && <span class="atk-src-more">+{ss!.action_refs.length - 1}</span>}
+                        </span>
+                      ) : (
+                        <span class:list={['atk-src-chip', `atk-src-chip--${primaryKind}`]} {...primaryKindBind.attrs}>
+                          {primaryKindBind.text}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                </th>
+                <td class="atk-tags-cell">
+                  <div class="atk-chip-row">
+                    {atkTypeB && <span class="atk-tag-pill" {...atkTypeB.attrs}>{atkTypeB.text}</span>}
+                    {strikeB && <span class="atk-tag-pill atk-tag-pill--strike" {...strikeB.attrs}>{strikeB.text}</span>}
+                    {isPursue && (
+                      <span class="atk-tag-pill atk-tag-pill--pursue" {...ext.calPursue.attrs}>{ext.calPursue.text}</span>
+                    )}
+                    {isBreakSa && (
+                      <span class="atk-tag-pill atk-tag-pill--breaksa" {...ext.breakSaShort.attrs}>{ext.breakSaShort.text}</span>
+                    )}
+                    {!atkTypeB && !strikeB && !isPursue && !isBreakSa && (
+                      <span class="atk-muted" {...unset.attrs}>{unset.text}</span>
+                    )}
+                  </div>
+                </td>
+                <td class="atk-poise-cell">
+                  {ai ? (
+                    <div class="atk-poise-stack">
+                      <span class="atk-poise-main">
+                        <span class:list={['atk-bf-val', isHighBf && 'atk-bf-val--extreme']}>
+                          <span {...ext.shortBreakForce.attrs}>{ext.shortBreakForce.text}</span>
+                          {' '}
+                          <span class="mono-num">{formatCompactNum(ai.break_force, '—')}</span>
+                        </span>
+                        {ai.break_block != null && (
+                          <span class="atk-bb-val">
+                            <span {...ext.shortBreakBlock.attrs}>{ext.shortBreakBlock.text}</span>
+                            {' '}
+                            <span class="mono-num">{ai.break_block}</span>
+                          </span>
+                        )}
+                      </span>
+                      {gHit && gHitBind && (
+                        <span class="atk-hit-mini">
+                          <span {...gHitBind.attrs}>{gHitBind.text}</span>
+                          <span class="mono-num"> Lv.{gHit.priority}</span>
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span class="atk-muted" {...unset.attrs}>{unset.text}</span>
+                  )}
+                </td>
+                <td data-rate class={rateInvalid ? 'attack-val-anomaly' : undefined} {...(rateInvalid ? anomalyTitleAttrs : {})}>{formatAttackRate(rateVal)}</td>
+                <td>{a.temporary}</td>
+                <td>{a.permanent}</td>
+                <td>{a.stun_hit} + {a.stun_ailment} = {Number((a.stun_hit + a.stun_ailment).toFixed(4))}</td>
+                <td data-buildup class={buildupInvalid ? 'attack-val-anomaly' : undefined} {...(buildupInvalid ? anomalyTitleAttrs : {})}>{formatAttackBuildup(buildupVal)}</td>
+                <td>{a.stagger}</td>
+                <td>×{Number(a.pursuit.toFixed(6))}</td>
+                <td>{a.counterattack}</td>
+                <td>{a.weak_increase_ms ?? <span {...unset.attrs}>{unset.text}</span>}</td>
+                <td>{a.valid_hit_sec}</td>
+              </tr>
+              <tr
+                class="attack-detail-row"
+                id={`attack-detail-${skillIndex}-${a.id}`}
+                data-attack-detail-for={a.id}
+                hidden
+              >
+                <td colspan="13">
+                  <div class="atk-detail-panel">
+                    <div class="atk-detail-grid">
+                      <div class="atk-detail-block">
+                        <h4 class="atk-detail-heading" {...ext.secCombatTags.attrs}>{ext.secCombatTags.text}</h4>
+                        <dl class="atk-kv-list">
+                          <div>
+                            <dt {...ext.lblDamageCalType.attrs}>{ext.lblDamageCalType.text}</dt>
+                            <dd>
+                              {isPursue ? (
+                                <span class="atk-tag-pill atk-tag-pill--pursue" {...ext.calPursue.attrs}>{ext.calPursue.text}</span>
+                              ) : (
+                                <span {...ext.calNormal.attrs}>{ext.calNormal.text}</span>
+                              )}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt {...ext.lblBloodType.attrs}>{ext.lblBloodType.text}</dt>
+                            <dd>{bloodBind ? <span {...bloodBind.attrs}>{bloodBind.text}</span> : <span {...unset.attrs}>{unset.text}</span>}</dd>
+                          </div>
+                          <div>
+                            <dt {...ext.lblDamageSubType.attrs}>{ext.lblDamageSubType.text}</dt>
+                            <dd>{subTypeBind ? <span {...subTypeBind.attrs}>{subTypeBind.text}</span> : <span class="atk-muted" {...unset.attrs}>{unset.text}</span>}</dd>
+                          </div>
+                          <div>
+                            <dt {...ext.lblChargeFlag.attrs}>{ext.lblChargeFlag.text}</dt>
+                            <dd>{ai ? (ai.is_charge_flag ? <strong {...ext.yes.attrs}>{ext.yes.text}</strong> : <span {...ext.no.attrs}>{ext.no.text}</span>) : <span class="atk-muted" {...unset.attrs}>{unset.text}</span>}</dd>
+                          </div>
+                          <div>
+                            <dt {...ext.lblCanBeDefuse.attrs}>{ext.lblCanBeDefuse.text}</dt>
+                            <dd>{ai ? (ai.can_be_defuse ? <span {...ext.yes.attrs}>{ext.yes.text}</span> : <strong class="atk-flag-warn" {...ext.no.attrs}>{ext.no.text}</strong>) : <span class="atk-muted" {...unset.attrs}>{unset.text}</span>}</dd>
+                          </div>
+                          <div>
+                            <dt {...ext.lblEnableClash.attrs}>{ext.lblEnableClash.text}</dt>
+                            <dd>{ai ? (ai.enable_clash_trigger ? <span {...ext.yes.attrs}>{ext.yes.text}</span> : <span class="atk-muted" {...ext.no.attrs}>{ext.no.text}</span>) : <span class="atk-muted" {...unset.attrs}>{unset.text}</span>}</dd>
+                          </div>
+                          <div>
+                            <dt {...ext.lblTriggerStagger.attrs}>{ext.lblTriggerStagger.text}</dt>
+                            <dd>{ai ? (ai.trigger_stagger ? <span {...ext.yes.attrs}>{ext.yes.text}</span> : <strong class="atk-flag-warn" {...ext.no.attrs}>{ext.no.text}</strong>) : <span class="atk-muted" {...unset.attrs}>{unset.text}</span>}</dd>
+                          </div>
+                        </dl>
+                      </div>
+
+                      <div class="atk-detail-block">
+                        <h4 class="atk-detail-heading" {...ext.secPoise.attrs}>{ext.secPoise.text}</h4>
+                        {ai ? (
+                          <dl class="atk-kv-list">
+                            <div>
+                              <dt {...ext.lblBreakForce.attrs}>{ext.lblBreakForce.text}</dt>
+                              <dd>
+                                <strong class:list={['mono-num', isHighBf && 'atk-bf-val--extreme']}>{formatCompactNum(ai.break_force)}</strong>
+                                <span class="atk-kv-hint" {...ext.breakForceNote.attrs}>{ext.breakForceNote.text}</span>
+                              </dd>
+                            </div>
+                            <div>
+                              <dt {...ext.breakSaFull.attrs}>{ext.breakSaFull.text}</dt>
+                              <dd>
+                                {ai.break_super_armor_normal == null ? (
+                                  <span class="atk-muted" {...unset.attrs}>{unset.text}</span>
+                                ) : ai.break_super_armor_normal ? (
+                                  <span class="atk-tag-pill atk-tag-pill--breaksa" {...ext.yes.attrs}>{ext.yes.text}</span>
+                                ) : (
+                                  <span {...ext.no.attrs}>{ext.no.text}</span>
+                                )}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt {...ext.lblBreakBlock.attrs}>{ext.lblBreakBlock.text}</dt>
+                              <dd class="mono-num">{formatCompactNum(ai.break_block)}</dd>
+                            </div>
+                            <div>
+                              <dt {...ext.lblHitPriorityTriple.attrs}>{ext.lblHitPriorityTriple.text}</dt>
+                              <dd>
+                                {gHit && gHitBind && aHit && aHitBind && lHit && lHitBind ? (
+                                  <span class="atk-hit-triple">
+                                    <span><span {...gHitBind.attrs}>{gHitBind.text}</span> <small class="mono-num">Lv.{gHit.priority}</small></span>
+                                    <span> / </span>
+                                    <span><span {...aHitBind.attrs}>{aHitBind.text}</span> <small class="mono-num">Lv.{aHit.priority}</small></span>
+                                    <span> / </span>
+                                    <span><span {...lHitBind.attrs}>{lHitBind.text}</span> <small class="mono-num">Lv.{lHit.priority}</small></span>
+                                  </span>
+                                ) : (
+                                  <span class="atk-muted" {...unset.attrs}>{unset.text}</span>
+                                )}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt {...ext.lblClashBreakForce.attrs}>{ext.lblClashBreakForce.text}</dt>
+                              <dd class:list={['mono-num', isPosClash && 'atk-flag-highlight']}>
+                                {formatCompactNum(ai.clash_break_force)}
+                                {(hasClashWindow || hasOneSideClash) && (
+                                  <span class="atk-kv-hint">
+                                    {' ('}
+                                    {hasClashWindow && <span {...ext.clashWindowLabel.attrs}>{ext.clashWindowLabel.text}</span>}
+                                    {hasClashWindow && hasOneSideClash && ' · '}
+                                    {hasOneSideClash && <span {...ext.clashOverrideOneSide.attrs}>{ext.clashOverrideOneSide.text}</span>}
+                                    {')'}
+                                  </span>
+                                )}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt {...ext.lblBodyPartForce.attrs}>{ext.lblBodyPartForce.text}</dt>
+                              <dd class:list={['mono-num', isSpecialBpf && 'atk-flag-highlight']}>{formatCompactNum(ai.body_part_force)}</dd>
+                            </div>
+                            <div>
+                              <dt {...ext.lblHitstop.attrs}>{ext.lblHitstop.text}</dt>
+                              <dd class="mono-num">
+                                {ai.hitstop_self_sec != null && ai.hitstop_target_sec != null
+                                  ? `${ai.hitstop_self_sec}s / ${ai.hitstop_target_sec}s`
+                                  : <span class="atk-muted" {...unset.attrs}>{unset.text}</span>}
+                              </dd>
+                            </div>
+                          </dl>
+                        ) : (
+                          <p class="atk-muted" {...unset.attrs}>{unset.text}</p>
+                        )}
+                      </div>
+
+                      <div class="atk-detail-block atk-detail-block--sources">
+                        <h4 class="atk-detail-heading" {...ext.secSources.attrs}>{ext.secSources.text}</h4>
+                        <div class="atk-src-banner">
+                          <span class:list={['atk-src-chip', `atk-src-chip--${primaryKind}`]} {...primaryKindBind.attrs}>
+                            {primaryKindBind.text}
+                          </span>
+                          <span class="atk-kv-hint" {...primaryHintBind.attrs}>{primaryHintBind.text}</span>
+                        </div>
+                        {ss && ss.action_refs.length > 0 && (
+                          <ul class="atk-ref-list">
+                            {ss.action_refs.map((ref) => {
+                              const entry = actionDirectory?.get(ref.action_slug);
+                              const actionKey = entry?.key ?? '';
+                              const phaseNum = parseStatePhase(ref.state);
+                              const rkBind = ext.sourceKind(ref.kind);
+                              const titleBind = entry ? ext.actionTitle(entry) : null;
+                              const phaseBind = phaseNum > 0 ? ext.phaseLabel(phaseNum) : null;
+                              return (
+                                <li class="atk-ref-item">
+                                  <button
+                                    type="button"
+                                    class="atk-jump-action-btn"
+                                    data-jump-action={actionKey}
+                                    data-jump-phase={phaseNum > 0 ? String(phaseNum) : ''}
+                                  >
+                                    {titleBind && <span {...titleBind.attrs}>{titleBind.text}</span>}
+                                    {phaseBind && <span class="atk-ref-state" {...phaseBind.attrs}>{phaseBind.text}</span>}
+                                    <span
+                                      class="mono-num atk-ref-frames"
+                                      {...(ref.start_frame == null ? ext.implicitStartTitleAttrs : {})}
+                                    >
+                                      {formatFrameRange(ref.start_frame, ref.end_frame, 'frame')}
+                                    </span>
+                                    <span class:list={['atk-src-chip', `atk-src-chip--${ref.kind}`]} {...rkBind.attrs}>{rkBind.text}</span>
+                                    <span class="atk-jump-arrow" {...ext.jumpToAction.attrs}>{ext.jumpToAction.text}</span>
+                                  </button>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                        <div class="atk-detail-dynamic" data-attack-dynamic={a.id}>
+                          <span class="atk-muted" {...ext.loading.attrs}>{ext.loading.text}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </>
           );
         })}
       </tbody>

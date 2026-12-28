@@ -1,0 +1,285 @@
+{
+  "_meta": {
+    "schema_version": "1.0",
+    "generated_at": "2026-12-28T13:17:04+0800",
+    "description": "Per-character combat action timelines, poise/anti-interrupt windows, coaxial switch windows, static cancel gates & command pairs (60 Hz config grid)",
+    "source_files": [
+      "Data/TableData/Binary/Client/c/damageinfo.json",
+      "Data/TableData/Binary/Client/c/fixedattributetable.json",
+      "Data/TableData/Binary/Client/c/affixatomtable.json",
+      "Data/TableData/Binary/Client/c/buffdata.json",
+      "Data/TableData/Binary/Client/p/skillgrowthtable.json",
+      "Data/TableData/Binary/Client/p/talentskillcontenttable.json",
+      "Data/LogicRes/Configs/Data/DT_AttackCommonSetting.json",
+      "Data/LogicRes/Configs/Data/AttackInfo/DT_AttackInfo_Hero_*.json",
+      "Data/LogicRes/Configs/Data/AttackEffect/DT_AttackEffect_*.json",
+      "Data/LogicRes/Configs/Data/PawnUniqueSkillDTs/DT_SkillData_Hero_*.json",
+      "Data/LogicRes/Configs/Data/DT_SummonedFlyer.json",
+      "Data/LogicRes/Configs/Data/DT_SummonedTrap.json",
+      "Data/LogicRes/Configs/BattleGenericID/DA/DA_Registry.json",
+      "Data/LogicRes/Configs/BattleGenericID/DT/AttackInfo/DT_AttackInfo_Hero.json",
+      "Data/LogicRes/Configs/SPCharacterDataDriven/InstanceCharacterData/*/{CDA_Skill_*,CDA_CommandPool_*,DT_Command_*}.json",
+      "Data/SPSkill/**/*_Runtime.json"
+    ]
+  },
+  "fps": 60,
+  "hit_type_priority": {
+    "NONE": 0,
+    "BULLET": 1,
+    "LIGHT": 2,
+    "HEAVY": 3,
+    "STEPCOUNTER": 4,
+    "STEPCOUNTERSP": 5,
+    "FLOAT": 6,
+    "DOWN": 7,
+    "KNOCK": 8,
+    "BOUNCE": 9
+  },
+  "stats": {
+    "character_count": 21,
+    "attack_count": 740,
+    "attack_info_matched": 737,
+    "attack_effect_matched": 733,
+    "action_count": 789,
+    "state_count": 1343,
+    "cancel_pair_count": 12316,
+    "primary_source_kind_counts": {
+      "affix_extra": 5,
+      "buff_dot": 2,
+      "cross_table_clue": 2,
+      "custom_process": 4,
+      "direct_hit": 647,
+      "orphan_asset": 3,
+      "summon_spawn": 63,
+      "tag_window": 5,
+      "unresolved": 9
+    },
+    "audit_counts": {
+      "missing_attack_info": 3,
+      "missing_attack_effect": 4,
+      "duplicate_attack_effect_keys": 6,
+      "missing_skill_files": 5,
+      "unresolved_spawns": 14,
+      "legacy_id_conflicts_both": 24,
+      "legacy_id_conflicts_one_side": 197,
+      "zero_noop_change_attrs": 9,
+      "low_damage_sub_rate_entries": 4,
+      "unresolved_command_groups": 9,
+      "frame_time_delta_checks": {
+        "within_0.01": 55709
+      }
+    },
+    "characters": {
+      "1001": {
+        "character_id": 1001,
+        "base_tenacity": 20,
+        "action_count": 40,
+        "state_count": 68,
+        "poise_action_count": 34,
+        "coaxial_action_count": 28,
+        "cancel_pair_count": 554,
+        "attack_count": 34
+      },
+      "1002": {
+        "character_id": 1002,
+        "base_tenacity": 20,
+        "action_count": 40,
+        "state_count": 68,
+        "poise_action_count": 34,
+        "coaxial_action_count": 26,
+        "cancel_pair_count": 554,
+        "attack_count": 33
+      },
+      "1003": {
+        "character_id": 1003,
+        "base_tenacity": 20,
+        "action_count": 53,
+        "state_count": 101,
+        "poise_action_count": 49,
+        "coaxial_action_count": 29,
+        "cancel_pair_count": 1456,
+        "attack_count": 24
+      },
+      "1004": {
+        "character_id": 1004,
+        "base_tenacity": 20,
+        "action_count": 38,
+        "state_count": 74,
+        "poise_action_count": 30,
+        "coaxial_action_count": 25,
+        "cancel_pair_count": 776,
+        "attack_count": 33
+      },
+      "1005": {
+        "character_id": 1005,
+        "base_tenacity": 20,
+        "action_count": 41,
+        "state_count": 57,
+        "poise_action_count": 37,
+        "coaxial_action_count": 27,
+        "cancel_pair_count": 488,
+        "attack_count": 25
+      },
+      "1006": {
+        "character_id": 1006,
+        "base_tenacity": 20,
+        "action_count": 40,
+        "state_count": 56,
+        "poise_action_count": 34,
+        "coaxial_action_count": 24,
+        "cancel_pair_count": 624,
+        "attack_count": 30
+      },
+      "1007": {
+        "character_id": 1007,
+        "base_tenacity": 20,
+        "action_count": 31,
+        "state_count": 57,
+        "poise_action_count": 28,
+        "coaxial_action_count": 23,
+        "cancel_pair_count": 419,
+        "attack_count": 30
+      },
+      "1008": {
+        "character_id": 1008,
+        "base_tenacity": 20,
+        "action_count": 34,
+        "state_count": 54,
+        "poise_action_count": 28,
+        "coaxial_action_count": 24,
+        "cancel_pair_count": 426,
+        "attack_count": 58
+      },
+      "1009": {
+        "character_id": 1009,
+        "base_tenacity": 20,
+        "action_count": 29,
+        "state_count": 39,
+        "poise_action_count": 27,
+        "coaxial_action_count": 21,
+        "cancel_pair_count": 233,
+        "attack_count": 21
+      },
+      "1010": {
+        "character_id": 1010,
+        "base_tenacity": 20,
+        "action_count": 31,
+        "state_count": 37,
+        "poise_action_count": 22,
+        "coaxial_action_count": 20,
+        "cancel_pair_count": 264,
+        "attack_count": 31
+      },
+      "1011": {
+        "character_id": 1011,
+        "base_tenacity": 20,
+        "action_count": 29,
+        "state_count": 47,
+        "poise_action_count": 26,
+        "coaxial_action_count": 22,
+        "cancel_pair_count": 335,
+        "attack_count": 35
+      },
+      "1013": {
+        "character_id": 1013,
+        "base_tenacity": 20,
+        "action_count": 29,
+        "state_count": 37,
+        "poise_action_count": 25,
+        "coaxial_action_count": 17,
+        "cancel_pair_count": 252,
+        "attack_count": 29
+      },
+      "1014": {
+        "character_id": 1014,
+        "base_tenacity": 20,
+        "action_count": 30,
+        "state_count": 60,
+        "poise_action_count": 24,
+        "coaxial_action_count": 21,
+        "cancel_pair_count": 511,
+        "attack_count": 28
+      },
+      "1016": {
+        "character_id": 1016,
+        "base_tenacity": 20,
+        "action_count": 31,
+        "state_count": 49,
+        "poise_action_count": 25,
+        "coaxial_action_count": 20,
+        "cancel_pair_count": 291,
+        "attack_count": 27
+      },
+      "1501": {
+        "character_id": 1501,
+        "base_tenacity": 20,
+        "action_count": 47,
+        "state_count": 80,
+        "poise_action_count": 39,
+        "coaxial_action_count": 33,
+        "cancel_pair_count": 593,
+        "attack_count": 64
+      },
+      "1502": {
+        "character_id": 1502,
+        "base_tenacity": 20,
+        "action_count": 45,
+        "state_count": 86,
+        "poise_action_count": 40,
+        "coaxial_action_count": 28,
+        "cancel_pair_count": 1160,
+        "attack_count": 30
+      },
+      "1503": {
+        "character_id": 1503,
+        "base_tenacity": 20,
+        "action_count": 42,
+        "state_count": 51,
+        "poise_action_count": 39,
+        "coaxial_action_count": 31,
+        "cancel_pair_count": 557,
+        "attack_count": 69
+      },
+      "1504": {
+        "character_id": 1504,
+        "base_tenacity": 20,
+        "action_count": 49,
+        "state_count": 71,
+        "poise_action_count": 41,
+        "coaxial_action_count": 27,
+        "cancel_pair_count": 829,
+        "attack_count": 44
+      },
+      "1505": {
+        "character_id": 1505,
+        "base_tenacity": 20,
+        "action_count": 41,
+        "state_count": 74,
+        "poise_action_count": 32,
+        "coaxial_action_count": 24,
+        "cancel_pair_count": 529,
+        "attack_count": 24
+      },
+      "1507": {
+        "character_id": 1507,
+        "base_tenacity": 20,
+        "action_count": 33,
+        "state_count": 75,
+        "poise_action_count": 28,
+        "coaxial_action_count": 24,
+        "cancel_pair_count": 876,
+        "attack_count": 35
+      },
+      "1509": {
+        "character_id": 1509,
+        "base_tenacity": 20,
+        "action_count": 36,
+        "state_count": 102,
+        "poise_action_count": 36,
+        "coaxial_action_count": 28,
+        "cancel_pair_count": 589,
+        "attack_count": 36
+      }
+    }
+  }
+}

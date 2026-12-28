@@ -1,7 +1,12 @@
 import type { Locale } from './i18n';
 import type { PageI18nCollector } from './pageI18n';
-import type { CharacterSkill, SkillAttack } from './characters';
-import type { LocalizedText } from './shared';
+import type { Character, CharacterSkill, SkillAttack } from './characters';
+import { textOf, type LocalizedText } from './shared';
+import { CHARACTER_ACTION_STRINGS } from './characterActionStrings';
+import {
+  formatActionTitle,
+  type ActionDirectoryEntry,
+} from './characterActions';
 
 type Labels = [title: string, attack: string, rate: string, temporary: string, permanent: string,
   stun: string, buildup: string, stagger: string, pursuit: string, counterattack: string, charge: string, execution: string, note: string,
@@ -128,7 +133,11 @@ function attackTableLabels(p: PageI18nCollector) {
 }
 
 // Register before Base serializes the page dictionary.
-export function attackLabels(skill: CharacterSkill, p: PageI18nCollector) {
+export function attackLabels(
+  skill: CharacterSkill,
+  p: PageI18nCollector,
+  character?: Character,
+) {
   const bind = (i: number) => p.tf(l => labels[l][i]);
   const names = skill.attacks.map(a => {
     const detail = skill.details.find(d => d.id === a.detail_id);
@@ -137,6 +146,19 @@ export function attackLabels(skill: CharacterSkill, p: PageI18nCollector) {
     if (a.kind === 'ChargeAttack') return bind(10);
     return p.t(skill.type_names);
   });
+  const atkNameLookup = new Map<number, (lang: Locale) => string>();
+  const skillsPool = character ? character.skills : [skill];
+  for (const sk of skillsPool) {
+    for (const a of sk.attacks) {
+      const detail = sk.details.find(d => d.id === a.detail_id);
+      atkNameLookup.set(a.id, (l) => {
+        if (detail) return textOf(detail.name, l);
+        if (a.kind === 'Execution') return labels[l][11];
+        if (a.kind === 'ChargeAttack') return labels[l][10];
+        return textOf(sk.type_names, l);
+      });
+    }
+  }
   const hasAnomaly = skill.attacks.some(
     a =>
       a.rates_anomalous ||
@@ -146,12 +168,89 @@ export function attackLabels(skill: CharacterSkill, p: PageI18nCollector) {
       a.rates.some(v => !isValidAttackRate(v)) ||
       a.buildup.some(v => !isValidAttackBuildup(v)),
   );
+  const base = attackTableLabels(p);
+  const cas = (fn: (pack: (typeof CHARACTER_ACTION_STRINGS)['zh']) => string) =>
+    p.tf((l) => fn(CHARACTER_ACTION_STRINGS[l]));
+
   return {
     title: bind(0),
-    ...attackTableLabels(p),
+    headings: [
+      base.headings[0],
+      cas((s) => s.colTags),
+      cas((s) => s.colPoiseBreak),
+      ...base.headings.slice(1),
+    ],
+    unset: base.unset,
+    notes: [...base.notes, cas((s) => s.attackTagsNote)],
     names,
     anomalyNote: hasAnomaly ? bind(14) : null,
     anomalyTitleAttrs: hasAnomaly ? p.bindAttrs({ title: l => labels[l][13] }) : {},
+    ext: {
+      expand: cas((s) => s.expandDetailsLabel),
+      expandTitleAttrs: p.bindAttrs({ title: (l) => CHARACTER_ACTION_STRINGS[l].expandDetailsLabel }),
+      collapse: cas((s) => s.collapseDetailsLabel),
+      yes: cas((s) => s.yesLabel),
+      no: cas((s) => s.noLabel),
+      shortBreakForce: cas((s) => s.shortBreakForce),
+      shortBreakBlock: cas((s) => s.shortBreakBlock),
+      secCombatTags: cas((s) => s.detailSectionCombatTags),
+      secPoise: cas((s) => s.detailSectionPoise),
+      secSources: cas((s) => s.detailSectionSources),
+      jumpToAction: cas((s) => s.detailJumpToAction),
+      melee: cas((s) => s.attackTypeMelee),
+      range: cas((s) => s.attackTypeRange),
+      strike: cas((s) => s.strikeStrike),
+      slash: cas((s) => s.strikeSlash),
+      pierce: cas((s) => s.strikePierce),
+      calNormal: cas((s) => s.calNormal),
+      calPursue: cas((s) => s.calPursue),
+      breakSaShort: cas((s) => s.breakSuperArmorShort),
+      breakSaFull: cas((s) => s.breakSuperArmorFull),
+      lblBreakForce: cas((s) => s.labelBreakForce),
+      lblBreakBlock: cas((s) => s.labelBreakBlock),
+      lblBodyPartForce: cas((s) => s.labelBodyPartForce),
+      lblClashBreakForce: cas((s) => s.labelClashBreakForce),
+      clashWindowLabel: cas((s) => s.clashWindowLabel),
+      clashOverrideOneSide: cas((s) => s.clashOverrideOneSide),
+      lblHitPriorityTriple: cas((s) => s.labelHitPriorityTriple),
+      lblHitstop: cas((s) => s.labelHitstop),
+      lblDamageCalType: cas((s) => s.labelDamageCalType),
+      lblBloodType: cas((s) => s.labelBloodType),
+      lblDamageSubType: cas((s) => s.labelDamageSubType),
+      subTypeStandard: cas((s) => s.subTypeStandard),
+      subTypeSpecial: cas((s) => s.subTypeSpecial),
+      lblChargeFlag: cas((s) => s.labelChargeFlag),
+      lblCanBeDefuse: cas((s) => s.labelCanBeDefuse),
+      lblEnableClash: cas((s) => s.labelEnableClash),
+      lblTriggerStagger: cas((s) => s.labelTriggerStagger),
+      breakForceNote: cas((s) => s.breakForceNote),
+      implicitStartBadge: cas((s) => s.implicitStartBadge),
+      implicitStartTitleAttrs: p.bindAttrs({ title: (l) => CHARACTER_ACTION_STRINGS[l].implicitStartTitle }),
+      sourceUnresolvedNote: cas((s) => s.sourceUnresolvedNote),
+      loading: cas((s) => s.loadingLabel),
+      hitType: (ht: string) => cas((s) => s.hitTypes[ht] ?? ht),
+      bloodType: (bt: string) => cas((s) => s.bloodTypes[bt] ?? bt),
+      sourceKind: (sk: string) => cas((s) => s.sourceKinds[sk] ?? sk),
+      sourceKindHint: (sk: string) => cas((s) => s.sourceKindHints[sk] ?? ''),
+      phaseLabel: (phase: number) =>
+        p.tf((l) => CHARACTER_ACTION_STRINGS[l].phaseLabelFmt.replace('{n}', String(phase))),
+      actionTitle: (entry: ActionDirectoryEntry) =>
+        p.tf((l) => {
+          const s = CHARACTER_ACTION_STRINGS[l];
+          const atkNames = entry.linked_attacks
+            .map((did) => atkNameLookup.get(did)?.(l) || '')
+            .filter(Boolean);
+          const typeLbl = s.skillTypes[entry.skill_type] ?? entry.skill_type;
+          const body = formatActionTitle(
+            entry.title,
+            atkNames,
+            s.skillTypes,
+            s.actionQualifiers,
+            s.seqFmt,
+          );
+          return body === typeLbl ? typeLbl : `${typeLbl} · ${body}`;
+        }),
+    },
   };
 }
 

@@ -16,12 +16,12 @@ This directory holds the Astro 5 static site package for Silver Palace Wiki (12 
 ```bash
 npm ci                # Install dependencies
 npm run dev           # Emit 12-language data payloads + start Astro dev server (http://localhost:4321)
-npm run check         # Emit payloads + run rich-text tests + astro check
+npm run check         # Emit payloads + run all unit tests + astro check
 npm run build         # Full prebuild + astro build + check-links.mjs + unit tests
 npm run preview       # Preview dist/ locally
 npm run check:links   # Run strict case-sensitive link, i18n bounds, semantic & CF Pages gate checks
 npm run sync:changelog # Inspect local git log and append draft changelog skeletons (--write / --ignore)
-npm run test          # Run unit tests (rich-text, cultivation, equipment & tutorial 3-device parser)
+npm run test          # Run unit tests (rich-text, cultivation, equipment, tutorials, enemy-stats & character-actions)
 ```
 
 ## Key Maintainer Conventions

@@ -2564,6 +2564,97 @@ for (const sampleRoute of [
     semanticErrors.push('characters/1501/index.html missing "无法用于战斗" or "含入战及变身特效" badge');
   }
 
+  // 5b) Character attack tags, interrupt/poise & action timeline shards (21 playable chars + 12-lang dicts + anti-leak + Hilbert isolation)
+  const actionInternalLeakRe =
+    /\b(?:ANConfig\w*|DT_Summoned\w*|DT_Attack\w*|DT_SkillData\w*|DA_Registry|BP_CustomizedProcess\w*|ATK_BreakForce|ATK_BreakBlock|ATK_BodyPartForce|DEF_Tenacity|DEF_Damage_Sub_Rate|StartFrame|Allow_Permyriad|0x94CB814|ExpectHitCount|OpenList|CloseList|PreSpecialTag|TriggerTag|LegacyDamageID|SetInvalid|Inoperable|UnSwitchable|CoaxialWindow|CanCombo|IgnoreStart|LK_Key_\w*|LK_None|TeamStamina|AttackEventCheck|CheckCoaxialState\w*|ComplexCondition|DepotCheck|ListenPreFieldSimulation|RandomRedirector\w*|TeamResMonitor|RangeCheck_Condition|DamageID|SkillID|Rogue5|Window01|OneSide|NikkeShoot\w*|Fangdai|UltimateNewNew|State\d+|SkillType_\w+)\b|Battle\.Data\.Attackinfo|\bIDA\b/;
+  const caIdxPath = path.join(outputDir, 'character_actions', 'index.json');
+  if (!existsSync(caIdxPath)) {
+    semanticErrors.push('missing WikiOutput/character_actions/index.json');
+  } else {
+    const caIdx = JSON.parse(readFileSync(caIdxPath, 'utf-8'));
+    const expectedCharIds = Object.keys(caIdx.stats?.characters || {});
+    if (expectedCharIds.length !== 21) {
+      semanticErrors.push(`character_actions/index.json expected 21 characters, got ${expectedCharIds.length}`);
+    }
+    for (const cid of expectedCharIds) {
+      const rel = `characters/${cid}/index.html`;
+      const html = readDistHtml(rel) || '';
+      if (!html.includes('id="char-actions"') || !html.includes('id="char-actions-drawer"')) {
+        semanticErrors.push(`${rel} missing #char-actions section or drawer`);
+      }
+      // Verify visible HTML of character page leaks zero internal attack/action identifiers
+      const visHtml = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+      const htmlLeak = actionInternalLeakRe.exec(visHtml);
+      if (htmlLeak) {
+        semanticErrors.push(`${rel} visible HTML leaked internal action/attack token: ${htmlLeak[0]}`);
+      }
+      const mShard = html.match(/data-shard-url="(\/data\/character-actions-\d+\.[a-f0-9]+\.json)"/);
+      if (!mShard) {
+        semanticErrors.push(`${rel} missing hashed data-shard-url for character-actions`);
+      } else {
+        const shardDist = path.join(distRoot, mShard[1].replace(/^\//, ''));
+        if (!existsSync(shardDist)) {
+          semanticErrors.push(`${rel} references missing dist shard ${mShard[1]}`);
+        } else {
+          try {
+            const rawShardText = readFileSync(shardDist, 'utf-8');
+            const shardLeak = actionInternalLeakRe.exec(rawShardText);
+            if (shardLeak) {
+              semanticErrors.push(`${mShard[1]} leaked internal token: ${shardLeak[0]}`);
+            }
+            const parsed = JSON.parse(rawShardText);
+            if (parsed.character_id !== Number(cid) || !Array.isArray(parsed.actions) || parsed.actions.length === 0) {
+              semanticErrors.push(`${mShard[1]} invalid action shard payload`);
+            }
+          } catch (err) {
+            semanticErrors.push(`${mShard[1]} failed to parse JSON: ${err.message}`);
+          }
+        }
+      }
+    }
+    // Verify all 12 action-timeline-i18n-{lang} bundles exist in dist/data/ and contain zero internal leaks
+    const distDataDir = path.join(distRoot, 'data');
+    const distDataFiles = existsSync(distDataDir) ? readdirSync(distDataDir) : [];
+    for (const lang of ['zh', 'en', 'ko', 'zhtw', 'ja', 'de', 'es', 'fr', 'id', 'pt', 'ru', 'th']) {
+      const hit = distDataFiles.find((f) => new RegExp(`^action-timeline-i18n-${lang}\\.[a-f0-9]+\\.json$`).test(f));
+      if (!hit) {
+        semanticErrors.push(`missing dist/data/action-timeline-i18n-${lang}.<hash>.json`);
+      } else {
+        const dictText = readFileSync(path.join(distDataDir, hit), 'utf-8');
+        const dictLeak = actionInternalLeakRe.exec(dictText);
+        if (dictLeak) {
+          semanticErrors.push(`dist/data/${hit} leaked internal token: ${dictLeak[0]}`);
+        }
+      }
+    }
+    // Spot-check Layer 1 attack tags / interrupt power benchmarks
+    if (c1001Html) {
+      if (!c1001Html.includes('攻击标签') || !c1001Html.includes('打断 / 破防') || !c1001Html.includes('破普霸') || !c1001Html.includes('[12, 17)')) {
+        semanticErrors.push('characters/1001/index.html missing attack tags, break-super-armor badge, or [12, 17) frame preview');
+      }
+    }
+    const c1004Html = readDistHtml('characters/1004/index.html') || '';
+    if (!c1004Html.includes('100,000')) {
+      semanticErrors.push('characters/1004/index.html missing extreme BreakForce 100,000 (4483/459)');
+    }
+    const c1011Html = readDistHtml('characters/1011/index.html') || '';
+    if (!c1011Html.includes('id="attack-row-905"') || !c1011Html.includes('来源待核查')) {
+      semanticErrors.push('characters/1011/index.html missing graceful fallback for unresolved attack 905');
+    }
+    const c1013Html = readDistHtml('characters/1013/index.html') || '';
+    if (!c1013Html.includes('id="attack-row-1972"') || !c1013Html.includes('[14, 32)')) {
+      semanticErrors.push('characters/1013/index.html missing summon spawn [14, 32) preview for 1972');
+    }
+    // Verify Hilbert section remains strictly isolated from regular SkillAttacks extensions
+    const hilbertSrc = c1507 || '';
+    const hilbertChunk = hilbertSrc.slice(hilbertSrc.indexOf('id="hilbert-assist-panel"'));
+    const hilbertEnd = hilbertChunk.indexOf('id="hilbert-assist-payload"');
+    const hilbertBody = hilbertEnd > 0 ? hilbertChunk.slice(0, hilbertEnd) : hilbertChunk;
+    if (hilbertBody.includes('atk-expand-btn') || hilbertBody.includes('attack-detail-row')) {
+      semanticErrors.push('characters/1507/index.html leaked regular SkillAttacks detail rows into Hilbert assist panel');
+    }
+  }
+
   // 6) Deep Motives (12042004 & 12044008)
   for (const mid of [12042004, 12044008]) {
     const rel = `motives/${mid}/index.html`;

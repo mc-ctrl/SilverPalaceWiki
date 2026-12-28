@@ -20,7 +20,7 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 
 | Module | Route | Scope |
 |---|---|---|
-| **Characters** | `/characters/` | 21 playable characters with 86-state Lv.1–80 stats (panel integer / exact value toggle), interactive cultivation delta planner, skill multipliers & attack poise/stun/buildup parameters, talent backlinks, **Psyche showcase** (79 transparent diamond artworks w/ Lightbox full-res zoom, gold/silver Roman badges, Step-by-Step / Compare All 6 dual views & per-stage `#char-persona-1..6` deep links), outfits, same-identity Motives, **Reactor recommended catalysts**, **Hilbert's Hotel character profiles & assist skills**, and **City Affairs Intel Zone skills & Scarlet Gambit decks** |
+| **Characters** | `/characters/` | 21 playable characters with 86-state Lv.1–80 stats (panel integer / exact value toggle), interactive cultivation delta planner, skill multipliers & expanded attack hidden parameters (attack/strike tags, interrupt force, normal super-armor breaking, guard break, 9-tier Ground/Air/Downed hit priorities, clash/part break, hitstop & 9-category source tracing), an on-demand **Action Frames, Anti-Interrupt & Cancel Windows** timeline (`#char-actions`: 789 actions / 1,343 phases at 60 Hz frames or ms with 3-track bars for hits/spawns, additive dynamic tenacity, dual super-armor/invincibility w/ grace carry-over, damage reduction, dodge/deflect windows, quick-swap windows & follow-up cancel tables), talent backlinks, **Psyche showcase** (79 transparent diamond artworks w/ Lightbox full-res zoom, gold/silver Roman badges, Step-by-Step / Compare All 6 dual views & per-stage `#char-persona-1..6` deep links), outfits, same-identity Motives, **Reactor recommended catalysts**, **Hilbert's Hotel character profiles & assist skills** (strictly isolated), and **City Affairs Intel Zone skills & Scarlet Gambit decks** |
 | **Acquaintances** | `/acquaintances/` | Standalone hub for all 19 non-protagonist Acquaintances (4 hash tabs: `#roster`, `#gifts` 27-gift bidirectional matrix, `#gallery` 9 Silvernia Ramble spots + 7 Rendezvous quests + 24 dual-protagonist Memoir CGs, `#rules` 9 daily Trust EXP activities + 5 Detective Office spots + 5 official rules) and 19 dedicated dossiers |
 | **Motives** | `/motives/` | 72 Motives (70 Normal + 2 Deep Motives) with Lv.1–80 panel/exact growth, cultivation delta planner & recovered EXP (Deep Motives cap at Ascension 6 / Resonation 1 and are non-consumable), full 12-language Resonation effects synced with sub-stats, up to Ascension 7 Heart Mystery art & lore, plus matching-character and bundle source backlinks |
 | **Equipment** | `/equipment/` | 64 Implements (covering 1,280 Lv.20–70 × 1–5★ variants with panel/exact toggle, 0–5 refine sliders, dynamic salvage refund & comparison matrices), 29 Epiphanies (covering 145 active 1–5★ variants with rarity & 0–5 study switchers, unified matrices, dual-pool Addenda conditional probabilities, pity rules, interactive epilogues & Hilbert's Hotel 5★ source binding), and 16 four-piece Suit sets (official ensemble icons, dungeon previews & client auto-equip references) |
@@ -46,7 +46,7 @@ A static, 12-language community encyclopedia and combat-mechanics reference for 
 - **Single-HTML 12-Language Static Architecture**: Every route builds only **1 Simplified Chinese SSR HTML file** (4,057 pages total) rather than multiplying HTML pages by 12. Instant client-side switching across all **12 game languages** (`zh`, `en`, `ko`, `zhtw`, `ja`, `de`, `es`, `fr`, `id`, `pt`, `ru`, `th`) is driven by:
   1. Content-hashed global UI dictionaries (`/i18n/{lang}.<hash>.json`),
   2. Minimal per-page differential translation payloads (`<script id="page-i18n" type="application/json">`),
-  3. On-demand hashed list/dialogue payloads (`/data/*-{lang}.<hash>.json`), including 48 City Affairs lazy bundles and 220 bucketed commission-dialogue chunks.
+  3. On-demand hashed list/dialogue/action payloads (`/data/*-{lang}.<hash>.json` & `/data/character-actions-{id}.<hash>.json`), including 21 sanitized per-character action timeline shards, 12 action-timeline UI dictionaries, 48 City Affairs lazy bundles, and 220 bucketed commission-dialogue chunks.
 - **Zero-Server Client Search**: 12 per-language compact search indexes (`/search/index-{lang}.<hash>.json`), lazily fetched on demand (`Ctrl+K` / `/`).
 - **Unified WebP Media Pipeline**: Pre-encoded WebP icons and full-resolution lightbox art (`*-full.webp`) committed under `wiki/public/icons/`, plus self-hosted WOFF2 Latin/Cyrillic fonts and subsetted CJK display serif fonts.
 - **Automated Quality & Cloudflare Pages Gates**: `wiki/scripts/check-links.mjs` enforces case-sensitive internal link & asset integrity (preventing Windows/Linux case mismatches), `page-i18n` index bounds across all HTML files, semantic regressions, and Cloudflare Pages limits (`<= 18,000` files, `<= 20 MB` max file size).
@@ -62,9 +62,10 @@ This open-source repository tracks the static website source, build/verification
 ├── LICENSE                  # GPL-3.0 license (applies to original website code & scripts)
 ├── README.md                # English documentation
 ├── README.zh-CN.md          # Simplified Chinese documentation
-├── WikiOutput/              # 20 canonical structured JSON datasets (+ index.json) consumed by Astro
+├── WikiOutput/              # 20 canonical structured JSON datasets (+ index.json & character_actions/) consumed by Astro
 │   ├── index.json
 │   ├── characters.json
+│   ├── character_actions/   # 21 per-character combat action timeline shards (+ index.json)
 │   ├── reactor.json
 │   ├── memory_vault.json
 │   ├── sparrow_mail.json
@@ -100,7 +101,7 @@ This open-source repository tracks the static website source, build/verification
 cd wiki
 npm ci                # Install dependencies
 npm run dev           # Build 12-language static payloads + start dev server (http://localhost:4321)
-npm run check         # Build payloads + run rich-text unit tests + astro check
+npm run check         # Build payloads + run all unit tests + astro check
 npm run build         # Full production build (prebuild + astro build + check-links + unit tests)
 npm run preview       # Preview the built static site locally
 npm run check:links   # Run standalone link, i18n-bounds, semantic & CF Pages gate checks
@@ -120,7 +121,7 @@ Note that `copy-icons.mjs`, `sync-guides.mjs`, and `build-cjk-fonts.mjs` automat
 
 ## Contributing
 
-Contributions are welcome for frontend improvements, accessibility, styling, multi-language UI translations (`wiki/src/data/i18n.ts`, `wiki/src/data/characterMotiveStrings.ts`, `wiki/src/data/dungeonStrings.ts`, `wiki/src/data/hotelStrings.ts`, `wiki/src/data/commissionStrings.ts`, `wiki/src/data/cityAffairsStrings.ts`, `wiki/src/data/tutorialStrings.ts`, and `wiki/src/data/changelogStrings.ts`), and bug/mechanics corrections.
+Contributions are welcome for frontend improvements, accessibility, styling, multi-language UI translations (`wiki/src/data/i18n.ts`, `wiki/src/data/characterMotiveStrings.ts`, `wiki/src/data/characterActionStrings.ts`, `wiki/src/data/dungeonStrings.ts`, `wiki/src/data/hotelStrings.ts`, `wiki/src/data/commissionStrings.ts`, `wiki/src/data/cityAffairsStrings.ts`, `wiki/src/data/tutorialStrings.ts`, and `wiki/src/data/changelogStrings.ts`), and bug/mechanics corrections.
 
 Before opening a pull request, please verify from inside `wiki/`:
 

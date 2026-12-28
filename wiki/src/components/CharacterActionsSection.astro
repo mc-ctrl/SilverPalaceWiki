@@ -1,0 +1,62 @@
+---
+import { fmt } from '../data/i18n';
+import type { PageI18nCollector } from '../data/pageI18n';
+import type { Character } from '../data/characters';
+import type { CharacterActionsIndexCharSummary } from '../data/characterActions';
+import { CHARACTER_ACTION_STRINGS } from '../data/characterActionStrings';
+import { ASSET_MANIFEST } from '../generated/asset-manifest';
+
+interface Props {
+  character: Character;
+  summary: CharacterActionsIndexCharSummary;
+  p: PageI18nCollector;
+}
+
+const { character, summary, p } = Astro.props;
+const shardUrl = ASSET_MANIFEST.characterActions[String(character.id)] ?? '';
+
+const titleBind = p.tf((l) => CHARACTER_ACTION_STRINGS[l].sectionTitle);
+const summaryBind = p.tf((l) =>
+  fmt(CHARACTER_ACTION_STRINGS[l].sectionSummaryFmt, {
+    actions: summary.action_count,
+    states: summary.state_count,
+  }),
+);
+const expandHintBind = p.tf((l) => CHARACTER_ACTION_STRINGS[l].drawerExpandHint);
+
+// 构建紧凑的 damage_id -> { skillIdx, detailNameZh } 映射，供动作卡片反向跳回技能攻击行
+const attackLinkMap: Record<string, { skillIdx: number }> = {};
+character.skills.forEach((sk, sIdx) => {
+  for (const atk of sk.attacks) {
+    attackLinkMap[String(atk.id)] = { skillIdx: sIdx };
+  }
+});
+---
+{shardUrl && (
+  <section id="char-actions" class="char-anchor-section">
+    <div class="section-title">
+      <h2 {...titleBind.attrs}>{titleBind.text}</h2>
+    </div>
+    <details
+      class="card char-actions-drawer"
+      id="char-actions-drawer"
+      data-char-id={character.id}
+      data-shard-url={shardUrl}
+    >
+      <summary class="char-actions-drawer__summary">
+        <div class="char-actions-drawer__head">
+          <span class="char-actions-drawer__caret" aria-hidden="true">▸</span>
+          <span class="char-actions-drawer__stats" {...summaryBind.attrs}>{summaryBind.text}</span>
+        </div>
+        <span class="char-actions-drawer__hint" {...expandHintBind.attrs}>{expandHintBind.text}</span>
+      </summary>
+      <div class="char-actions-root" id="char-actions-root" aria-live="polite"></div>
+    </details>
+    <script
+      is:inline
+      id="char-actions-link-map"
+      type="application/json"
+      set:html={JSON.stringify(attackLinkMap).replace(/</g, '\\u003c')}
+    ></script>
+  </section>
+)}

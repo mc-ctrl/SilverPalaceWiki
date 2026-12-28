@@ -2,6 +2,7 @@
 import { fixedStatLabels } from '../../data/fixedStats';
 import { attackLabels } from '../../data/skillAttacks';
 import SkillAttacks from '../SkillAttacks.astro';
+import CharacterActionsSection from '../CharacterActionsSection.astro';
 import CharacterHilbertSection from '../CharacterHilbertSection.astro';
 import CharacterReactorSection from '../CharacterReactorSection.astro';
 import CharacterCityAffairsSection from '../CharacterCityAffairsSection.astro';
@@ -15,6 +16,7 @@ import CultivationPlanner from '../CultivationPlanner.astro';
 import MaterialGallery, { type GalleryItem } from '../MaterialGallery.astro';
 import { UI, fmt, type Locale, type Strings } from '../../data/i18n';
 import { CHARACTER_MOTIVE_STRINGS } from '../../data/characterMotiveStrings';
+import { CHARACTER_ACTION_STRINGS } from '../../data/characterActionStrings';
 import { PageI18nCollector } from '../../data/pageI18n';
 import {
   charactersByDefaultOrder,
@@ -24,6 +26,8 @@ import {
   characterStatNumber,
   characterTierRangesOf,
   characterSkillTalentNodeId,
+  characterActionSummary,
+  characterActionDirectory,
   elementName,
   identityName,
   tagName,
@@ -145,6 +149,9 @@ for (let lv = 1; lv <= maxLevel; lv++) {
 const motives = sameIdentityMotives(character);
 const guideMotiveSet = new Set(character.guide_motive_ids ?? []);
 const hasGuideMotives = guideMotiveSet.size > 0;
+const actionSummary = characterActionSummary(character.id);
+const actionDir = actionSummary ? characterActionDirectory(character.id) : undefined;
+const actionsAnchorBind = actionSummary ? p.tf((l) => CHARACTER_ACTION_STRINGS[l].sectionAnchor) : null;
 const hilbertProfile = hilbertCharacterById.get(character.id) ?? null;
 const reactorRecommend = reactorRecommendByCharId.get(character.id) ?? null;
 const caSalonSkill = salonSkillByCharacterId.get(character.id) ?? null;
@@ -512,6 +519,9 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
     <a class="char-anchor-pill" href="#char-stats" data-i18n="attributesLabel">{ui.attributesLabel}</a>
     {character.skills.length > 0 && (
       <a class="char-anchor-pill" href="#char-skills" data-i18n="skillsLabel">{ui.skillsLabel}</a>
+    )}
+    {actionSummary && actionsAnchorBind && (
+      <a class="char-anchor-pill" href="#char-actions" {...actionsAnchorBind.attrs}>{actionsAnchorBind.text}</a>
     )}
     {character.persona.length > 0 && (
       <a class="char-anchor-pill" href="#char-persona" data-i18n="personaLabel">{ui.personaLabel}</a>
@@ -883,7 +893,9 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
               {skill.attacks.length > 0 && (
                 <SkillAttacks
                   skill={skill}
-                  labels={attackLabels(skill, p)}
+                  skillIndex={sIdx}
+                  labels={attackLabels(skill, p, character)}
+                  actionDirectory={actionDir}
                   initialLevel={defaultSkillLv}
                 />
               )}
@@ -939,6 +951,10 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
         })}
       </div>
     </section>
+  )}
+
+  {actionSummary && (
+    <CharacterActionsSection character={character} summary={actionSummary} p={p} />
   )}
 
   {character.persona.length > 0 && (
@@ -1512,6 +1528,8 @@ const nextBind = next ? p.tf((l) => characterName(next, l)) : null;
   <script>
     import '../../scripts/tabs-a11y';
     import '../../scripts/character-persona';
+    import { initCharacterActions } from '../../scripts/character-actions';
+    initCharacterActions();
 
     // 0. 静态数字随语言本地化（C1）
     const NUM_LOC: Record<string, string> = {

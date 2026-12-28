@@ -16,6 +16,8 @@ import { BLESSING_STRINGS } from '../src/data/hotelStrings.ts';
 import { GEM_STRINGS } from '../src/data/hotelExpansionStrings.ts';
 import { DUNGEON_STRINGS } from '../src/data/dungeonStrings.ts';
 import { EQUIPMENT_STRINGS } from '../src/data/equipmentStrings.ts';
+import { CHARACTER_ACTION_STRINGS } from '../src/data/characterActionStrings.ts';
+import { sanitizeCharacterActionShard } from '../src/data/characterActions.ts';
 import {
   buildDisambiguatedAttrOptions,
   buildMainGroupSummary,
@@ -1105,6 +1107,32 @@ const equipIdMapFile = writeHashed(
 );
 const equipmentIdMapManifest = `/data/${equipIdMapFile}`;
 
+// ---- 2b2. Character action timeline shards (21 characters) + 12-lang action timeline dictionaries ----
+const characterActionsManifest = {};
+const actionTimelineI18nManifest = {};
+const charActionsSrcDir = path.join(outputDir, 'character_actions');
+if (existsSync(charActionsSrcDir)) {
+  const shardFiles = readdirSync(charActionsSrcDir)
+    .filter((f) => /^\d+\.json$/.test(f))
+    .sort((a, b) => Number(a.slice(0, -5)) - Number(b.slice(0, -5)));
+  for (const fname of shardFiles) {
+    const cid = fname.slice(0, -5);
+    const rawPayload = JSON.parse(readFileSync(path.join(charActionsSrcDir, fname), 'utf-8'));
+    const sanitized = sanitizeCharacterActionShard(rawPayload);
+    const hashed = writeHashed(publicDataDir, `character-actions-${cid}`, sanitized, keepData);
+    characterActionsManifest[cid] = `/data/${hashed}`;
+  }
+}
+for (const lang of LOCALES) {
+  const hashed = writeHashed(
+    publicDataDir,
+    `action-timeline-i18n-${lang}`,
+    CHARACTER_ACTION_STRINGS[lang],
+    keepData,
+  );
+  actionTimelineI18nManifest[lang] = `/data/${hashed}`;
+}
+
 pruneStale(publicDataDir, keepData);
 
 // ---- 2c. Maintain v1.0 legacy sub/main-equipment 301 redirect blocks in public/_redirects ----
@@ -1213,6 +1241,8 @@ export const ASSET_MANIFEST: {
   i18n: Record<Locale, string>;
   data: Record<ListDataKind, Record<Locale, string>>;
   equipmentIdMap: string;
+  characterActions: Record<string, string>;
+  actionTimelineI18n: Record<Locale, string>;
   dialogues: Record<string, Record<OtherLocale, string>>;
   hotelEvents: Record<OtherLocale, string>;
   search: Record<Locale, string>;
@@ -1236,6 +1266,8 @@ export const ASSET_MANIFEST: {
       cityAffairsPerilous: cityAffairsPerilousManifest,
     },
     equipmentIdMap: equipmentIdMapManifest,
+    characterActions: characterActionsManifest,
+    actionTimelineI18n: actionTimelineI18nManifest,
     dialogues: dialoguesManifest,
     hotelEvents: hotelEventsManifest,
     search: searchManifest,

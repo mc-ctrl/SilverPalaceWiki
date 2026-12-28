@@ -20,7 +20,7 @@
 
 | 模块 | 路由 | 内容范围 |
 |---|---|---|
-| **角色** | `/characters/` | 21 名实装角色，含 Lv.1–80 86 档突破属性（面板整数 / 计算原值切换）、养成差额规划器、技能倍率与攻击破韧/晕眩/元素累积参数、天赋互链、**本性展示**（79 张中央透明菱形原画灯箱放大、金银罗马圆章、逐阶阅读/六阶对照双视图与单阶 `#char-persona-1..6` 深链）、时装、同身份动机、**反应釜推荐催化剂**、**希尔伯特旅馆档案与协战技详解**及**城中动向流动沙龙技能与红藤专属牌组** |
+| **角色** | `/characters/` | 21 名实装角色，含 Lv.1–80 86 档突破属性（面板整数 / 计算原值切换）、养成差额规划器、技能倍率与扩展攻击隐藏参数（攻击/打击类型标签、打断力、破普通霸体、破防值、地面/空中/倒地九级打击等级、拼刀/部位破坏、攻守顿帧与 9 类来源追溯）、按需加载的**动作帧、抗打断与取消窗口**时间轴（`#char-actions`：789 项动作 / 1,343 阶段，支持 60 Hz 帧与毫秒切换、三轨水平时间条呈现攻击/召唤、动态叠加韧性、双层霸体/无敌与退出延续、受击减伤、闪避/化解窗、合轴切人窗及可接续目标动作表）、天赋互链、**本性展示**（79 张中央透明菱形原画灯箱放大、金银罗马圆章、逐阶阅读/六阶对照双视图与单阶 `#char-persona-1..6` 深链）、时装、同身份动机、**反应釜推荐催化剂**、**希尔伯特旅馆档案与协战技详解**（与常规攻击时间轴严格隔离）及**城中动向流动沙龙技能与红藤专属牌组** |
 | **同谋** | `/acquaintances/` | 19 名非主角同谋总览大厅（4 枚 Hash Tab：`#roster` 名录筛选、`#gifts` 27 件礼物双向速查矩阵、`#gallery` 9 处银城漫步 + 7 条密会 + 24 组双主角回忆录 CG、`#rules` 9 项日常默契度获取规则 + 5 处事务所点位 + 5 篇官方说明）与 19 个完整同谋个人档案页（含 6 列默契等级回报、情报、特别来信、角色故事任务与可筛选语录） |
 | **动机** | `/motives/` | 72 件动机（70 普通 + 2 深层动机），含 Lv.1–80 面板/原值成长曲线、养成差额规划器与逐级回收经验（深层动机封顶 6 阶 / 共感 1 阶且不可作强化/共感/分解材料）、全 12 语共感效果与副属性联动、至多 7 阶升格心谜揭示背面卡面及记述，以及同身份角色与礼盒来源反查 |
 | **装备** | `/equipment/` | 64 件行装（覆盖 Lv.20–70 × 1–5★ 共 1,280 档规格，支持面板值/计算原值切换、0–5 级精炼滑块、动态分解返还与全档位对照矩阵）、29 件启示（覆盖 1–5★ 共 145 档现行规格，支持稀有度与 0–5 级研读切换、统一对照矩阵、附记条件概率双池、双向续篇定位与旅馆 5★ 来源绑定）及 16 套四件套套装（官方组合立绘、历练预览与客户端自动穿戴参考） |
@@ -46,7 +46,7 @@
 - **单份 HTML + 12 语零倍增静态架构**：全站每个路由仅生成 **1 份简体中文 SSR HTML**（共 4,057 页），避免因多语前缀导致文件数膨胀 12 倍。全部 **12 种游戏语言**（`zh / en / ko / zhtw / ja / de / es / fr / id / pt / ru / th`）通过三轨机制在客户端零刷新切换：
   1. 带内容哈希的全局 UI 词典（`/i18n/{lang}.<hash>.json`）；
   2. 每页仅含该页差量译文的轻量内嵌包（`<script id="page-i18n" type="application/json">`）；
-  3. 按需懒加载的列表与分桶剧情 JSON（`/data/*-{lang}.<hash>.json`，含 48 份城中动向按需多语包与 220 份委托剧情 11 语分片）。
+  3. 按需懒加载的列表、动作与分桶剧情 JSON（`/data/*-{lang}.<hash>.json` 与 `/data/character-actions-{id}.<hash>.json`，含 21 份脱敏角色动作时间轴分片、12 份动作时间轴多语词典、48 份城中动向按需多语包与 220 份委托剧情 11 语分片）。
 - **无后端轻量检索**：12 份按语言独立打包的紧凑 JSON 索引（`/search/index-{lang}.<hash>.json`），支持 `Ctrl+K` / `/` 快捷键按需拉取。
 - **全量 WebP 图标与字体优化**：`wiki/public/icons/` 统一提供 WebP 图标与 9 类高画质灯箱原图（`*-full.webp`，含 79 张角色本性透明菱形原画）及 122 张透明圆角教程配图，配合自托管西文/西里尔 WOFF2 与分片 CJK 衬线标题子集。
 - **严格构建与部署门禁**：`wiki/scripts/check-links.mjs` 在构建期强制校验全站**大小写敏感**内链与动态图标存在性（避免 Windows 本地掩盖 Linux/CF Pages 404）、全页面 `page-i18n` 索引零越界、语义回归断言，以及 Cloudflare Pages 规模红线（总文件 `≤ 18,000`、单文件 `≤ 20 MB`）。
@@ -62,9 +62,10 @@
 ├── LICENSE                  # GPL-3.0 开源协议（仅适用于原创网站源码与构建脚本）
 ├── README.md                # 英文说明文档
 ├── README.zh-CN.md          # 简体中文说明文档
-├── WikiOutput/              # 供 Astro 消费的 20 份规范化结构数据 JSON（含 index.json）
+├── WikiOutput/              # 供 Astro 消费的 20 份规范化结构数据 JSON（含 index.json 与 character_actions/）
 │   ├── index.json
 │   ├── characters.json
+│   ├── character_actions/   # 21 名实装角色的动作时间轴与抗打断分片（含 index.json）
 │   ├── reactor.json
 │   ├── memory_vault.json
 │   ├── sparrow_mail.json
@@ -100,7 +101,7 @@
 cd wiki
 npm ci                # 安装依赖
 npm run dev           # 生成 12 语静态数据并启动本地开发服务器 (http://localhost:4321)
-npm run check         # 生成数据 + 运行富文本单元测试 + astro check 类型检查
+npm run check         # 生成数据 + 运行全量单元测试 + astro check 类型检查
 npm run build         # 完整生产构建 (prebuild + astro build + check-links 门禁 + 单元测试)
 npm run preview       # 本地预览构建产物
 npm run check:links   # 单独运行断链、翻译越界、语义回归与 CF Pages 规模门禁校验
@@ -120,7 +121,7 @@ npm run sync:changelog # 扫描本地 git 提交并按需生成更新日志草�
 
 ## 参与贡献
 
-欢迎通过 Issue 或 Pull Request 参与改进前端交互、样式适配、12 语界面翻译（`wiki/src/data/i18n.ts`、`wiki/src/data/characterMotiveStrings.ts`、`wiki/src/data/dungeonStrings.ts`、`wiki/src/data/hotelStrings.ts`、`wiki/src/data/commissionStrings.ts`、`wiki/src/data/cityAffairsStrings.ts`、`wiki/src/data/tutorialStrings.ts` 与 `wiki/src/data/changelogStrings.ts`）以及机制/数据勘误。
+欢迎通过 Issue 或 Pull Request 参与改进前端交互、样式适配、12 语界面翻译（`wiki/src/data/i18n.ts`、`wiki/src/data/characterMotiveStrings.ts`、`wiki/src/data/characterActionStrings.ts`、`wiki/src/data/dungeonStrings.ts`、`wiki/src/data/hotelStrings.ts`、`wiki/src/data/commissionStrings.ts`、`wiki/src/data/cityAffairsStrings.ts`、`wiki/src/data/tutorialStrings.ts` 与 `wiki/src/data/changelogStrings.ts`）以及机制/数据勘误。
 
 提交 PR 前请在 `wiki/` 目录下确保以下命令全部通过：
 
