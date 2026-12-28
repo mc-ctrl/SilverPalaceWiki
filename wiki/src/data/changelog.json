@@ -8,8 +8,8 @@
       "dateFrom": "2026-12-24",
       "dateTo": "2026-12-28",
       "headline": {
-        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线与高危人员编成，补齐敌人基础属性、固有机制、关卡战斗数值面板与招式预警时间轴，并上线全角色攻击标签、打断力与动作抗打断时间轴。",
-        "en": "Synced Release 1.0.0.41 (The Last Leaf’s Addenda pity pool, Tiers of Hardship route and Perilous Personage encounters), added enemy base stats, inherent combat traits, battle stat panels and move/warning timelines, and launched per-character attack tags, interrupt force and action poise/cancel timelines."
+        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线与高危人员编成，补齐敌人基础属性、固有机制、关卡战斗数值面板与招式预警时间轴，并上线全角色攻击标签、打断力与动作抗打断时间轴。攻略新增谐振暴击计算器。",
+        "en": "Synced Release 1.0.0.41 (The Last Leaf’s Addenda pity pool, Tiers of Hardship route and Perilous Personage encounters), added enemy base stats, inherent combat traits, battle stat panels and move/warning timelines, and launched per-character attack tags, interrupt force and action poise/cancel timelines. Guides now includes a Resonance CRIT Calculator."
       }
     },
     {
@@ -74,6 +74,56 @@
     }
   ],
   "entries": [
+    {
+      "id": "2026-12-28-d82f1cf",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-28",
+      "type": "feature",
+      "modules": [
+        "guides"
+      ],
+      "title": {
+        "zh": "新增谐振暴击计算器，修订导论第三章",
+        "en": "Resonance CRIT Calculator and Chapter 3 corrections"
+      },
+      "summary": {
+        "zh": "在攻略页输入谐振暴击和谐振暴击倍率，即可对照触发后与全部伤害的倍数分布，查看包含未触发情况的期望倍数。",
+        "en": "Enter Resonance CRIT and Resonance CRIT Multiplier to compare the distribution on CRIT with all hits and see the expected multiplier including non-CRIT hits."
+      },
+      "highlights": [
+        {
+          "zh": "中英文导论 §3.3 保留三段插值，明确 100% 归第一段、200% 归第三段。第三段按游戏的双精度运算顺序计算，修正部分临界点取整后相差 1 份权重的问题。",
+          "en": "Section 3.3 keeps all three ranges. Exactly 100% belongs to the first and 200% to the third. The third now follows the game’s double-precision operation order to avoid rounding differences of one weight unit."
+        },
+        {
+          "zh": "中文版 §3.2~3.3 补充谐振等级系数、单次临时加成与逐份截断的净化算例，解释同一整数倍数下跳字仍有微差的原因。",
+          "en": "The Chinese guide expands the Purification example in §§3.2–3.3 to explain how the level coefficient, temporary bonuses and per-contribution truncation affect damage numbers at the same integer multiplier."
+        }
+      ],
+      "links": [
+        {
+          "href": "/guides/mechanics/resonance/",
+          "label": {
+            "zh": "谐振暴击计算器",
+            "en": "Resonance CRIT Calculator"
+          }
+        },
+        {
+          "href": "/guides/mechanics/combat-guide/part-03/#sec-3-3",
+          "label": {
+            "zh": "§3.3 谐振暴击的触发与倍数分布",
+            "en": "§3.3 Resonance CRIT rolls and multipliers"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "hash": "d82f1cf439f6da8b78ce971678222af920d1100d",
+          "short": "d82f1cf",
+          "committedAt": "2026-12-28T21:45:07+08:00"
+        }
+      ]
+    },
     {
       "id": "2026-12-28-441e5d4",
       "gameVersion": "1.0.0.41",
@@ -2243,6 +2293,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "44503c28cdd5371101523bb16f77feecbcea9522",
+      "short": "44503c2",
+      "reason": "Changelog sync commit only"
+    },
     {
       "hash": "8dc83e94c96c972afbda0d82e1132f62a9c5427f",
       "short": "8dc83e9",
