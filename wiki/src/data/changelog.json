@@ -6,10 +6,10 @@
       "version": "1.0.0.41",
       "anchor": "v-1-0-0-41",
       "dateFrom": "2026-12-24",
-      "dateTo": "2026-12-25",
+      "dateTo": "2026-12-28",
       "headline": {
-        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线与高危人员编成，并补齐敌人基础属性、固有机制与历练/假想实验战斗数值面板。",
-        "en": "Synced Release 1.0.0.41 (The Last Leaf’s Addenda pity pool, Tiers of Hardship route and Perilous Personage encounters) and added enemy base stats, inherent combat traits and full battle stat panels across Challenges and Thought Experiment."
+        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线与高危人员编成，补齐敌人基础属性、固有机制与关卡战斗数值面板，并上线全角色攻击标签、打断力与动作抗打断时间轴。",
+        "en": "Synced Release 1.0.0.41 (The Last Leaf’s Addenda pity pool, Tiers of Hardship route and Perilous Personage encounters), added enemy base stats, inherent combat traits and battle stat panels across Challenges and Thought Experiment, and launched per-character attack tags, interrupt force and action poise/cancel timelines."
       }
     },
     {
@@ -74,6 +74,71 @@
     }
   ],
   "entries": [
+    {
+      "id": "2026-12-28-fb9e33c",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-28",
+      "type": "feature",
+      "modules": [
+        "characters"
+      ],
+      "title": {
+        "zh": "角色详情页上线攻击标签、打断力明细与动作抗打断时间轴",
+        "en": "Character pages add attack tags, interrupt force details and action poise/cancel timelines"
+      },
+      "summary": {
+        "zh": "21 名实装角色技能攻击参数表全量补齐攻击/打击标签、打断力、破普通霸体、九级打击等级与触发来源，并在角色页新增按需加载的「动作帧、抗打断与取消窗口」交互式时间轴分区（希尔伯特旅馆协战技保持独立隔离）。",
+        "en": "All 21 playable characters’ hidden attack tables now display attack/strike tags, interrupt force, normal super-armor breaking, 9-tier hit priorities and trigger sources, alongside a new on-demand Action Frames, Anti-Interrupt & Cancel Windows interactive timeline section (kept strictly separate from Hilbert’s Hotel assist skills)."
+      },
+      "highlights": [
+        {
+          "zh": "技能攻击隐藏参数主表增补「攻击标签」与「打断 / 破防」列，每行可展开查看伤害通道与系别、蓄力/可化解/可拼刀/可踉跄交互开关、地面/空中/倒地三级打击等级、拼刀打断力、部位破坏力、攻守顿帧及 9 类触发来源，并与动作时间轴双向直达。",
+          "en": "Expanded the hidden attack stats table with Attack Tags and Break / Guard columns; each row expands to show damage channel/affinity, charged/deflect/clash/stagger flags, Ground/Air/Downed hit tiers, clash & part break force, attacker/target hitstop, and 9-category source tracing with bidirectional links to the action timeline."
+        },
+        {
+          "zh": "角色详情页新增默认折叠、按需加载的「动作帧、抗打断与取消窗口」分区，覆盖 789 项动作与 1,343 个阶段，支持 60 Hz 帧与毫秒实时切换、动作分类与特性筛选及三轨水平时间条（攻击/召唤、动态叠加韧性与双层霸体/无敌/减伤/闪避化解窗、移动与合轴切人取消窗及可接续目标动作表）。",
+          "en": "Added a lazy-loaded Action Frames, Anti-Interrupt & Cancel Windows section covering 789 actions and 1,343 phases with live 60 Hz frame/ms toggle, skill-type and feature filters, and 3-track horizontal bars (hits/spawns, additive dynamic tenacity, dual super-armor/invincibility with carry-over grace, damage reduction, dodge/deflect windows, quick-swap windows and follow-up cancel tables)."
+        },
+        {
+          "zh": "全 12 语词典与按角色分片的公开数据均完成面向玩家的脱敏映射与自动化防泄露校验，在隐藏内部字段与开发代号的同时保留完整机制口径说明。",
+          "en": "Completed full 12-language player-facing terminology mapping and automated anti-leak checks across HTML, dictionaries and per-character action shards, presenting clean combat mechanics without exposing internal identifiers."
+        }
+      ],
+      "links": [
+        {
+          "href": "/characters/",
+          "moduleKey": "characters"
+        },
+        {
+          "href": "/characters/1001/#char-actions",
+          "label": {
+            "zh": "雾宁 · 动作与抗打断",
+            "en": "Munin · Actions & Poise"
+          }
+        },
+        {
+          "href": "/characters/1003/#char-actions",
+          "label": {
+            "zh": "法索 · 动态韧性示例",
+            "en": "Firtho · Dynamic Tenacity"
+          }
+        },
+        {
+          "href": "/characters/1004/",
+          "label": {
+            "zh": "阿芙 · 高打断力示例",
+            "en": "Alf · High Interrupt Force"
+          }
+        }
+      ],
+      "commits": [
+        {
+          "hash": "fb9e33c1c2e024b767e6f4e422e862b4aec1cc04",
+          "short": "fb9e33c",
+          "committedAt": "2026-12-28T13:54:29+08:00"
+        }
+      ]
+    },
     {
       "id": "2026-12-25-66f09dc",
       "gameVersion": "1.0.0.41",
@@ -2113,6 +2178,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "8d1b243bf88dd7ccd22fce9d3e1b4f400387bd99",
+      "short": "8d1b243",
+      "reason": "Changelog sync commit only"
+    },
     {
       "hash": "7fa1d03d51721ee2281af96cba304e31c1730e4d",
       "short": "7fa1d03",
