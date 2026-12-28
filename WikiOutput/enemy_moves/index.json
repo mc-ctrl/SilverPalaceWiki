@@ -1,0 +1,1485 @@
+{
+  "_meta": {
+    "schema_version": "1.0",
+    "generated_at": "2026-12-28T15:37:20+0800",
+    "description": "Per-enemy combat moves, warning/hit/poise timelines, attack multipliers/tags/breakforce/hitstun, AI release conditions, counterattack gauge & combat scenario variants (60 Hz config grid)",
+    "source_files": [
+      "WikiOutput/enemies.json",
+      "Data/TableData/Binary/Client/c/damageinfo.json",
+      "Data/TableData/Binary/Client/c/monsterfightattributetable.json",
+      "Data/LogicRes/DevelopGame/BattleDevelop/WorldConfig/System/AI/DA_BattleMonsterSystemConfig.json",
+      "Data/LogicRes/Configs/Data/DT_BattleMonster.json",
+      "Data/LogicRes/Configs/Data/DT_BattleMonsterAI.json",
+      "Data/LogicRes/Configs/Data/DT_AITemplate.json",
+      "Data/LogicRes/Configs/Data/DT_BattleMonsterInstance.json",
+      "Data/LogicRes/Configs/Data/DT_MonsterSkillReleaseRule.json",
+      "Data/LogicRes/Configs/Data/DT_AttackCommonSetting.json",
+      "Data/LogicRes/Configs/Data/DT_BlockDefense.json",
+      "Data/LogicRes/Configs/Data/DT_SummonedFlyer.json",
+      "Data/LogicRes/Configs/Data/DT_SummonedTrap.json",
+      "Data/LogicRes/Configs/Data/MonsterSkill/DT_MonsterSkillGroup_*.json (107 tables via DA_BattleMonsterSystemConfig)",
+      "Data/LogicRes/Configs/Data/AttackInfo/DT_AttackInfo*.json",
+      "Data/LogicRes/Configs/Data/AttackEffect/DT_AttackEffect*.json",
+      "Data/LogicRes/Configs/SPCharacterDataDriven/CharacterDataTable/DT_AllCharacter.json",
+      "Data/LogicRes/Configs/SPCharacterDataDriven/InstanceCharacterData/**/*",
+      "Data/LogicRes/Configs/AIAsset/**/*DefaultNodeData*.json",
+      "Data/LogicRes/DevelopGame/BattleDevelop/Summon/**/*.json",
+      "Data/SPSkill/**/*_Runtime.json",
+      "wiki/src/data/editorial/enemyMovesEditorial.json"
+    ]
+  },
+  "fps": 60,
+  "hit_type_priority": {
+    "NONE": 0,
+    "BULLET": 1,
+    "LIGHT": 2,
+    "HEAVY": 3,
+    "STEPCOUNTER": 4,
+    "STEPCOUNTERSP": 5,
+    "FLOAT": 6,
+    "DOWN": 7,
+    "KNOCK": 8,
+    "BOUNCE": 9
+  },
+  "stats": {
+    "public_archetype_count": 102,
+    "archetypes_with_moves": 98,
+    "archetypes_without_moves": [
+      33001,
+      81001,
+      83001,
+      83002
+    ],
+    "move_count": 1054,
+    "state_count": 1725,
+    "excluded_non_combat_count": 78,
+    "archetypes_with_combat_scenarios": 46,
+    "combat_scenario_profile_count": 70,
+    "filtered_teaching_instance_count": 13,
+    "warning_counts": {
+      "AttackWarningYellow": 1375,
+      "AttackWarningRed": 496,
+      "AttackWarningBlue": 31
+    },
+    "hit_kind_counts": {
+      "direct_hit": 2537,
+      "special_event": 20,
+      "summon_spawn": 1087,
+      "summon_entity": 38
+    },
+    "audit": {
+      "skill_group_table_count": 107,
+      "unique_skill_groups": 1086,
+      "shadowed_skill_groups": 173,
+      "shadowed_release_rule_count": 1,
+      "own_cda_attack_hits": 3546,
+      "global_attack_info_fallbacks": 72,
+      "missing_attack_info_count": 6,
+      "missing_damage_info_count": 34,
+      "missing_attack_effect_count": 16,
+      "zero_noop_change_attrs": 4,
+      "counter_tasks_detected": {},
+      "editorial_loaded_entries": 3,
+      "editorial_stem_mismatch_count": 0,
+      "frame_time_delta_checks": {
+        "within_0.01": 67626
+      }
+    }
+  },
+  "enemies": [
+    {
+      "enemy_id": 1,
+      "has_moves": true,
+      "move_count": 8,
+      "state_count": 9,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 11,
+        "AttackWarningRed": 1
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 4,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 4,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 5
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 9001,
+      "has_moves": true,
+      "move_count": 17,
+      "state_count": 51,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 9,
+        "AttackWarningRed": 12
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 9002,
+      "has_moves": true,
+      "move_count": 9,
+      "state_count": 30,
+      "scenario_count": 0,
+      "warning_counts": {},
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 9003,
+      "has_moves": true,
+      "move_count": 2,
+      "state_count": 7,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningRed": 2
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 9004,
+      "has_moves": true,
+      "move_count": 23,
+      "state_count": 63,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 25,
+        "AttackWarningRed": 28,
+        "AttackWarningBlue": 1
+      },
+      "has_summon": false,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 9005,
+      "has_moves": true,
+      "move_count": 23,
+      "state_count": 63,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 25,
+        "AttackWarningRed": 28,
+        "AttackWarningBlue": 1
+      },
+      "has_summon": false,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 30001,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 4,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 5
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 30002,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 4,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 5
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 30003,
+      "has_moves": true,
+      "move_count": 7,
+      "state_count": 7,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 10
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 30004,
+      "has_moves": true,
+      "move_count": 14,
+      "state_count": 28,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 7
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 30010,
+      "has_moves": true,
+      "move_count": 11,
+      "state_count": 19,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 12,
+        "AttackWarningRed": 10
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 30020,
+      "has_moves": true,
+      "move_count": 19,
+      "state_count": 23,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 18,
+        "AttackWarningRed": 3
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 31001,
+      "has_moves": true,
+      "move_count": 6,
+      "state_count": 9,
+      "scenario_count": 2,
+      "warning_counts": {
+        "AttackWarningYellow": 6
+      },
+      "has_summon": false,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 31002,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 4,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 1,
+        "AttackWarningRed": 1
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 31003,
+      "has_moves": true,
+      "move_count": 7,
+      "state_count": 12,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 31004,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 4,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 10
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 31005,
+      "has_moves": true,
+      "move_count": 6,
+      "state_count": 6,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 20
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 31006,
+      "has_moves": true,
+      "move_count": 13,
+      "state_count": 25,
+      "scenario_count": 2,
+      "warning_counts": {
+        "AttackWarningRed": 15,
+        "AttackWarningYellow": 23,
+        "AttackWarningBlue": 2
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": true
+    },
+    {
+      "enemy_id": 31007,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 4,
+      "scenario_count": 4,
+      "warning_counts": {
+        "AttackWarningYellow": 1,
+        "AttackWarningRed": 1
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 31008,
+      "has_moves": true,
+      "move_count": 6,
+      "state_count": 6,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 20
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 31009,
+      "has_moves": true,
+      "move_count": 7,
+      "state_count": 12,
+      "scenario_count": 4,
+      "warning_counts": {
+        "AttackWarningYellow": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 31010,
+      "has_moves": true,
+      "move_count": 14,
+      "state_count": 20,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningRed": 15,
+        "AttackWarningYellow": 15,
+        "AttackWarningBlue": 1
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 32001,
+      "has_moves": true,
+      "move_count": 3,
+      "state_count": 3,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 7
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 32002,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 4,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 7
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 32003,
+      "has_moves": true,
+      "move_count": 5,
+      "state_count": 5,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 8
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 32004,
+      "has_moves": true,
+      "move_count": 11,
+      "state_count": 28,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 26,
+        "AttackWarningRed": 13,
+        "AttackWarningBlue": 2
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 33001,
+      "has_moves": false,
+      "move_count": 0,
+      "state_count": 0,
+      "scenario_count": 0,
+      "warning_counts": {},
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 33002,
+      "has_moves": true,
+      "move_count": 5,
+      "state_count": 5,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 1,
+        "AttackWarningRed": 1
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 33003,
+      "has_moves": true,
+      "move_count": 1,
+      "state_count": 2,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 1
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 33004,
+      "has_moves": true,
+      "move_count": 9,
+      "state_count": 11,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 10,
+        "AttackWarningRed": 7
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 34001,
+      "has_moves": true,
+      "move_count": 13,
+      "state_count": 23,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 26,
+        "AttackWarningRed": 4,
+        "AttackWarningBlue": 2
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 34002,
+      "has_moves": true,
+      "move_count": 7,
+      "state_count": 7,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 12
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 34003,
+      "has_moves": true,
+      "move_count": 6,
+      "state_count": 6,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 8
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 34004,
+      "has_moves": true,
+      "move_count": 13,
+      "state_count": 18,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 19,
+        "AttackWarningRed": 4,
+        "AttackWarningBlue": 1
+      },
+      "has_summon": false,
+      "has_block": true,
+      "has_vulnerable_window": true
+    },
+    {
+      "enemy_id": 35001,
+      "has_moves": true,
+      "move_count": 11,
+      "state_count": 18,
+      "scenario_count": 3,
+      "warning_counts": {
+        "AttackWarningYellow": 17,
+        "AttackWarningRed": 1
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 35002,
+      "has_moves": true,
+      "move_count": 16,
+      "state_count": 29,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 9,
+        "AttackWarningRed": 11
+      },
+      "has_summon": false,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 35003,
+      "has_moves": true,
+      "move_count": 12,
+      "state_count": 20,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningRed": 5,
+        "AttackWarningYellow": 13,
+        "AttackWarningBlue": 3
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 35004,
+      "has_moves": true,
+      "move_count": 15,
+      "state_count": 26,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningRed": 5,
+        "AttackWarningYellow": 16,
+        "AttackWarningBlue": 4
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 35005,
+      "has_moves": true,
+      "move_count": 16,
+      "state_count": 29,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 9,
+        "AttackWarningRed": 11
+      },
+      "has_summon": false,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 35006,
+      "has_moves": true,
+      "move_count": 16,
+      "state_count": 29,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 9,
+        "AttackWarningRed": 11
+      },
+      "has_summon": false,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 35007,
+      "has_moves": true,
+      "move_count": 3,
+      "state_count": 9,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 3
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 36001,
+      "has_moves": true,
+      "move_count": 9,
+      "state_count": 10,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 11,
+        "AttackWarningRed": 1
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 36002,
+      "has_moves": true,
+      "move_count": 9,
+      "state_count": 10,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 11,
+        "AttackWarningRed": 1
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 36003,
+      "has_moves": true,
+      "move_count": 8,
+      "state_count": 9,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 11,
+        "AttackWarningRed": 1
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 36004,
+      "has_moves": true,
+      "move_count": 8,
+      "state_count": 9,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 11,
+        "AttackWarningRed": 1
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 36005,
+      "has_moves": true,
+      "move_count": 3,
+      "state_count": 3,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 2
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 36006,
+      "has_moves": true,
+      "move_count": 3,
+      "state_count": 3,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 4
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 36007,
+      "has_moves": true,
+      "move_count": 3,
+      "state_count": 3,
+      "scenario_count": 2,
+      "warning_counts": {
+        "AttackWarningYellow": 2
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 36008,
+      "has_moves": true,
+      "move_count": 3,
+      "state_count": 3,
+      "scenario_count": 2,
+      "warning_counts": {
+        "AttackWarningYellow": 4
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 37001,
+      "has_moves": true,
+      "move_count": 14,
+      "state_count": 16,
+      "scenario_count": 4,
+      "warning_counts": {
+        "AttackWarningYellow": 29,
+        "AttackWarningRed": 3
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 38001,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 17,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningRed": 4,
+        "AttackWarningYellow": 15
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 38002,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 15,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 12,
+        "AttackWarningRed": 4,
+        "AttackWarningBlue": 2
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": true
+    },
+    {
+      "enemy_id": 39001,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 5,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 3
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 41010,
+      "has_moves": true,
+      "move_count": 8,
+      "state_count": 15,
+      "scenario_count": 2,
+      "warning_counts": {
+        "AttackWarningYellow": 4,
+        "AttackWarningRed": 5,
+        "AttackWarningBlue": 1
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 42001,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 10,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 8,
+        "AttackWarningRed": 2
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 42002,
+      "has_moves": true,
+      "move_count": 13,
+      "state_count": 24,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 20
+      },
+      "has_summon": false,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 42010,
+      "has_moves": true,
+      "move_count": 2,
+      "state_count": 4,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 3
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 42011,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 6,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 4
+      },
+      "has_summon": false,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 42012,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 8,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 3
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 42999,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 10,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 8,
+        "AttackWarningRed": 2
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 43001,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 11,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 5,
+        "AttackWarningRed": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 43002,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 11,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 5,
+        "AttackWarningRed": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 43003,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 11,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 5,
+        "AttackWarningRed": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 43004,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 11,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 5,
+        "AttackWarningRed": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 43005,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 11,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 5,
+        "AttackWarningRed": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 43006,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 11,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 5,
+        "AttackWarningRed": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 43007,
+      "has_moves": true,
+      "move_count": 10,
+      "state_count": 11,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 5,
+        "AttackWarningRed": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 70101,
+      "has_moves": true,
+      "move_count": 20,
+      "state_count": 32,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 28,
+        "AttackWarningRed": 2
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 71001,
+      "has_moves": true,
+      "move_count": 27,
+      "state_count": 38,
+      "scenario_count": 3,
+      "warning_counts": {
+        "AttackWarningYellow": 55,
+        "AttackWarningRed": 13
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 72001,
+      "has_moves": true,
+      "move_count": 18,
+      "state_count": 25,
+      "scenario_count": 2,
+      "warning_counts": {
+        "AttackWarningYellow": 57,
+        "AttackWarningRed": 7
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 72002,
+      "has_moves": true,
+      "move_count": 9,
+      "state_count": 9,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 15,
+        "AttackWarningRed": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": true
+    },
+    {
+      "enemy_id": 72003,
+      "has_moves": true,
+      "move_count": 9,
+      "state_count": 10,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 15,
+        "AttackWarningRed": 4
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": true
+    },
+    {
+      "enemy_id": 72004,
+      "has_moves": true,
+      "move_count": 12,
+      "state_count": 18,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 35,
+        "AttackWarningRed": 4
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": true
+    },
+    {
+      "enemy_id": 72005,
+      "has_moves": true,
+      "move_count": 12,
+      "state_count": 15,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningRed": 12,
+        "AttackWarningYellow": 36
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 73001,
+      "has_moves": true,
+      "move_count": 30,
+      "state_count": 42,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 32,
+        "AttackWarningRed": 6
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 73002,
+      "has_moves": true,
+      "move_count": 21,
+      "state_count": 34,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 8,
+        "AttackWarningBlue": 1
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 73003,
+      "has_moves": true,
+      "move_count": 33,
+      "state_count": 48,
+      "scenario_count": 2,
+      "warning_counts": {
+        "AttackWarningYellow": 40,
+        "AttackWarningRed": 12
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": true
+    },
+    {
+      "enemy_id": 74001,
+      "has_moves": true,
+      "move_count": 17,
+      "state_count": 30,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 16,
+        "AttackWarningRed": 29
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 75001,
+      "has_moves": true,
+      "move_count": 15,
+      "state_count": 19,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 18,
+        "AttackWarningRed": 6
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 76001,
+      "has_moves": true,
+      "move_count": 13,
+      "state_count": 13,
+      "scenario_count": 2,
+      "warning_counts": {
+        "AttackWarningYellow": 15,
+        "AttackWarningRed": 1
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 76002,
+      "has_moves": true,
+      "move_count": 19,
+      "state_count": 27,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 33,
+        "AttackWarningRed": 10
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 77001,
+      "has_moves": true,
+      "move_count": 17,
+      "state_count": 23,
+      "scenario_count": 2,
+      "warning_counts": {
+        "AttackWarningYellow": 45,
+        "AttackWarningRed": 3
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": true
+    },
+    {
+      "enemy_id": 78001,
+      "has_moves": true,
+      "move_count": 17,
+      "state_count": 33,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 20,
+        "AttackWarningRed": 13,
+        "AttackWarningBlue": 2
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 78002,
+      "has_moves": true,
+      "move_count": 20,
+      "state_count": 40,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 36,
+        "AttackWarningRed": 23,
+        "AttackWarningBlue": 1
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 79001,
+      "has_moves": true,
+      "move_count": 21,
+      "state_count": 21,
+      "scenario_count": 3,
+      "warning_counts": {
+        "AttackWarningYellow": 64,
+        "AttackWarningRed": 7
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 80101,
+      "has_moves": true,
+      "move_count": 17,
+      "state_count": 38,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 42,
+        "AttackWarningRed": 7
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 80201,
+      "has_moves": true,
+      "move_count": 14,
+      "state_count": 20,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 4,
+        "AttackWarningRed": 17
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": true
+    },
+    {
+      "enemy_id": 81001,
+      "has_moves": false,
+      "move_count": 0,
+      "state_count": 0,
+      "scenario_count": 0,
+      "warning_counts": {},
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 81002,
+      "has_moves": true,
+      "move_count": 12,
+      "state_count": 21,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 17,
+        "AttackWarningRed": 14
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 83001,
+      "has_moves": false,
+      "move_count": 0,
+      "state_count": 0,
+      "scenario_count": 0,
+      "warning_counts": {},
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 83002,
+      "has_moves": false,
+      "move_count": 0,
+      "state_count": 0,
+      "scenario_count": 0,
+      "warning_counts": {},
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 83003,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 8,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 13,
+        "AttackWarningRed": 1
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 900101,
+      "has_moves": true,
+      "move_count": 17,
+      "state_count": 51,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 9,
+        "AttackWarningRed": 12
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 900201,
+      "has_moves": true,
+      "move_count": 9,
+      "state_count": 30,
+      "scenario_count": 0,
+      "warning_counts": {},
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 900301,
+      "has_moves": true,
+      "move_count": 2,
+      "state_count": 7,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningRed": 2
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 900401,
+      "has_moves": true,
+      "move_count": 23,
+      "state_count": 63,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 25,
+        "AttackWarningRed": 28,
+        "AttackWarningBlue": 1
+      },
+      "has_summon": false,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 3000101,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 4,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 5
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 3000999,
+      "has_moves": true,
+      "move_count": 4,
+      "state_count": 4,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 5
+      },
+      "has_summon": false,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 3200301,
+      "has_moves": true,
+      "move_count": 5,
+      "state_count": 5,
+      "scenario_count": 1,
+      "warning_counts": {
+        "AttackWarningYellow": 8
+      },
+      "has_summon": true,
+      "has_block": false,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 32004999,
+      "has_moves": true,
+      "move_count": 11,
+      "state_count": 28,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningYellow": 26,
+        "AttackWarningRed": 13,
+        "AttackWarningBlue": 2
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    },
+    {
+      "enemy_id": 35004015,
+      "has_moves": true,
+      "move_count": 15,
+      "state_count": 26,
+      "scenario_count": 0,
+      "warning_counts": {
+        "AttackWarningRed": 5,
+        "AttackWarningYellow": 16,
+        "AttackWarningBlue": 4
+      },
+      "has_summon": true,
+      "has_block": true,
+      "has_vulnerable_window": false
+    }
+  ]
+}

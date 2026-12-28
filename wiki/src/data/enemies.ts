@@ -1,5 +1,6 @@
 import type { Locale } from './i18n';
 import { loadWikiJson, textOf, type LocalizedText } from './shared';
+import type { EnemyMovesIndexData, EnemyMovesIndexEntry } from './enemyMoves';
 import {
   deriveEnemyStatsAtLevel,
   type DerivedEnemyStats,
@@ -233,4 +234,14 @@ export function enemyStatIcon(key: string): string | null {
 /** 敌人抗性图标（燃烧/凝结/电激/重力/辐射/纯化/腐化） */
 export function enemyResistanceIcon(key: string): string | null {
   return enemies[0]?.resistance_icons?.[key] ?? null;
+}
+
+export const enemyMovesIndex = loadWikiJson<EnemyMovesIndexData>('enemy_moves/index.json');
+const enemyMovesSummaryById = new Map<number, EnemyMovesIndexEntry>(
+  (enemyMovesIndex.enemies ?? []).map((entry) => [entry.enemy_id, entry]),
+);
+
+/** 返回指定公开敌人的招式汇总（无技能资产时返回 null 或 has_moves=false） */
+export function enemyMovesSummary(enemyId: number): EnemyMovesIndexEntry | null {
+  return enemyMovesSummaryById.get(enemyId) ?? null;
 }

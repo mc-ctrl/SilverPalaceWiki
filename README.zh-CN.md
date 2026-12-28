@@ -26,7 +26,7 @@
 | **装备** | `/equipment/` | 64 件行装（覆盖 Lv.20–70 × 1–5★ 共 1,280 档规格，支持面板值/计算原值切换、0–5 级精炼滑块、动态分解返还与全档位对照矩阵）、29 件启示（覆盖 1–5★ 共 145 档现行规格，支持稀有度与 0–5 级研读切换、统一对照矩阵、附记条件概率双池、双向续篇定位与旅馆 5★ 来源绑定）及 16 套四件套套装（官方组合立绘、历练预览与客户端自动穿戴参考） |
 | **反应釜** | `/reactor/` | 21 种现行常规配队催化剂、`1+2+4` 累加功率与危情等级扩容规则、5 套联动体系图谱、21/21 全量获取来源、角色推荐互链及交互式 **4 人队伍功率与一键装配模拟器** |
 | **物品** | `/items/` | 1,323 件公开物品（93 组行装/启示镜像聚合物品页附规格星级切换器与原始 ID 表、默契回报/稳定剂/入住招待券 12 语差异副标题及结构化来源；96 条副本套装预览与 347 条旧版/内部条目按 `noindex` 归档，旧装备物品 URL 由 `404.astro` 自动跳转） |
-| **敌人** | `/enemies/` | 102 名敌人档案、图鉴描述、装甲抗性与历练/假想实验出没溯源 |
+| **敌人** | `/enemies/` | 102 名敌人档案，含 Lv.1–120 基础属性（面板整数 / 计算原值切换与实例属性变体）、类别、图鉴描述、固有战斗机制与装甲/元素抗性、历练/假想实验出没溯源，以及按需加载的**招式参数、预警时间轴与战斗场景变体**分区（`#enemy-moves`：98/102 公开敌人原型、1,054 项战斗招式 / 1,725 阶段、46 个原型 / 70 个战斗场景变体；支持「时间轴视图 ↔ 参数明细表」双视图与 60 Hz 帧/毫秒切换；完整披露攻击倍率、属性/攻击/打击标签、打断力、破普通霸体、地面/空中/倒地九级打击等级、移动/闪避受击硬直、攻守顿帧与弹反回馈；三轨水平时间条呈现黄/红/蓝预警闪光、直接/持续/一跳召唤命中与友军团队效果，以及敌方双层霸体、正负动态韧性易伤窗口、眩晕锁/眩晕上限锁、踉跄锁与正面格挡值） |
 | **假想实验** | `/abyss/` | 3 期课题、24 层、44 房间（含敌方关卡属性倍率、编队/波次/随机刷怪规则与星级奖励明细） |
 | **历练** | `/dungeons/` | 5 大分类、26 组共 156 关（全量客户端奖励预览，其中 120 关附历史掉落配置参考明细、36 关明确标注仅预览，隔离内部掉落箱与未收录编号），含精力/危情等级/每周共享限次、敌方关卡属性倍率与刷怪规则、六阶对比表与跨模块双向反查 |
 | **希尔伯特旅馆** | `/hotel/` | **8 大攻略动线馆区**：**层级与掉落**（`/hotel/tiers/`，3 大主题层级、16 档难度参数、21 件启示 7 选 2 速查矩阵、8/12/13 步路线图与构建期 SVG 成长曲线）、**旅馆事件**（`/hotel/events/` + 40 个全 12 语分支剧本，支持非中 11 语懒加载、双主角视角切换、交互推演与战斗敌波追溯）、**21 名角色旅馆档案与 19 套官方推荐配队**、**126 张公开实装礼宾卡**（55 张遗留归档 `noindex`）、**78 枚现行主池催化剂**（39 基础 + 39 进化，含正向进化链与层级池；191 枚遗留/草稿归档 `noindex`）、**28 件公开实装纪念品**（25 现行商店 + 3 事件负面；26 件旧 CBT 归档 `noindex`）、**54 个会员特权天赋节点**（总计 2,700 印章）与 **奖励与规则**（`/hotel/rewards/`，30 级赛季战令、双档每周报酬、带世界等级上限预警的刷本场次速算器、局内经济与 5 篇官方说明），并与装备/敌人/物品/成就/雀鸟邮件与委托 5 模块双向互链 |
@@ -46,7 +46,7 @@
 - **单份 HTML + 12 语零倍增静态架构**：全站每个路由仅生成 **1 份简体中文 SSR HTML**（共 4,057 页），避免因多语前缀导致文件数膨胀 12 倍。全部 **12 种游戏语言**（`zh / en / ko / zhtw / ja / de / es / fr / id / pt / ru / th`）通过三轨机制在客户端零刷新切换：
   1. 带内容哈希的全局 UI 词典（`/i18n/{lang}.<hash>.json`）；
   2. 每页仅含该页差量译文的轻量内嵌包（`<script id="page-i18n" type="application/json">`）；
-  3. 按需懒加载的列表、动作与分桶剧情 JSON（`/data/*-{lang}.<hash>.json` 与 `/data/character-actions-{id}.<hash>.json`，含 21 份脱敏角色动作时间轴分片、12 份动作时间轴多语词典、48 份城中动向按需多语包与 220 份委托剧情 11 语分片）。
+  3. 按需懒加载的列表、动作、敌人招式与分桶剧情 JSON（`/data/*-{lang}.<hash>.json`、`/data/character-actions-{id}.<hash>.json` 与 `/data/enemy-moves-{id}.<hash>.json`，含 21 份脱敏角色动作时间轴分片、98 份脱敏敌人招式与预警时间轴分片、12 份角色动作与 12 份敌人招式多语词典、48 份城中动向按需多语包与 220 份委托剧情 11 语分片）。
 - **无后端轻量检索**：12 份按语言独立打包的紧凑 JSON 索引（`/search/index-{lang}.<hash>.json`），支持 `Ctrl+K` / `/` 快捷键按需拉取。
 - **全量 WebP 图标与字体优化**：`wiki/public/icons/` 统一提供 WebP 图标与 9 类高画质灯箱原图（`*-full.webp`，含 79 张角色本性透明菱形原画）及 122 张透明圆角教程配图，配合自托管西文/西里尔 WOFF2 与分片 CJK 衬线标题子集。
 - **严格构建与部署门禁**：`wiki/scripts/check-links.mjs` 在构建期强制校验全站**大小写敏感**内链与动态图标存在性（避免 Windows 本地掩盖 Linux/CF Pages 404）、全页面 `page-i18n` 索引零越界、语义回归断言，以及 Cloudflare Pages 规模红线（总文件 `≤ 18,000`、单文件 `≤ 20 MB`）。
@@ -62,10 +62,11 @@
 ├── LICENSE                  # GPL-3.0 开源协议（仅适用于原创网站源码与构建脚本）
 ├── README.md                # 英文说明文档
 ├── README.zh-CN.md          # 简体中文说明文档
-├── WikiOutput/              # 供 Astro 消费的 20 份规范化结构数据 JSON（含 index.json 与 character_actions/）
+├── WikiOutput/              # 供 Astro 消费的 20 份规范化结构数据 JSON（含 index.json、character_actions/ 与 enemy_moves/）
 │   ├── index.json
 │   ├── characters.json
 │   ├── character_actions/   # 21 名实装角色的动作时间轴与抗打断分片（含 index.json）
+│   ├── enemy_moves/         # 98 名公开敌人的招式参数与预警时间轴分片（含 index.json）
 │   ├── reactor.json
 │   ├── memory_vault.json
 │   ├── sparrow_mail.json
@@ -121,7 +122,7 @@ npm run sync:changelog # 扫描本地 git 提交并按需生成更新日志草�
 
 ## 参与贡献
 
-欢迎通过 Issue 或 Pull Request 参与改进前端交互、样式适配、12 语界面翻译（`wiki/src/data/i18n.ts`、`wiki/src/data/characterMotiveStrings.ts`、`wiki/src/data/characterActionStrings.ts`、`wiki/src/data/dungeonStrings.ts`、`wiki/src/data/hotelStrings.ts`、`wiki/src/data/commissionStrings.ts`、`wiki/src/data/cityAffairsStrings.ts`、`wiki/src/data/tutorialStrings.ts` 与 `wiki/src/data/changelogStrings.ts`）以及机制/数据勘误。
+欢迎通过 Issue 或 Pull Request 参与改进前端交互、样式适配、12 语界面翻译（`wiki/src/data/i18n.ts`、`wiki/src/data/characterMotiveStrings.ts`、`wiki/src/data/characterActionStrings.ts`、`wiki/src/data/enemyMoveStrings.ts`、`wiki/src/data/dungeonStrings.ts`、`wiki/src/data/hotelStrings.ts`、`wiki/src/data/commissionStrings.ts`、`wiki/src/data/cityAffairsStrings.ts`、`wiki/src/data/tutorialStrings.ts` 与 `wiki/src/data/changelogStrings.ts`）、社区敌方招式人工命名覆盖层（`wiki/src/data/editorial/enemyMovesEditorial.json`）以及机制/数据勘误。
 
 提交 PR 前请在 `wiki/` 目录下确保以下命令全部通过：
 

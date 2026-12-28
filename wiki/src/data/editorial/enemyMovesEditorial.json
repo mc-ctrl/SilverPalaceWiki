@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "_comment": "Optional human-curated editorial overlay for enemy moves. Key format: '<archetype_id>:<skill_tag_id>'. Only entries with verification 'editorial_named' or 'video_verified' and matching expected_runtime_stem override auto-generated semantic titles; visual_cue and counter_note render only when verification === 'video_verified'. Never fabricate move names or gameplay advice without video verification.",
+  "entries": {
+    "31006:3100601": {
+      "expected_runtime_stem": "ScorpionTail_Sword_Attack01_Runtime",
+      "verification": "unverified",
+      "names": {},
+      "phase_tag": null,
+      "visual_cue": {},
+      "counter_note": {}
+    },
+    "71001:7100101": {
+      "expected_runtime_stem": "Rex_Stick_ComboATK_01_Runtime",
+      "verification": "unverified",
+      "names": {},
+      "phase_tag": null,
+      "visual_cue": {},
+      "counter_note": {}
+    },
+    "72001:7200102": {
+      "expected_runtime_stem": "RedBack_Zweihander_ComboATK_02_Runtime",
+      "verification": "unverified",
+      "names": {},
+      "phase_tag": null,
+      "visual_cue": {},
+      "counter_note": {}
+    }
+  }
+}

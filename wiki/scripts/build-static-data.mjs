@@ -18,6 +18,8 @@ import { DUNGEON_STRINGS } from '../src/data/dungeonStrings.ts';
 import { EQUIPMENT_STRINGS } from '../src/data/equipmentStrings.ts';
 import { CHARACTER_ACTION_STRINGS } from '../src/data/characterActionStrings.ts';
 import { sanitizeCharacterActionShard } from '../src/data/characterActions.ts';
+import { ENEMY_MOVE_STRINGS } from '../src/data/enemyMoveStrings.ts';
+import { sanitizeEnemyMovesShard } from '../src/data/enemyMoves.ts';
 import {
   buildDisambiguatedAttrOptions,
   buildMainGroupSummary,
@@ -1133,6 +1135,32 @@ for (const lang of LOCALES) {
   actionTimelineI18nManifest[lang] = `/data/${hashed}`;
 }
 
+// ---- 2b3. Enemy moves & warning timeline shards (98 public archetypes) + 12-lang dictionaries ----
+const enemyMovesManifest = {};
+const enemyMovesI18nManifest = {};
+const enemyMovesSrcDir = path.join(outputDir, 'enemy_moves');
+if (existsSync(enemyMovesSrcDir)) {
+  const shardFiles = readdirSync(enemyMovesSrcDir)
+    .filter((f) => /^\d+\.json$/.test(f))
+    .sort((a, b) => Number(a.slice(0, -5)) - Number(b.slice(0, -5)));
+  for (const fname of shardFiles) {
+    const eid = fname.slice(0, -5);
+    const rawPayload = JSON.parse(readFileSync(path.join(enemyMovesSrcDir, fname), 'utf-8'));
+    const sanitized = sanitizeEnemyMovesShard(rawPayload);
+    const hashed = writeHashed(publicDataDir, `enemy-moves-${eid}`, sanitized, keepData);
+    enemyMovesManifest[eid] = `/data/${hashed}`;
+  }
+}
+for (const lang of LOCALES) {
+  const hashed = writeHashed(
+    publicDataDir,
+    `enemy-moves-i18n-${lang}`,
+    ENEMY_MOVE_STRINGS[lang],
+    keepData,
+  );
+  enemyMovesI18nManifest[lang] = `/data/${hashed}`;
+}
+
 pruneStale(publicDataDir, keepData);
 
 // ---- 2c. Maintain v1.0 legacy sub/main-equipment 301 redirect blocks in public/_redirects ----
@@ -1243,6 +1271,8 @@ export const ASSET_MANIFEST: {
   equipmentIdMap: string;
   characterActions: Record<string, string>;
   actionTimelineI18n: Record<Locale, string>;
+  enemyMoves: Record<string, string>;
+  enemyMovesI18n: Record<Locale, string>;
   dialogues: Record<string, Record<OtherLocale, string>>;
   hotelEvents: Record<OtherLocale, string>;
   search: Record<Locale, string>;
@@ -1268,6 +1298,8 @@ export const ASSET_MANIFEST: {
     equipmentIdMap: equipmentIdMapManifest,
     characterActions: characterActionsManifest,
     actionTimelineI18n: actionTimelineI18nManifest,
+    enemyMoves: enemyMovesManifest,
+    enemyMovesI18n: enemyMovesI18nManifest,
     dialogues: dialoguesManifest,
     hotelEvents: hotelEventsManifest,
     search: searchManifest,

@@ -1,0 +1,75 @@
+---
+import { fmt } from '../data/i18n';
+import type { PageI18nCollector } from '../data/pageI18n';
+import type { Enemy } from '../data/enemies';
+import type { EnemyMovesIndexEntry } from '../data/enemyMoves';
+import { ENEMY_MOVE_STRINGS } from '../data/enemyMoveStrings';
+import { ASSET_MANIFEST } from '../generated/asset-manifest';
+
+interface Props {
+  enemy: Enemy;
+  summary: EnemyMovesIndexEntry;
+  p: PageI18nCollector;
+}
+
+const { enemy, summary, p } = Astro.props;
+const shardUrl = ASSET_MANIFEST.enemyMoves[String(enemy.id)] ?? '';
+
+const titleBind = p.tf((l) => ENEMY_MOVE_STRINGS[l].sectionTitle);
+const summaryBind = p.tf((l) =>
+  fmt(ENEMY_MOVE_STRINGS[l].sectionSummaryFmt, {
+    moves: summary.move_count,
+    states: summary.state_count,
+  }),
+);
+const scenarioBind =
+  summary.scenario_count > 0
+    ? p.tf((l) => fmt(ENEMY_MOVE_STRINGS[l].scenarioBadgeFmt, { n: summary.scenario_count }))
+    : null;
+const expandHintBind = p.tf((l) => ENEMY_MOVE_STRINGS[l].drawerExpandHint);
+
+const yellowCnt = summary.warning_counts?.AttackWarningYellow ?? 0;
+const redCnt = summary.warning_counts?.AttackWarningRed ?? 0;
+const blueCnt = summary.warning_counts?.AttackWarningBlue ?? 0;
+
+const yellowBind = yellowCnt > 0 ? p.tf((l) => `${ENEMY_MOVE_STRINGS[l].warningShort.yellow} ${yellowCnt}`) : null;
+const redBind = redCnt > 0 ? p.tf((l) => `${ENEMY_MOVE_STRINGS[l].warningShort.red} ${redCnt}`) : null;
+const blueBind = blueCnt > 0 ? p.tf((l) => `${ENEMY_MOVE_STRINGS[l].warningShort.blue} ${blueCnt}`) : null;
+---
+{shardUrl && summary.has_moves && (
+  <section id="enemy-moves" class="enemy-moves-section">
+    <div class="section-title">
+      <h2 {...titleBind.attrs}>{titleBind.text}</h2>
+    </div>
+    <details
+      class="card enemy-moves-drawer"
+      id="enemy-moves-drawer"
+      data-enemy-id={enemy.id}
+      data-shard-url={shardUrl}
+    >
+      <summary class="enemy-moves-drawer__summary">
+        <div class="enemy-moves-drawer__head">
+          <span class="enemy-moves-drawer__caret" aria-hidden="true">▸</span>
+          <span class="enemy-moves-drawer__stats" {...summaryBind.attrs}>{summaryBind.text}</span>
+          {yellowBind && (
+            <span class="em-pill em-pill--warn-yellow" {...yellowBind.attrs}>{yellowBind.text}</span>
+          )}
+          {redBind && (
+            <span class="em-pill em-pill--warn-red" {...redBind.attrs}>{redBind.text}</span>
+          )}
+          {blueBind && (
+            <span class="em-pill em-pill--warn-blue" {...blueBind.attrs}>{blueBind.text}</span>
+          )}
+          {scenarioBind && (
+            <span class="em-pill em-pill--scenario" {...scenarioBind.attrs}>{scenarioBind.text}</span>
+          )}
+        </div>
+        <span class="enemy-moves-drawer__hint" {...expandHintBind.attrs}>{expandHintBind.text}</span>
+      </summary>
+      <div class="enemy-moves-root" id="enemy-moves-root" aria-live="polite"></div>
+    </details>
+    <script>
+      import '../scripts/enemy-moves';
+    </script>
+  </section>
+)}

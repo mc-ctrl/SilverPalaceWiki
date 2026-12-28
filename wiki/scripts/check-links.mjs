@@ -2881,6 +2881,52 @@ for (const sampleRoute of [
   }
 }
 
+// 3z. Enemy moves & warning timelines static shards + HTML mount & zero-leak gate
+{
+  const emManifest = ASSET_MANIFEST.enemyMoves || {};
+  const emI18n = ASSET_MANIFEST.enemyMovesI18n || {};
+  const emIds = Object.keys(emManifest);
+  if (emIds.length !== 98) {
+    semanticErrors.push(`ASSET_MANIFEST.enemyMoves expected 98 shards, got ${emIds.length}`);
+  }
+  if (Object.keys(emI18n).length !== 12) {
+    semanticErrors.push(`ASSET_MANIFEST.enemyMovesI18n expected 12 locales, got ${Object.keys(emI18n).length}`);
+  }
+  const emLeakRe =
+    /\b(?:ANConfig\w*|SPSTask_\w*|DT_Monster\w*|DT_Attack\w*|DT_BlockDefense|DT_Summoned\w*|ESkillState|ESPAttackWarningType|skill_tag_id|runtime_stem|base_weight_audit|target_buff_apply_id|ScorpionTail_|Rex_Stick_|RedBack_|State\d+)\b/;
+  for (const [eid, url] of Object.entries(emManifest)) {
+    const f = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(f)) {
+      semanticErrors.push(`missing enemy moves shard in dist: ${url}`);
+      continue;
+    }
+    const raw = readFileSync(f, 'utf-8');
+    const leak = emLeakRe.exec(raw);
+    if (leak) {
+      semanticErrors.push(`enemy moves shard ${eid} (${url}) leaked internal token: ${leak[0]}`);
+    }
+  }
+  for (const [lang, url] of Object.entries(emI18n)) {
+    const f = path.join(distRoot, url.replace(/^\//, ''));
+    if (!existsSync(f)) {
+      semanticErrors.push(`missing enemy moves i18n dict (${lang}) in dist: ${url}`);
+    }
+  }
+  for (const withMovesId of [31006, 71001, 72001, 30001, 9004, 70101]) {
+    const html = readDistHtml(`enemies/${withMovesId}/index.html`) || '';
+    if (!html.includes('id="enemy-moves"') || !html.includes('id="enemy-moves-drawer"')) {
+      semanticErrors.push(`enemies/${withMovesId}/index.html missing #enemy-moves drawer`);
+    }
+  }
+  for (const noMovesId of [33001, 81001, 83001, 83002]) {
+    const html = readDistHtml(`enemies/${noMovesId}/index.html`) || '';
+    if (html.includes('id="enemy-moves"') || html.includes('id="enemy-moves-drawer"')) {
+      semanticErrors.push(`enemies/${noMovesId}/index.html should NOT render #enemy-moves`);
+    }
+  }
+  console.log(`[check-links] enemy-moves: ${emIds.length} sanitized shards + ${Object.keys(emI18n).length} i18n dicts verified (0 leaks)`);
+}
+
 // 4. Deployment compliance gates (total files & max single file size)
 let totalBytes = 0;
 let maxBytes = 0;
