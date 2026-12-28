@@ -3,7 +3,7 @@
   "column": "mechanics",
   "guideVersion": "v4.0",
   "gameVersion": "1.0.0.41",
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-28",
   "title": {
     "zh": "《白银之城》数据机制导论",
     "en": "Silver Palace Combat Mechanics & Data Guide"
@@ -230,7 +230,7 @@
       ],
       "figureCount": 3,
       "readingMinutes": {
-        "zh": 10,
+        "zh": 11,
         "en": 14
       }
     },

@@ -102,13 +102,15 @@ Let us test this on an **Extreme Heat burst**: take `2,800` weighted ATK, `+75%`
 > **Deep Dive (Advanced)**
 >
 > - **Two-round discrete rolls and three-anchor interpolation**:
->   Roll 1 draws uniformly from `0–10,000` and succeeds whenever the draw is $\le c$ (`1` per `0.01%`), giving exact trigger probability $q = (c+1)/10001$ (`0%` still has `1/10,001`; `100%` is guaranteed). On success, Roll 2 draws `0–10,000` across five tiers $k = 0\text{–}4$ with multiplier $V = 1 + O + k$, using base offset $O$ and interpolated weights $w_k = \lfloor (1-u)P_{\text{left},k} + u P_{\text{right},k} + 0.5 \rfloor$ (cumulative weights match inclusively, with any uncovered tail assigned to the final tier; special effects may force, forbid, or lock multipliers):
+>   Roll 1 draws uniformly from `0–10,000` and succeeds whenever the draw is $\le c$ (`1` per `0.01%`), giving exact trigger probability $q = (c+1)/10001$ (`0%` still has `1/10,001`; `100%` is guaranteed). On success, Roll 2 draws `0–10,000` across five tiers $k = 0\text{–}4$ with multiplier $V = 1 + O + k$, using base offset $O$ and interpolated weights $w_k = \lfloor x_k + 0.5 \rfloor$ (cumulative weights match inclusively, with any uncovered tail assigned to the final tier; special effects may force, forbid, or lock multipliers):
 >
-> | Resonance CRIT Multiplier $t$ | Anchors & interpolation ratio $u$ | Base offset $O$ |
+> | Multiplier $t$ | Unrounded weight $x_k$ | Offset $O$ |
 > | :---: | :---: | :---: |
-> | 0%–100% | $P_0 \to P_1$, $u = t$ | 0 |
-> | 100%–200% (excl. 200%) | $P_1 \to P_2$, $u = t - 1$ | 0 |
-> | 200% and above | $P_1 \to P_2$, $u = t - \lfloor t \rfloor$ | $\lfloor t - 1 \rfloor$ |
+> | $0 \le t \le 1$ | $(1-t)P_{0,k}+tP_{1,k}$ | 0 |
+> | $1 < t < 2$ | $(2-t)P_{1,k}+(t-1)P_{2,k}$ | 0 |
+> | $t \ge 2$ | $P_{1,k}-u(P_{1,k}-P_{2,k})$ | $\lfloor t-1 \rfloor$ |
+>
+> For $t \ge 2$, let $u = t - \lfloor t \rfloor$. Use double precision. Subtract the anchor weights first, multiply the difference by $u$, then subtract the product from $P_{1,k}$. Reordering these operations can change a rounded weight by 1.
 >
 > The three anchor distributions (totalling `10,000` each) are $P_0=(10000,0,0,0,0)$, $P_1=(2000,6500,1000,500,0)$, and $P_2=(0,2000,6500,1000,500)$, giving exact expectation $\mathbb{E}[V] = 1 + q\sum_{k=0}^4 q_k(O+k)$.
 >

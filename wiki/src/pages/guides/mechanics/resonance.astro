@@ -1,0 +1,113 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { UI } from '../../../data/i18n';
+import { PageI18nCollector } from '../../../data/pageI18n';
+import { guidePartHref, moduleHref } from '../../../data/paths';
+import { guideEditionOf } from '../../../data/guides';
+
+const p = new PageI18nCollector();
+const label = (zh: string, en: string) => p.tf(l => guideEditionOf(l) === 'zh' ? zh : en);
+const title = p.setTitle(l => l === 'zh' ? '谐振暴击计算器' : l === 'zhtw' ? '諧振暴擊計算器' : 'Resonance CRIT Calculator');
+const heading = label(title, 'Resonance CRIT Calculator');
+const fields = [
+  { id: 'amp', name: label('谐振暴击倍率', 'Resonance CRIT Multiplier'), value: 150, max: 1000 },
+  { id: 'rate', name: label('谐振暴击', 'Resonance CRIT'), value: 80, max: 100 },
+];
+const heads = [label('伤害倍数', 'Damage'), label('触发后', 'On CRIT'), label('全部伤害', 'All hits')];
+const expected = label('期望伤害倍数', 'Expected multiplier');
+const reset = label('重置', 'Reset');
+const note = label('输入本轮按注入量加权后的面板值。全部伤害包含未触发的 1 倍伤害，不计强暴、禁暴或锁定倍数。', 'Enter gauge-weighted stats. All hits includes non-CRIT hits at 1×. Forced, disabled and fixed CRITs are excluded.');
+const more = label('查看三段插值与投骰规则', 'Interpolation and rolls');
+---
+<Base title={title} description={note.text} path="/guides/mechanics/resonance/" activeNav="guides"
+  breadcrumbs={[{ label: UI.zh.guidesTitle, i18n: 'guidesTitle', href: moduleHref('guides') }, { label: title, tKey: p.key({zh:title,en:'Resonance CRIT Calculator'}) }]} i18n={p}>
+  <div class="page-heading">
+    <span class="eyebrow">COMBAT MECHANICS · §3.3</span>
+    <h1 {...heading.attrs}>{heading.text}</h1>
+    <p class="lead" {...note.attrs}>{note.text}</p>
+  </div>
+  <div class="resonance arch-frame">
+    <form id="resonance-inputs">
+      {fields.map(({ id, name, value, max }) => (
+        <div class="stat">
+          <label id={id+'-name'} for={id} {...name.attrs}>{name.text}</label>
+          <div class="value"><input type="number" id={id} min="0" max={max} step="0.01" value={value} />%</div>
+          <input type="range" aria-labelledby={id+'-name'} id={id+'-slider'} min="0" max={max} value={value} step="0.01" />
+          {id === 'amp' && <div class="presets">{[100,150,200,250].map(n => <button type="button" data-amp={n}>{n}%</button>)}</div>}
+        </div>
+      ))}
+      <button class="guide-btn" type="reset" {...reset.attrs}>{reset.text}</button>
+    </form>
+    <section>
+      <div class="expect"><span {...expected.attrs}>{expected.text}</span><output id="mean" for="amp rate" aria-live="polite"></output></div>
+      <table>
+        <thead><tr>{heads.map(h => <th scope="col" {...h.attrs}>{h.text}</th>)}</tr></thead>
+        <tbody id="tiers"></tbody>
+      </table>
+    </section>
+  </div>
+  <a class="guide-btn" href={guidePartHref('mechanics','combat-guide','part-03')+'#sec-3-3'}>§3.3 · <span {...more.attrs}>{more.text}</span> →</a>
+</Base>
+<script>
+  import { distribution } from '../../../data/resonance.mjs';
+  const form = document.querySelector<HTMLFormElement>('#resonance-inputs')!;
+  const input = (id: string) => document.getElementById(id) as HTMLInputElement;
+  const bp = (id: string) => Math.round(100 * Number(input(id).value));
+  const pct = (v: number) => v > 0 && v < 0.0000005 ? '<0.0001%' : (v * 100).toFixed(4) + '%';
+  function render() {
+    const data = distribution(bp('amp'), bp('rate'));
+    const rows = document.getElementById('tiers')!;
+    rows.replaceChildren();
+    let mean = 0;
+    for (const {x,c,f} of data) {
+      mean += x * f;
+      const row = document.createElement('tr');
+      row.insertCell().textContent = x + '×';
+      for (const chance of [c,f]) {
+        const cell = row.insertCell();
+        cell.textContent = pct(chance);
+        cell.style.setProperty('--share', chance * 100 + '%');
+      }
+      rows.append(row);
+    }
+    document.getElementById('mean')!.textContent = mean.toFixed(6) + '×';
+  }
+  for (const id of ['amp','rate']) {
+    const field = input(id), slider = input(id+'-slider');
+    slider.oninput = () => { field.value = slider.value; render(); };
+    field.oninput = () => {
+      if (!field.value || !field.validity.valid) return;
+      slider.value = field.value;
+      render();
+    };
+    field.onchange = () => {
+      field.value = String(Math.max(0, Math.min(Number(field.max), bp(id) / 100)));
+      slider.value = field.value;
+      render();
+    };
+  }
+  form.querySelectorAll<HTMLButtonElement>('[data-amp]').forEach(b => {
+    b.onclick = () => { input('amp').value = input('amp-slider').value = b.dataset.amp!; render(); };
+  });
+  form.onsubmit = e => e.preventDefault();
+  form.onreset = () => requestAnimationFrame(render);
+  render();
+</script>
+<style>
+  .resonance { display:grid; grid-template-columns: 2fr 3fr; gap:clamp(24px,5vw,76px); margin:24px 0; padding:clamp(16px,3vw,40px); background:var(--bg-surface); border:1px solid var(--line-brass); border-radius:var(--radius-m); }
+  .stat { display:grid; gap:12px; margin-bottom:26px; }
+  .value, .presets, .expect { display:flex; align-items:center; gap:8px; }
+  .value, .expect output { color:var(--accent-brass); font: 1.5rem var(--font-mono); }
+  input { width:100%; min-width:0; accent-color:var(--accent-brass); }
+  input[type=number], .presets button { background:var(--bg-sunken); border:1px solid var(--line-strong); border-radius:var(--radius-s); color:var(--ink-primary); font:inherit; padding:8px; }
+  .presets { flex-wrap:wrap; font: .82rem var(--font-mono); }
+  .presets button { cursor:pointer; flex:1; }
+  .presets button:hover { border-color:var(--accent-brass); }
+  .expect { justify-content:space-between; flex-wrap:wrap; padding-bottom:18px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, tbody :global(td) { padding:14px 6px; text-align:right; border-bottom:1px solid var(--line-subtle); }
+  th { font-weight:500; color:var(--ink-secondary); }
+  tbody :global(td) { font-family:var(--font-mono); background:linear-gradient(to left,var(--accent-brass-soft) var(--share),transparent var(--share)); }
+  th:first-child, tbody :global(td:first-child) { text-align:left; color:var(--accent-brass); }
+  @media(max-width:800px) { .resonance { grid-template-columns:minmax(0,1fr); } table { font-size:.82rem; } th, tbody :global(td) { padding:12px 2px; } }
+</style>

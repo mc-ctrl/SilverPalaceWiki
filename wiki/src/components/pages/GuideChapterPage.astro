@@ -1,5 +1,6 @@
 ---
 import 'katex/dist/katex.min.css';
+import { withBase } from '../../data/paths';
 import Base from '../../layouts/Base.astro';
 import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
@@ -28,6 +29,7 @@ interface Props {
 const { column, series, part, path } = Astro.props;
 const ui = UI.zh;
 const p = new PageI18nCollector();
+const calc = p.tf(l => l === 'zh' ? '谐振暴击计算器' : l === 'zhtw' ? '諧振暴擊計算器' : 'Resonance CRIT Calculator');
 
 const rendered = await loadRenderedGuideDoc(series.slug, part.slug);
 const partIdx = series.parts.findIndex((item) => item.slug === part.slug);
@@ -104,6 +106,8 @@ const totalPartsStr = String(series.parts.length).padStart(2, '0');
             <span data-i18n="guideAuthorsLabel">{ui.guideAuthorsLabel}</span>: <span {...authorsBind.attrs}>{authorsBind.text}</span>
           </span>
         </div>
+
+        {part.slug === 'part-03' && <a class="guide-btn" href={withBase('/guides/mechanics/resonance/')} {...calc.attrs}>{calc.text}</a>}
 
         <p class="guide-lang-notice guide-lang-notice--en" role="note">
           <span class="guide-lang-notice__dot" aria-hidden="true"></span>

@@ -1,4 +1,5 @@
 ---
+import { withBase } from '../../data/paths';
 import Base from '../../layouts/Base.astro';
 import { UI, fmt } from '../../data/i18n';
 import { PageI18nCollector } from '../../data/pageI18n';
@@ -23,6 +24,7 @@ interface Props {
 const { column, path } = Astro.props;
 const ui = UI.zh;
 const p = new PageI18nCollector();
+const calc = p.tf(l => l === 'zh' ? '谐振暴击计算器' : l === 'zhtw' ? '諧振暴擊計算器' : 'Resonance CRIT Calculator');
 const seriesList = getSeriesInColumn(column.slug);
 const colIcon = assetUrl(column.icon);
 
@@ -114,6 +116,7 @@ const colDescBind = p.t(column.description);
               <a class="guide-btn" href={guideSeriesHref(series.column, series.slug)}>
                 <span data-i18n="guideReadOverviewLabel">{ui.guideReadOverviewLabel}</span>
               </a>
+              <a class="guide-btn" href={withBase('/guides/mechanics/resonance/')} {...calc.attrs}>{calc.text}</a>
             </div>
           </div>
         </div>
