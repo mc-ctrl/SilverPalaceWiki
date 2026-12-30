@@ -130,7 +130,7 @@
   /* Main Workspace Split */
   .csim-workspace {
     display: grid;
-    grid-template-columns: 332px minmax(0, 1fr);
+    grid-template-columns: 344px minmax(0, 1fr);
     gap: var(--space-4);
     align-items: start;
   }
@@ -321,6 +321,16 @@
     background: var(--bg-sunken);
   }
 
+  .csim-tabs--drawer {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .csim-tabs--drawer .csim-tab {
+    flex: 1 0 auto;
+    padding: 9px 7px;
+  }
+
   .csim-tabs--inline {
     background: transparent;
     border-bottom: none;
@@ -418,6 +428,64 @@
     display: block;
     font-size: var(--text-sm);
     margin-bottom: 2px;
+  }
+
+  .csim-char-name-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+
+  .csim-char-name-row .csim-char-name {
+    margin-bottom: 0;
+  }
+
+  .csim-char-wiki-link {
+    font-size: 11px;
+    color: var(--accent-brass-hi);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .csim-char-wiki-link:hover {
+    text-decoration: underline;
+  }
+
+  .csim-persona-details {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed var(--line-subtle);
+  }
+
+  .csim-persona-details > summary {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .csim-persona-list {
+    list-style: none;
+    margin: 5px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .csim-persona-item {
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--ink-muted);
+    padding: 3px 6px;
+    background: var(--bg-sunken);
+    border-radius: var(--radius-xs);
+    border-left: 2px solid var(--line-subtle);
+  }
+
+  .csim-persona-item.is-unlocked {
+    color: var(--ink-primary);
+    border-left-color: var(--accent-brass);
   }
 
   .csim-panel-readout {
@@ -1024,24 +1092,39 @@
     color: var(--accent-brass-hi);
   }
 
-  /* ARIA Virtualized Grid */
+  /* ARIA Virtualized Grid (B10: single scroll container keeps sticky header & rows aligned <= 1px) */
   .csim-vgrid {
     font-size: 12px;
-    overflow-x: auto;
+    overflow: hidden;
     max-width: 100%;
+  }
+
+  .csim-vgrid__scroll {
+    overflow: auto;
+    max-width: 100%;
+    position: relative;
+  }
+
+  .csim-vgrid__inner {
+    min-width: 520px;
+    width: 100%;
   }
 
   .csim-vgrid__header,
   .csim-vgrid__row {
+    box-sizing: border-box;
+    width: 100%;
     display: grid;
     grid-template-columns: 38px 104px 72px 66px 102px minmax(100px, 1fr);
-    min-width: 520px;
     align-items: center;
     gap: 6px;
     padding: 0 8px;
   }
 
   .csim-vgrid__header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     height: 30px;
     font-size: 11px;
     font-weight: 600;
@@ -1050,9 +1133,8 @@
     border-bottom: 1px solid var(--line-strong);
   }
 
-  .csim-vgrid__scroll {
-    overflow-y: auto;
-    overflow-x: auto;
+  .csim-time-short {
+    display: none;
   }
 
   .csim-vgrid__row {
@@ -1668,6 +1750,390 @@
     background: var(--accent-brass-soft);
   }
 
+  /* A01 Attribute Talents & A02 Constellation Static Stats */
+  .csim-constellation-perm {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-constellation-perm__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .csim-talent-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-talent-box__head {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .csim-talent-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .csim-talent-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px;
+    font-size: 11px;
+    color: var(--ink-secondary);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-talent-chip b {
+    color: var(--ink-primary);
+    font-family: var(--font-mono);
+  }
+
+  .csim-talent-cascade {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .csim-talent-cascade p {
+    margin: 0;
+  }
+
+  .csim-talent-details {
+    padding-top: 4px;
+    border-top: 1px dashed var(--line-subtle);
+  }
+
+  .csim-talent-details > summary {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .csim-talent-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .csim-talent-node {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 5px 6px;
+    font-size: 11px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+  }
+
+  .csim-talent-node.is-checked {
+    border-color: var(--line-brass);
+    background: var(--accent-brass-soft);
+  }
+
+  .csim-talent-node.is-locked {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  .csim-talent-node input[type='checkbox'] {
+    margin: 2px 0 0;
+    flex-shrink: 0;
+  }
+
+  .csim-talent-node__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .csim-talent-node__top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    line-height: 1.3;
+    color: var(--ink-primary);
+  }
+
+  .csim-talent-node__attr b {
+    font-family: var(--font-mono);
+  }
+
+  .csim-talent-node__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 10px;
+    color: var(--ink-muted);
+  }
+
+  .csim-talent-node__lock {
+    color: var(--accent-crimson);
+  }
+
+  /* B01-B09 Stage 2 Components */
+  .csim-passive-box,
+  .csim-motive-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-field.is-overcap input {
+    border-color: var(--accent-brass);
+  }
+
+  .csim-char-mods-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+
+  .csim-char-mods-details > summary,
+  .csim-tech-details > summary {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .csim-char-mods-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  .csim-enemy-eff-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .csim-enemy-eff-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 4px 8px;
+    font-size: 11px;
+  }
+
+  .csim-src-chip {
+    display: inline-block;
+    padding: 0 4px;
+    font-style: normal;
+    font-size: 10px;
+    border-radius: var(--radius-xs);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    color: var(--ink-muted);
+  }
+
+  .csim-src-chip.is-override {
+    color: var(--accent-brass-hi);
+    border-color: var(--line-brass);
+    background: var(--accent-brass-soft);
+  }
+
+  .csim-src-chip.is-growth {
+    color: var(--ink-primary);
+    border-color: var(--line-strong);
+  }
+
+  .csim-cmd-rej-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .csim-target-overview {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .csim-target-overview__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 6px;
+  }
+
+  .csim-target-pill {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-target-pill.is-primary {
+    border-color: var(--line-brass);
+  }
+
+  .csim-detail-headline {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-detail-summary {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-primary);
+  }
+
+  .csim-warning-item {
+    font-size: 11.5px;
+    line-height: 1.45;
+    padding: 2px 0;
+  }
+
+  /* C01: Mobile Quick Summary Strip, C02 In-Place Resonance Details, C04 Top Preview Banner, C05 Canvas Readout */
+  .csim-masthead__notice-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .csim-mobile-quick-strip {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--accent-brass);
+  }
+
+  .csim-mobile-quick-strip__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 180px;
+  }
+
+  .csim-top-preview-banner {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .csim-res-table th,
+  .csim-res-nowrap {
+    white-space: nowrap;
+  }
+
+  .csim-res-col-action {
+    text-align: right !important;
+    white-space: nowrap;
+    width: 1%;
+  }
+
+  .csim-res-detail-row td {
+    padding: 0 !important;
+    background: var(--bg-sunken);
+  }
+
+  .csim-res-inline-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-left: 3px solid var(--accent-brass);
+  }
+
+  .csim-res-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .csim-canvas-readout-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: 6px var(--space-4);
+    background: var(--bg-sunken);
+    border-top: 1px solid var(--line-subtle);
+    font-size: 11px;
+  }
+
+  .csim-canvas-selected-bar {
+    flex: 1 1 280px;
+    min-width: 0;
+    color: var(--ink-primary);
+    line-height: 1.45;
+  }
+
+  .csim-canvas-frame-readout {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+
+  .csim-canvas-frame-readout > summary {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    color: var(--accent-brass-hi);
+  }
+
+  .csim-canvas-frame-readout__grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-top: 6px;
+    padding: 6px 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+    color: var(--ink-secondary);
+  }
+
+  .csim-canvas-frame-readout__grid b {
+    color: var(--ink-primary);
+  }
+
   /* Light-theme contrast polish for muted stats & disabled buttons */
   [data-theme='light'] .csim-muted,
   [data-theme='light'] .csim-kpi__label,
@@ -1689,6 +2155,18 @@
   }
 
   @media (max-width: 1180px) {
+    .csim-mobile-quick-strip {
+      display: flex;
+      position: sticky;
+      top: var(--header-h, 60px);
+      z-index: var(--z-sticky, 20);
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-hover);
+    }
+    .csim-masthead__notice-wrap {
+      align-items: flex-start;
+      width: 100%;
+    }
     .csim-workspace {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -1702,26 +2180,77 @@
 
   @media (max-width: 680px) {
     .csim-shell {
-      padding-bottom: 88px;
+      gap: var(--space-2);
+      padding-bottom: 104px;
     }
     .csim-masthead {
-      padding: var(--space-4);
+      padding: 10px 12px;
+      gap: 6px;
+    }
+    .csim-masthead__eyebrow {
+      margin-bottom: 4px;
+    }
+    .csim-masthead__title {
+      font-size: var(--text-xl);
     }
     .csim-topbar {
-      padding: var(--space-3);
+      padding: 8px 10px;
+      gap: 8px;
+    }
+    .csim-topbar__group {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 8px;
+      flex: 1 1 100%;
+      align-items: end;
+    }
+    .csim-topbar__group .csim-field--preset {
+      grid-column: 1 / -1;
+      max-width: none;
+    }
+    .csim-topbar__group .csim-field--compact {
+      width: auto;
+    }
+    .csim-topbar__group .csim-checkbox {
+      grid-column: 1 / -1;
+    }
+    .csim-topbar__actions {
+      width: 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+    .csim-timeline-card .csim-card__head {
+      padding: 8px 10px;
+    }
+    .csim-timeline-card .csim-hint {
+      display: none;
+    }
+    .csim-res-table-wrap {
+      padding-bottom: 56px;
+    }
+    .csim-canvas-readout-bar {
+      padding: 6px var(--space-3);
     }
     .csim-kpi-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .csim-field--preset {
-      max-width: none;
-      flex-basis: 100%;
+    .csim-vgrid__inner {
+      min-width: 420px;
     }
     .csim-vgrid__header,
     .csim-vgrid__row {
-      grid-template-columns: 36px 94px 66px 62px 86px minmax(88px, 1fr);
-      min-width: 468px;
+      grid-template-columns: 60px 66px 96px minmax(170px, 1fr);
       font-size: 11px;
+    }
+    .csim-vgrid__col--seq,
+    .csim-vgrid__col--frame,
+    .csim-time-full {
+      display: none;
+    }
+    .csim-time-short {
+      display: inline;
     }
   }
 

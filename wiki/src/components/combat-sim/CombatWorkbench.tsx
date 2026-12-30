@@ -41,13 +41,72 @@ export default function CombatWorkbench({
   initialPackHash,
 }: CombatWorkbenchProps) {
   const store = useMemo(() => createCombatWorkbenchStore(), []);
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  const initialNarrow = typeof window !== 'undefined' ? window.innerWidth <= 1180 : false;
+  const [isNarrow, setIsNarrow] = useState(initialNarrow);
+  const [drawerOpen, setDrawerOpen] = useState(!initialNarrow);
+  const [noticeExpanded, setNoticeExpanded] = useState(!initialNarrow);
   const [loadedCatalog, setLoadedCatalog] = useState<CombatSimEntityCatalog | null>(
     catalog ?? null,
   );
   const [catalogErr, setCatalogErr] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const savedScrollYRef = useRef<number>(0);
+  const wasNarrowRef = useRef<boolean>(initialNarrow);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => {
+      const nextNarrow = window.innerWidth <= 1180;
+      setIsNarrow(nextNarrow);
+      if (nextNarrow !== wasNarrowRef.current) {
+        wasNarrowRef.current = nextNarrow;
+        setDrawerOpen(!nextNarrow);
+        setNoticeExpanded(!nextNarrow);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const handleToggleDrawer = (forceOpen?: boolean) => {
+    const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !drawerOpen;
+    if (isNarrow && typeof window !== 'undefined') {
+      if (nextOpen && !drawerOpen) {
+        savedScrollYRef.current = window.scrollY;
+        setDrawerOpen(true);
+        requestAnimationFrame(() => {
+          document.querySelector('.csim-drawer')?.scrollIntoView({
+            behavior: 'instant' as ScrollBehavior,
+            block: 'nearest',
+          });
+        });
+        return;
+      } else if (!nextOpen && drawerOpen) {
+        const restoreY = savedScrollYRef.current;
+        setDrawerOpen(false);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: restoreY, behavior: 'instant' as ScrollBehavior });
+          });
+        });
+        return;
+      }
+    }
+    setDrawerOpen(nextOpen);
+  };
+
+  const handleJumpToTimeline = () => {
+    if (isNarrow && drawerOpen) {
+      setDrawerOpen(false);
+    }
+    requestAnimationFrame(() => {
+      document.getElementById('csim-timeline-anchor')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -110,6 +169,8 @@ export default function CombatWorkbench({
   const staleDraft = store.staleDraftState.value;
   const scenarioValid = store.scenarioValid.value;
   const abMode = store.abMode.value;
+  const previewSc = store.previewScenario.value;
+  const runRes = store.runResult.value;
   const poolSt = store.poolStatus.value;
   const mcIter = store.mcIterations.value;
   const compacting = store.compacting.value;
@@ -124,13 +185,63 @@ export default function CombatWorkbench({
     return sc.critPolicy === CRIT_POLICY.ForcedCrit ? 'force_crit' : 'non_crit';
   })();
 
+  const activePresetId = store.activePresetId.value;
+  const basePresetId = store.basePresetId.value;
+  const isPresetModified = store.isPresetModified.value;
+  const rawBackup = store.rawBackupJson.value;
+  const basePresetMeta = basePresetId
+    ? COMBAT_PRESET_LIST.find((p) => p.id === basePresetId)
+    : undefined;
+  const activePresetDisplayName = (() => {
+    if (activePresetId !== '__custom__') {
+      const m = COMBAT_PRESET_LIST.find((p) => p.id === activePresetId);
+      if (m) return locale === 'zh' ? m.labelZh : m.labelEn;
+    }
+    if (isPresetModified && basePresetMeta) {
+      return s.presetModifiedLabelFmt.replace(
+        '{name}',
+        locale === 'zh' ? basePresetMeta.labelZh : basePresetMeta.labelEn,
+      );
+    }
+    return s.presetCustomLabel;
+  })();
+  const quickOutcomeCounts = (() => {
+    const outcomes = runRes?.status === 'ok' ? Object.values(runRes.commandOutcomes) : [];
+    let ok = 0;
+    let rej = 0;
+    for (const o of outcomes) {
+      if (o.status === 'accepted') ok += 1;
+      else if (o.status === 'rejected' || o.status === 'skipped_parent_failed') rej += 1;
+    }
+    return { ok, rej };
+  })();
+  const exportFilename =
+    activePresetId !== '__custom__'
+      ? `sp-combat-${activePresetId}.json`
+      : basePresetId
+        ? `sp-combat-${basePresetId}-modified.json`
+        : 'sp-combat-custom.json';
+  const shareUserLabels = store.getShareUserLabels();
+
   const handleExportJson = () => {
     const json = store.exportScenarioJson();
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sp-combat-${store.activePresetId.value}.json`;
+    a.download = exportFilename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportRawBackup = () => {
+    const raw = store.exportRawBackupJson();
+    if (!raw) return;
+    const blob = new Blob([raw], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sp-combat-raw-backup.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -162,7 +273,7 @@ export default function CombatWorkbench({
       <header class="csim-masthead">
         <div class="csim-masthead__left">
           <div class="csim-masthead__eyebrow">
-            <span class="csim-badge csim-badge--brass">{s.pilotBadge}</span>
+            <span class="csim-badge csim-badge--brass" data-testid="pilot-badge">{s.pilotBadge}</span>
             <span
               class={`csim-badge ${poolSt.maxWorkers > 1 && !poolSt.degradedToSingle ? 'csim-pool-badge' : ''}`}
               data-testid="worker-pool-badge"
@@ -177,10 +288,72 @@ export default function CombatWorkbench({
             </span>
           </div>
           <h1 class="csim-masthead__title">{s.pageTitle}</h1>
-          <p class="csim-masthead__sub">{s.pageSubtitle}</p>
+          {(!isNarrow || noticeExpanded) && (
+            <p class="csim-masthead__sub">{s.pageSubtitle}</p>
+          )}
         </div>
-        <div class="csim-masthead__notice">{s.staticNotice}</div>
+        <div class="csim-masthead__notice-wrap">
+          {isNarrow && (
+            <button
+              type="button"
+              class="csim-btn csim-btn--ghost csim-btn--xs csim-notice-toggle"
+              aria-expanded={noticeExpanded}
+              data-testid="static-notice-toggle"
+              onClick={() => setNoticeExpanded((v) => !v)}
+            >
+              {noticeExpanded ? s.staticNoticeToggleHide : s.staticNoticeToggleShow}
+            </button>
+          )}
+          {(!isNarrow || noticeExpanded) && (
+            <div class="csim-masthead__notice" data-testid="static-notice-body">{s.staticNotice}</div>
+          )}
+        </div>
       </header>
+
+      {/* C01: Mobile / Narrow Quick Summary Strip (visible <= 1180px right below masthead) */}
+      {!loading && !loadErr && !catalogErr && loadedCatalog && sc && (
+        <section
+          class="csim-card csim-mobile-quick-strip"
+          aria-label="Quick summary"
+          data-testid="mobile-quick-strip"
+        >
+          <div class="csim-mobile-quick-strip__meta">
+            <strong class="csim-truncate" title={activePresetDisplayName}>
+              {activePresetDisplayName}
+            </strong>
+            <div class="csim-row-gap csim-mono csim-subtext">
+              <span class="csim-highlight" data-testid="mobile-quick-dmg">
+                {s.kpiPopupDamage}:{' '}
+                {runRes?.status === 'ok' ? runRes.metrics.totalPopupDamage.toLocaleString() : '—'}
+              </span>
+              <span class="csim-muted" data-testid="mobile-quick-counts">
+                {s.mobileQuickStatsFmt
+                  .replace('{ok}', String(quickOutcomeCounts.ok))
+                  .replace('{rej}', String(quickOutcomeCounts.rej))}
+              </span>
+            </div>
+          </div>
+          <div class="csim-row-gap">
+            <button
+              type="button"
+              class="csim-btn csim-btn--xs"
+              data-testid="mobile-jump-timeline-btn"
+              onClick={handleJumpToTimeline}
+            >
+              {s.mobileQuickJumpTimeline}
+            </button>
+            <button
+              type="button"
+              class="csim-btn csim-btn--xs csim-btn--brass"
+              aria-expanded={drawerOpen}
+              data-testid="mobile-toggle-config-btn"
+              onClick={() => handleToggleDrawer()}
+            >
+              {drawerOpen ? s.mobileQuickCloseConfig : s.mobileQuickOpenConfig}
+            </button>
+          </div>
+        </section>
+      )}
 
       {toast && (
         <div class={`csim-toast csim-toast--${toast.kind}`} role="status" aria-live="polite">
@@ -188,7 +361,7 @@ export default function CombatWorkbench({
         </div>
       )}
 
-      {/* Stale / Unmigrated Local Draft Protection Banner (B07) */}
+      {/* Stale / Unmigrated / Share-Conflicting Local Draft Protection Banner (A03 / B07) */}
       {staleDraft && staleDraft.bannerVisible && (
         <div
           class="csim-callout csim-callout--warn csim-mismatch-bar"
@@ -196,18 +369,36 @@ export default function CombatWorkbench({
           data-testid="stale-draft-banner"
         >
           <div>
-            <strong>{s.staleDraftTitle}</strong>
+            <strong>
+              {staleDraft.reason === 'share_conflict'
+                ? s.shareDraftProtectTitle
+                : s.staleDraftTitle}
+            </strong>
             <p>
-              {staleDraft.reason === 'pack_mismatch'
-                ? s.staleDraftBodyFmt.replace(
-                    '{hash}',
-                    staleDraft.originalPackHash?.slice(0, 10) ?? 'unknown',
-                  )
-                : s.staleDraftCorruptBody}
+              {staleDraft.reason === 'share_conflict'
+                ? s.shareDraftConflictBody
+                : staleDraft.reason === 'pack_mismatch'
+                  ? (staleDraft.openedFromShare
+                      ? s.shareDraftStaleBodyFmt
+                      : s.staleDraftBodyFmt
+                    ).replace('{hash}', staleDraft.originalPackHash?.slice(0, 10) ?? 'unknown')
+                  : staleDraft.openedFromShare
+                    ? s.shareDraftCorruptBody
+                    : s.staleDraftCorruptBody}
             </p>
           </div>
           <div class="csim-row-gap">
-            {staleDraft.parsedScenario && (
+            {staleDraft.reason === 'share_conflict' && staleDraft.parsedScenario && (
+              <button
+                type="button"
+                class="csim-btn csim-btn--brass csim-btn--sm"
+                data-testid="stale-draft-restore-btn"
+                onClick={() => void store.restoreProtectedDraft()}
+              >
+                {s.shareDraftRestoreBtn}
+              </button>
+            )}
+            {staleDraft.reason === 'pack_mismatch' && staleDraft.parsedScenario && (
               <button
                 type="button"
                 class="csim-btn csim-btn--brass csim-btn--sm"
@@ -217,6 +408,14 @@ export default function CombatWorkbench({
                 {s.staleDraftUpgradeBtn}
               </button>
             )}
+            <button
+              type="button"
+              class="csim-btn csim-btn--sm"
+              data-testid="stale-draft-overwrite-btn"
+              onClick={() => store.overwriteProtectedDraftWithCurrent()}
+            >
+              {s.shareDraftOverwriteBtn}
+            </button>
             <button
               type="button"
               class="csim-btn csim-btn--sm"
@@ -239,7 +438,11 @@ export default function CombatWorkbench({
 
       {staleDraft && !staleDraft.bannerVisible && (
         <div class="csim-row-between csim-callout csim-callout--warn" data-testid="stale-draft-protected-badge">
-          <span>{s.staleDraftProtectedBadge}</span>
+          <span>
+            {staleDraft.reason === 'share_conflict'
+              ? s.shareDraftProtectedBadge
+              : s.staleDraftProtectedBadge}
+          </span>
           <div class="csim-row-gap">
             <button
               type="button"
@@ -253,7 +456,9 @@ export default function CombatWorkbench({
               class="csim-btn csim-btn--xs"
               onClick={() => store.reopenStaleDraftBanner()}
             >
-              {s.staleDraftUpgradeBtn}
+              {staleDraft.reason === 'pack_mismatch'
+                ? s.staleDraftUpgradeBtn
+                : s.staleDraftManageBtn}
             </button>
           </div>
         </div>
@@ -322,17 +527,34 @@ export default function CombatWorkbench({
           <section class="csim-card csim-topbar" aria-label="Simulation controls">
             <div class="csim-topbar__group">
               <label class="csim-field csim-field--preset">
-                <span>{s.presetLabel}</span>
+                <span class="csim-row-gap">
+                  <span>{s.presetLabel}</span>
+                  {isPresetModified && (
+                    <span
+                      class="csim-badge csim-badge--brass"
+                      data-testid="preset-modified-badge"
+                    >
+                      {s.presetModifiedBadge}
+                    </span>
+                  )}
+                </span>
                 <select
-                  value={store.activePresetId.value}
+                  value={activePresetId}
                   data-testid="preset-select"
                   onChange={(e) => {
                     const val = (e.target as HTMLSelectElement).value;
                     if (val !== '__custom__') store.selectPreset(val);
                   }}
                 >
-                  {store.activePresetId.value === '__custom__' && (
-                    <option value="__custom__">{s.presetCustomLabel}</option>
+                  {activePresetId === '__custom__' && (
+                    <option value="__custom__">
+                      {isPresetModified && basePresetMeta
+                        ? s.presetModifiedLabelFmt.replace(
+                            '{name}',
+                            locale === 'zh' ? basePresetMeta.labelZh : basePresetMeta.labelEn,
+                          )
+                        : s.presetCustomLabel}
+                    </option>
                   )}
                   {COMBAT_PRESET_LIST.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -486,7 +708,9 @@ export default function CombatWorkbench({
               <button
                 type="button"
                 class="csim-btn csim-btn--sm"
-                onClick={() => setDrawerOpen((v) => !v)}
+                aria-expanded={drawerOpen}
+                data-testid="toggle-config-drawer-btn"
+                onClick={() => handleToggleDrawer()}
               >
                 {drawerOpen ? s.configCollapse : s.configExpand}
               </button>
@@ -521,13 +745,35 @@ export default function CombatWorkbench({
                 type="button"
                 class="csim-btn csim-btn--sm csim-btn--brass"
                 onClick={() => void store.copyShareLink()}
+                title={
+                  shareUserLabels.length > 0
+                    ? `${s.shareSanitizedHint} ${s.shareUserLabelsFmt.replace('{labels}', shareUserLabels.join(', '))}`
+                    : s.shareSanitizedHint
+                }
                 data-testid="share-link-btn"
               >
                 {s.shareBtn}
               </button>
-              <button type="button" class="csim-btn csim-btn--sm" onClick={handleExportJson}>
+              <button
+                type="button"
+                class="csim-btn csim-btn--sm"
+                onClick={handleExportJson}
+                title={s.shareSanitizedHint}
+                data-testid="export-json-btn"
+                data-export-filename={exportFilename}
+              >
                 {s.exportJsonBtn}
               </button>
+              {rawBackup && (
+                <button
+                  type="button"
+                  class="csim-btn csim-btn--sm csim-btn--ghost"
+                  onClick={handleExportRawBackup}
+                  data-testid="export-raw-backup-btn"
+                >
+                  {s.exportRawBackupBtn}
+                </button>
+              )}
               <button
                 type="button"
                 class="csim-btn csim-btn--sm"
@@ -632,10 +878,45 @@ export default function CombatWorkbench({
             </section>
           )}
 
+          {/* C04: Top-Level Non-Destructive Preview Clarity Banner */}
+          {abMode === 'preview' && previewSc && (
+            <section
+              class="csim-card csim-callout csim-preview-banner csim-top-preview-banner"
+              role="status"
+              aria-live="polite"
+              data-testid="top-preview-banner"
+            >
+              <strong>
+                {s.optTopPreviewBannerFmt.replace(
+                  '{label}',
+                  store.previewLabel.value ?? s.optPreviewLabel,
+                )}
+              </strong>
+              <div class="csim-row-gap">
+                <button
+                  type="button"
+                  class="csim-btn csim-btn--xs csim-btn--brass"
+                  data-testid="top-preview-apply-btn"
+                  onClick={() => store.applyOptimizerScenario(previewSc)}
+                >
+                  {s.optBtnApply}
+                </button>
+                <button
+                  type="button"
+                  class="csim-btn csim-btn--xs"
+                  data-testid="top-preview-exit-btn"
+                  onClick={() => store.clearOptimizerPreview()}
+                >
+                  {s.optPreviewExitBtn}
+                </button>
+              </div>
+            </section>
+          )}
+
           {/* Primary Workspace Grid */}
           <div class={`csim-workspace ${drawerOpen ? '' : 'is-collapsed'}`}>
             {drawerOpen && <ConfigDrawer store={store} catalog={loadedCatalog} />}
-            <div class="csim-stage">
+            <div class="csim-stage" id="csim-timeline-anchor">
               <TimelineCanvas store={store} catalog={loadedCatalog} />
               <AnalyticsPanel store={store} catalog={loadedCatalog} />
             </div>

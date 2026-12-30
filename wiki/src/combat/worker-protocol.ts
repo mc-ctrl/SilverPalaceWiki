@@ -32,6 +32,7 @@ import {
   type ActorPanelSummary,
   type CommandOutcome,
   type DamageLedgerEntry,
+  type EnemyEffectiveStatsSummary,
   type EnemyStateSummary,
   type MonteCarloSummary,
   type PlayerSurvivalSummary,
@@ -73,7 +74,7 @@ export interface TimelineCastBar {
   readonly status: CommandOutcome['status'];
   readonly startMs: number;
   readonly endMs: number;
-  readonly cancelWindows: readonly { startMs: number; endMs: number; cmdIndex: number }[];
+  readonly cancelWindows: readonly { startMs: number; endMs: number; cmdIndex: number; rangeStart?: number }[];
   readonly cancelWindowStartMs: number | null;
   readonly cancelWindowEndMs: number | null;
   readonly coaxialStartMs: number | null;
@@ -170,6 +171,9 @@ export interface CompactEventRow {
   readonly commandId?: string;
   readonly skillId?: string;
   readonly attackId?: number;
+  readonly targetId?: string;
+  readonly attackSource?: DamageLedgerEntry['source'];
+  readonly sourceAttr?: string;
   readonly reasonCode?: string;
   readonly detail?: string;
   readonly popupDamage?: number;
@@ -209,6 +213,7 @@ export interface WorkerRunPayload {
   readonly buffCoverage: readonly BuffCoverageEntry[];
   readonly blackboards: Readonly<Record<string, Readonly<Record<string, number>>>>;
   readonly enemyState: EnemyStateSummary;
+  readonly enemyEffectiveStats?: EnemyEffectiveStatsSummary;
   readonly resonance: ResonanceLedgerSummary;
   readonly targetSummaries: readonly TargetSlotSummary[];
   readonly summonStats: SummonStatsSummary;
@@ -849,6 +854,9 @@ export function buildCompactEventRows(result: SimRunResult): CompactEventRow[] {
       ...(ev.detail !== undefined ? { detail: ev.detail } : {}),
       ...(dmg
         ? {
+            targetId: dmg.targetId,
+            attackSource: dmg.source,
+            ...(dmg.sourceAttr ? { sourceAttr: dmg.sourceAttr } : {}),
             popupDamage: dmg.breakdown.popupDamage,
             isCrit: dmg.breakdown.critTriggered,
             hasDamageDetail: true,
@@ -952,6 +960,7 @@ export function buildWorkerRunPayload(
     buffCoverage: result.buffCoverage,
     blackboards: result.blackboards,
     enemyState: result.enemyState,
+    ...(result.enemyEffectiveStats ? { enemyEffectiveStats: result.enemyEffectiveStats } : {}),
     resonance: result.resonance,
     targetSummaries: result.targetSummaries,
     summonStats: result.summonStats,

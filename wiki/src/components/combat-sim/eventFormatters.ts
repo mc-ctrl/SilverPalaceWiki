@@ -1,0 +1,991 @@
+/**
+ * Silver Palace Combat Simulator — Unified Player-Facing Event & Diagnostic Formatters (B08 / B09)
+ *
+ * Single formatting entrypoint shared across the event ledger, detail inspector,
+ * rejection guidance, surrounding context, simulation warnings, validation errors,
+ * and A/B divergence summaries. Keeps internal task names, curve keys, and raw
+ * VM debug strings out of player-facing views while preserving stable game IDs
+ * for opt-in "Data Details" disclosures.
+ */
+
+import {
+  SIM_EVENT_KIND,
+  type CombatScenario,
+  type CompactEventRow,
+  type DamageLedgerEntry,
+  type SimEvent,
+  type TimelineVisualData,
+  type TraceDiff,
+  type ValidationIssue,
+} from '../../combat/index.ts';
+import type { CombatSimEntityCatalog } from '../../data/combatSimCatalog';
+import type { CombatSimStrings } from '../../data/combatSimStrings';
+import type { Locale } from '../../data/i18n';
+
+export interface FormatterContext {
+  readonly locale: Locale;
+  readonly strings: CombatSimStrings;
+  readonly catalog: CombatSimEntityCatalog;
+  readonly scenario: CombatScenario | null;
+  readonly timeline?: TimelineVisualData | null;
+}
+
+export function isZhLocale(locale: Locale): boolean {
+  return locale === 'zh';
+}
+
+export function formatActorDisplayName(
+  actorId: string,
+  catalog: CombatSimEntityCatalog,
+  locale: Locale,
+  scenario?: CombatScenario | null,
+): string {
+  if (!actorId) return '—';
+  if (actorId.startsWith('enemy:')) {
+    const eid = actorId.slice(6);
+    const enemy = catalog.enemies.find((e) => e.enemyId === eid);
+    return enemy?.names[locale] ?? enemy?.names.zh ?? (isZhLocale(locale) ? '主目标' : 'Primary Target');
+  }
+  const extraIdx = scenario?.extraTargets?.findIndex((t) => t.targetId === actorId) ?? -1;
+  if (extraIdx >= 0) {
+    const et = scenario!.extraTargets![extraIdx]!;
+    return et.label?.trim() || (isZhLocale(locale) ? `副目标 ${extraIdx + 2}` : `Target ${extraIdx + 2}`);
+  }
+  const ch = catalog.characters.find((c) => c.characterId === actorId);
+  return ch?.names[locale] ?? ch?.names.zh ?? actorId;
+}
+
+export function formatTargetDisplayName(
+  targetId: string | undefined,
+  catalog: CombatSimEntityCatalog,
+  locale: Locale,
+  scenario?: CombatScenario | null,
+): string {
+  if (!targetId) return isZhLocale(locale) ? '主目标' : 'Primary Target';
+  if (targetId.startsWith('enemy:')) {
+    return isZhLocale(locale) ? '主目标' : 'Primary Target';
+  }
+  const extraIdx = scenario?.extraTargets?.findIndex((t) => t.targetId === targetId) ?? -1;
+  if (extraIdx >= 0) {
+    const et = scenario!.extraTargets![extraIdx]!;
+    const fallback = isZhLocale(locale) ? `副目标 ${extraIdx + 2}` : `Target ${extraIdx + 2}`;
+    if (!et.label || /^Target\s*\d+$/i.test(et.label.trim())) {
+      return fallback;
+    }
+    return et.label.trim();
+  }
+  const ch = catalog.characters.find((c) => c.characterId === targetId);
+  if (ch) return ch.names[locale] ?? ch.names.zh;
+  return targetId;
+}
+
+export function formatSkillDisplayName(
+  actorId: string,
+  skillId: string | undefined,
+  catalog: CombatSimEntityCatalog,
+  locale: Locale,
+): string {
+  if (!skillId) return '';
+  if (skillId.startsWith('res:')) {
+    const el = skillId.slice(4);
+    return isZhLocale(locale) ? `${formatElementName(el, locale)}谐振` : `${formatElementName(el, locale)} Resonance`;
+  }
+  if (skillId.startsWith('buff:')) {
+    const bid = skillId.slice(5);
+    const lbl = catalog.buffLabels?.[bid];
+    return lbl
+      ? (isZhLocale(locale) ? `状态持续伤（${lbl.zh}）` : `DoT (${lbl.en})`)
+      : isZhLocale(locale)
+        ? '状态持续效果'
+        : 'Buff Effect';
+  }
+  const ch = catalog.characters.find((c) => c.characterId === actorId);
+  const sk = ch?.skills.find((x) => x.skillId === skillId);
+  if (sk) {
+    const raw = isZhLocale(locale) ? sk.labels.zh : sk.labels.en;
+    return raw.replace(/\s*\(\d+\)\s*$/, '').trim();
+  }
+  if (actorId.startsWith('enemy:')) {
+    const eid = actorId.slice(6);
+    const en = catalog.enemies.find((e) => e.enemyId === eid);
+    const mv = en?.moves.find((m) => String(m.skillTagId) === skillId);
+    if (mv) {
+      const raw = isZhLocale(locale) ? mv.labels.zh : mv.labels.en;
+      return raw.replace(/\s*\(\d+.*?\)\s*$/, '').trim();
+    }
+    return isZhLocale(locale) ? '敌方招式' : 'Enemy Move';
+  }
+  return isZhLocale(locale) ? '招式动作' : 'Skill Action';
+}
+
+export function formatElementName(element: string | undefined, locale: Locale): string {
+  const zh = isZhLocale(locale);
+  switch (element) {
+    case 'Fire':
+      return zh ? '燃烧' : 'Burn';
+    case 'Ice':
+      return zh ? '凝结' : 'Frost';
+    case 'Thunder':
+      return zh ? '电激' : 'Shock';
+    case 'Gravity':
+      return zh ? '重力' : 'Gravity';
+    case 'Radiation':
+      return zh ? '辐射' : 'Radiation';
+    case 'Silver':
+      return zh ? '纯化' : 'Purify';
+    case 'BlackIron':
+      return zh ? '腐化' : 'Corrode';
+    case 'Physical':
+      return zh ? '物理' : 'Physical';
+    default:
+      return zh ? '无属性' : 'Neutral';
+  }
+}
+
+export function formatSourceAttrLabel(sourceAttr: string | undefined, locale: Locale): string {
+  const zh = isZhLocale(locale);
+  switch (sourceAttr) {
+    case 'Causer_ATK':
+    case 'Owner_ATK':
+      return zh ? '攻方攻击力' : 'Attacker ATK';
+    case 'Causer_MAXHP':
+    case 'Owner_MAXHP':
+      return zh ? '攻方生命上限' : 'Attacker Max HP';
+    case 'Causer_DEF':
+    case 'Owner_DEF':
+      return zh ? '攻方防御力' : 'Attacker DEF';
+    case 'Target_MAXHP':
+      return zh ? '目标生命上限' : 'Target Max HP';
+    default:
+      return zh ? '基础属性原值' : 'Source Stat (Raw)';
+  }
+}
+
+export function formatAttackSourceLabel(
+  source: DamageLedgerEntry['source'] | undefined,
+  locale: Locale,
+): string {
+  const zh = isZhLocale(locale);
+  switch (source) {
+    case 'summon':
+      return zh ? '召唤命中' : 'Summon Hit';
+    case 'buff_dot':
+      return zh ? '状态持续伤害' : 'Buff DoT';
+    case 'bonus_30035':
+      return zh ? '词缀追加攻击' : 'Bonus Affix Strike';
+    case 'customizer':
+      return zh ? '角色专属派生' : 'Special Mechanic Hit';
+    case 'resonance_instant':
+      return zh ? '谐振爆发' : 'Resonance Burst';
+    case 'resonance_dot':
+      return zh ? '谐振持续伤' : 'Resonance DoT';
+    case 'direct':
+    default:
+      return zh ? '招式命中' : 'Direct Hit';
+  }
+}
+
+export function formatEventKindLabel(kind: string, locale: Locale): string {
+  const zh = isZhLocale(locale);
+  const zhMap: Record<string, string> = {
+    [SIM_EVENT_KIND.InputReleased]: '松开按键',
+    [SIM_EVENT_KIND.CommandAccepted]: '指令受理',
+    [SIM_EVENT_KIND.CommandRejected]: '指令拒绝',
+    [SIM_EVENT_KIND.CommandSkippedParentFailed]: '连段跳过',
+    [SIM_EVENT_KIND.MoveCancelAccepted]: '移动取消',
+    [SIM_EVENT_KIND.CastStart]: '起手施放',
+    [SIM_EVENT_KIND.StateEnter]: '进入阶段',
+    [SIM_EVENT_KIND.StateTransition]: '阶段切换',
+    [SIM_EVENT_KIND.CastExit]: '动作收尾',
+    [SIM_EVENT_KIND.TaskStart]: '判定窗开启',
+    [SIM_EVENT_KIND.TaskEnd]: '判定窗结束',
+    [SIM_EVENT_KIND.HitContact]: '命中接触',
+    [SIM_EVENT_KIND.DamageSettled]: '伤害结算',
+    [SIM_EVENT_KIND.HitStopApplied]: '触发顿帧',
+    [SIM_EVENT_KIND.CustomizerAttack]: '专属派生攻击',
+    [SIM_EVENT_KIND.CustomizerEffect]: '专属机制生效',
+    [SIM_EVENT_KIND.CooldownStart]: '进入冷却',
+    [SIM_EVENT_KIND.ResourceConsumed]: '资源变化',
+    [SIM_EVENT_KIND.BuffAcquired]: '获得状态',
+    [SIM_EVENT_KIND.BuffExpired]: '状态到期',
+    [SIM_EVENT_KIND.BuffRemoved]: '状态移除',
+    [SIM_EVENT_KIND.BuffPausedBg]: '后台暂停计时',
+    [SIM_EVENT_KIND.BuffResumedFg]: '前台恢复计时',
+    [SIM_EVENT_KIND.BuffDotTick]: '状态持续结算',
+    [SIM_EVENT_KIND.AffixTriggered]: '词缀触发',
+    [SIM_EVENT_KIND.BonusAttackApplied]: '追加攻击',
+    [SIM_EVENT_KIND.CharacterSwitch]: '切换前台角色',
+    [SIM_EVENT_KIND.SwitchRejected]: '切人拦截',
+    [SIM_EVENT_KIND.CoaxialTriggered]: '触发合轴',
+    [SIM_EVENT_KIND.TeamShieldApplied]: '获得团队护盾',
+    [SIM_EVENT_KIND.ShieldExpired]: '护盾结束',
+    [SIM_EVENT_KIND.UltimateTimeStopStart]: '绝技时停开始',
+    [SIM_EVENT_KIND.UltimateTimeStopEnd]: '绝技时停结束',
+    [SIM_EVENT_KIND.EnemyCastStart]: '敌方起手',
+    [SIM_EVENT_KIND.EnemyWarningStart]: '敌方攻击预警',
+    [SIM_EVENT_KIND.EnemyWarningEnd]: '预警结束',
+    [SIM_EVENT_KIND.EnemyHitContact]: '敌方攻击命中',
+    [SIM_EVENT_KIND.EnemyCastEnd]: '敌方动作结束',
+    [SIM_EVENT_KIND.EnemyWeakEnter]: '敌方破韧虚弱',
+    [SIM_EVENT_KIND.EnemyWeakExit]: '敌方退出虚弱',
+    [SIM_EVENT_KIND.EnemyPoiseWindow]: '敌方韧性破绽窗',
+    [SIM_EVENT_KIND.SummonSpawn]: '生成召唤物',
+    [SIM_EVENT_KIND.SummonTick]: '召唤物触发',
+    [SIM_EVENT_KIND.SummonDespawn]: '召唤物消失',
+    [SIM_EVENT_KIND.AbnormalFinalState]: '谐振满槽触发',
+    [SIM_EVENT_KIND.ResonanceStrike]: '谐振伤害结算',
+    [SIM_EVENT_KIND.AbnormalControlApplied]: '施加异常控制',
+    [SIM_EVENT_KIND.PlayerDefenseReaction]: '防御反应',
+    [SIM_EVENT_KIND.PlayerDamageTaken]: '角色承伤',
+    [SIM_EVENT_KIND.GuardTriggered]: '达到安全上限',
+  };
+  const enMap: Record<string, string> = {
+    [SIM_EVENT_KIND.InputReleased]: 'Input Released',
+    [SIM_EVENT_KIND.CommandAccepted]: 'Command Accepted',
+    [SIM_EVENT_KIND.CommandRejected]: 'Command Rejected',
+    [SIM_EVENT_KIND.CommandSkippedParentFailed]: 'Combo Skipped',
+    [SIM_EVENT_KIND.MoveCancelAccepted]: 'Move Cancel',
+    [SIM_EVENT_KIND.CastStart]: 'Cast Start',
+    [SIM_EVENT_KIND.StateEnter]: 'Enter Phase',
+    [SIM_EVENT_KIND.StateTransition]: 'Phase Transition',
+    [SIM_EVENT_KIND.CastExit]: 'Cast End',
+    [SIM_EVENT_KIND.TaskStart]: 'Hit Window Open',
+    [SIM_EVENT_KIND.TaskEnd]: 'Hit Window Close',
+    [SIM_EVENT_KIND.HitContact]: 'Hit Contact',
+    [SIM_EVENT_KIND.DamageSettled]: 'Damage Settled',
+    [SIM_EVENT_KIND.HitStopApplied]: 'HitStop',
+    [SIM_EVENT_KIND.CustomizerAttack]: 'Special Strike',
+    [SIM_EVENT_KIND.CustomizerEffect]: 'Mechanic Trigger',
+    [SIM_EVENT_KIND.CooldownStart]: 'Cooldown Start',
+    [SIM_EVENT_KIND.ResourceConsumed]: 'Resource Update',
+    [SIM_EVENT_KIND.BuffAcquired]: 'Buff Gained',
+    [SIM_EVENT_KIND.BuffExpired]: 'Buff Expired',
+    [SIM_EVENT_KIND.BuffRemoved]: 'Buff Removed',
+    [SIM_EVENT_KIND.BuffPausedBg]: 'Paused Off-Field',
+    [SIM_EVENT_KIND.BuffResumedFg]: 'Resumed On-Field',
+    [SIM_EVENT_KIND.BuffDotTick]: 'Buff DoT Tick',
+    [SIM_EVENT_KIND.AffixTriggered]: 'Passive/Affix Proc',
+    [SIM_EVENT_KIND.BonusAttackApplied]: 'Bonus Strike',
+    [SIM_EVENT_KIND.CharacterSwitch]: 'Character Switch',
+    [SIM_EVENT_KIND.SwitchRejected]: 'Switch Blocked',
+    [SIM_EVENT_KIND.CoaxialTriggered]: 'Coaxial Window',
+    [SIM_EVENT_KIND.TeamShieldApplied]: 'Team Shield Gained',
+    [SIM_EVENT_KIND.ShieldExpired]: 'Shield Ended',
+    [SIM_EVENT_KIND.UltimateTimeStopStart]: 'Ult Time Stop Start',
+    [SIM_EVENT_KIND.UltimateTimeStopEnd]: 'Ult Time Stop End',
+    [SIM_EVENT_KIND.EnemyCastStart]: 'Enemy Cast Start',
+    [SIM_EVENT_KIND.EnemyWarningStart]: 'Enemy Warning',
+    [SIM_EVENT_KIND.EnemyWarningEnd]: 'Warning End',
+    [SIM_EVENT_KIND.EnemyHitContact]: 'Enemy Hit',
+    [SIM_EVENT_KIND.EnemyCastEnd]: 'Enemy Cast End',
+    [SIM_EVENT_KIND.EnemyWeakEnter]: 'Enemy Broken (Weak)',
+    [SIM_EVENT_KIND.EnemyWeakExit]: 'Enemy Weak Ended',
+    [SIM_EVENT_KIND.EnemyPoiseWindow]: 'Enemy Poise Window',
+    [SIM_EVENT_KIND.SummonSpawn]: 'Summon Spawned',
+    [SIM_EVENT_KIND.SummonTick]: 'Summon Trigger',
+    [SIM_EVENT_KIND.SummonDespawn]: 'Summon Ended',
+    [SIM_EVENT_KIND.AbnormalFinalState]: 'Resonance Triggered',
+    [SIM_EVENT_KIND.ResonanceStrike]: 'Resonance Hit',
+    [SIM_EVENT_KIND.AbnormalControlApplied]: 'Control Applied',
+    [SIM_EVENT_KIND.PlayerDefenseReaction]: 'Defense Reaction',
+    [SIM_EVENT_KIND.PlayerDamageTaken]: 'Damage Taken',
+    [SIM_EVENT_KIND.GuardTriggered]: 'Safety Guard',
+  };
+  return (zh ? zhMap[kind] : enMap[kind]) ?? kind;
+}
+
+export interface RejectionGuidance {
+  readonly summary: string;
+  readonly reasonLabel: string;
+  readonly suggestedLocalFrame: number | null;
+  readonly commandId: string | null;
+}
+
+/**
+ * Computes human-readable rejection guidance and (ONLY when a legal cancel window
+ * is actually known on the parent cast) the earliest legal local frame to jump to.
+ */
+export function buildRejectionGuidance(
+  eventLike: {
+    readonly actorId: string;
+    readonly commandId?: string;
+    readonly skillId?: string;
+    readonly reasonCode?: string;
+    readonly actorLocalFrame: number | null;
+  },
+  ctx: FormatterContext,
+): RejectionGuidance {
+  const zh = isZhLocale(ctx.locale);
+  const actorName = formatActorDisplayName(eventLike.actorId, ctx.catalog, ctx.locale, ctx.scenario);
+  const skillName = formatSkillDisplayName(eventLike.actorId, eventLike.skillId, ctx.catalog, ctx.locale);
+  const code = eventLike.reasonCode ?? '';
+  const reasonLabel = ctx.strings.reasons[code] ?? (zh ? '输入未满足当前施放条件' : 'Input blocked by active gate');
+
+  const cmd = eventLike.commandId
+    ? ctx.scenario?.commands.find((c) => c.id === eventLike.commandId)
+    : undefined;
+
+  const relAnchor = cmd?.anchor.type === 'relative' ? cmd.anchor : null;
+  let suggestedLocalFrame: number | null = null;
+  let currentLocalFrame: number | null = relAnchor ? relAnchor.localFrame : eventLike.actorLocalFrame;
+
+  if (
+    relAnchor &&
+    (code === 'GATE_GROUP_LOCKED' || code === 'GATE_CANCEL_DENIED' || code === 'GATE_INOPERABLE') &&
+    ctx.timeline
+  ) {
+    const parentCast = ctx.timeline.casts.find((c) => c.commandId === relAnchor.afterCmdId);
+    if (parentCast && parentCast.status === 'accepted' && parentCast.cancelWindows.length > 0) {
+      const fps = ctx.scenario?.fps || 60;
+      const candidateFrames = parentCast.cancelWindows
+        .map((w) =>
+          typeof w.rangeStart === 'number' && Number.isFinite(w.rangeStart)
+            ? w.rangeStart
+            : Math.max(0, Math.round(((w.startMs - parentCast.startMs) * fps) / 1000)),
+        )
+        .filter((f) => Number.isFinite(f) && f > relAnchor.localFrame)
+        .sort((a, b) => a - b);
+      if (candidateFrames.length > 0) {
+        suggestedLocalFrame = candidateFrames[0]!;
+      }
+    }
+  }
+
+  const actionLabel = skillName ? `${actorName} · ${skillName}` : actorName;
+  if (suggestedLocalFrame !== null && currentLocalFrame !== null) {
+    const summary = zh
+      ? `${actionLabel}在 F${currentLocalFrame} 尚不能衔接，本例可从 F${suggestedLocalFrame} 输入`
+      : `${actionLabel} cannot chain at F${currentLocalFrame}; legal cancel starts at F${suggestedLocalFrame}`;
+    return { summary, reasonLabel, suggestedLocalFrame, commandId: cmd?.id ?? null };
+  }
+
+  const frameHint = currentLocalFrame !== null ? (zh ? `在 F${currentLocalFrame} ` : ` at F${currentLocalFrame} `) : ' ';
+  const summary = zh
+    ? `${actionLabel}${frameHint}未通过衔接检查（${reasonLabel}）`
+    : `${actionLabel}${frameHint}blocked (${reasonLabel})`;
+  return { summary, reasonLabel, suggestedLocalFrame: null, commandId: cmd?.id ?? null };
+}
+
+function formatSummonName(rawDetail: string | undefined, actorId: string, ctx: FormatterContext): string {
+  const zh = isZhLocale(ctx.locale);
+  const owner = formatActorDisplayName(actorId, ctx.catalog, ctx.locale, ctx.scenario);
+  if (!rawDetail) return zh ? `${owner}召唤物` : `${owner} Summon`;
+  const kindMatch = rawDetail.match(/\bkind=(flyer|trap)\b/i);
+  const kindLabel = kindMatch
+    ? kindMatch[1]!.toLowerCase() === 'trap'
+      ? zh
+        ? '陷阱'
+        : 'Trap'
+      : zh
+        ? '投射物'
+        : 'Projectile'
+    : zh
+      ? '召唤物'
+      : 'Summon';
+  return zh ? `${owner} · ${kindLabel}` : `${owner} ${kindLabel}`;
+}
+
+/**
+ * Formats a compact event row or neighbor event into clean, player-readable text
+ * (never exposing ANConfig*, atom=*, Fcurve_*, idle_cast_allowed, cancel_pair, or internal summon keys).
+ */
+export function formatEventOutcomeHuman(
+  ev: Pick<
+    CompactEventRow,
+    'kind' | 'actorId' | 'commandId' | 'skillId' | 'attackId' | 'reasonCode' | 'detail'
+  > & {
+    readonly actorLocalFrame?: number | null;
+    readonly popupDamage?: number;
+    readonly isCrit?: boolean;
+    readonly targetId?: string;
+    readonly attackSource?: DamageLedgerEntry['source'];
+  },
+  ctx: FormatterContext,
+): string {
+  const zh = isZhLocale(ctx.locale);
+  const detail = ev.detail ?? '';
+  const hasMultipleTargets = (ctx.scenario?.extraTargets?.length ?? 0) > 0;
+
+  if (ev.kind === SIM_EVENT_KIND.DamageSettled || ev.kind === SIM_EVENT_KIND.ResonanceStrike) {
+    let popup = ev.popupDamage;
+    if (popup === undefined) {
+      const m = detail.match(/\bpopup=(\d+)/);
+      if (m) popup = Number(m[1]);
+    }
+    const isHeal = /\beffHeal=/.test(detail);
+    if (isHeal) {
+      const effM = detail.match(/\beffHeal=([0-9.]+)/);
+      const ovM = detail.match(/\boverheal=([0-9.]+)/);
+      const eff = effM ? Math.round(Number(effM[1])) : 0;
+      const ov = ovM ? Math.round(Number(ovM[1])) : 0;
+      return zh
+        ? `治疗 +${eff.toLocaleString()}${ov > 0 ? `（过量 ${ov.toLocaleString()}）` : ''}`
+        : `Heal +${eff.toLocaleString()}${ov > 0 ? ` (Overheal ${ov.toLocaleString()})` : ''}`;
+    }
+    const crit = ev.isCrit ?? /\bcrit=true\b/.test(detail);
+    const tgtId = ev.targetId ?? detail.match(/\btgt=([^\s]+)/)?.[1];
+    const tgtPrefix =
+      hasMultipleTargets && tgtId
+        ? `${formatTargetDisplayName(tgtId, ctx.catalog, ctx.locale, ctx.scenario)} · `
+        : '';
+    const srcTag =
+      ev.attackSource && ev.attackSource !== 'direct'
+        ? `${formatAttackSourceLabel(ev.attackSource, ctx.locale)} · `
+        : ev.kind === SIM_EVENT_KIND.ResonanceStrike
+          ? `${formatAttackSourceLabel('resonance_instant', ctx.locale)} · `
+          : '';
+    const num = popup !== undefined ? popup.toLocaleString() : '0';
+    return `${tgtPrefix}${srcTag}${num}${crit ? (zh ? ' 暴击' : ' CRIT') : ''}`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.CommandRejected || ev.kind === SIM_EVENT_KIND.CommandSkippedParentFailed) {
+    return buildRejectionGuidance(
+      {
+        actorId: ev.actorId,
+        commandId: ev.commandId,
+        skillId: ev.skillId,
+        reasonCode: ev.reasonCode,
+        actorLocalFrame: ev.actorLocalFrame ?? null,
+      },
+      ctx,
+    ).summary;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.CommandAccepted) {
+    const skillName = formatSkillDisplayName(ev.actorId, ev.skillId, ctx.catalog, ctx.locale);
+    const isCancel = detail.includes('cancel_pair');
+    return zh
+      ? `${skillName || '招式'}${isCancel ? '（合法取消衔接）' : '（起手受理）'}`
+      : `${skillName || 'Skill'}${isCancel ? ' (Legal Cancel)' : ' (Accepted)'}`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.CastStart) {
+    const skillName = formatSkillDisplayName(ev.actorId, ev.skillId, ctx.catalog, ctx.locale);
+    return zh ? `开始施放 ${skillName || '招式'}` : `Cast ${skillName || 'Skill'}`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.CastExit) {
+    if (detail.startsWith('cancelled_by_switch:')) {
+      const nextId = detail.slice('cancelled_by_switch:'.length);
+      const nextName = formatActorDisplayName(nextId, ctx.catalog, ctx.locale, ctx.scenario);
+      return zh ? `因切换至 ${nextName} 结束` : `Ended by switch to ${nextName}`;
+    }
+    if (detail.startsWith('timeout_F')) {
+      return zh ? '动作自然结束' : 'Action finished';
+    }
+    if (detail.startsWith('cancelled_by_')) {
+      return zh ? '衔接后续招式结束' : 'Cancelled into follow-up';
+    }
+    return zh ? '动作结束' : 'Action ended';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.StateTransition) {
+    return zh ? '进入下一动作阶段' : 'Advanced to next phase';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.TaskStart) {
+    if (/Summon/i.test(detail)) return zh ? '召唤判定窗口开启' : 'Summon window opened';
+    return zh ? '攻击判定窗口开启' : 'Hit window opened';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.TaskEnd) {
+    if (/Summon/i.test(detail)) return zh ? '召唤判定窗口结束' : 'Summon window closed';
+    return zh ? '攻击判定窗口结束' : 'Hit window closed';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.HitContact) {
+    const skillName = formatSkillDisplayName(ev.actorId, ev.skillId, ctx.catalog, ctx.locale);
+    return zh ? `${skillName || '招式'}命中接触` : `${skillName || 'Attack'} hit contact`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.HitStopApplied) {
+    const durM = detail.match(/([0-9.]+)s/);
+    const ms = durM ? Math.round(Number(durM[1]) * 1000) : null;
+    return zh
+      ? `受击顿帧${ms !== null ? `（${ms} ms）` : ''}`
+      : `HitStop${ms !== null ? ` (${ms} ms)` : ''}`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.AffixTriggered) {
+    return zh ? '角色/装备词缀生效' : 'Passive / gear affix triggered';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.BuffAcquired || ev.kind === SIM_EVENT_KIND.BuffExpired || ev.kind === SIM_EVENT_KIND.BuffRemoved) {
+    const bidM = detail.match(/\bbuff=(\d+)/);
+    const stacksM = detail.match(/\bstacks=(\d+)/);
+    const bid = bidM?.[1];
+    const lbl = bid ? ctx.catalog.buffLabels?.[bid] : undefined;
+    const buffText = lbl
+      ? (zh ? lbl.zh : lbl.en)
+      : bid
+        ? (zh ? `状态 #${bid}` : `Buff #${bid}`)
+        : (zh ? '战斗状态' : 'Combat Buff');
+    if (ev.kind === SIM_EVENT_KIND.BuffAcquired) {
+      const st = stacksM ? Number(stacksM[1]) : 1;
+      return zh ? `${buffText}（${st} 层）` : `${buffText} (${st} stack${st > 1 ? 's' : ''})`;
+    }
+    if (ev.kind === SIM_EVENT_KIND.BuffExpired) {
+      return zh ? `${buffText}到期` : `${buffText} expired`;
+    }
+    return zh ? `${buffText}移除` : `${buffText} removed`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.BuffDotTick) {
+    const bidM = detail.match(/\bbuff=(\d+)/);
+    const lbl = bidM?.[1] ? ctx.catalog.buffLabels?.[bidM[1]] : undefined;
+    return lbl
+      ? (zh ? `${lbl.zh}持续跳伤` : `${lbl.en} DoT tick`)
+      : zh
+        ? '持续效果触发'
+        : 'DoT tick';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.SummonSpawn) {
+    const name = formatSummonName(detail, ev.actorId, ctx);
+    return zh ? `生成 ${name}` : `Spawned ${name}`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.SummonTick) {
+    const name = formatSummonName(detail, ev.actorId, ctx);
+    const tickM = detail.match(/\btick=(\d+)/);
+    return zh
+      ? `${name}${tickM ? ` 第 ${tickM[1]} 次触发` : ' 触发命中'}`
+      : `${name}${tickM ? ` tick #${tickM[1]}` : ' triggered'}`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.SummonDespawn) {
+    const name = formatSummonName(detail, ev.actorId, ctx);
+    return zh ? `${name}结束` : `${name} ended`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.CharacterSwitch || ev.kind === SIM_EVENT_KIND.CoaxialTriggered) {
+    const m = detail.match(/(\d+)\s*->\s*(\d+)/);
+    if (m) {
+      const fromName = formatActorDisplayName(m[1]!, ctx.catalog, ctx.locale, ctx.scenario);
+      const toName = formatActorDisplayName(m[2]!, ctx.catalog, ctx.locale, ctx.scenario);
+      if (ev.kind === SIM_EVENT_KIND.CoaxialTriggered) {
+        return zh ? `${fromName} → ${toName}（合轴后台续播）` : `${fromName} -> ${toName} (Coaxial)`;
+      }
+      return zh ? `${fromName} → ${toName}` : `${fromName} -> ${toName}`;
+    }
+    return zh ? '切换前台角色' : 'Switched active character';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.SwitchRejected) {
+    return ctx.strings.reasons.SWITCH_BLOCKED_UNSWITCHABLE ?? (zh ? '当前处于禁切人窗口' : 'Switch blocked');
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.EnemyWeakEnter) {
+    return zh ? '韧性归零，进入虚弱破韧状态' : 'Poise broken — entered Weak state';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.EnemyWeakExit) {
+    return zh ? '虚弱结束，防御损耗与谐振速率重置' : 'Weak ended — break multipliers reset';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.EnemyWarningStart) {
+    return zh ? '敌方攻击前摇预警' : 'Enemy attack warning';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.EnemyHitContact) {
+    return zh ? '敌方攻击判定生效' : 'Enemy hit contact';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.PlayerDamageTaken) {
+    const hpM = detail.match(/\bhpLoss=([0-9.]+)/);
+    const shM = detail.match(/\bshieldAbs=([0-9.]+)/);
+    const hp = hpM ? Number(hpM[1]).toFixed(1) : '0';
+    const sh = shM ? Number(shM[1]).toFixed(1) : '0';
+    return zh
+      ? `掉血 ${hp}${Number(sh) > 0 ? `（护盾吸收 ${sh}）` : ''}`
+      : `HP -${hp}${Number(sh) > 0 ? ` (Shield ${sh})` : ''}`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.PlayerDefenseReaction) {
+    const rc = ev.reasonCode ?? '';
+    if (rc === 'PERFECT_DODGE') return zh ? '极限闪避成功' : 'Perfect Dodge';
+    if (rc === 'DEFUSE' || rc === 'CLASH_PARRY') return zh ? '化解 / 弹反成功' : 'Defuse / Clash Parry';
+    if (rc === 'BLOCK_SUCCESS') return zh ? '格挡减伤成功' : 'Blocked';
+    if (rc === 'BLOCK_SHIELD_BROKEN') return zh ? '格挡破盾' : 'Block Broken';
+    return zh ? '闪避成功' : 'Dodged';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.AbnormalFinalState) {
+    const elM = detail.match(/\belem=([A-Za-z]+)/);
+    const elName = formatElementName(elM?.[1], ctx.locale);
+    return zh ? `${elName}谐振满槽爆发` : `${elName} Resonance triggered`;
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.UltimateTimeStopStart) {
+    return zh ? '进入绝技时停' : 'Ultimate time stop active';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.UltimateTimeStopEnd) {
+    return zh ? '退出绝技时停' : 'Ultimate time stop ended';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.ResourceConsumed) {
+    return zh ? '队伍/角色资源变动' : 'Team/character resource updated';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.CooldownStart) {
+    return zh ? '招式进入冷却' : 'Skill cooldown started';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.BonusAttackApplied) {
+    return zh ? '触发词缀追加攻击' : 'Triggered bonus affix strike';
+  }
+
+  if (ev.reasonCode && ctx.strings.reasons[ev.reasonCode]) {
+    return ctx.strings.reasons[ev.reasonCode]!;
+  }
+
+  return formatEventKindLabel(ev.kind, ctx.locale);
+}
+
+/**
+ * Formats a Simulation Warning (e.g. PARTIAL_SKILL_MODEL) into player language:
+ * who, which action, what condition is unmodeled, and its potential impact.
+ */
+export function formatSimulationWarningHuman(
+  issue: ValidationIssue,
+  ctx: FormatterContext,
+): { readonly text: string; readonly technicalDetail: string } {
+  const zh = isZhLocale(ctx.locale);
+  const technicalDetail = `${issue.code}${issue.path ? ` · ${issue.path}` : ''}: ${issue.message}`;
+
+  if (issue.code === 'PARTIAL_SKILL_MODEL') {
+    const cmdId = issue.path?.startsWith('scenario.commands.')
+      ? issue.path.slice('scenario.commands.'.length)
+      : null;
+    const cmd = cmdId ? ctx.scenario?.commands.find((c) => c.id === cmdId) : undefined;
+    const msgParts = issue.message.split('·').map((s) => s.trim());
+    const skillId = cmd?.skillId ?? msgParts[0] ?? '';
+    const charId = cmd?.characterId ?? '';
+    const actorName = charId ? formatActorDisplayName(charId, ctx.catalog, ctx.locale, ctx.scenario) : '';
+    const skillName = charId ? formatSkillDisplayName(charId, skillId, ctx.catalog, ctx.locale) : skillId;
+    const rawConds = (msgParts[1] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+
+    const condLabels = rawConds.map((c) => {
+      if (c === 'CachedSkillCommandCheck') {
+        return zh ? '按键缓存/派生分支条件' : 'buffered input branch condition';
+      }
+      if (c === 'ComplexConditionCheck') {
+        return zh ? '复合状态/空间判定条件' : 'complex state/spatial branch condition';
+      }
+      if (c === 'DepotCheck') {
+        return zh ? '专属能量槽阈值分支' : 'resource gauge branch condition';
+      }
+      if (c === 'ExecutePreCheck') {
+        return zh ? '处决前置判定' : 'execution precondition';
+      }
+      if (c.includes('510096')) {
+        return zh ? '六命条件判定分支（已按常规段估算）' : 'C6 conditional branch (estimated with normal hit)';
+      }
+      if (c.includes('conditional hit')) {
+        return zh ? '条件附加命中段（已跳过未确认段）' : 'conditional extra hit (unverified segment skipped)';
+      }
+      return zh ? '未完整建模的动作分支' : 'unmodeled action branch';
+    });
+
+    const subject = [actorName, skillName].filter(Boolean).join(' · ') || (zh ? '部分招式' : 'Skill');
+    const condStr = condLabels.join(zh ? '、' : ', ');
+    const text = zh
+      ? `${subject}：含未完整模拟的${condStr}，实际派生段数或出伤可能随站位/蓄力时机变化。`
+      : `${subject}: contains unmodeled ${condStr}; actual follow-up hits or damage may vary with spacing/input timing.`;
+    return { text, technicalDetail };
+  }
+
+  return {
+    text: formatValidationIssueHuman(issue, ctx),
+    technicalDetail,
+  };
+}
+
+/**
+ * Translates raw validation issues (e.g. MOTIVE_REFINE_EXCEEDS_MAX, TALENT_NODE_MISSING_PASSIVE)
+ * into plain player-readable guidance instead of raw field paths and error codes.
+ */
+export function formatValidationIssueHuman(
+  issue: ValidationIssue,
+  ctx: FormatterContext,
+): string {
+  const zh = isZhLocale(ctx.locale);
+  const path = issue.path ?? '';
+
+  // Resolve member name if path targets scenario.roster[i]
+  const rosterIdxM = path.match(/^scenario\.roster\[(\d+)\]/);
+  const memberName = rosterIdxM && ctx.scenario
+    ? formatActorDisplayName(
+        ctx.scenario.roster[Number(rosterIdxM[1])]?.characterId ?? '',
+        ctx.catalog,
+        ctx.locale,
+        ctx.scenario,
+      )
+    : '';
+  const prefix = memberName ? `${memberName}：` : '';
+
+  switch (issue.code) {
+    case 'MOTIVE_BREAK_EXCEEDS_MAX':
+      return zh
+        ? `${prefix}所选动机的突破阶数超出该动机资料开放上限，请下调动机突破档位。`
+        : `${prefix}Motive ascension exceeds this motive's data cap. Lower motive ascension.`;
+    case 'MOTIVE_REFINE_EXCEEDS_MAX':
+      return zh
+        ? `${prefix}所选动机的精炼等级超出该动机资料开放上限，请下调动机精炼档位。`
+        : `${prefix}Motive refine level exceeds this motive's data cap. Lower motive refine.`;
+    case 'TALENT_NODE_MISSING_PASSIVE':
+      return zh
+        ? `${prefix}所选属性天赋依赖被动节点 #5，请先开启被动技能或取消相关天赋节点。`
+        : `${prefix}Selected attribute talent requires Passive #5. Enable the passive or uncheck the node.`;
+    case 'TALENT_NODE_LEVEL_LOCKED':
+      return zh
+        ? `${prefix}已选属性天赋超出当前角色等级门槛，请提升角色等级或取消高门槛节点。`
+        : `${prefix}Selected attribute talent exceeds character level. Raise level or clear locked nodes.`;
+    case 'TALENT_NODE_MISSING_PARENT':
+      return zh
+        ? `${prefix}已选属性天赋缺少前置节点，请先勾选对应前置天赋。`
+        : `${prefix}Selected attribute talent is missing its prerequisite node.`;
+    case 'UNKNOWN_MOTIVE':
+      return zh
+        ? `${prefix}所选动机编号在当前数据包中不存在，请重新选择动机。`
+        : `${prefix}Selected motive is not found in the current data pack.`;
+    case 'INVALID_BREAK_LEVEL':
+      return zh
+        ? `${prefix}当前角色或动机的突破档位与等级不匹配，请重新选择合法突破。`
+        : `${prefix}Ascension tier does not match the current level.`;
+    case 'UNKNOWN_PARENT_CMD':
+      return zh
+        ? '某条相对锚点指令引用的前序指令不存在，请重新指定前序指令。'
+        : 'A relative-anchor command references a missing parent command.';
+    case 'CIRCULAR_COMMAND_ANCHOR':
+      return zh
+        ? '排轴指令的相对锚点存在循环依赖，请检查指令先后顺序。'
+        : 'Relative command anchors contain a cycle. Check command order.';
+    case 'UNKNOWN_SKILL':
+      return zh
+        ? '某条排轴指令选择了当前角色不可用的招式，请重新选择招式。'
+        : 'A command references a skill unavailable for that character.';
+    case 'COMMAND_TARGET_MISSING':
+      return zh
+        ? '指令指定的目标槽位不存在，请重新选择目标槽。'
+        : 'A command targets a missing target slot.';
+    default:
+      if (path.startsWith('scenario.commands')) {
+        return zh
+          ? '排轴指令参数超出合法范围，请检查时间锚点、技能选择或目标槽位设置。'
+          : 'A rotation command parameter is out of range. Check anchor timing, skill, or target slot.';
+      }
+      return zh
+        ? `配置参数未通过校验，请检查对应配置项。`
+        : `Configuration validation failed; please check the highlighted field.`;
+  }
+}
+
+function describeDiffReason(
+  kind: TraceDiff['diffKind'],
+  field: string | undefined,
+  lv: string | undefined,
+  rv: string | undefined,
+  zh: boolean,
+): string {
+  if (kind === 'ledger') {
+    if (field === 'critTriggered') {
+      if (lv === 'false' && rv === 'true') {
+        return zh ? '这次命中由未暴击变为暴击' : 'This hit changed from non-crit to crit';
+      }
+      if (lv === 'true' && rv === 'false') {
+        return zh ? '这次命中由暴击变为未暴击' : 'This hit changed from crit to non-crit';
+      }
+      return zh ? '这次命中的暴击判定发生变化' : 'Crit outcome changed on this hit';
+    }
+    if (field === 'popupDamage' || field === 'finalDamageRaw') {
+      const aDisp = Number.isFinite(Number(lv)) ? Math.round(Number(lv)).toLocaleString() : (lv ?? '');
+      const bDisp = Number.isFinite(Number(rv)) ? Math.round(Number(rv)).toLocaleString() : (rv ?? '');
+      return zh
+        ? `这次命中的结算伤害发生变化（A：${aDisp} → B：${bDisp}）`
+        : `Settled damage changed on this hit (A: ${aDisp} -> B: ${bDisp})`;
+    }
+    if (field === 'sourceValue') {
+      return zh ? '这次命中的基础面板属性发生变化' : 'Source stat changed on this hit';
+    }
+    if (field === 'defZone') {
+      return zh ? '这次命中的防御乘区发生变化' : 'DEF multiplier changed on this hit';
+    }
+    if (field === 'tier2Mult' || field === 'tier3Mult' || field === 'finalMult') {
+      return zh ? '这次命中的增伤/加深乘区发生变化' : 'Damage bonus multiplier changed on this hit';
+    }
+    if (field === 'elemResMult') {
+      return zh ? '这次命中的抗性乘区发生变化' : 'Resistance multiplier changed on this hit';
+    }
+    if (field === 'stateMult') {
+      return zh ? '这次命中的虚弱/防御损耗状态发生变化' : 'Stun/break state multiplier changed on this hit';
+    }
+    if (field === 'effectiveHeal') {
+      return zh ? '这次结算的治疗量发生变化' : 'Settled healing changed';
+    }
+    return zh ? '这次命中的伤害结算数值发生变化' : 'Damage settlement changed on this hit';
+  }
+  if (kind === 'trace_length') {
+    return zh
+      ? '其中一组排轴在此处产生额外或缺失的后续事件'
+      : 'One run ended earlier or emitted extra follow-up events';
+  }
+  if (kind === 'event') {
+    if (field === 'frame' || field === 'worldMs' || field === 'combatMs' || field === 'actorLocalFrame') {
+      return zh ? '事件触发时刻或帧号发生偏移' : 'Event timing / frame shifted';
+    }
+    if (field === 'kind' || field === 'reasonCode') {
+      return zh ? '动作受理/拦截结果发生变化' : 'Command acceptance / outcome diverged';
+    }
+    if (field === 'skillId' || field === 'actorId') {
+      return zh ? '触发的角色或招式不同' : 'Different character or skill triggered';
+    }
+    if (field === 'commandId') {
+      return zh ? '仅自动生成的指令标识不同' : 'Only auto-generated command ID differs';
+    }
+    return zh ? '事件执行细节发生变化' : 'Event execution details diverged';
+  }
+  return zh ? '两组运行结果存在差异' : 'Runs diverged';
+}
+
+function describeSummaryField(field: string | undefined, zh: boolean): string {
+  const fieldLabelMap: Record<string, { zh: string; en: string }> = {
+    playerSurvival: { zh: '角色承伤/存活状态', en: 'squad survival/HP' },
+    targetSummaries: { zh: '目标总伤/破韧状态', en: 'target damage/poise summary' },
+    teamShieldRemaining: { zh: '剩余团队护盾', en: 'remaining team shield' },
+    energyByActor: { zh: '角色能量读数', en: 'character energy' },
+    permanentLiquidByActor: { zh: '绝技准备进度', en: 'ultimate charge progress' },
+    finalTeamResources: { zh: '队伍共享资源', en: 'shared team resources' },
+  };
+  const fl = field ? fieldLabelMap[field] : undefined;
+  return fl
+    ? (zh ? `${fl.zh}存在数值差异` : `${fl.en} values differ`)
+    : (zh ? '末尾状态汇总存在数值差异' : 'end-of-run summary values differ');
+}
+
+/**
+ * Formats an A/B TraceDiff into natural player language and returns the exact
+ * event `seq` (1-based) to jump to, or `null` when only summary metrics differ.
+ * C04: Separates auto-generated `commandId` mismatches from the first actual combat divergence.
+ */
+export function formatTraceDiffHuman(
+  diff: TraceDiff,
+  ctx: FormatterContext,
+): {
+  readonly jumpSeq: number | null;
+  readonly summaryText: string;
+  readonly isSummaryOnly: boolean;
+  readonly commandIdOnlyNote?: string;
+  readonly displayLeftEvent?: SimEvent | null;
+  readonly displayRightEvent?: SimEvent | null;
+} {
+  const zh = isZhLocale(ctx.locale);
+  if (diff.equal) {
+    return { jumpSeq: null, summaryText: ctx.strings.abIdentical, isSummaryOnly: false };
+  }
+
+  // C04: When first diff is solely an auto-generated commandId difference, show a note for it
+  // and elevate the first actual combat divergence as the primary focus and jump target.
+  if (diff.diffKind === 'event' && diff.diffField === 'commandId') {
+    const cmdSeq =
+      diff.firstDiffRightSeq ??
+      diff.firstDiffLeftSeq ??
+      diff.rightEvent?.seq ??
+      diff.leftEvent?.seq ??
+      1;
+    const commandIdOnlyNote = ctx.strings.abCmdIdOnlyNoteFmt.replace('{idx}', String(cmdSeq));
+    const cKind = diff.firstCombatDiffKind ?? 'identical';
+    if (cKind === 'identical') {
+      return {
+        jumpSeq: null,
+        summaryText: ctx.strings.abCombatIdenticalNote,
+        isSummaryOnly: true,
+        commandIdOnlyNote,
+        displayLeftEvent: null,
+        displayRightEvent: null,
+      };
+    }
+    if (cKind === 'summary') {
+      return {
+        jumpSeq: null,
+        summaryText: ctx.strings.abFirstDivSummaryFmt.replace(
+          '{reason}',
+          describeSummaryField(diff.firstCombatDiffField, zh),
+        ),
+        isSummaryOnly: true,
+        commandIdOnlyNote,
+        displayLeftEvent: null,
+        displayRightEvent: null,
+      };
+    }
+    const combatJumpSeq =
+      diff.firstCombatDiffRightSeq ??
+      diff.firstCombatDiffLeftSeq ??
+      diff.firstCombatRightEvent?.seq ??
+      diff.firstCombatLeftEvent?.seq ??
+      null;
+    const combatReason = describeDiffReason(
+      cKind,
+      diff.firstCombatDiffField,
+      diff.firstCombatLeftValue,
+      diff.firstCombatRightValue,
+      zh,
+    );
+    const summaryText =
+      combatJumpSeq !== null
+        ? ctx.strings.abFirstCombatDivFmt
+            .replace('{idx}', String(combatJumpSeq))
+            .replace('{reason}', combatReason)
+        : ctx.strings.abFirstDivSummaryFmt.replace('{reason}', combatReason);
+    return {
+      jumpSeq: combatJumpSeq,
+      summaryText,
+      isSummaryOnly: combatJumpSeq === null,
+      commandIdOnlyNote,
+      displayLeftEvent: diff.firstCombatLeftEvent ?? null,
+      displayRightEvent: diff.firstCombatRightEvent ?? null,
+    };
+  }
+
+  // Exact event seq (prefer explicit seq fields; fall back to leftEvent/rightEvent seq)
+  const jumpSeq =
+    diff.firstDiffRightSeq ??
+    diff.firstDiffLeftSeq ??
+    diff.rightEvent?.seq ??
+    diff.leftEvent?.seq ??
+    null;
+
+  if (diff.diffKind === 'summary' || (jumpSeq === null && diff.reason.startsWith('summary.'))) {
+    const field = diff.diffField ?? diff.reason.replace(/^summary\./, '').replace(/\s+differs$/, '');
+    return {
+      jumpSeq: null,
+      summaryText: ctx.strings.abFirstDivSummaryFmt.replace(
+        '{reason}',
+        describeSummaryField(field, zh),
+      ),
+      isSummaryOnly: true,
+    };
+  }
+
+  const reasonHuman = describeDiffReason(
+    diff.diffKind,
+    diff.diffField,
+    diff.leftValue,
+    diff.rightValue,
+    zh,
+  );
+
+  const summaryText =
+    jumpSeq !== null
+      ? ctx.strings.abFirstDivFmt.replace('{idx}', String(jumpSeq)).replace('{reason}', reasonHuman)
+      : ctx.strings.abFirstDivSummaryFmt.replace('{reason}', reasonHuman);
+
+  return {
+    jumpSeq,
+    summaryText,
+    isSummaryOnly: jumpSeq === null,
+    displayLeftEvent: diff.leftEvent,
+    displayRightEvent: diff.rightEvent,
+  };
+}

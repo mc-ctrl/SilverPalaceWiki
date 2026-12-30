@@ -14,6 +14,12 @@ export interface CombatSimStrings {
   pageSubtitle: string;
   pilotBadge: string;
   staticNotice: string;
+  staticNoticeToggleShow: string;
+  staticNoticeToggleHide: string;
+  mobileQuickJumpTimeline: string;
+  mobileQuickOpenConfig: string;
+  mobileQuickCloseConfig: string;
+  mobileQuickStatsFmt: string;
   loadingPack: string;
   loadErrorPrefix: string;
   retryBtn: string;
@@ -62,6 +68,15 @@ export interface CombatSimStrings {
   staleDraftProtectedBadge: string;
   staleDraftKeptToast: string;
   staleDraftUpgradeFailedFmt: string;
+  shareDraftProtectTitle: string;
+  shareDraftConflictBody: string;
+  shareDraftStaleBodyFmt: string;
+  shareDraftCorruptBody: string;
+  shareDraftRestoreBtn: string;
+  shareDraftOverwriteBtn: string;
+  shareDraftProtectedBadge: string;
+  shareDraftOverwrittenToast: string;
+  staleDraftManageBtn: string;
   importValidationFailedFmt: string;
   invalidScenarioTitle: string;
   invalidScenarioHint: string;
@@ -70,6 +85,11 @@ export interface CombatSimStrings {
   staleValidResultBannerFmt: string;
   optPartialBadgeFmt: string;
   presetCustomLabel: string;
+  presetModifiedBadge: string;
+  presetModifiedLabelFmt: string;
+  exportRawBackupBtn: string;
+  shareSanitizedHint: string;
+  shareUserLabelsFmt: string;
 
   // Config Drawer
   configDrawerTitle: string;
@@ -96,11 +116,54 @@ export interface CombatSimStrings {
   skillLvSkill: string;
   skillLvUlt: string;
   skillLvChain: string;
+  skillReachableCapFmt: string;
+  skillOvercapBadge: string;
+  skillClampCapBtn: string;
+  skillEpiphanyBonusFmt: string;
+  skillBonusSourceFmt: string;
+  charWikiProfileLink: string;
+  constellationEffectToggle: string;
+  passiveToggleHeading: string;
+  passiveActiveBadge: string;
+  passiveOffBadge: string;
+  passiveAffixCountFmt: string;
+  passiveDisabledByPresetHint: string;
+  passiveCascadeOffFmt: string;
+  talentNeedPassiveHint: string;
+  talentHeadingFmt: string;
+  talentNotIncludedBadge: string;
+  talentFillMaxBtn: string;
+  talentClearBtn: string;
+  talentToggleNodes: string;
+  talentNoneHint: string;
+  talentNeedLvFmt: string;
+  talentNeedParentFmt: string;
+  talentPassiveParentTag: string;
+  talentParentTagFmt: string;
+  talentCascadeUncheckFmt: string;
+  talentCascadeLevelFmt: string;
+  talentCascadeConfirmBtn: string;
+  talentCascadeCancelBtn: string;
+  constellationPermHeading: string;
+  constellationPermLockedFmt: string;
+  constellationAffixCountFmt: string;
   motiveLabel: string;
   motiveNone: string;
   motiveLvLabel: string;
   motiveBreakLabel: string;
   motiveRefineLabel: string;
+  motiveCapNoteFmt: string;
+  motiveSameEffectHint: string;
+  motiveEffectActive: string;
+  motiveEffectDisabled: string;
+  motiveDetailsToggle: string;
+  presetModsBadgeFmt: string;
+  presetModsDetailToggle: string;
+  presetModsClearOverridesBtn: string;
+  presetModsClearExtraBtn: string;
+  presetModsRetainedFmt: string;
+  presetModsDefaultAffixOff: string;
+  customStatUnitResetHint: string;
   equipHeading: string;
   equipAutoWearBtn: string;
   equipClearBtn: string;
@@ -127,6 +190,8 @@ export interface CombatSimStrings {
   panelOverrideActiveBadge: string;
   panelOverrideReset: string;
   panelComputedHint: string;
+  panelOverrideScopeHint: string;
+  panelOverrideKeysFmt: string;
   attrAtk: string;
   attrMaxHp: string;
   attrDef: string;
@@ -138,6 +203,17 @@ export interface CombatSimStrings {
   enemyHeading: string;
   enemySelectLabel: string;
   enemyCustomDummyBadge: string;
+  enemyStatModeLabel: string;
+  enemyStatModeDummy: string;
+  enemyStatModeGrowth: string;
+  enemyEffectiveHeading: string;
+  enemySrcOverride: string;
+  enemySrcGrowth: string;
+  enemySrcDummy: string;
+  enemySrcShard: string;
+  enemyRetainedOverridesFmt: string;
+  enemyClearOverridesBtn: string;
+  enemyBreakExploitStatusFmt: string;
   enemyScenarioLabel: string;
   enemyScenarioDefault: string;
   enemyScenarioSc1: string;
@@ -226,6 +302,12 @@ export interface CombatSimStrings {
   laneBuffsSub: string;
   laneTelemetry: string;
   laneTelemetrySub: string;
+  canvasIndepScaleTag: string;
+  canvasSelectedBarEmpty: string;
+  canvasSelectedBarFmt: string;
+  canvasCancelWindowFmt: string;
+  canvasNoCancelWindow: string;
+  canvasFullReadoutBtn: string;
 
   // Command Editor
   commandsHeading: string;
@@ -269,6 +351,8 @@ export interface CombatSimStrings {
 
   // Analytics & Virtualized Ledger
   kpiPopupDamage: string;
+  kpiPopupDamageSingleSeed: string;
+  kpiMcMeanInlineFmt: string;
   kpiActualHpLoss: string;
   kpiDps: string;
   kpiEffectiveDps: string;
@@ -299,10 +383,17 @@ export interface CombatSimStrings {
   mcMedian: string;
   mcMean: string;
   mcP95: string;
+  mcQuantileNoteFmt: string;
   mcElapsedFmt: string;
   abHeading: string;
   abIdentical: string;
   abFirstDivFmt: string;
+  abFirstDivSummaryFmt: string;
+  abCmdIdOnlyNoteFmt: string;
+  abCombatIdenticalNote: string;
+  abFirstCombatDivFmt: string;
+  abJumpToEventFmt: string;
+  abFingerprintNote: string;
   abDeltaDmg: string;
   abDeltaDps: string;
   abDeltaHitStops: string;
@@ -364,7 +455,10 @@ export interface CombatSimStrings {
   optAppliedToast: string;
   optPreviewLabel: string;
   optPreviewBannerFmt: string;
+  optTopPreviewBannerFmt: string;
   optPreviewExitBtn: string;
+  optScorePolicyTag: string;
+  optScorePolicyMismatchFmt: string;
   optBtnPreviewAb: string;
   optBtnApply: string;
   optBtnDismiss: string;
@@ -387,6 +481,11 @@ export interface CombatSimStrings {
   resColShares: string;
   resColDevour: string;
   resColDamage: string;
+  resColDetailBtn: string;
+  resExpandBtnFmt: string;
+  resCollapseBtnFmt: string;
+  resExpandLabel: string;
+  resCollapseLabel: string;
   resEmpty: string;
   resSummaryFmt: string;
   resTriggerLabel: string;
@@ -416,6 +515,8 @@ export interface CombatSimStrings {
   buffColHitCov: string;
   buffColDmgCov: string;
   buffColDots: string;
+  buffEffectPending: string;
+  buffCanvasPendingShort: string;
   buffEmpty: string;
   survivalColActor: string;
   survivalColHp: string;
@@ -451,6 +552,13 @@ export interface CombatSimStrings {
   detailHealSplit: string;
   detailReasonCode: string;
   detailNeighbors: string;
+  detailTechDetails: string;
+  detailJumpToCommand: string;
+  detailJumpToLegalFrameFmt: string;
+  targetOverviewHeading: string;
+  targetPrimaryTag: string;
+  targetHitsDmgFmt: string;
+  targetBreakLossFmt: string;
   detailClose: string;
 
   // Rejection Reason Human Labels (sanitized)
@@ -459,9 +567,15 @@ export interface CombatSimStrings {
 
 const ZH_STRINGS: CombatSimStrings = {
   pageTitle: '战斗排轴模拟器',
-  pageSubtitle: '双时钟引擎保真 · 全 21 角色、12 Boss 与自定义木桩、多人混合谐振、双向排轴 DSL 与多核自动搜轴',
+  pageSubtitle: '双时钟引擎保真 · 全 21 角色、12 个敌人（8 首领 / 3 精英 / 1 普通）与自定义木桩、多人混合谐振、双向排轴 DSL 与多核自动搜轴',
   pilotBadge: '试运行 · 静态配置与引擎机制模拟',
   staticNotice: '当前结果基于 1.0.0.41 静态配置与引擎双时钟逻辑推演，实机逐帧偏差校准将在下一阶段公示。',
+  staticNoticeToggleShow: '查看静态模拟说明',
+  staticNoticeToggleHide: '收起说明',
+  mobileQuickJumpTimeline: '查看时间轴',
+  mobileQuickOpenConfig: '打开配置',
+  mobileQuickCloseConfig: '返回时间轴',
+  mobileQuickStatsFmt: '受理 {ok} · 拒绝 {rej}',
   loadingPack: '正在加载并校验战斗数据分片…',
   loadErrorPrefix: '战斗数据包加载失败：',
   retryBtn: '重试加载',
@@ -476,7 +590,7 @@ const ZH_STRINGS: CombatSimStrings = {
   rngExpected: '期望暴击（不触发暴击事件）',
   rngForceCrit: '确定性（强制暴击）',
   rngSingleSeed: '固定种子单次',
-  rngMonteCarlo: '蒙特卡洛（1,000 次）',
+  rngMonteCarlo: '蒙特卡洛',
   r02SpeedToggle: 'R02 攻速影响技能时钟（实验）',
   r02ExtraSpeedLabel: 'R02 额外攻速 (%)',
   startingRoundsLabel: '初始弹数',
@@ -509,6 +623,15 @@ const ZH_STRINGS: CombatSimStrings = {
   staleDraftProtectedBadge: '旧草稿已只读保护（编辑不会覆盖）',
   staleDraftKeptToast: '已保留旧草稿，后续编辑不会覆盖原本地草稿',
   staleDraftUpgradeFailedFmt: '旧草稿升级校验失败，已保持原草稿不变：{detail}',
+  shareDraftProtectTitle: '已临时打开分享链接（原本地草稿已只读保护）',
+  shareDraftConflictBody: '浏览器中已保存另一份本地草稿。当前仅临时展示分享排轴，编辑、撤销或导入均不会覆盖原本地草稿；您可以恢复原草稿、导出备份，或确认覆盖保存。',
+  shareDraftStaleBodyFmt: '当前仅临时展示分享排轴；浏览器中另存有一份旧数据包（{hash}）本地草稿并已只读保护，编辑、撤销或导入不会覆盖它。',
+  shareDraftCorruptBody: '当前仅临时展示分享排轴；浏览器中另存有一份异常本地草稿并已只读保护，编辑、撤销或导入不会覆盖它。',
+  shareDraftRestoreBtn: '恢复原本地草稿',
+  shareDraftOverwriteBtn: '用当前排轴覆盖草稿',
+  shareDraftProtectedBadge: '原本地草稿已只读保护（当前为分享临时视图）',
+  shareDraftOverwrittenToast: '已确认用当前排轴覆盖本地草稿并恢复自动保存',
+  staleDraftManageBtn: '查看草稿选项',
   importValidationFailedFmt: '导入校验未通过，未修改当前排轴与草稿：{detail}',
   invalidScenarioTitle: '当前场景存在配置错误，已暂停统计与优化',
   invalidScenarioHint: '请根据下方定位字段修正排轴配置；非法场景不会按零伤害有效结果计入统计。',
@@ -517,6 +640,11 @@ const ZH_STRINGS: CombatSimStrings = {
   staleValidResultBannerFmt: '保留上一次有效结果（版本 v{validRev} · 当前草稿 v{curRev} 无效）',
   optPartialBadgeFmt: '部分合法解（已完成 {plies}/{totalPlies} 步：{reason}）',
   presetCustomLabel: '自定义 / 分享链接排轴',
+  presetModifiedBadge: '已修改',
+  presetModifiedLabelFmt: '{name}（已修改）',
+  exportRawBackupBtn: '导出原始备份',
+  shareSanitizedHint: '公开分享链接与导出 JSON 仅包含模拟公开字段，不会带出外部备注或无关地址参数。',
+  shareUserLabelsFmt: '分享将保留的自定义标签：{labels}',
 
   configDrawerTitle: '队伍与靶桩配置',
   configCollapse: '收起配置',
@@ -542,11 +670,54 @@ const ZH_STRINGS: CombatSimStrings = {
   skillLvSkill: '战技',
   skillLvUlt: '爆发',
   skillLvChain: '连携',
+  skillReachableCapFmt: '当前突破可达 Lv.{cap}',
+  skillOvercapBadge: '超限试算',
+  skillClampCapBtn: '按突破归位',
+  skillEpiphanyBonusFmt: '启示 +{n}',
+  skillBonusSourceFmt: '技能加级来源：{sources}',
+  charWikiProfileLink: '角色资料',
+  constellationEffectToggle: '查看本性（命座）效果明细',
+  passiveToggleHeading: '被动技能（节点 #5）',
+  passiveActiveBadge: '已学习',
+  passiveOffBadge: '未学习',
+  passiveAffixCountFmt: '{n} 项被动词缀',
+  passiveDisabledByPresetHint: '当前样例已整体关闭默认词缀（含被动、命座与动机词缀）',
+  passiveCascadeOffFmt: '取消被动节点 #5 将同时取消依赖它的属性天赋节点（{nodes}），确认后可一次撤销。',
+  talentNeedPassiveHint: '需先学习被动 #5',
+  talentHeadingFmt: '属性天赋 {selected}/{total}',
+  talentNotIncludedBadge: '未计入属性天赋',
+  talentFillMaxBtn: '点满可解锁',
+  talentClearBtn: '清空',
+  talentToggleNodes: '逐项勾选节点 (6–17)',
+  talentNoneHint: '当前未勾选属性天赋节点（旧存档与基准样例保留原值）',
+  talentNeedLvFmt: '需 Lv.{lv}',
+  talentNeedParentFmt: '需前置 #{id}',
+  talentPassiveParentTag: '前置 #5(被动)',
+  talentParentTagFmt: '前置 #{id}',
+  talentCascadeUncheckFmt: '取消节点 #{node} 将同时取消受影响子节点（{nodes}），确认后可一次撤销。',
+  talentCascadeLevelFmt: '降至 Lv.{lv} 将同时取消 {count} 个不满足门槛的属性天赋节点（{nodes}），确认后可一次撤销。',
+  talentCascadeConfirmBtn: '确认并应用',
+  talentCascadeCancelBtn: '取消',
+  constellationPermHeading: '命座常驻属性',
+  constellationPermLockedFmt: 'C{tier} {label}（未解锁）',
+  constellationAffixCountFmt: '条件词缀 {active}/{total}',
   motiveLabel: '动机',
   motiveNone: '不装备动机',
   motiveLvLabel: '动机等级',
   motiveBreakLabel: '动机突破',
   motiveRefineLabel: '精炼',
+  motiveCapNoteFmt: '本动机资料开放上限：突破 0–{maxBreak} · 精炼 1–{maxRefine}',
+  motiveSameEffectHint: '提示：同名“洞若观火之谜”在当前版本的白值、副属性与各档词缀模拟效果完全一致。',
+  motiveEffectActive: '精炼效果已启用',
+  motiveEffectDisabled: '已被样例“关闭默认词缀”停用',
+  motiveDetailsToggle: '资料详情',
+  presetModsBadgeFmt: '活跃修正：{summary}',
+  presetModsDetailToggle: '展开修正明细',
+  presetModsClearOverridesBtn: '仅清除手填面板覆盖',
+  presetModsClearExtraBtn: '移除样例额外修正',
+  presetModsRetainedFmt: '清除手填后仍保留：{items}',
+  presetModsDefaultAffixOff: '默认词缀关闭',
+  customStatUnitResetHint: '已按新属性量纲重置数值',
   equipHeading: '完整配装（启示 + 4 槽行装 + 附魔）',
   equipAutoWearBtn: '一键推荐配装',
   equipClearBtn: '卸下装备',
@@ -573,6 +744,8 @@ const ZH_STRINGS: CombatSimStrings = {
   panelOverrideActiveBadge: '手动覆盖中',
   panelOverrideReset: '恢复配装自动计算',
   panelComputedHint: '留空则沿用精确配装属性图计算值',
+  panelOverrideScopeHint: '仅覆盖填写的最终面板值（攻击 / 生命 / 防御 / 普通暴击率 / 暴击伤害）；留空项继续按等级、属性天赋、命座常驻属性、动机与行装计算。',
+  panelOverrideKeysFmt: '已覆盖：{keys}',
   attrAtk: '攻击力',
   attrMaxHp: '生命上限',
   attrDef: '防御力',
@@ -581,8 +754,19 @@ const ZH_STRINGS: CombatSimStrings = {
   initialTagsLabel: '初始姿态标签',
 
   enemyHeading: '目标靶桩池与敌方招式',
-  enemySelectLabel: '选择靶桩 / Boss',
+  enemySelectLabel: '选择靶桩 / 敌人',
   enemyCustomDummyBadge: '自定义参数木桩',
+  enemyStatModeLabel: '数值口径',
+  enemyStatModeDummy: '固定木桩（默认 1,000,000 HP）',
+  enemyStatModeGrowth: '按资料等级成长（无副本缩放）',
+  enemyEffectiveHeading: '本次模拟生效敌方属性',
+  enemySrcOverride: '手填',
+  enemySrcGrowth: '资料成长',
+  enemySrcDummy: '木桩默认',
+  enemySrcShard: '资料默认',
+  enemyRetainedOverridesFmt: '当前保留了 {count} 项手动覆盖：{items}',
+  enemyClearOverridesBtn: '清空全部敌方覆盖',
+  enemyBreakExploitStatusFmt: '防御损耗 {defLoss}% · 谐振速率 {accumRate}%（常规直伤推进，退出虚弱重置）',
   enemyScenarioLabel: '行为场景',
   enemyScenarioDefault: '默认模式',
   enemyScenarioSc1: '场景 sc1',
@@ -667,6 +851,12 @@ const ZH_STRINGS: CombatSimStrings = {
   laneBuffsSub: '战斗时钟 · 状态持续',
   laneTelemetry: '伤害 / 护盾曲线',
   laneTelemetrySub: '实时数值曲线',
+  canvasIndepScaleTag: '各曲线独立比例',
+  canvasSelectedBarEmpty: '点击画布中任意动作条，可在此查看完整名称、起止时刻与取消窗口',
+  canvasSelectedBarFmt: '{actor} · {skill} · {start}–{end}ms · {cancel}',
+  canvasCancelWindowFmt: '取消窗 {windows}',
+  canvasNoCancelWindow: '无取消窗口',
+  canvasFullReadoutBtn: '当前帧完整读数',
 
   commandsHeading: '排轴指令编辑',
   addCommandBtn: '+ 添加指令',
@@ -708,6 +898,8 @@ const ZH_STRINGS: CombatSimStrings = {
   switchToLabel: '切至角色',
 
   kpiPopupDamage: '总跳字伤害',
+  kpiPopupDamageSingleSeed: '总跳字伤害（当前种子单次）',
+  kpiMcMeanInlineFmt: 'MC 均值 {mean}',
   kpiActualHpLoss: '敌方实际扣血',
   kpiDps: '窗口 DPS',
   kpiEffectiveDps: '有效活动 DPS',
@@ -734,14 +926,21 @@ const ZH_STRINGS: CombatSimStrings = {
   mcCancelledToast: '已取消蒙特卡洛采样',
   mcPoolBadgeFmt: '并行池 {workers}W',
   mcPoolFallbackBadge: '单线程 1W',
-  mcP5: 'P5 保底',
+  mcP5: '第 5 百分位 (P5)',
   mcMedian: '中位数',
   mcMean: '均值',
-  mcP95: 'P95 上限',
+  mcP95: '第 95 百分位 (P95)',
+  mcQuantileNoteFmt: 'P5–P95 覆盖中间约 90% 样本（非极值）· 本批最小 {min} / 最大 {max}',
   mcElapsedFmt: '{n} 次 · 耗时 {ms} ms',
   abHeading: 'A/B 首个分歧点对比',
-  abIdentical: '两组运行轨迹完全一致（指纹相同）',
-  abFirstDivFmt: '首个分歧位于事件 #{idx}（{reason}）',
+  abIdentical: '两组运行轨迹完全一致（时序与数值均无差异）',
+  abFirstDivFmt: '首个分歧位于事件 #{idx}：{reason}',
+  abFirstDivSummaryFmt: '时序事件一致，汇总读数存在差异：{reason}',
+  abCmdIdOnlyNoteFmt: '注：事件 #{idx} 仅自动生成的指令标识不同，战斗动作与结算在此处一致。',
+  abCombatIdenticalNote: '其余实际战斗事件与结算完全一致（仅指令标识变化）。',
+  abFirstCombatDivFmt: '首个实际战斗分歧位于事件 #{idx}：{reason}',
+  abJumpToEventFmt: '定位事件 #{idx}',
+  abFingerprintNote: '注：短指纹仅反映事件时序，具体数值与暴击差异以账单对比为准。',
   abDeltaDmg: '总跳字差',
   abDeltaDps: 'DPS 差',
   abDeltaHitStops: '顿帧次数差',
@@ -802,7 +1001,10 @@ const ZH_STRINGS: CombatSimStrings = {
   optAppliedToast: '已将候选排轴写入主轴（支持单步撤销）',
   optPreviewLabel: '自动排轴候选预览',
   optPreviewBannerFmt: '正在 A/B 预对照「{label}」（主轴未修改）',
+  optTopPreviewBannerFmt: '当前预览 B「{label}」（未写入主轴），分享与导出仍为主轴 A',
   optPreviewExitBtn: '退出预览',
+  optScorePolicyTag: '按期望暴击评分',
+  optScorePolicyMismatchFmt: '注：候选数字按期望暴击评分；当前主轴为「{mode}」，预览或应用后将按当前暴击策略重新结算。',
   optBtnPreviewAb: 'A/B 预对照',
   optBtnApply: '应用到主轴',
   optBtnDismiss: '关闭',
@@ -825,6 +1027,11 @@ const ZH_STRINGS: CombatSimStrings = {
   resColShares: '贡献占比与加权攻方属性',
   resColDevour: '吞噬 / 结转',
   resColDamage: '段数 / 暴击 / 总跳字',
+  resColDetailBtn: '详情',
+  resExpandBtnFmt: '展开第 {id} 轮谐振详情',
+  resCollapseBtnFmt: '收起第 {id} 轮谐振详情',
+  resExpandLabel: '展开',
+  resCollapseLabel: '收起',
   resEmpty: '当前排轴内尚未打满任何元素谐振槽',
   resSummaryFmt: '{procs} 轮触发 · {strikes} 段伤害 · {crits} 次谐振暴击 · 总跳字 {dmg}',
   resTriggerLabel: '触发',
@@ -854,6 +1061,8 @@ const ZH_STRINGS: CombatSimStrings = {
   buffColHitCov: '命中覆盖率',
   buffColDmgCov: '伤害覆盖率',
   buffColDots: 'DoT 跳数',
+  buffEffectPending: '用途待核对',
+  buffCanvasPendingShort: '待核对',
   buffEmpty: '当前排轴内无 Buff 记录',
   survivalColActor: '角色',
   survivalColHp: '当前 / 上限 HP',
@@ -865,8 +1074,8 @@ const ZH_STRINGS: CombatSimStrings = {
   enemyWeakInactive: '常态韧性',
 
   detailTitle: '单事件详查与乘区拆解',
-  detailEmpty: '点击下方任意事件或伤害记录，按需向 Worker 懒加载完整乘区树与邻近上下文。',
-  detailLoading: '正在从 Worker 环形缓存拉取详情…',
+  detailEmpty: '点击下方任意事件或伤害记录，查看完整乘区拆解与邻近上下文。',
+  detailLoading: '正在加载事件详情…',
   detailRoute: '结算通道',
   detailSourceAttr: '基础属性原值',
   detailSkillMult: '招式倍率 + 固定值（第一层）',
@@ -888,6 +1097,13 @@ const ZH_STRINGS: CombatSimStrings = {
   detailHealSplit: '有效治疗 / 过量治疗',
   detailReasonCode: '门控/事件原因码',
   detailNeighbors: '邻近事件上下文',
+  detailTechDetails: '资料详情（稳定编号）',
+  detailJumpToCommand: '定位对应指令',
+  detailJumpToLegalFrameFmt: '跳转至 F{frame}',
+  targetOverviewHeading: '按目标伤害与状态总览',
+  targetPrimaryTag: '主目标（削韧主体）',
+  targetHitsDmgFmt: '{hits} 击 · 跳字 {dmg}',
+  targetBreakLossFmt: '防御损耗 {loss}%',
   detailClose: '收起',
 
   reasons: {
@@ -910,9 +1126,15 @@ const ZH_STRINGS: CombatSimStrings = {
 
 const EN_STRINGS: CombatSimStrings = {
   pageTitle: 'Combat Rotation Simulator',
-  pageSubtitle: 'Dual-Clock Engine-Faithful · All 21 Chars, 12 Bosses + Custom Dummy, Multiplayer Resonance, Bidirectional DSL & Multi-Core Auto-Optimizer',
+  pageSubtitle: 'Dual-Clock Engine-Faithful · All 21 Chars, 12 Enemies (8 Boss / 3 Elite / 1 Normal) + Custom Dummy, Multiplayer Resonance, Bidirectional DSL & Multi-Core Auto-Optimizer',
   pilotBadge: 'Pilot · Static Config & Engine Logic Model',
   staticNotice: 'Results reflect 1.0.0.41 static tables and engine dual-clock rules; live frame-delta calibration will be published in the next milestone.',
+  staticNoticeToggleShow: 'Static model note',
+  staticNoticeToggleHide: 'Hide note',
+  mobileQuickJumpTimeline: 'Timeline',
+  mobileQuickOpenConfig: 'Setup',
+  mobileQuickCloseConfig: 'Back to Timeline',
+  mobileQuickStatsFmt: '{ok} OK · {rej} Rej',
   loadingPack: 'Loading and verifying combat data shards…',
   loadErrorPrefix: 'Failed to load combat pack: ',
   retryBtn: 'Retry',
@@ -927,7 +1149,7 @@ const EN_STRINGS: CombatSimStrings = {
   rngExpected: 'Expected Crit (no procs)',
   rngForceCrit: 'Deterministic (Force Crit)',
   rngSingleSeed: 'Single Seed (SplitMix64)',
-  rngMonteCarlo: 'Monte Carlo (1,000 runs)',
+  rngMonteCarlo: 'Monte Carlo',
   r02SpeedToggle: 'R02 Attack Speed Clock (Exp.)',
   r02ExtraSpeedLabel: 'R02 Extra Attack Speed (%)',
   startingRoundsLabel: 'Starting Rounds',
@@ -960,6 +1182,15 @@ const EN_STRINGS: CombatSimStrings = {
   staleDraftProtectedBadge: 'Old draft protected (edits will not overwrite)',
   staleDraftKeptToast: 'Original draft kept protected; edits will not overwrite stored draft',
   staleDraftUpgradeFailedFmt: 'Draft upgrade validation failed; original draft kept unchanged: {detail}',
+  shareDraftProtectTitle: 'Shared Link Opened Temporarily (Local Draft Protected)',
+  shareDraftConflictBody: 'Another local draft is already stored in this browser. This shared rotation is open temporarily; edits, undo, and imports will not overwrite your saved draft until you explicitly choose.',
+  shareDraftStaleBodyFmt: 'Showing the shared link temporarily while protecting your saved draft from older pack {hash} read-only. Edits, undo, and imports will not overwrite it.',
+  shareDraftCorruptBody: 'Showing the shared link temporarily while protecting your stored unparseable draft read-only. Edits, undo, and imports will not overwrite it.',
+  shareDraftRestoreBtn: 'Restore Local Draft',
+  shareDraftOverwriteBtn: 'Save Current Over Draft',
+  shareDraftProtectedBadge: 'Local draft protected read-only (temporary share view)',
+  shareDraftOverwrittenToast: 'Saved current rotation over local draft; auto-save resumed',
+  staleDraftManageBtn: 'Draft Options',
   importValidationFailedFmt: 'Import validation failed; current rotation and draft unchanged: {detail}',
   invalidScenarioTitle: 'Scenario Validation Failed — Stats & Optimizer Disabled',
   invalidScenarioHint: 'Fix the flagged fields below; invalid scenarios are never reported as valid zero-damage runs.',
@@ -968,14 +1199,19 @@ const EN_STRINGS: CombatSimStrings = {
   staleValidResultBannerFmt: 'Retained last valid result (rev v{validRev} · current draft v{curRev} invalid)',
   optPartialBadgeFmt: 'Partial legal solution ({plies}/{totalPlies} plies: {reason})',
   presetCustomLabel: 'Custom / Shared Rotation',
+  presetModifiedBadge: 'Modified',
+  presetModifiedLabelFmt: '{name} (Modified)',
+  exportRawBackupBtn: 'Export Raw Backup',
+  shareSanitizedHint: 'Public share links and exported JSON include only whitelisted simulation fields and strip unrelated notes or URL query parameters.',
+  shareUserLabelsFmt: 'Custom labels included in share: {labels}',
 
   configDrawerTitle: 'Team & Target Setup',
   configCollapse: 'Hide Setup',
   configExpand: 'Show Setup',
-  tabRoster: 'Roster & Build',
-  tabEnemy: 'Enemy & Script',
+  tabRoster: 'Roster',
+  tabEnemy: 'Enemy',
   tabCommands: 'Rotation',
-  tabDsl: 'Text DSL',
+  tabDsl: 'DSL',
   rosterHeading: 'Whitelisted Roster',
   addCharacterBtn: 'Add to Party',
   addCharacterPlaceholder: 'Select character to add…',
@@ -993,11 +1229,54 @@ const EN_STRINGS: CombatSimStrings = {
   skillLvSkill: 'Skill',
   skillLvUlt: 'Ultimate',
   skillLvChain: 'Chain',
+  skillReachableCapFmt: 'Reachable at current Asc.: Lv.{cap}',
+  skillOvercapBadge: 'Overcap Trial',
+  skillClampCapBtn: 'Clamp to Asc.',
+  skillEpiphanyBonusFmt: 'Epiphany +{n}',
+  skillBonusSourceFmt: 'Skill bonus from: {sources}',
+  charWikiProfileLink: 'Profile',
+  constellationEffectToggle: 'Persona (Constellation) Effects',
+  passiveToggleHeading: 'Passive Skill (Node #5)',
+  passiveActiveBadge: 'Learned',
+  passiveOffBadge: 'Unlearned',
+  passiveAffixCountFmt: '{n} passive affix(es)',
+  passiveDisabledByPresetHint: 'Default affixes (passive, persona & motive) are globally disabled by this preset',
+  passiveCascadeOffFmt: 'Disabling Passive #5 will also clear dependent attribute talent node(s) ({nodes}); reversible in one Undo.',
+  talentNeedPassiveHint: 'Requires Passive #5',
+  talentHeadingFmt: 'Attribute Talents {selected}/{total}',
+  talentNotIncludedBadge: 'Talents excluded',
+  talentFillMaxBtn: 'Max Unlockable',
+  talentClearBtn: 'Clear',
+  talentToggleNodes: 'Toggle Nodes (6–17)',
+  talentNoneHint: 'No attribute talent nodes selected (preserves legacy & baseline values)',
+  talentNeedLvFmt: 'Requires Lv.{lv}',
+  talentNeedParentFmt: 'Requires #{id}',
+  talentPassiveParentTag: 'Req #5 (Passive)',
+  talentParentTagFmt: 'Req #{id}',
+  talentCascadeUncheckFmt: 'Unchecking node #{node} will also clear dependent node(s) ({nodes}); reversible in one Undo.',
+  talentCascadeLevelFmt: 'Lowering level to Lv.{lv} will also clear {count} locked talent node(s) ({nodes}); reversible in one Undo.',
+  talentCascadeConfirmBtn: 'Confirm',
+  talentCascadeCancelBtn: 'Cancel',
+  constellationPermHeading: 'Constellation Static Stats',
+  constellationPermLockedFmt: 'C{tier} {label} (Locked)',
+  constellationAffixCountFmt: 'Conditional Affixes {active}/{total}',
   motiveLabel: 'Motive',
   motiveNone: 'No Motive Equipped',
   motiveLvLabel: 'Motive Lv',
   motiveBreakLabel: 'Motive Asc.',
   motiveRefineLabel: 'Refine',
+  motiveCapNoteFmt: 'Allowed by data: Asc. 0–{maxBreak} · Refine 1–{maxRefine}',
+  motiveSameEffectHint: 'Note: both identically named variants share identical stats and refine affixes in this build.',
+  motiveEffectActive: 'Refine effect active',
+  motiveEffectDisabled: 'Disabled by "Default Affixes Off"',
+  motiveDetailsToggle: 'Data Details',
+  presetModsBadgeFmt: 'Active mods: {summary}',
+  presetModsDetailToggle: 'Inspect Modifiers',
+  presetModsClearOverridesBtn: 'Clear Manual Overrides Only',
+  presetModsClearExtraBtn: 'Remove Preset Extras',
+  presetModsRetainedFmt: 'Still active after clearing overrides: {items}',
+  presetModsDefaultAffixOff: 'Default Affixes Off',
+  customStatUnitResetHint: 'Value reset for new stat unit',
   equipHeading: 'Equipment Builder (Epiphany + 4 Implements + Enchants)',
   equipAutoWearBtn: 'Auto-Wear BiS',
   equipClearBtn: 'Unequip',
@@ -1024,6 +1303,8 @@ const EN_STRINGS: CombatSimStrings = {
   panelOverrideActiveBadge: 'Override Active',
   panelOverrideReset: 'Reset to Calculated Build',
   panelComputedHint: 'Leave blank to use exact fixed-point build stats',
+  panelOverrideScopeHint: 'Replaces only filled final panel stats (ATK / HP / DEF / Normal CRIT Rate / CRIT DMG); blank fields still use level, talent nodes, persona stats, motive & gear.',
+  panelOverrideKeysFmt: 'Overriding: {keys}',
   attrAtk: 'ATK',
   attrMaxHp: 'Max HP',
   attrDef: 'DEF',
@@ -1032,8 +1313,19 @@ const EN_STRINGS: CombatSimStrings = {
   initialTagsLabel: 'Initial State Tags',
 
   enemyHeading: 'Boss Target Pool & Enemy Script',
-  enemySelectLabel: 'Target Boss / Dummy',
+  enemySelectLabel: 'Target Enemy / Dummy',
   enemyCustomDummyBadge: 'Custom Dummy',
+  enemyStatModeLabel: 'Stat Mode',
+  enemyStatModeDummy: 'Fixed Dummy (1,000,000 HP)',
+  enemyStatModeGrowth: 'Data Level Growth (Unscaled)',
+  enemyEffectiveHeading: 'Effective Enemy Stats (This Run)',
+  enemySrcOverride: 'Manual',
+  enemySrcGrowth: 'Level Growth',
+  enemySrcDummy: 'Dummy Default',
+  enemySrcShard: 'Data Default',
+  enemyRetainedOverridesFmt: '{count} manual override(s) retained: {items}',
+  enemyClearOverridesBtn: 'Clear All Enemy Overrides',
+  enemyBreakExploitStatusFmt: 'Break DEF Loss {defLoss}% · Resonance Rate {accumRate}% (advances on Normal hits, resets on Weak Exit)',
   enemyScenarioLabel: 'Scenario Profile',
   enemyScenarioDefault: 'Default',
   enemyScenarioSc1: 'Scenario sc1',
@@ -1118,6 +1410,12 @@ const EN_STRINGS: CombatSimStrings = {
   laneBuffsSub: 'Clock 1 · Buff Spans',
   laneTelemetry: 'Damage / Shield',
   laneTelemetrySub: 'Live Curves',
+  canvasIndepScaleTag: 'Indep. Scale',
+  canvasSelectedBarEmpty: 'Select any action bar to inspect its full name, timing, and cancel windows',
+  canvasSelectedBarFmt: '{actor} · {skill} · {start}–{end}ms · {cancel}',
+  canvasCancelWindowFmt: 'Cancel {windows}',
+  canvasNoCancelWindow: 'No cancel window',
+  canvasFullReadoutBtn: 'Full Frame Readout',
 
   commandsHeading: 'Rotation Commands',
   addCommandBtn: '+ Add Command',
@@ -1159,6 +1457,8 @@ const EN_STRINGS: CombatSimStrings = {
   switchToLabel: 'Switch To',
 
   kpiPopupDamage: 'Total Popup DMG',
+  kpiPopupDamageSingleSeed: 'Popup DMG (Current Seed Run)',
+  kpiMcMeanInlineFmt: 'MC Mean {mean}',
   kpiActualHpLoss: 'Actual HP Loss',
   kpiDps: 'Window DPS',
   kpiEffectiveDps: 'Effective DPS',
@@ -1185,14 +1485,21 @@ const EN_STRINGS: CombatSimStrings = {
   mcCancelledToast: 'Monte Carlo sampling cancelled',
   mcPoolBadgeFmt: 'Pool {workers}W',
   mcPoolFallbackBadge: 'Single 1W',
-  mcP5: 'P5 Floor',
+  mcP5: '5th Percentile (P5)',
   mcMedian: 'Median',
   mcMean: 'Mean',
-  mcP95: 'P95 Ceiling',
+  mcP95: '95th Percentile (P95)',
+  mcQuantileNoteFmt: 'P5–P95 covers the middle ~90% of samples (not extrema) · Batch min {min} / max {max}',
   mcElapsedFmt: '{n} runs · {ms} ms',
   abHeading: 'A/B First-Divergence Comparison',
-  abIdentical: 'Both runs are bit-identical (matching trace fingerprint)',
-  abFirstDivFmt: 'First divergence at event #{idx} ({reason})',
+  abIdentical: 'Both runs are identical in timing and numerical outcomes',
+  abFirstDivFmt: 'First divergence at event #{idx}: {reason}',
+  abFirstDivSummaryFmt: 'Event timing matches; summary metrics differ: {reason}',
+  abCmdIdOnlyNoteFmt: 'Note: event #{idx} differs only in auto-generated command ID; combat actions match there.',
+  abCombatIdenticalNote: 'All combat events and damage settlements match (only command IDs changed).',
+  abFirstCombatDivFmt: 'First actual combat divergence at event #{idx}: {reason}',
+  abJumpToEventFmt: 'Jump to Event #{idx}',
+  abFingerprintNote: 'Note: short trace fingerprints reflect event timing only; numerical/crit differences are checked directly against the ledger.',
   abDeltaDmg: 'Delta Popup DMG',
   abDeltaDps: 'Delta DPS',
   abDeltaHitStops: 'Delta HitStops',
@@ -1253,7 +1560,10 @@ const EN_STRINGS: CombatSimStrings = {
   optAppliedToast: 'Applied candidate to main rotation (single-step Undo ready)',
   optPreviewLabel: 'Optimizer Candidate Preview',
   optPreviewBannerFmt: 'Previewing A/B diff for "{label}" (main rotation untouched)',
+  optTopPreviewBannerFmt: 'Previewing B "{label}" (main rotation untouched) — Share & Export still use Main A',
   optPreviewExitBtn: 'Exit Preview',
+  optScorePolicyTag: 'Expected-Crit Score',
+  optScorePolicyMismatchFmt: 'Note: candidates are scored with Expected Crit; active rotation uses "{mode}" and re-evaluates under it on preview/apply.',
   optBtnPreviewAb: 'Preview A/B',
   optBtnApply: 'Apply to Rotation',
   optBtnDismiss: 'Dismiss',
@@ -1276,6 +1586,11 @@ const EN_STRINGS: CombatSimStrings = {
   resColShares: 'Shares & Blended Attacker Stats',
   resColDevour: 'Devour / Carry',
   resColDamage: 'Hits / Crits / Popup',
+  resColDetailBtn: 'Details',
+  resExpandBtnFmt: 'Expand resonance proc #{id} details',
+  resCollapseBtnFmt: 'Collapse resonance proc #{id} details',
+  resExpandLabel: 'Details',
+  resCollapseLabel: 'Hide',
   resEmpty: 'No elemental resonance gauge reached threshold in this run',
   resSummaryFmt: '{procs} proc(s) · {strikes} strike(s) · {crits} res. crit(s) · Popup {dmg}',
   resTriggerLabel: 'trig',
@@ -1305,6 +1620,8 @@ const EN_STRINGS: CombatSimStrings = {
   buffColHitCov: 'Hit Cov.',
   buffColDmgCov: 'DMG Cov.',
   buffColDots: 'DoT Ticks',
+  buffEffectPending: 'Effect pending verification',
+  buffCanvasPendingShort: 'Pending',
   buffEmpty: 'No buff activity recorded in this run',
   survivalColActor: 'Character',
   survivalColHp: 'HP / Max HP',
@@ -1316,8 +1633,8 @@ const EN_STRINGS: CombatSimStrings = {
   enemyWeakInactive: 'Normal Poise',
 
   detailTitle: 'Event & Multiplier Breakdown',
-  detailEmpty: 'Click any hit or event row below to lazily fetch its full multiplier tree and neighboring trace from the Worker.',
-  detailLoading: 'Loading breakdown from Worker RingBuffer…',
+  detailEmpty: 'Click any hit or event row below to inspect its full multiplier breakdown and surrounding context.',
+  detailLoading: 'Loading event details…',
   detailRoute: 'Damage Route',
   detailSourceAttr: 'Source Stat (Raw)',
   detailSkillMult: 'Scale + Flat (Tier 1)',
@@ -1339,6 +1656,13 @@ const EN_STRINGS: CombatSimStrings = {
   detailHealSplit: 'Effective / Overheal',
   detailReasonCode: 'Gate / Event Reason',
   detailNeighbors: 'Surrounding Context',
+  detailTechDetails: 'Data Details (Stable IDs)',
+  detailJumpToCommand: 'Locate Command',
+  detailJumpToLegalFrameFmt: 'Jump to F{frame}',
+  targetOverviewHeading: 'Per-Target Damage & Status Overview',
+  targetPrimaryTag: 'Primary (Poise Target)',
+  targetHitsDmgFmt: '{hits} hit(s) · Popup {dmg}',
+  targetBreakLossFmt: 'Break Loss {loss}%',
   detailClose: 'Close',
 
   reasons: {

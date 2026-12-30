@@ -3,10 +3,12 @@
  * Node CLI tests, Web Worker, and Preact UI.
  */
 
-import { resolveEquipmentLoadout } from './attributes.ts';
+import { getTalentNodeLockReasons, resolveEquipmentLoadout } from './attributes.ts';
 import type {
+  CharacterConstellationTierDef,
   CharacterEquipmentLoadout,
   CharacterLevelGrowthRow,
+  CharacterTalentAttrNodeDef,
   CoreEquipmentPack,
   CuratedMotiveDef,
   MotiveLevelGrowthRow,
@@ -191,6 +193,9 @@ export interface CombatCore {
   readonly attributes: Readonly<Record<string, AttributeDef>>;
   readonly characterLevelGrowth: readonly CharacterLevelGrowthRow[];
   readonly motiveLevelGrowth: readonly MotiveLevelGrowthRow[];
+  readonly enemyGrowthTables?: Readonly<
+    Record<string, readonly (readonly [level: number, hpBp: number, atkBp: number, defBp: number])[]>
+  >;
   readonly motives: Readonly<Record<string, CuratedMotiveDef>>;
   readonly equipment?: CoreEquipmentPack;
   readonly reactor?: CoreReactorPack;
@@ -414,6 +419,10 @@ export interface CharacterCombatShard {
   readonly breakCoefficientBp: number;
   readonly permanentLiquidMax: number;
   readonly baseStats: Readonly<Record<string, number>>;
+  readonly talentAttrNodes?: readonly CharacterTalentAttrNodeDef[];
+  readonly constellationTiers?: readonly CharacterConstellationTierDef[];
+  readonly passiveAffixIds?: readonly string[];
+  readonly innateAffixIds?: readonly string[];
   readonly motiveIds: readonly number[];
   readonly fps: number;
   readonly fidelity: FidelityTier;
@@ -547,6 +556,7 @@ export interface EnemyCombatShard {
   readonly isCustomDummy?: boolean;
   readonly monsterType?: string;
   readonly isBoss?: boolean;
+  readonly growthTableId?: number;
   readonly fps: number;
   readonly baseTenacity: number;
   readonly defaultCollisionRadiusCm: number;
@@ -614,6 +624,10 @@ export interface RosterLoadout {
   readonly breakLevel?: number;
   readonly constellation: number;
   readonly skillLevels: Readonly<Record<string, number>>;
+  /** Selected attribute talent node IDs (nodes 6..17). Omitted/empty = 0/12 (preserves legacy saves & golden presets). */
+  readonly talentNodes?: readonly number[];
+  /** Whether passive skill node 5 is unlocked (defaults to true when omitted for legacy/preset compatibility). */
+  readonly passiveUnlocked?: boolean;
   readonly motive?: {
     readonly motiveId: number;
     readonly level: number;
@@ -699,6 +713,8 @@ export interface CombatScenario {
     readonly enemyId: string;
     readonly scenarioKey: string;
     readonly level: number;
+    /** B05: 'dummy' (default 1,000,000 HP + linear estimate) vs 'level_growth' (exact enemy growth table). */
+    readonly statMode?: 'dummy' | 'level_growth';
     readonly atkOverride?: number;
     readonly defenseOverride?: number;
     readonly maxHp?: number;
@@ -1084,6 +1100,46 @@ export function validateScenarioStructure(
       if (m.extraRatesBp !== undefined) {
         validateNumericMap(m.extraRatesBp, `${basePath}.extraRatesBp`, issues);
       }
+      if (m.talentNodes !== undefined) {
+        if (!Array.isArray(m.talentNodes) || m.talentNodes.length > 16) {
+          issues.push({
+            severity: 'error',
+            code: 'INVALID_TALENT_NODES',
+            message: `${basePath}.talentNodes must be an array of <= 16 integer node IDs`,
+            path: `${basePath}.talentNodes`,
+          });
+        } else {
+          const seenTalent = new Set<number>();
+          for (let ti = 0; ti < m.talentNodes.length; ti++) {
+            const nid = m.talentNodes[ti];
+            if (typeof nid !== 'number' || !Number.isInteger(nid) || nid <= 0) {
+              issues.push({
+                severity: 'error',
+                code: 'INVALID_TALENT_NODES',
+                message: `${basePath}.talentNodes[${ti}] must be a positive integer`,
+                path: `${basePath}.talentNodes[${ti}]`,
+              });
+            } else if (seenTalent.has(nid)) {
+              issues.push({
+                severity: 'error',
+                code: 'DUPLICATE_TALENT_NODE',
+                message: `Duplicate talent node ID ${nid} in ${basePath}.talentNodes`,
+                path: `${basePath}.talentNodes[${ti}]`,
+              });
+            } else {
+              seenTalent.add(nid);
+            }
+          }
+        }
+      }
+      if (m.passiveUnlocked !== undefined && typeof m.passiveUnlocked !== 'boolean') {
+        issues.push({
+          severity: 'error',
+          code: 'INVALID_TYPE',
+          message: `${basePath}.passiveUnlocked must be a boolean`,
+          path: `${basePath}.passiveUnlocked`,
+        });
+      }
       if (m.motive !== undefined) {
         if (!isPlainObject(m.motive)) {
           issues.push({
@@ -1189,6 +1245,18 @@ export function validateScenarioStructure(
         code: 'OUT_OF_RANGE',
         message: 'scenario.enemy.level must be finite in [1, 200]',
         path: 'scenario.enemy.level',
+      });
+    }
+    if (
+      raw.enemy.statMode !== undefined &&
+      raw.enemy.statMode !== 'dummy' &&
+      raw.enemy.statMode !== 'level_growth'
+    ) {
+      issues.push({
+        severity: 'error',
+        code: 'INVALID_ENUM',
+        message: `Unsupported enemy statMode: ${String(raw.enemy.statMode)}`,
+        path: 'scenario.enemy.statMode',
       });
     }
     const optNumFields = [
@@ -1744,14 +1812,96 @@ export function validateScenario(
         if (!pack.core.characterLevelGrowth.some(r => r.level === member.level && r.breakLevel === (member.breakLevel ?? 6)))
           issues.push({ severity: 'error', code: 'INVALID_GROWTH', path: `scenario.roster[${i}].level`, message: 'Invalid character level / breakthrough' });
         const motive = member.motive;
-        if (isPlainObject(motive) && !pack.core.motiveLevelGrowth.some(r => r.level === motive.level && r.breakLevel === motive.breakLevel))
-          issues.push({ severity: 'error', code: 'INVALID_GROWTH', path: `scenario.roster[${i}].motive.level`, message: 'Invalid motive level / breakthrough' });
+        if (isPlainObject(motive)) {
+          if (!pack.core.motiveLevelGrowth.some(r => r.level === motive.level && r.breakLevel === motive.breakLevel)) {
+            issues.push({ severity: 'error', code: 'INVALID_GROWTH', path: `scenario.roster[${i}].motive.level`, message: 'Invalid motive level / breakthrough' });
+          }
+          const mDef = pack.core.motives[String(motive.motiveId)];
+          if (!mDef) {
+            issues.push({
+              severity: 'error',
+              code: 'UNKNOWN_MOTIVE',
+              path: `scenario.roster[${i}].motive.motiveId`,
+              message: `Unknown motive ID ${String(motive.motiveId)}`,
+            });
+          } else {
+            const maxBreak = mDef.maxBreakLevel ?? 7;
+            const maxRefine = mDef.maxRefineLevel ?? 5;
+            if (Number(motive.breakLevel) > maxBreak) {
+              issues.push({
+                severity: 'error',
+                code: 'MOTIVE_BREAK_EXCEEDS_MAX',
+                path: `scenario.roster[${i}].motive.breakLevel`,
+                message: `Motive #${mDef.id} caps breakthrough at ${maxBreak} (got ${String(motive.breakLevel)})`,
+              });
+            }
+            if (
+              !Number.isInteger(Number(motive.refineLevel)) ||
+              Number(motive.refineLevel) < 1 ||
+              Number(motive.refineLevel) > maxRefine
+            ) {
+              issues.push({
+                severity: 'error',
+                code: 'MOTIVE_REFINE_EXCEEDS_MAX',
+                path: `scenario.roster[${i}].motive.refineLevel`,
+                message: `Motive #${mDef.id} allows refine 1..${maxRefine} (got ${String(motive.refineLevel)})`,
+              });
+            }
+          }
+        }
         if (struct.ok && member.equipment) {
           const bonuses = resolveEquipmentLoadout(member.equipment, pack.core.equipment).skillLevelBonuses;
           for (const [key, bonus] of Object.entries(bonuses)) {
             if (((member.skillLevels as Record<string, number>)[key] ?? 1) + bonus > 20)
               issues.push({ severity: 'error', code: 'SKILL_LEVEL_OVERFLOW', path: `scenario.roster[${i}].skillLevels.${key}`,
                 message: 'Skill level including equipment exceeds 20' });
+          }
+        }
+        if (struct.ok && Array.isArray(member.talentNodes) && member.talentNodes.length > 0) {
+          const attrNodes = shard.talentAttrNodes ?? [];
+          const nodeById = new Map(attrNodes.map((n) => [n.nodeId, n]));
+          const selectedIds = member.talentNodes.map((x) => Number(x));
+          const selectedSet = new Set<number>(selectedIds);
+          const memberLevel = Number(member.level);
+          const passiveUnlocked = member.passiveUnlocked !== false;
+          for (const nid of selectedIds) {
+            const node = nodeById.get(nid);
+            if (!node) {
+              issues.push({
+                severity: 'error',
+                code: 'UNKNOWN_TALENT_NODE',
+                path: `scenario.roster[${i}].talentNodes`,
+                message: `Unknown attribute talent node #${nid} on character ${member.characterId}`,
+              });
+              continue;
+            }
+            const lockReasons = getTalentNodeLockReasons(node, attrNodes, memberLevel, selectedSet, {
+              passiveUnlocked,
+            });
+            for (const r of lockReasons) {
+              if (r.kind === 'level') {
+                issues.push({
+                  severity: 'error',
+                  code: 'TALENT_NODE_LOCKED_LEVEL',
+                  path: `scenario.roster[${i}].talentNodes`,
+                  message: `Talent node #${nid} requires Lv.${r.requiredLevel} (current Lv.${r.currentLevel})`,
+                });
+              } else if (r.kind === 'parent_attr') {
+                issues.push({
+                  severity: 'error',
+                  code: 'TALENT_NODE_MISSING_PARENT',
+                  path: `scenario.roster[${i}].talentNodes`,
+                  message: `Talent node #${nid} requires prerequisite talent node #${r.parentNodeId}`,
+                });
+              } else if (r.kind === 'parent_passive') {
+                issues.push({
+                  severity: 'error',
+                  code: 'TALENT_NODE_MISSING_PASSIVE',
+                  path: `scenario.roster[${i}].talentNodes`,
+                  message: `Talent node #${nid} requires passive node #${r.parentNodeId} to be unlocked`,
+                });
+              }
+            }
           }
         }
         const fid = pack.manifest.fidelityRegistry[member.characterId];

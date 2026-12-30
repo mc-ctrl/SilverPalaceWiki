@@ -32,10 +32,63 @@ export interface SimSkillOption {
   readonly labels: { readonly zh: string; readonly en: string };
 }
 
+export interface SimMotiveSubAttrOption {
+  readonly attr: string;
+  readonly nameZh: string;
+  readonly nameEn: string;
+  readonly value: number;
+  readonly isFlat: boolean;
+}
+
+export interface SimMotiveEffectOption {
+  readonly nameZh: string;
+  readonly nameEn: string;
+  readonly descZh: string;
+  readonly descEn: string;
+}
+
 export interface SimMotiveOption {
   readonly motiveId: number;
   readonly rarity: number;
   readonly names: LocaleNameMap;
+  readonly maxBreakLevel: number;
+  readonly maxRefineLevel: number;
+  readonly baseAtk: number;
+  readonly baseMaxHp: number;
+  readonly subAttrs: readonly SimMotiveSubAttrOption[];
+  readonly refineScales: readonly number[];
+  readonly affixByRefine: Readonly<Record<string, readonly string[]>>;
+  readonly effectsByRefine?: Readonly<Record<string, SimMotiveEffectOption>>;
+  readonly sameEffectPeerIds?: readonly number[];
+}
+
+export interface SimTalentAttrNodeOption {
+  readonly nodeId: number;
+  readonly unlockLevel: number;
+  readonly parentIds: readonly number[];
+  readonly attr: string;
+  readonly nameZh: string;
+  readonly nameEn: string;
+  readonly value: number;
+  readonly isFlat: boolean;
+}
+
+export interface SimConstellationAttrOption {
+  readonly attr: string;
+  readonly nameZh: string;
+  readonly nameEn: string;
+  readonly value: number;
+  readonly isFlat: boolean;
+}
+
+export interface SimConstellationTierOption {
+  readonly tier: number;
+  readonly nameZh?: string;
+  readonly nameEn?: string;
+  readonly descZh?: string;
+  readonly descEn?: string;
+  readonly attributes: readonly SimConstellationAttrOption[];
+  readonly affixIds: readonly string[];
 }
 
 export interface SimCharacterCatalogEntry {
@@ -48,6 +101,12 @@ export interface SimCharacterCatalogEntry {
   readonly whitelisted: boolean;
   readonly skills: readonly SimSkillOption[];
   readonly motives: readonly SimMotiveOption[];
+  readonly passiveSkillName?: LocaleNameMap | null;
+  readonly passiveDescZh?: string;
+  readonly passiveDescEn?: string;
+  readonly passiveAffixIds?: readonly string[];
+  readonly talentAttrNodes: readonly SimTalentAttrNodeOption[];
+  readonly constellationTiers: readonly SimConstellationTierOption[];
 }
 
 export interface SimEnemyCatalogEntry {
@@ -56,6 +115,10 @@ export interface SimEnemyCatalogEntry {
   readonly isCustomDummy: boolean;
   readonly monsterType: string;
   readonly isBoss: boolean;
+  readonly growthTableId?: number | null;
+  readonly baseStats?: Readonly<Record<string, number>>;
+  readonly resonanceResBp?: number;
+  readonly unStunDamSubRateBp?: number;
   readonly baseTenacity: number;
   readonly maxStun: number;
   readonly resonanceThreshold: number;
@@ -497,27 +560,308 @@ const CUSTOM_STAT_OPTIONS: readonly SimCustomStatOption[] = [
   { type: 'ATK_SelfSkillDamage_Add_Rate', labelZh: '战技增伤 (%)', labelEn: 'Skill DMG (%)', isFlat: false, step: 100 },
   { type: 'ATK_UltimateDamage_Add_Rate', labelZh: '绝技增伤 (%)', labelEn: 'Ultimate DMG (%)', isFlat: false, step: 100 },
   { type: 'ATK_ChainSkillDamage_Add_Rate', labelZh: '奇袭/连携增伤 (%)', labelEn: 'Chain DMG (%)', isFlat: false, step: 100 },
-  { type: 'ATK_Pursue_BreakDEF', labelZh: '追击破防 (点)', labelEn: 'Pursuit DEF Shred', isFlat: true, step: 50 },
-  { type: 'Liquid_AbsorbRate', labelZh: '液银吸收效率 (%)', labelEn: 'Liquid Absorb (%)', isFlat: false, step: 100 },
+  { type: 'ATK_Pursue_BreakDEF', labelZh: '击破增势 (点)', labelEn: 'Break Exploit (pts)', isFlat: true, step: 50 },
+  { type: 'Liquid_AbsorbRate', labelZh: '永液吸收效率 (%)', labelEn: 'Liquid Absorb (%)', isFlat: false, step: 100 },
 ];
 
-function labelForActionSlug(slug: string, skillId: string): { zh: string; en: string } {
+interface CharOfficialSkillNames {
+  readonly basicZh?: string;
+  readonly basicEn?: string;
+  readonly skillZh?: string;
+  readonly skillEn?: string;
+  readonly ultZh?: string;
+  readonly ultEn?: string;
+  readonly chainZh?: string;
+  readonly chainEn?: string;
+}
+
+const DIR_LABELS: Readonly<Record<string, { zh: string; en: string }>> = {
+  b: { zh: '后向', en: 'Back' },
+  f: { zh: '前向', en: 'Forward' },
+  l: { zh: '左向', en: 'Left' },
+  r: { zh: '右向', en: 'Right' },
+  i: { zh: '原地', en: 'In-Place' },
+  inplace: { zh: '原地', en: 'In-Place' },
+};
+
+const SKILL_TYPE_CLASS_LABELS: Readonly<Record<string, { zh: string; en: string }>> = {
+  SkillType_BaseAttack: { zh: '常规攻击动作', en: 'Basic Attack Action' },
+  SkillType_FocusAttack: { zh: '蓄力攻击动作', en: 'Focus Attack Action' },
+  SkillType_Skill: { zh: '战技动作', en: 'Skill Action' },
+  SkillType_Ultimate: { zh: '绝技动作', en: 'Ultimate Action' },
+  SkillType_ChainSkill: { zh: '奇袭/连携动作', en: 'Chain Skill Action' },
+  SkillType_Execution: { zh: '处决动作', en: 'Execution Action' },
+  SkillType_CounterAttack: { zh: '反击动作', en: 'Counter Action' },
+  SkillType_PerfectDodgeAttack: { zh: '极限闪避反击', en: 'Perfect Dodge Counter' },
+  SkillType_Step: { zh: '闪步动作', en: 'Step Dodge Action' },
+  SkillType_Block: { zh: '招架/化解动作', en: 'Parry / Defuse Action' },
+  SkillType_None: { zh: '特殊/待测动作', en: 'Special / Untested Action' },
+};
+
+/**
+ * Verified non-modifier state / cooldown / stack marker buff annotations (C03).
+ * Derived directly from compiled affix triggers and character customizers.
+ */
+const MARKER_BUFF_LABELS: Readonly<Record<string, SimBuffLabel>> = {
+  '3049': { zh: '液银催化 · 奇袭触发计数标记', en: 'Reactor Catalyst · Chain Proc Mark' },
+  '4011': { zh: '被动回能内置冷却标记', en: 'Passive Energy Regen CD Mark' },
+  '4014': { zh: '普攻回能内置冷却标记', en: 'Basic Energy Regen CD Mark' },
+  '10207': { zh: '库拉蒂 C4 · 招架/化解终伤增益标记', en: 'Gratia C4 · Parry Bonus Mark' },
+  '100104': { zh: '雾宁/海基 C3 · 战技追加攻击标记', en: 'Munin/Hugin C3 · Skill Follow-Up Mark' },
+  '100309': { zh: '法索 · 被动/命座层数标记', en: 'Firtho · Passive/Persona Stack Mark' },
+  '100503': { zh: '红蔷薇 · 蔷薇花引爆增益冷却标记', en: 'Red Rose · Flower Detonation CD Mark' },
+  '100701': { zh: '尔阁 · 爆发强化指令状态标记', en: 'Argos · Enhanced Ult Stance Mark' },
+  '100710': { zh: '尔阁 · 冰霜陷阱触发冷却标记', en: 'Argos · Trap Trigger CD Mark' },
+  '100803': { zh: '边沁 · 执法者入场初始化标记', en: 'Bentham · Enforcer Init Mark' },
+  '150102': { zh: '厄什栗 · 淬火变身状态标记', en: 'Ashley · Quenched Stance Mark' },
+  '1501301': { zh: '厄什栗 C3 · 强化蓄力叠层标记（赋能二段爆发）', en: 'Ashley C3 · Enhanced Charge Stack Mark' },
+  '150701': { zh: '摩戈 · 苦痛层数标记（满层引爆/持续伤）', en: 'Morgane · Torment Stack Mark' },
+  '150712': { zh: '摩戈 · 被动苦痛增幅解锁标记', en: 'Morgane · Torment Passive Flag' },
+  '150713': { zh: '摩戈 C1 · 苦痛机制强化标记', en: 'Morgane C1 · Torment Upgrade Flag' },
+  '150714': { zh: '摩戈 C3 · 终焉巨树强化标记', en: 'Morgane C3 · Terminal Tree Upgrade Flag' },
+};
+
+function stripRichTags(raw: string | undefined): string {
+  if (!raw) return '';
+  return raw
+    .replace(/<[^>]+>/g, '')
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function labelForActionSlug(
+  slug: string,
+  skillId: string,
+  primarySkillType: string,
+  officialNames?: CharOfficialSkillNames,
+): { zh: string; en: string } {
   const hit = SLUG_LABELS[slug];
   if (hit) return { zh: `${hit.zh} (${skillId})`, en: `${hit.en} (${skillId})` };
-  const clean = slug.replace(/^[a-z]+_/, '').replace(/_/g, ' ');
-  return { zh: `${clean} (${skillId})`, en: `${clean} (${skillId})` };
+
+  const fmt = (zh: string, en: string) => ({ zh: `${zh} (${skillId})`, en: `${en} (${skillId})` });
+  const skillTagZh = officialNames?.skillZh ? `·${officialNames.skillZh}` : '';
+  const chainTagZh = officialNames?.chainZh ? `·${officialNames.chainZh}` : '';
+  const ultTagZh = officialNames?.ultZh ? `·${officialNames.ultZh}` : '';
+
+  const stem = slug === 'skinkchainin' ? 'chainin' : slug.replace(/^[a-z0-9]+_/, '').toLowerCase();
+
+  // 1. Executions (execution[N]_(stand|air|normal)[_(predator|werewolf)])
+  const execM = stem.match(/^execution(\d*)_(stand|air|normal)(?:_(predator|werewolf))?$/);
+  if (execM) {
+    const stage = execM[1] ? ` ${execM[1]} 段` : '';
+    const stageEn = execM[1] ? ` ${execM[1]}` : '';
+    const posZh = execM[2] === 'air' ? '空中' : execM[2] === 'stand' ? '地面' : '常规';
+    const posEn = execM[2] === 'air' ? 'Air' : execM[2] === 'stand' ? 'Ground' : 'Normal';
+    const formZh = execM[3] === 'predator' ? ' · 捕食形态' : execM[3] === 'werewolf' ? ' · 狼人形态' : '';
+    const formEn = execM[3] === 'predator' ? ' · Predator' : execM[3] === 'werewolf' ? ' · Werewolf' : '';
+    return fmt(`处决${stage} · ${posZh}${formZh}`, `Execution${stageEn} · ${posEn}${formEn}`);
+  }
+
+  // 2. Step counters & follow-up counters
+  if (stem === 'stepcounterattack' || stem === 'stepcounter_attack') {
+    return fmt('踏步反击攻击', 'Step Counter Attack');
+  }
+  if (stem === 'stepcounterspecial' || stem === 'stepcounter_special') {
+    return fmt('踏步反击 · 特殊派生', 'Step Counter · Special');
+  }
+  if (stem === 'stepcounter_auto_sp') {
+    return fmt('踏步反击 · 自动特殊', 'Step Counter · Auto Special');
+  }
+  const scAutoM = stem.match(/^stepcounter_([blrf])_auto$/);
+  if (scAutoM) {
+    const d = DIR_LABELS[scAutoM[1]!]!;
+    return fmt(`踏步反击 · ${d.zh}（自动）`, `Step Counter · ${d.en} (Auto)`);
+  }
+  const scFollowM = stem.match(/^stepcounter_follow(\d+)$/);
+  if (scFollowM) {
+    return fmt(`踏步反击 · 追击 ${scFollowM[1]} 段`, `Step Counter · Follow-Up ${scFollowM[1]}`);
+  }
+  const scM = stem.match(/^stepcounter_(b|f|l|r|i|inplace|heavy|\d+)$/);
+  if (scM) {
+    const tok = scM[1]!;
+    if (tok === 'heavy') return fmt('踏步反击 · 重击派生', 'Step Counter · Heavy');
+    if (/^\d+$/.test(tok)) return fmt(`踏步反击 ${tok} 段`, `Step Counter ${tok}`);
+    const d = DIR_LABELS[tok]!;
+    return fmt(`踏步反击 · ${d.zh}`, `Step Counter · ${d.en}`);
+  }
+  const fcM = stem.match(/^followcounter_(b|f|l|r|special|sp|\d+)$/);
+  if (fcM) {
+    const tok = fcM[1]!;
+    if (tok === 'special' || tok === 'sp') {
+      return fmt('连携反击 · 特殊派生', 'Follow-Up Counter · Special');
+    }
+    if (/^\d+$/.test(tok)) return fmt(`连携反击 ${tok} 段`, `Follow-Up Counter ${tok}`);
+    const d = DIR_LABELS[tok]!;
+    return fmt(`连携反击 · ${d.zh}`, `Follow-Up Counter · ${d.en}`);
+  }
+
+  // 3. Steps & dodges
+  if (stem === 'step') return fmt('踏步闪避', 'Step Dodge');
+  if (stem === 'stepinplace') return fmt('原地踏步化解', 'In-Place Step Defuse');
+  const spStepM = stem.match(/^specialstep_([bflri])$/);
+  if (spStepM) {
+    const d = DIR_LABELS[spStepM[1]!]!;
+    return fmt(`特殊踏步 · ${d.zh}`, `Special Step · ${d.en}`);
+  }
+  const stepDirM = stem.match(/^step_([bflri])$/);
+  if (stepDirM) {
+    const d = DIR_LABELS[stepDirM[1]!]!;
+    return fmt(
+      stepDirM[1] === 'i' ? '原地踏步/化解' : `踏步闪避 · ${d.zh}`,
+      stepDirM[1] === 'i' ? 'Step Defuse' : `Step Dodge · ${d.en}`,
+    );
+  }
+  const dodgeDirM = stem.match(/^dodge_([bflr])$/);
+  if (dodgeDirM) {
+    const d = DIR_LABELS[dodgeDirM[1]!]!;
+    return fmt(`闪避 · ${d.zh}`, `Dodge · ${d.en}`);
+  }
+
+  // 4. Perfect dodge / parry counter / rush / dash / roll attacks
+  if (stem === 'perfectdodgeattack' || stem === 'perfectdodge_attack') {
+    return fmt('极限闪避反击', 'Perfect Dodge Counter');
+  }
+  if (stem === 'perfectdodgecounter') return fmt('极限闪避反击（派生）', 'Perfect Dodge Counter');
+  if (stem === 'dodgeattack' || stem === 'dodge_attack') return fmt('闪避反击攻击', 'Dodge Attack');
+  if (stem === 'perfectattack') return fmt('精准反击攻击', 'Perfect Counter Attack');
+  if (stem === 'counterattack' || stem === 'counterattacknew') return fmt('招架反击', 'Parry Counter');
+  if (stem === 'specialcounter') return fmt('特殊化解反击', 'Special Counter');
+  if (stem === 'rushattack') return fmt('冲刺攻击', 'Dash Attack');
+  if (stem === 'specialrushattack') return fmt('特殊冲刺攻击', 'Special Dash Attack');
+  if (stem === 'dashattack') return fmt('突进攻击', 'Dash Attack');
+  if (stem === 'rollingattack') return fmt('翻滚攻击', 'Rolling Attack');
+
+  // 5. Chain / Showcase / Test actions
+  if (stem === 'chainin' || stem === 'chaininskill') {
+    return fmt(`入场连携${chainTagZh}`, 'Chain-In Entry');
+  }
+  if (stem === 'chainout') return fmt(`离场连携${chainTagZh}`, 'Chain-Out Exit');
+  if (stem === 'solochainskill') return fmt(`单人奇袭技${chainTagZh}`, 'Solo Chain Skill');
+  if (stem === 'chainskill_rouge' || stem === 'rougechain') {
+    return fmt(`特殊探索奇袭技${chainTagZh}`, 'Special Mode Chain Skill');
+  }
+  if (stem === 'showingskill') return fmt('展示动作（非战斗）', 'Showcase Action (Non-Combat)');
+  if (stem === 'sprintstoptest') return fmt('急停测试动作（内部测试）', 'Sprint Stop (Test Action)');
+  if (stem === 'tps_listenregainammo_reload') return fmt('瞄准补弹（特殊动作）', 'Aim Reload (Special)');
+
+  // 6. Basic attack variants
+  const naFromM = stem.match(/^normalattack(\d+)_from(\d+)$/);
+  if (naFromM) {
+    return fmt(`普攻 ${naFromM[1]} 段（自第 ${naFromM[2]} 段衔接）`, `Basic ${naFromM[1]} (from NA${naFromM[2]})`);
+  }
+  const atkVarM = stem.match(/^attack0?(\d+)(?:_(2|counter|first|light))?$/);
+  if (atkVarM) {
+    const seg = Number(atkVarM[1]);
+    const varTag = atkVarM[2];
+    const sufZh =
+      varTag === '2'
+        ? '（派生二段）'
+        : varTag === 'counter'
+          ? '（反击派生）'
+          : varTag === 'first'
+            ? '（首段起手）'
+            : varTag === 'light'
+              ? '（轻击）'
+              : '';
+    const sufEn =
+      varTag === '2'
+        ? ' (Alt)'
+        : varTag === 'counter'
+          ? ' (Counter)'
+          : varTag === 'first'
+            ? ' (Opener)'
+            : varTag === 'light'
+              ? ' (Light)'
+              : '';
+    return fmt(`普攻 ${seg} 段${sufZh}`, `Basic Attack ${seg}${sufEn}`);
+  }
+  const atkFdM = stem.match(/^attack(\d+)fd$/);
+  if (atkFdM) {
+    return fmt(`普攻 ${atkFdM[1]} 段（强化派生）`, `Basic ${atkFdM[1]} (Enhanced)`);
+  }
+  if (stem === 'attack_hold') return fmt('长按蓄力普攻', 'Hold Basic Attack');
+  if (stem === 'attack_flareskillderived') return fmt('淬火战技派生攻击', 'Quenched Skill Follow-Up');
+
+  // 7. Focus / Charge skills
+  if (stem === 'focusready') return fmt('蓄力起手', 'Focus Ready');
+  if (stem === 'focusreadyn') return fmt('闪避衔接蓄力', 'Focus Ready (Dodge)');
+  if (stem === 'focusready_dodge') return fmt('闪避蓄力射击', 'Dodge Focus Shot');
+  if (stem === 'focusready_perfectdodgeattack') return fmt('极限闪避蓄力反击', 'Perfect Dodge Focus');
+  const frAtkM = stem.match(/^focusready(\d+)_attack(\d+)$/);
+  if (frAtkM) {
+    return fmt(`蓄力派生攻击 ${frAtkM[2]} 段`, `Focus Derived Attack ${frAtkM[2]}`);
+  }
+  if (stem === 'focusskill') return fmt('蓄力重击', 'Focus Heavy');
+  const fcComboM = stem.match(/^focusskill_combo(\d+)$/);
+  if (fcComboM) return fmt(`蓄力连斩 ${fcComboM[1]} 段`, `Focus Combo ${fcComboM[1]}`);
+  const fcQuickM = stem.match(/^focusskill_l(\d+)_quick$/);
+  if (fcQuickM) return fmt(`快速 ${fcQuickM[1]} 阶蓄力炮击`, `Quick L${fcQuickM[1]} Focus Cannon`);
+  if (stem === 'blastattacklow') return fmt('低段蓄力爆轰', 'Low Focus Blast');
+
+  // 8. Skill / Strafe / Stance / Ultimate variants (reusing official Wiki skill group name)
+  if (stem === 'atkself') return fmt(`普攻派生战技${skillTagZh}`, 'NA-Derived Skill');
+  if (stem === 'atk4self') return fmt(`普攻 4 段派生战技${skillTagZh}`, 'NA4-Derived Skill');
+  if (stem === 'self') return fmt(`战技${skillTagZh}`, 'Skill');
+  const selfAtkM = stem.match(/^selfattack(\d+)$/);
+  if (selfAtkM) return fmt(`战技${skillTagZh} ${selfAtkM[1]} 段`, `Skill Strike ${selfAtkM[1]}`);
+  const selfSkAtkM = stem.match(/^selfskill_attack(\d+)$/);
+  if (selfSkAtkM) return fmt(`战技派生普攻 ${selfSkAtkM[1]} 段`, `Skill -> Basic ${selfSkAtkM[1]}`);
+  if (stem === 'selfskill_reload') return fmt(`战技${skillTagZh} · 装填`, 'Skill · Reload');
+  if (stem === 'selfskill_rush') return fmt(`战技${skillTagZh} · 突进`, 'Skill · Rush');
+  if (stem === 'selfskillnewfd') return fmt(`强化战技${skillTagZh}（强化派生）`, 'Enhanced Skill (Alt)');
+  if (stem === 'selfskillprefd') return fmt(`战技预备${skillTagZh}（强化派生）`, 'Skill Prep (Alt)');
+  if (stem === 'e_enhanced') return fmt(`强化战技${skillTagZh}`, 'Enhanced Skill');
+  if (stem === 'e_empty') return fmt(`空槽战技${skillTagZh}`, 'Empty-Gauge Skill');
+  if (stem === 'skill_auto') return fmt(`战技${skillTagZh} · 自动持续`, 'Skill · Auto Channel');
+  if (stem === 'skill_movestop') return fmt(`战技${skillTagZh} · 定点释放`, 'Skill · Stationary');
+  const stickM = stem.match(/^stickattack(\d+)$/);
+  if (stickM) return fmt(`战技${skillTagZh} · 双棍 ${stickM[1]} 段`, `Dual-Baton Strike ${stickM[1]}`);
+  const transM = stem.match(/^transattack(\d+)$/);
+  if (transM) return fmt(`战技${skillTagZh} · 形态斩击 ${transM[1]} 段`, `Form Strike ${transM[1]}`);
+  if (stem === 'strafe') return fmt(`战技${skillTagZh} · 连射`, 'Skill · Strafe');
+  const strafeNumM = stem.match(/^strafe_(\d+)$/);
+  if (strafeNumM) return fmt(`战技${skillTagZh} · 连射 ${strafeNumM[1]} 段`, `Skill · Strafe ${strafeNumM[1]}`);
+  if (stem === 'strafe_revolver_special') return fmt(`战技${skillTagZh} · 左轮特射`, 'Skill · Special Revolver');
+  if (stem === 'ultimate2_auto') return fmt(`二段爆发${ultTagZh} · 自动触发`, 'Ultimate II · Auto');
+
+  // 9. Clean category fallback (guaranteed Chinese text, never raw English-only slug)
+  const cls = SKILL_TYPE_CLASS_LABELS[primarySkillType] ?? SKILL_TYPE_CLASS_LABELS.SkillType_None!;
+  const cleanEn = stem.replace(/_/g, ' ');
+  return fmt(`${cls.zh} · ${cleanEn}`, `${cls.en} · ${cleanEn}`);
 }
 
 interface RawWikiChar {
   id: number;
   names?: Partial<Record<Locale, string>>;
   avatar?: string | null;
+  skills?: {
+    skill_type?: number;
+    name?: Partial<Record<Locale, string>>;
+    type_names?: Partial<Record<Locale, string>>;
+    brief_intro?: Partial<Record<Locale, string>>;
+    intro?: Partial<Record<Locale, string>>;
+  }[];
+  persona?: {
+    point?: number;
+    names?: Partial<Record<Locale, string>>;
+    descriptions?: Partial<Record<Locale, string>>;
+  }[];
 }
 
 interface RawWikiMotive {
   ID: number;
   Rare: number;
   Name?: Partial<Record<Locale, string>>;
+  MaxBreakLevel?: number;
+  MaxRefineLevel?: number;
+  AllowedRefineLevels?: readonly number[];
+  BaseStats?: Readonly<Record<string, number>>;
+  Effects?: readonly {
+    RefineLevel?: number;
+    EffectName?: Partial<Record<Locale, string>>;
+    EffectDescriptionFilled?: Partial<Record<Locale, string>>;
+  }[];
 }
 
 interface RawWikiEnemy {
@@ -696,6 +1040,21 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
     ) as CharacterCombatShard;
     const wikiChar = charById.get(cid);
     const actionTypeBySlug = new Map(shard.actions.map((a) => [a.slug, a.primarySkillType]));
+    const wikiSkillsByType = new Map(
+      (wikiChar?.skills ?? [])
+        .filter((sk) => typeof sk.skill_type === 'number')
+        .map((sk) => [sk.skill_type!, sk]),
+    );
+    const officialNames: CharOfficialSkillNames = {
+      basicZh: wikiSkillsByType.get(1)?.name?.zh?.trim(),
+      basicEn: wikiSkillsByType.get(1)?.name?.en?.trim(),
+      skillZh: wikiSkillsByType.get(2)?.name?.zh?.trim(),
+      skillEn: wikiSkillsByType.get(2)?.name?.en?.trim(),
+      ultZh: wikiSkillsByType.get(3)?.name?.zh?.trim(),
+      ultEn: wikiSkillsByType.get(3)?.name?.en?.trim(),
+      chainZh: wikiSkillsByType.get(4)?.name?.zh?.trim(),
+      chainEn: wikiSkillsByType.get(4)?.name?.en?.trim(),
+    };
 
     const seenSkill = new Set<string>();
     const skills: SimSkillOption[] = [];
@@ -703,17 +1062,18 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
       if (seenSkill.has(cmd.skillId)) continue;
       seenSkill.add(cmd.skillId);
       if (/forstory|rogue/i.test(cmd.actionSlug)) continue;
+      const primaryType = actionTypeBySlug.get(cmd.actionSlug) ?? 'SkillType_BaseAttack';
       skills.push({
         skillId: cmd.skillId,
         actionSlug: cmd.actionSlug,
         group: cmd.group,
-        primarySkillType: actionTypeBySlug.get(cmd.actionSlug) ?? 'BasicAttack',
+        primarySkillType: primaryType,
         resType: cmd.resType ?? '',
         resCount: cmd.resCount ?? 0,
         needTag: cmd.needTag ?? null,
         defaultTrigger:
           cmd.trigger === 'Hold' || cmd.trigger === 'Released' ? cmd.trigger : 'Pressed',
-        labels: labelForActionSlug(cmd.actionSlug, cmd.skillId),
+        labels: labelForActionSlug(cmd.actionSlug, cmd.skillId, primaryType, officialNames),
       });
     }
     skills.sort((a, b) => a.skillId.localeCompare(b.skillId));
@@ -722,13 +1082,84 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
     for (const mid of shard.motiveIds) {
       const m = motiveById.get(mid);
       if (!m) continue;
+      const coreM = corePack.motives?.[String(mid)];
+      const maxBreakLevel = coreM?.maxBreakLevel ?? m.MaxBreakLevel ?? 7;
+      const maxRefineLevel = coreM?.maxRefineLevel ?? m.MaxRefineLevel ?? 5;
+      const subAttrs: SimMotiveSubAttrOption[] = (coreM?.subAttrs ?? []).map((sa) => {
+        const lbl = resolveAttrLabel(sa.type);
+        return {
+          attr: sa.type,
+          nameZh: lbl.zh,
+          nameEn: lbl.en,
+          value: sa.value,
+          isFlat: lbl.isFlat,
+        };
+      });
+      const effectsByRefine: Record<string, SimMotiveEffectOption> = {};
+      for (const ef of m.Effects ?? []) {
+        const rlv = Number(ef.RefineLevel ?? 0);
+        if (!Number.isInteger(rlv) || rlv < 1 || rlv > maxRefineLevel) continue;
+        const nZh = ef.EffectName?.zh?.trim() ?? '';
+        const nEn = ef.EffectName?.en?.trim() || nZh;
+        const dZh = ef.EffectDescriptionFilled?.zh?.trim() ?? '';
+        const dEn = ef.EffectDescriptionFilled?.en?.trim() || dZh;
+        if (nZh || dZh) {
+          effectsByRefine[String(rlv)] = { nameZh: nZh, nameEn: nEn, descZh: dZh, descEn: dEn };
+        }
+      }
       motiveOpts.push({
         motiveId: m.ID,
         rarity: m.Rare,
         names: toLocaleMap(m.Name, `Motive #${m.ID}`),
+        maxBreakLevel,
+        maxRefineLevel,
+        baseAtk: coreM?.baseAtk ?? m.BaseStats?.ATK ?? 0,
+        baseMaxHp: coreM?.baseMaxHp ?? m.BaseStats?.MAXHP ?? 0,
+        subAttrs,
+        refineScales: coreM?.refineScales ?? [],
+        affixByRefine: coreM?.affixByRefine ?? {},
+        ...(Object.keys(effectsByRefine).length > 0 ? { effectsByRefine } : {}),
       });
     }
-    motiveOpts.sort((a, b) => b.rarity - a.rarity || a.motiveId - b.motiveId);
+    // Annotate same-name motives that have identical simulation stats & affixes in this build (B02)
+    const motiveSigKey = (opt: SimMotiveOption): string =>
+      JSON.stringify({
+        zh: opt.names.zh,
+        maxBreak: opt.maxBreakLevel,
+        maxRefine: opt.maxRefineLevel,
+        atk: opt.baseAtk,
+        hp: opt.baseMaxHp,
+        sub: opt.subAttrs.map((sa) => [sa.attr, sa.value]),
+        rs: opt.refineScales,
+        ax: opt.affixByRefine,
+      });
+    const bySig = new Map<string, number[]>();
+    for (const opt of motiveOpts) {
+      const k = motiveSigKey(opt);
+      const list = bySig.get(k) ?? [];
+      list.push(opt.motiveId);
+      bySig.set(k, list);
+    }
+    const annotatedMotives: SimMotiveOption[] = motiveOpts
+      .map((opt) => {
+        const peers = (bySig.get(motiveSigKey(opt)) ?? []).filter((id) => id !== opt.motiveId);
+        return peers.length > 0 ? { ...opt, sameEffectPeerIds: peers } : opt;
+      })
+      .sort((a, b) => b.rarity - a.rarity || a.motiveId - b.motiveId);
+
+    const rawPassive = (wikiChar?.skills ?? []).find((sk) => sk.skill_type === 6);
+    const passiveSkillName = rawPassive?.name
+      ? toLocaleMap(rawPassive.name, rawPassive.type_names?.zh ?? '被动技能')
+      : null;
+    const passiveDescZh = stripRichTags(rawPassive?.intro?.zh ?? rawPassive?.brief_intro?.zh);
+    const passiveDescEn = stripRichTags(
+      rawPassive?.intro?.en ?? rawPassive?.brief_intro?.en ?? passiveDescZh,
+    );
+    const personaByPoint = new Map(
+      (wikiChar?.persona ?? [])
+        .filter((p) => typeof p.point === 'number')
+        .map((p) => [p.point!, p]),
+    );
 
     const reg = manifest.fidelityRegistry[cid];
     const fidelity: FidelityTier =
@@ -737,6 +1168,46 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
       typeof reg === 'object' && reg !== null && typeof reg.whitelisted === 'boolean'
         ? reg.whitelisted
         : fidelity === 'customizer_implemented' || fidelity === 'data_only_verified';
+
+    const talentAttrNodes: SimTalentAttrNodeOption[] = (shard.talentAttrNodes ?? []).map((tn) => {
+      const lbl = resolveAttrLabel(tn.attr);
+      return {
+        nodeId: tn.nodeId,
+        unlockLevel: tn.unlockLevel,
+        parentIds: tn.parentIds ?? [],
+        attr: tn.attr,
+        nameZh: lbl.zh,
+        nameEn: lbl.en,
+        value: tn.value,
+        isFlat: Boolean(tn.isFlat || lbl.isFlat),
+      };
+    });
+
+    const constellationTiers: SimConstellationTierOption[] = (shard.constellationTiers ?? []).map(
+      (ct) => {
+        const pInfo = personaByPoint.get(ct.tier);
+        const nameZh = pInfo?.names?.zh?.trim() ?? '';
+        const nameEn = pInfo?.names?.en?.trim() || nameZh;
+        const descZh = stripRichTags(pInfo?.descriptions?.zh);
+        const descEn = stripRichTags(pInfo?.descriptions?.en) || descZh;
+        return {
+          tier: ct.tier,
+          ...(nameZh ? { nameZh, nameEn } : {}),
+          ...(descZh ? { descZh, descEn } : {}),
+          attributes: (ct.attributes ?? []).map((pa) => {
+            const lbl = resolveAttrLabel(pa.attr);
+            return {
+              attr: pa.attr,
+              nameZh: lbl.zh,
+              nameEn: lbl.en,
+              value: pa.value,
+              isFlat: Boolean(pa.isFlat || lbl.isFlat),
+            };
+          }),
+          affixIds: ct.affixIds ?? [],
+        };
+      },
+    );
 
     charEntries.push({
       characterId: cid,
@@ -747,7 +1218,12 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
       fidelity,
       whitelisted,
       skills,
-      motives: motiveOpts,
+      motives: annotatedMotives,
+      passiveSkillName,
+      ...(passiveDescZh ? { passiveDescZh, passiveDescEn } : {}),
+      passiveAffixIds: shard.passiveAffixIds ?? [],
+      talentAttrNodes,
+      constellationTiers,
     });
   }
   charEntries.sort((a, b) => Number(a.characterId) - Number(b.characterId));
@@ -768,6 +1244,10 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
       isCustomDummy,
       monsterType: shard.monsterType ?? (isCustomDummy ? 'Dummy' : 'Normal'),
       isBoss: Boolean(shard.isBoss),
+      growthTableId: shard.growthTableId ?? null,
+      baseStats: shard.baseStats,
+      resonanceResBp: shard.resonanceResBp ?? 0,
+      unStunDamSubRateBp: shard.unStunDamSubRateBp ?? 0,
       baseTenacity: shard.baseTenacity,
       elementResistancesBp: shard.elementResistancesBp,
       maxStun: shard.stunConfig?.maxStun ?? 0,
@@ -1122,6 +1602,11 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
         zh: zhParts.slice(0, 2).join(' · '),
         en: enParts.slice(0, 2).join(' · '),
       };
+    }
+  }
+  for (const [bid, lbl] of Object.entries(MARKER_BUFF_LABELS)) {
+    if (!buffLabels[bid]) {
+      buffLabels[bid] = lbl;
     }
   }
 

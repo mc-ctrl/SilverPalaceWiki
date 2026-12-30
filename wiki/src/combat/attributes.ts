@@ -513,6 +513,7 @@ export interface CuratedMotiveDef {
   readonly id: number;
   readonly rarity: number;
   readonly maxBreakLevel: number;
+  readonly maxRefineLevel?: number;
   readonly baseMaxHp: number;
   readonly baseAtk: number;
   readonly subAttrs: readonly { readonly type: string; readonly value: number }[];
@@ -727,29 +728,107 @@ export function getValidCharBreakLevels(level: number): readonly number[] {
 }
 
 /**
- * Valid breakthrough (ascension) tiers for a given Motive level (1..80),
- * matching `core.motiveLevelGrowth` (includes break 7 at Lv.80).
+ * Max base active skill level reachable at a given character breakthrough tier (0..6).
+ * Matches talentskillcontenttable across all 21 characters (init 1 + upgrades requiring break 2..6).
  */
-export function getValidMotiveBreakLevels(level: number): readonly number[] {
-  const lv = Math.max(1, Math.min(80, Math.trunc(level)));
-  if (lv === 80) return [6, 7];
-  return getValidCharBreakLevels(lv);
+export function getMaxReachableSkillLevelForBreak(breakLevel: number): number {
+  const b = Math.trunc(breakLevel);
+  if (b <= 1) return 1;
+  if (b === 2) return 3;
+  if (b === 3) return 5;
+  if (b === 4) return 7;
+  if (b === 5) return 9;
+  return 10;
 }
 
 /**
- * Clamps a breakthrough level to the closest valid tier for the target level.
+ * Valid breakthrough (ascension) tiers for a given Motive level (1..80),
+ * intersected with the motive's own `maxBreakLevel` (e.g. 6 for deep motives 12042004 / 12044008).
+ */
+export function getValidMotiveBreakLevels(
+  level: number,
+  maxBreakLevel: number = 7,
+): readonly number[] {
+  const lv = Math.max(1, Math.min(80, Math.trunc(level)));
+  const cap = Math.max(0, Math.min(7, Math.trunc(maxBreakLevel)));
+  const base = lv === 80 ? [6, 7] : getValidCharBreakLevels(lv);
+  const filtered = base.filter((b) => b <= cap);
+  return filtered.length > 0 ? filtered : [Math.min(cap, base[0]!)];
+}
+
+/**
+ * Valid refine tiers for a motive given its `maxRefineLevel` (1 for deep motives, 1..5 otherwise).
+ */
+export function getValidMotiveRefineLevels(maxRefineLevel: number = 5): readonly number[] {
+  const cap = Math.max(1, Math.min(5, Math.trunc(maxRefineLevel)));
+  const out: number[] = [];
+  for (let i = 1; i <= cap; i++) out.push(i);
+  return out;
+}
+
+/**
+ * Clamps a breakthrough level to the closest valid tier for the target level (and optional maxBreakLevel).
  */
 export function clampBreakLevelForLevel(
   level: number,
   breakLevel: number,
   kind: 'character' | 'motive',
+  maxBreakLevel?: number,
 ): number {
-  const valid = kind === 'motive' ? getValidMotiveBreakLevels(level) : getValidCharBreakLevels(level);
+  const valid =
+    kind === 'motive'
+      ? getValidMotiveBreakLevels(level, maxBreakLevel)
+      : getValidCharBreakLevels(level);
   const cur = Math.trunc(breakLevel);
   if (valid.includes(cur)) return cur;
   const minB = valid[0]!;
   const maxB = valid[valid.length - 1]!;
   return cur < minB ? minB : maxB;
+}
+
+const ENEMY_FP_SCALE = 10_000n;
+const ENEMY_FP_MIN = -21_474_836_480_000n;
+const ENEMY_FP_MAX = 21_474_836_470_000n;
+
+function clampEnemyFp(v: bigint): bigint {
+  return v < ENEMY_FP_MIN ? ENEMY_FP_MIN : v > ENEMY_FP_MAX ? ENEMY_FP_MAX : v;
+}
+
+/**
+ * Exact engine fixed-point enemy HP/ATK/DEF level growth (mirrors src/data/enemyStats.ts bit-for-bit).
+ */
+export function deriveEnemyGrowthStats(
+  baseStats: Readonly<Record<string, number>>,
+  growthTable: readonly (readonly [level: number, hpBp: number, atkBp: number, defBp: number])[] | undefined,
+  level: number,
+): { readonly hp: number; readonly atk: number; readonly def: number } | null {
+  if (!growthTable || growthTable.length === 0) return null;
+  const lv = Math.trunc(level);
+  const row = growthTable.find((r) => r[0] === lv);
+  if (!row) return null;
+  const baseHp = baseStats['HP'];
+  const baseAtk = baseStats['ATK'];
+  const baseDef = baseStats['DEF'];
+  if (
+    typeof baseHp !== 'number' ||
+    typeof baseAtk !== 'number' ||
+    typeof baseDef !== 'number' ||
+    !Number.isFinite(baseHp) ||
+    !Number.isFinite(baseAtk) ||
+    !Number.isFinite(baseDef)
+  ) {
+    return null;
+  }
+  const scaleOne = (base: number, bp: number): number => {
+    const fp0 = BigInt(Math.round(base)) * ENEMY_FP_SCALE;
+    const fp1 = clampEnemyFp((fp0 * BigInt(Math.round(bp))) / ENEMY_FP_SCALE);
+    return Number(fp1) / 10_000;
+  };
+  return {
+    hp: scaleOne(baseHp, row[1]),
+    atk: scaleOne(baseAtk, row[2]),
+    def: scaleOne(baseDef, row[3]),
+  };
 }
 
 export function applyEquipmentStatToGraph(
@@ -982,12 +1061,207 @@ export function buildAutoWearEquipment(
   return { main, subs };
 }
 
+export interface CharacterTalentAttrNodeDef {
+  readonly nodeId: number;
+  readonly unlockLevel: number;
+  readonly parentIds?: readonly number[];
+  readonly attr: string;
+  readonly value: number;
+  readonly isFlat?: boolean;
+}
+
+export interface CharacterConstellationAttrDef {
+  readonly attr: string;
+  readonly value: number;
+  readonly isFlat?: boolean;
+}
+
+export interface CharacterConstellationTierDef {
+  readonly tier: number;
+  readonly attributes?: readonly CharacterConstellationAttrDef[];
+  readonly affixIds?: readonly string[];
+}
+
+export type TalentNodeLockReason =
+  | { readonly kind: 'level'; readonly requiredLevel: number; readonly currentLevel: number }
+  | { readonly kind: 'parent_attr'; readonly parentNodeId: number }
+  | { readonly kind: 'parent_passive'; readonly parentNodeId: number };
+
+export interface TalentAttrBonusSummaryEntry {
+  readonly attr: string;
+  readonly totalValue: number;
+  readonly isFlat: boolean;
+  readonly count: number;
+}
+
+export interface ConstellationPermanentAttrEntry {
+  readonly tier: number;
+  readonly attr: string;
+  readonly value: number;
+  readonly isFlat: boolean;
+}
+
+/**
+ * Computes unmet level / prerequisite reasons for a single attribute talent node.
+ */
+export function getTalentNodeLockReasons(
+  node: CharacterTalentAttrNodeDef,
+  allNodes: readonly CharacterTalentAttrNodeDef[],
+  level: number,
+  selectedIds: ReadonlySet<number>,
+  opts?: { readonly passiveUnlocked?: boolean },
+): TalentNodeLockReason[] {
+  const reasons: TalentNodeLockReason[] = [];
+  if (level < node.unlockLevel) {
+    reasons.push({ kind: 'level', requiredLevel: node.unlockLevel, currentLevel: level });
+  }
+  const attrNodeIds = new Set(allNodes.map((n) => n.nodeId));
+  for (const pid of node.parentIds ?? []) {
+    if (attrNodeIds.has(pid)) {
+      if (!selectedIds.has(pid)) {
+        reasons.push({ kind: 'parent_attr', parentNodeId: pid });
+      }
+    } else if (opts?.passiveUnlocked === false) {
+      reasons.push({ kind: 'parent_passive', parentNodeId: pid });
+    }
+  }
+  return reasons;
+}
+
+/**
+ * Returns all attribute talent node IDs currently unlockable at `level` (transitive over parents).
+ */
+export function getUnlockableTalentNodeIds(
+  nodes: readonly CharacterTalentAttrNodeDef[],
+  level: number,
+  opts?: { readonly passiveUnlocked?: boolean },
+): number[] {
+  const unlocked = new Set<number>();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const node of nodes) {
+      if (unlocked.has(node.nodeId)) continue;
+      if (getTalentNodeLockReasons(node, nodes, level, unlocked, opts).length === 0) {
+        unlocked.add(node.nodeId);
+        changed = true;
+      }
+    }
+  }
+  return Array.from(unlocked).sort((a, b) => a - b);
+}
+
+/**
+ * Previews and computes cascading talent node removals when unchecking a parent node,
+ * lowering character level, or disabling passive prerequisite node 5.
+ */
+export function getCascadeRemovedTalentNodes(
+  nodes: readonly CharacterTalentAttrNodeDef[],
+  selectedIds: readonly number[],
+  action:
+    | { readonly kind: 'uncheck'; readonly nodeId: number; readonly level: number; readonly passiveUnlocked?: boolean }
+    | { readonly kind: 'level'; readonly nextLevel: number; readonly passiveUnlocked?: boolean }
+    | { readonly kind: 'passive'; readonly level: number; readonly passiveUnlocked: boolean },
+): { readonly remaining: number[]; readonly removed: number[] } {
+  const nodeById = new Map(nodes.map((n) => [n.nodeId, n]));
+  const original = Array.from(new Set(selectedIds)).filter((id) => nodeById.has(id));
+  const remaining = new Set<number>(original);
+  const effLevel = action.kind === 'level' ? action.nextLevel : action.level;
+  const effPassive = action.passiveUnlocked !== false;
+
+  if (action.kind === 'uncheck') {
+    remaining.delete(action.nodeId);
+  }
+
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const nid of Array.from(remaining)) {
+      const node = nodeById.get(nid)!;
+      if (
+        getTalentNodeLockReasons(node, nodes, effLevel, remaining, { passiveUnlocked: effPassive })
+          .length > 0
+      ) {
+        remaining.delete(nid);
+        changed = true;
+      }
+    }
+  }
+
+  const removed = original.filter((id) => !remaining.has(id)).sort((a, b) => a - b);
+  return {
+    remaining: Array.from(remaining).sort((a, b) => a - b),
+    removed,
+  };
+}
+
+/**
+ * Aggregates selected attribute talent nodes by attribute key (for live UI summary only; never persisted).
+ */
+export function summarizeTalentAttrBonuses(
+  nodes: readonly CharacterTalentAttrNodeDef[],
+  selectedIds: readonly number[] | undefined,
+): TalentAttrBonusSummaryEntry[] {
+  if (!selectedIds || selectedIds.length === 0) return [];
+  const selected = new Set(selectedIds);
+  const byAttr = new Map<string, { totalValue: number; isFlat: boolean; count: number }>();
+  for (const node of nodes) {
+    if (!selected.has(node.nodeId)) continue;
+    const prev = byAttr.get(node.attr);
+    if (prev) {
+      prev.totalValue += node.value;
+      prev.count += 1;
+    } else {
+      byAttr.set(node.attr, {
+        totalValue: node.value,
+        isFlat: Boolean(node.isFlat),
+        count: 1,
+      });
+    }
+  }
+  return Array.from(byAttr.entries()).map(([attr, rec]) => ({
+    attr,
+    totalValue: rec.totalValue,
+    isFlat: rec.isFlat,
+    count: rec.count,
+  }));
+}
+
+/**
+ * Collects all permanent static attributes unlocked up to `constellation` tier (additive across unlocked tiers).
+ */
+export function collectActiveConstellationPermanentAttrs(
+  constellationTiers: readonly CharacterConstellationTierDef[] | undefined,
+  constellation: number,
+): ConstellationPermanentAttrEntry[] {
+  if (!constellationTiers || constellation <= 0) return [];
+  const out: ConstellationPermanentAttrEntry[] = [];
+  for (const tierDef of constellationTiers) {
+    if (tierDef.tier < 1 || tierDef.tier > constellation || !tierDef.attributes) continue;
+    for (const a of tierDef.attributes) {
+      out.push({
+        tier: tierDef.tier,
+        attr: a.attr,
+        value: a.value,
+        isFlat: Boolean(a.isFlat),
+      });
+    }
+  }
+  return out;
+}
+
 export interface BuildCharacterGraphInput {
   readonly bounds?: Readonly<Record<string, { min: number; max: number; isPermyriad: boolean }>>;
   readonly baseStats: Readonly<Record<string, number>>;
   readonly level: number;
   readonly breakLevel: number;
   readonly charGrowthTable: readonly CharacterLevelGrowthRow[];
+  /** Attribute talent definitions from character shard + selected node IDs (nodes 6..17). */
+  readonly talentAttrNodes?: readonly CharacterTalentAttrNodeDef[];
+  readonly selectedTalentNodes?: readonly number[];
+  /** Current constellation tier (0..6) + per-tier permanent attribute definitions from character shard. */
+  readonly constellation?: number;
+  readonly constellationTiers?: readonly CharacterConstellationTierDef[];
   readonly motive?: {
     readonly def: CuratedMotiveDef;
     readonly level: number;
@@ -1094,6 +1368,25 @@ export function buildCharacterAttributeGraph(input: BuildCharacterGraphInput): A
   for (const [k, v] of Object.entries(input.baseStats)) {
     if (CORE_SCALED_ATTRS.has(k)) continue;
     graph.addDirectRateBp(k, Math.trunc(v));
+  }
+
+  // Attribute talent nodes (nodes 6..17: pctOut for ATK/MAXHP/DEF, direct rates, and flat Break Exploit points)
+  if (input.talentAttrNodes && input.selectedTalentNodes && input.selectedTalentNodes.length > 0) {
+    const selectedSet = new Set(input.selectedTalentNodes);
+    for (const node of input.talentAttrNodes) {
+      if (!selectedSet.has(node.nodeId)) continue;
+      applyEquipmentStatToGraph(graph, node.attr, node.value);
+    }
+  }
+
+  // Permanent static constellation attributes (e.g. Rex C2/C6 Resonance PEN, Cynthia C2 Liquid Absorb / C4 Ult DMG)
+  if (input.constellationTiers && input.constellation && input.constellation > 0) {
+    for (const entry of collectActiveConstellationPermanentAttrs(
+      input.constellationTiers,
+      input.constellation,
+    )) {
+      applyEquipmentStatToGraph(graph, entry.attr, entry.value);
+    }
   }
 
   // Full M3a equipment contributions (1 MainEquipment + 4 SubEquipment + Enchants + custom sub-stats)

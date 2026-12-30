@@ -5,16 +5,31 @@
  * and lazily queries the Worker RingBuffer (`GET_EVENT_DETAIL`) on row click.
  */
 
+import { Fragment } from 'preact';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import {
   DAMAGE_ROUTE,
+  RNG_MODE,
   SIM_EVENT_KIND,
   type CompactEventRow,
   type DamageBreakdown,
-  type ResonanceProcRecord,
 } from '../../combat/index.ts';
 import type { CombatSimEntityCatalog } from '../../data/combatSimCatalog';
 import { OptimizerPanel } from './OptimizerPanel';
+import {
+  buildRejectionGuidance,
+  formatActorDisplayName,
+  formatAttackSourceLabel,
+  formatEventKindLabel,
+  formatEventOutcomeHuman,
+  formatSimulationWarningHuman,
+  formatSkillDisplayName,
+  formatSourceAttrLabel,
+  formatTargetDisplayName,
+  formatTraceDiffHuman,
+  formatValidationIssueHuman,
+  type FormatterContext,
+} from './eventFormatters';
 import type { AnalyticsPanelTab, CombatWorkbenchStore, EventFilterKind } from './store';
 
 interface Props {
@@ -72,64 +87,6 @@ function formatTierSubNote(
   return parts.length > 0 ? parts.join(' / ') : null;
 }
 
-const EVENT_KIND_LABELS: Readonly<Record<string, { readonly zh: string; readonly en: string }>> = {
-  [SIM_EVENT_KIND.InputReleased]: { zh: '输入触发', en: 'Input' },
-  [SIM_EVENT_KIND.CommandAccepted]: { zh: '指令受理', en: 'Cmd Accepted' },
-  [SIM_EVENT_KIND.CommandRejected]: { zh: '指令拒绝', en: 'Cmd Rejected' },
-  [SIM_EVENT_KIND.CommandSkippedParentFailed]: { zh: '前序失败跳过', en: 'Cmd Skipped' },
-  [SIM_EVENT_KIND.MoveCancelAccepted]: { zh: '取消帧衔接', en: 'Cancel Link' },
-  [SIM_EVENT_KIND.CastStart]: { zh: '招式起手', en: 'Cast Start' },
-  [SIM_EVENT_KIND.StateEnter]: { zh: '状态进入', en: 'State Enter' },
-  [SIM_EVENT_KIND.StateTransition]: { zh: '状态切换', en: 'State Switch' },
-  [SIM_EVENT_KIND.CastExit]: { zh: '招式收尾', en: 'Cast End' },
-  [SIM_EVENT_KIND.TaskStart]: { zh: '动作段开始', en: 'Task Start' },
-  [SIM_EVENT_KIND.TaskEnd]: { zh: '动作段结束', en: 'Task End' },
-  [SIM_EVENT_KIND.HitContact]: { zh: '命中接触', en: 'Hit Contact' },
-  [SIM_EVENT_KIND.DamageSettled]: { zh: '伤害结算', en: 'Damage Settled' },
-  [SIM_EVENT_KIND.HitStopApplied]: { zh: '命中顿帧', en: 'HitStop' },
-  [SIM_EVENT_KIND.CustomizerAttack]: { zh: '衍生攻击', en: 'Extra Attack' },
-  [SIM_EVENT_KIND.CustomizerEffect]: { zh: '机制效果', en: 'Kit Effect' },
-  [SIM_EVENT_KIND.CooldownStart]: { zh: '进入冷却', en: 'CD Start' },
-  [SIM_EVENT_KIND.ResourceConsumed]: { zh: '消耗资源', en: 'Resource Used' },
-  [SIM_EVENT_KIND.BuffAcquired]: { zh: '施加状态', en: 'Buff Applied' },
-  [SIM_EVENT_KIND.BuffExpired]: { zh: '状态到期', en: 'Buff Expired' },
-  [SIM_EVENT_KIND.BuffRemoved]: { zh: '状态移除', en: 'Buff Removed' },
-  [SIM_EVENT_KIND.BuffPausedBg]: { zh: '后台暂停', en: 'Buff Paused' },
-  [SIM_EVENT_KIND.BuffResumedFg]: { zh: '前台恢复', en: 'Buff Resumed' },
-  [SIM_EVENT_KIND.BuffDotTick]: { zh: '持续跳伤', en: 'DoT Tick' },
-  [SIM_EVENT_KIND.AffixTriggered]: { zh: '词缀触发', en: 'Affix Trigger' },
-  [SIM_EVENT_KIND.BonusAttackApplied]: { zh: '协同追击', en: 'Bonus Attack' },
-  [SIM_EVENT_KIND.CharacterSwitch]: { zh: '角色切换', en: 'Char Switch' },
-  [SIM_EVENT_KIND.SwitchRejected]: { zh: '切人拒绝', en: 'Switch Rejected' },
-  [SIM_EVENT_KIND.CoaxialTriggered]: { zh: '合轴续播', en: 'Coaxial Cast' },
-  [SIM_EVENT_KIND.TeamShieldApplied]: { zh: '团队护盾', en: 'Team Shield' },
-  [SIM_EVENT_KIND.ShieldExpired]: { zh: '护盾消散', en: 'Shield Expired' },
-  [SIM_EVENT_KIND.UltimateTimeStopStart]: { zh: '爆发时停起', en: 'Ult TimeStop' },
-  [SIM_EVENT_KIND.UltimateTimeStopEnd]: { zh: '爆发时停止', en: 'Ult Resume' },
-  [SIM_EVENT_KIND.EnemyCastStart]: { zh: '敌招起手', en: 'Enemy Cast' },
-  [SIM_EVENT_KIND.EnemyWarningStart]: { zh: '黄光预警', en: 'Enemy Warning' },
-  [SIM_EVENT_KIND.EnemyWarningEnd]: { zh: '预警结束', en: 'Warning End' },
-  [SIM_EVENT_KIND.EnemyHitContact]: { zh: '敌招命中', en: 'Enemy Hit' },
-  [SIM_EVENT_KIND.EnemyCastEnd]: { zh: '敌招结束', en: 'Enemy Cast End' },
-  [SIM_EVENT_KIND.EnemyWeakEnter]: { zh: '破韧虚弱', en: 'Weak Enter' },
-  [SIM_EVENT_KIND.EnemyWeakExit]: { zh: '虚弱恢复', en: 'Weak Exit' },
-  [SIM_EVENT_KIND.EnemyPoiseWindow]: { zh: '破招窗口', en: 'Poise Window' },
-  [SIM_EVENT_KIND.PlayerDefenseReaction]: { zh: '防御反制', en: 'Defense React' },
-  [SIM_EVENT_KIND.PlayerDamageTaken]: { zh: '角色受击', en: 'Damage Taken' },
-  [SIM_EVENT_KIND.ResonanceStrike]: { zh: '谐振打击', en: 'Resonance Hit' },
-  [SIM_EVENT_KIND.AbnormalFinalState]: { zh: '谐振终态', en: 'Resonance End' },
-};
-
-function formatEventKind(kind: string, isZh: boolean): string {
-  const entry = EVENT_KIND_LABELS[kind];
-  if (entry) return isZh ? entry.zh : entry.en;
-  return kind
-    .toLowerCase()
-    .split('_')
-    .map((w) => (w ? w[0]!.toUpperCase() + w.slice(1) : ''))
-    .join(' ');
-}
-
 const ROW_HEIGHT = 34;
 const VIEWPORT_ROWS = 10;
 const OVERSCAN = 4;
@@ -138,6 +95,7 @@ export function AnalyticsPanel({ store, catalog }: Props) {
   const [scrollTop, setScrollTop] = useState(0);
   const [selectedResProcId, setSelectedResProcId] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const resExpandBtnRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
 
   const s = store.strings.value;
   const res = store.runResult.value;
@@ -235,6 +193,15 @@ export function AnalyticsPanel({ store, catalog }: Props) {
 
   if (!res) return null;
 
+  const sc = store.scenario.value;
+  const fmtCtx: FormatterContext = {
+    locale,
+    strings: s,
+    catalog,
+    scenario: sc,
+    timeline: res.timeline ?? null,
+  };
+
   if (res.status !== 'ok') {
     const lastValid = store.lastValidRunResult.value;
     const lastValidRev = store.lastValidScenarioRevision.value;
@@ -250,9 +217,14 @@ export function AnalyticsPanel({ store, catalog }: Props) {
           <p>{s.invalidScenarioHint}</p>
           <ul class="csim-dsl-diag" data-testid="invalid-scenario-issues">
             {res.issues.map((iss, idx) => (
-              <li key={`${iss.code}-${iss.path ?? ''}-${idx}`} class="csim-mono">
-                {iss.path && <strong>{iss.path}</strong>}{' '}
-                <span>[{iss.code}]</span> {iss.message}
+              <li key={`${iss.code}-${iss.path ?? ''}-${idx}`}>
+                <span>{formatValidationIssueHuman(iss, fmtCtx)}</span>
+                <details class="csim-tech-details">
+                  <summary class="csim-subtext csim-muted">{s.detailTechDetails}</summary>
+                  <span class="csim-mono csim-subtext">
+                    {iss.path ? `${iss.path} · ` : ''}[{iss.code}] {iss.message}
+                  </span>
+                </details>
               </li>
             ))}
           </ul>
@@ -300,25 +272,58 @@ export function AnalyticsPanel({ store, catalog }: Props) {
     m.lastActivityWorldMs && m.lastActivityWorldMs > 0
       ? m.totalPopupDamage / (m.lastActivityWorldMs / 1000)
       : m.dps;
-  const showDetailDrawer = activeTab === 'ledger' || activeTab === 'resonance';
+  const showDetailDrawer = activeTab === 'ledger';
+  const HEADER_HEIGHT = 30;
   const totalHeight = filteredRows.length * ROW_HEIGHT;
-  const startIdx = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
+  const startIdx = Math.max(0, Math.floor(Math.max(0, scrollTop - HEADER_HEIGHT) / ROW_HEIGHT) - OVERSCAN);
   const endIdx = Math.min(filteredRows.length, startIdx + VIEWPORT_ROWS + OVERSCAN * 2);
   const visibleRows = filteredRows.slice(startIdx, endIdx);
+
+  const jumpToEventSeq = (targetSeq: number) => {
+    setActiveTab('ledger');
+    store.eventFilter.value = 'all';
+    const rowIdx = res.eventRows.findIndex((r) => r.seq === targetSeq);
+    if (rowIdx >= 0) {
+      const nextTop = Math.max(0, rowIdx * ROW_HEIGHT);
+      setScrollTop(nextTop);
+      if (typeof requestAnimationFrame !== 'undefined') {
+        requestAnimationFrame(() => {
+          if (scrollRef.current) scrollRef.current.scrollTop = nextTop;
+        });
+      }
+    }
+    void store.selectEvent(targetSeq);
+  };
+
+  const applyLegalFrameJump = (commandId: string, nextFrame: number) => {
+    store.updateScenario((prev) => ({
+      ...prev,
+      commands: prev.commands.map((c) =>
+        c.id === commandId && c.anchor.type === 'relative'
+          ? { ...c, anchor: { ...c.anchor, localFrame: nextFrame } }
+          : c,
+      ),
+    }));
+  };
 
   return (
     <section class="csim-analytics">
       {(res.issues.some((i) => i.severity === 'warning') || res.energyByActor) && (
         <div class="csim-aux-strips">
           {res.issues.some((i) => i.severity === 'warning') && (
-            <details class="csim-aux-details">
+            <details class="csim-aux-details" data-testid="simulation-warnings-panel">
               <summary>{s.warningsHeading} ({res.issues.filter((i) => i.severity === 'warning').length})</summary>
               <div class="csim-aux-details__body">
                 {res.issues
                   .filter((i) => i.severity === 'warning')
-                  .map((i, idx) => (
-                    <div key={`${i.path ?? i.code}-${idx}`}>{i.message}</div>
-                  ))}
+                  .map((i, idx) => {
+                    const fmt = formatSimulationWarningHuman(i, fmtCtx);
+                    return (
+                      <div key={`${i.path ?? i.code}-${idx}`} class="csim-warning-item">
+                        <span>{fmt.text}</span>
+                      </div>
+                    );
+                  })}
               </div>
             </details>
           )}
@@ -336,13 +341,71 @@ export function AnalyticsPanel({ store, catalog }: Props) {
           )}
         </div>
       )}
+
+      {/* B09: Per-Target Damage & Poise Overview Strip */}
+      {res.targetSummaries.length > 1 && (
+        <div class="csim-card csim-target-overview" data-testid="target-overview-strip">
+          <div class="csim-row-between">
+            <span class="csim-section-label">{s.targetOverviewHeading}</span>
+            <span class="csim-mono csim-subtext csim-muted">
+              {res.targetSummaries.length} {locale === 'zh' ? '个目标' : 'targets'}
+            </span>
+          </div>
+          <div class="csim-target-overview__grid">
+            {res.targetSummaries.map((ts, tIdx) => {
+              const isPrimary = tIdx === 0 || ts.targetId.startsWith('enemy:');
+              const tName = formatTargetDisplayName(ts.targetId, catalog, locale, sc);
+              return (
+                <div
+                  key={ts.targetId}
+                  class={`csim-target-pill ${isPrimary ? 'is-primary' : ''}`}
+                  data-testid={`target-summary-${ts.targetId}`}
+                >
+                  <div class="csim-row-between">
+                    <strong>{tName}</strong>
+                    {isPrimary && (
+                      <span class="csim-badge csim-badge--brass">{s.targetPrimaryTag}</span>
+                    )}
+                  </div>
+                  <span class="csim-mono csim-subtext">
+                    {s.targetHitsDmgFmt
+                      .replace('{hits}', String(ts.hitsTaken))
+                      .replace('{dmg}', ts.popupDamageTaken.toLocaleString())}
+                  </span>
+                  <span class="csim-mono csim-subtext csim-muted">
+                    {isPrimary
+                      ? `${Math.round(ts.poise.currentStun)}/${ts.poise.maxStun} · `
+                      : ''}
+                    {s.targetBreakLossFmt.replace(
+                      '{loss}',
+                      ((ts.finalBreakDefLoss ?? 1) * 100).toFixed(2),
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {/* KPI Ribbon (10 symmetrical cards: 5x2 desktop / 2x5 mobile) */}
       <div class="csim-kpi-grid" data-testid="kpi-ribbon">
         <div class="csim-kpi">
-          <span class="csim-kpi__label">{s.kpiPopupDamage}</span>
+          <span class="csim-kpi__label" data-testid="kpi-popup-damage-label">
+            {sc?.rngMode === RNG_MODE.MonteCarlo1000 || sc?.rngMode === RNG_MODE.SingleSeed
+              ? s.kpiPopupDamageSingleSeed
+              : s.kpiPopupDamage}
+          </span>
           <strong class="csim-kpi__val csim-mono" data-testid="kpi-popup-damage">
             {m.totalPopupDamage.toLocaleString()}
           </strong>
+          {res.mcSummary && !mcProg && (
+            <small class="csim-mono csim-muted" data-testid="kpi-mc-mean-sub">
+              {s.kpiMcMeanInlineFmt.replace(
+                '{mean}',
+                Math.round(res.mcSummary.meanDamage).toLocaleString(),
+              )}
+            </small>
+          )}
         </div>
         <div class="csim-kpi">
           <span class="csim-kpi__label">{s.kpiDps}</span>
@@ -485,6 +548,11 @@ export function AnalyticsPanel({ store, catalog }: Props) {
               );
             })()}
           </div>
+          <div class="csim-subtext csim-muted csim-mono" data-testid="mc-quantile-note">
+            {s.mcQuantileNoteFmt
+              .replace('{min}', Math.round(res.mcSummary.minDamage).toLocaleString())
+              .replace('{max}', Math.round(res.mcSummary.maxDamage).toLocaleString())}
+          </div>
         </div>
       )}
 
@@ -591,80 +659,92 @@ export function AnalyticsPanel({ store, catalog }: Props) {
                 ))}
               </div>
 
-              {/* ARIA Virtualized Grid */}
+              {/* ARIA Virtualized Grid (B10: Single X+Y scroll container with sticky header locked to rows) */}
               <div class="csim-vgrid" role="grid" aria-rowcount={filteredRows.length + 1}>
-                <div class="csim-vgrid__header" role="row" aria-rowindex={1}>
-                  <span role="columnheader">{s.colSeq}</span>
-                  <span role="columnheader">{s.colTime}</span>
-                  <span role="columnheader">{s.colFrame}</span>
-                  <span role="columnheader">{s.colActor}</span>
-                  <span role="columnheader">{s.colEvent}</span>
-                  <span role="columnheader">{s.colResult}</span>
-                </div>
                 <div
                   ref={scrollRef}
                   class="csim-vgrid__scroll"
-                  style={{ height: `${VIEWPORT_ROWS * ROW_HEIGHT}px` }}
+                  style={{ height: `${VIEWPORT_ROWS * ROW_HEIGHT + HEADER_HEIGHT}px` }}
                   onScroll={(e) => setScrollTop((e.target as HTMLDivElement).scrollTop)}
                   data-testid="virtual-event-grid"
                 >
-                  <div style={{ height: `${totalHeight}px`, position: 'relative' }}>
-                    {visibleRows.map((row, localIdx) => {
-                      const absIdx = startIdx + localIdx;
-                      const isSelected = selSeq === row.seq;
-                      const isErr =
-                        row.kind === SIM_EVENT_KIND.CommandRejected ||
-                        row.kind === SIM_EVENT_KIND.SwitchRejected;
-                      const isHit = row.hasDamageDetail;
-                      return (
-                        <div
-                          key={row.seq}
-                          role="row"
-                          aria-rowindex={absIdx + 2}
-                          aria-selected={isSelected}
-                          tabIndex={0}
-                          class={`csim-vgrid__row ${isSelected ? 'is-selected' : ''} ${
-                            isErr ? 'is-err' : isHit ? 'is-hit' : ''
-                          }`}
-                          style={{
-                            position: 'absolute',
-                            top: `${absIdx * ROW_HEIGHT}px`,
-                            left: 0,
-                            right: 0,
-                            height: `${ROW_HEIGHT}px`,
-                          }}
-                          onClick={() => void store.selectEvent(row.seq)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              void store.selectEvent(row.seq);
-                            }
-                          }}
-                          data-testid={`event-row-${row.seq}`}
-                          data-event-kind={row.kind}
-                        >
-                          <span role="gridcell" class="csim-mono csim-muted">#{row.seq}</span>
-                          <span role="gridcell" class="csim-mono">
-                            {row.worldMs.toFixed(1)} / {row.combatMs.toFixed(1)}
-                          </span>
-                          <span role="gridcell" class="csim-mono">
-                            F{row.frame}
-                            {row.actorLocalFrame !== null ? ` (L${row.actorLocalFrame})` : ''}
-                          </span>
-                          <span role="gridcell" class="csim-truncate">{actorLabel(row.actorId)}</span>
-                          <span role="gridcell" class="csim-event-kind" title={row.kind}>
-                            {formatEventKind(row.kind, locale === 'zh')}
-                          </span>
-                          <span role="gridcell" class="csim-mono csim-truncate">
-                            {row.popupDamage !== undefined
-                              ? `${row.popupDamage.toLocaleString()}${row.isCrit ? ' CRIT!' : ''}`
-                              : row.reasonCode
-                                ? (s.reasons[row.reasonCode] ?? row.reasonCode)
-                                : row.detail ?? '—'}
-                          </span>
-                        </div>
-                      );
-                    })}
+                  <div class="csim-vgrid__inner">
+                    <div class="csim-vgrid__header" role="row" aria-rowindex={1}>
+                      <span role="columnheader" class="csim-vgrid__col--seq">{s.colSeq}</span>
+                      <span role="columnheader" class="csim-vgrid__col--time">{s.colTime}</span>
+                      <span role="columnheader" class="csim-vgrid__col--frame">{s.colFrame}</span>
+                      <span role="columnheader" class="csim-vgrid__col--actor">{s.colActor}</span>
+                      <span role="columnheader" class="csim-vgrid__col--event">{s.colEvent}</span>
+                      <span role="columnheader" class="csim-vgrid__col--result">{s.colResult}</span>
+                    </div>
+                    <div class="csim-vgrid__body" style={{ height: `${totalHeight}px`, position: 'relative' }}>
+                      {visibleRows.map((row, localIdx) => {
+                        const absIdx = startIdx + localIdx;
+                        const isSelected = selSeq === row.seq;
+                        const isErr =
+                          row.kind === SIM_EVENT_KIND.CommandRejected ||
+                          row.kind === SIM_EVENT_KIND.SwitchRejected;
+                        const isHit = row.hasDamageDetail;
+                        const outcomeText = formatEventOutcomeHuman(row, fmtCtx);
+                        return (
+                          <div
+                            key={row.seq}
+                            role="row"
+                            aria-rowindex={absIdx + 2}
+                            aria-selected={isSelected}
+                            tabIndex={0}
+                            class={`csim-vgrid__row ${isSelected ? 'is-selected' : ''} ${
+                              isErr ? 'is-err' : isHit ? 'is-hit' : ''
+                            }`}
+                            style={{
+                              position: 'absolute',
+                              top: `${absIdx * ROW_HEIGHT}px`,
+                              left: 0,
+                              right: 0,
+                              height: `${ROW_HEIGHT}px`,
+                            }}
+                            onClick={() => void store.selectEvent(row.seq)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                void store.selectEvent(row.seq);
+                              }
+                            }}
+                            data-testid={`event-row-${row.seq}`}
+                            data-event-kind={row.kind}
+                          >
+                            <span role="gridcell" class="csim-mono csim-muted csim-vgrid__col--seq">
+                              #{row.seq}
+                            </span>
+                            <span role="gridcell" class="csim-mono csim-vgrid__col--time">
+                              <span class="csim-time-full">
+                                {row.worldMs.toFixed(1)} / {row.combatMs.toFixed(1)}
+                              </span>
+                              <span class="csim-time-short">
+                                {row.worldMs.toFixed(0)}ms
+                              </span>
+                            </span>
+                            <span role="gridcell" class="csim-mono csim-vgrid__col--frame">
+                              F{row.frame}
+                              {row.actorLocalFrame !== null ? ` (L${row.actorLocalFrame})` : ''}
+                            </span>
+                            <span role="gridcell" class="csim-truncate csim-vgrid__col--actor">
+                              {formatActorDisplayName(row.actorId, catalog, locale, sc)}
+                            </span>
+                            <span role="gridcell" class="csim-event-kind csim-vgrid__col--event">
+                              {formatEventKindLabel(row.kind, locale)}
+                            </span>
+                            <span
+                              role="gridcell"
+                              class="csim-truncate csim-vgrid__col--result"
+                              title={outcomeText}
+                            >
+                              {outcomeText}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -691,7 +771,11 @@ export function AnalyticsPanel({ store, catalog }: Props) {
                   <tbody>
                     {res.buffCoverage.map((b, i) => {
                       const bLabel = catalog.buffLabels?.[String(b.buffId)];
-                      const effText = bLabel ? (locale === 'zh' ? bLabel.zh : bLabel.en) : '—';
+                      const effText = bLabel
+                        ? locale === 'zh'
+                          ? bLabel.zh
+                          : bLabel.en
+                        : s.buffEffectPending;
                       return (
                         <tr key={`${b.targetId}-${b.buffId}-${i}`}>
                           <td>{actorLabel(b.targetId)}</td>
@@ -739,25 +823,21 @@ export function AnalyticsPanel({ store, catalog }: Props) {
               {res.resonance.procs.length === 0 ? (
                 <p class="csim-empty">{s.resEmpty}</p>
               ) : (
-                <div class="csim-table-wrap">
-                  <table class="csim-table">
+                <div class="csim-table-wrap csim-res-table-wrap">
+                  <table class="csim-table csim-res-table" data-testid="resonance-table">
                     <thead>
                       <tr>
                         <th>{s.resColProc}</th>
                         <th>{s.resColElement}</th>
                         <th>{s.resColOwner}</th>
-                        <th>{s.resColShares}</th>
-                        <th>{s.resColDevour}</th>
                         <th>{s.resColDamage}</th>
+                        <th class="csim-res-col-action">{s.resColDetailBtn}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {res.resonance.procs.map((p) => {
                         const isZh = locale === 'zh';
                         const shares = allocateSharePercentages(p.sharesByActor);
-                        const sharesStr = shares
-                          .map((sh) => `${actorLabel(sh.actorId)} ${sh.pct}%`)
-                          .join(' · ');
                         const devourParts: string[] = [];
                         if (p.devouredGauge > 0) {
                           devourParts.push(
@@ -775,65 +855,158 @@ export function AnalyticsPanel({ store, catalog }: Props) {
                         const polLabel = resPolicyLabel(p.overflowPolicy);
                         const bl = p.blended;
                         const isSelectedProc = selectedResProcId === p.procId;
+                        const detailRowId = `res-detail-row-${p.procId}`;
+                        const toggleProc = (returnFocus = false) => {
+                          const closing = selectedResProcId === p.procId;
+                          if (closing && returnFocus) {
+                            resExpandBtnRefs.current.get(p.procId)?.focus();
+                          }
+                          setSelectedResProcId((prev) => (prev === p.procId ? null : p.procId));
+                          if (closing && returnFocus) {
+                            requestAnimationFrame(() => {
+                              resExpandBtnRefs.current.get(p.procId)?.focus();
+                            });
+                          }
+                        };
                         return (
-                          <tr
-                            key={p.procId}
-                            class={`csim-clickable-row ${isSelectedProc ? 'is-selected' : ''}`}
-                            onClick={() =>
-                              setSelectedResProcId((prev) => (prev === p.procId ? null : p.procId))
-                            }
-                          >
-                            <td class="csim-mono">
-                              #{p.procId} @ {p.worldMs.toFixed(0)}ms
-                            </td>
-                            <td>
-                              <span>{elLabel}</span>
-                              <div class="csim-muted csim-subtext">{polLabel}</div>
-                            </td>
-                            <td>
-                              <strong>{actorLabel(p.ownerId)}</strong>
-                              {p.triggerActorId !== p.ownerId && (
-                                <span class="csim-muted">
+                          <Fragment key={p.procId}>
+                            <tr
+                              class={`csim-clickable-row ${isSelectedProc ? 'is-selected' : ''}`}
+                              data-testid={`res-row-${p.procId}`}
+                              onClick={() => toggleProc(false)}
+                            >
+                              <td class="csim-mono csim-res-nowrap">
+                                #{p.procId} · {p.worldMs.toFixed(0)}ms
+                              </td>
+                              <td class="csim-res-nowrap">
+                                <span>{elLabel}</span>
+                              </td>
+                              <td class="csim-res-nowrap">
+                                <strong>{actorLabel(p.ownerId)}</strong>
+                                {p.triggerActorId !== p.ownerId && (
+                                  <span class="csim-muted csim-subtext">
+                                    {' '}
+                                    ({s.resTriggerLabel}: {actorLabel(p.triggerActorId)})
+                                  </span>
+                                )}
+                              </td>
+                              <td class="csim-mono csim-res-nowrap">
+                                <b>{p.totalPopupDamage.toLocaleString()}</b>
+                                <span class="csim-muted csim-subtext">
                                   {' '}
-                                  ({s.resTriggerLabel}: {actorLabel(p.triggerActorId)})
+                                  ({p.strikeCount}/{p.critProcs})
                                 </span>
-                              )}
-                            </td>
-                            <td class="csim-mono">
-                              <div>{sharesStr}</div>
-                              <div class="csim-res-blended-chips">
-                                <span>ATK {bl.atk.toFixed(1)}</span>
-                                <span>
-                                  {isZh ? '增伤' : 'DMG'} {fmtSignedPct(bl.dmgAddRatio)}
-                                </span>
-                                <span>
-                                  {isZh ? '加深' : 'Deepen'} {fmtSignedPct(bl.deepenAddRatio)}
-                                </span>
-                                <span>
-                                  {isZh ? '终伤' : 'Final'} {fmtSignedPct(bl.finalDmgAddRatio)}
-                                  {Math.abs(bl.finalFlatAdd) > 1e-6
-                                    ? ` ${bl.finalFlatAdd >= 0 ? '+' : ''}${bl.finalFlatAdd.toFixed(0)}`
-                                    : ''}
-                                </span>
-                                <span>
-                                  {isZh ? '元素穿' : 'EPen'} {fmtSignedPct(bl.elemPenRatio)}
-                                </span>
-                                <span>
-                                  {isZh ? '谐振穿' : 'RPen'} {fmtSignedPct(bl.resPenRatio)}
-                                </span>
-                                <span>
-                                  {isZh ? '谐振暴' : 'RCrit'} {(bl.resCritRateBp / 100).toFixed(1)}%/{(bl.resCritAmpBp / 100).toFixed(1)}%
-                                </span>
-                              </div>
-                            </td>
-                            <td class="csim-mono">
-                              {devourParts.length > 0 ? devourParts.join(' / ') : '—'}
-                            </td>
-                            <td class="csim-mono">
-                              {p.strikeCount} / {p.critProcs} /{' '}
-                              <b>{p.totalPopupDamage.toLocaleString()}</b>
-                            </td>
-                          </tr>
+                              </td>
+                              <td class="csim-res-col-action">
+                                <button
+                                  ref={(el) => {
+                                    if (el) resExpandBtnRefs.current.set(p.procId, el);
+                                    else resExpandBtnRefs.current.delete(p.procId);
+                                  }}
+                                  type="button"
+                                  class="csim-btn csim-btn--xs csim-res-expand-btn"
+                                  aria-expanded={isSelectedProc}
+                                  aria-controls={detailRowId}
+                                  aria-label={(isSelectedProc
+                                    ? s.resCollapseBtnFmt
+                                    : s.resExpandBtnFmt
+                                  ).replace('{id}', String(p.procId))}
+                                  data-testid={`res-expand-btn-${p.procId}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleProc(false);
+                                  }}
+                                >
+                                  {isSelectedProc ? s.resCollapseLabel : s.resExpandLabel}
+                                </button>
+                              </td>
+                            </tr>
+                            {isSelectedProc && (
+                              <tr
+                                id={detailRowId}
+                                class="csim-res-detail-row"
+                                data-testid={`res-detail-row-${p.procId}`}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    toggleProc(true);
+                                  }
+                                }}
+                              >
+                                <td colSpan={5}>
+                                  <div class="csim-res-inline-detail" data-testid="resonance-proc-detail">
+                                    <div class="csim-row-between">
+                                      <div class="csim-detail-meta csim-mono">
+                                        <strong>{s.resBlendedHeading}</strong>
+                                        <span>#{p.procId}</span>
+                                        <span>{elLabel}</span>
+                                        <span>{polLabel}</span>
+                                        <span>
+                                          W:{p.worldMs.toFixed(0)}ms / C:{p.combatMs.toFixed(0)}ms
+                                        </span>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        class="csim-btn csim-btn--ghost csim-btn--xs"
+                                        data-testid={`res-detail-close-${p.procId}`}
+                                        onClick={() => toggleProc(true)}
+                                      >
+                                        {s.detailClose}
+                                      </button>
+                                    </div>
+
+                                    <div class="csim-res-detail-grid">
+                                      <dl class="csim-dl">
+                                        <dt>{isZh ? '各角色灌槽量 / 占比' : 'Gauge Contributions'}</dt>
+                                        <dd class="csim-mono">
+                                          {shares.map((sh) => (
+                                            <div key={sh.actorId}>
+                                              {actorLabel(sh.actorId)}:{' '}
+                                              {(p.consumedByActor[sh.actorId] ?? 0).toFixed(1)}/{p.threshold} ({sh.pct}%)
+                                            </div>
+                                          ))}
+                                        </dd>
+                                        <dt>{s.resColDevour}</dt>
+                                        <dd class="csim-mono">
+                                          {devourParts.length > 0 ? devourParts.join(' / ') : '—'}
+                                        </dd>
+                                        <dt>{isZh ? '加权等级' : 'Blended Level'}</dt>
+                                        <dd class="csim-mono">Lv.{bl.attackerLevel}</dd>
+                                        <dt>{s.resColDamage}</dt>
+                                        <dd class="csim-mono csim-highlight">
+                                          {p.strikeCount} / {p.critProcs} / {p.totalPopupDamage.toLocaleString()}
+                                        </dd>
+                                      </dl>
+
+                                      <dl class="csim-dl">
+                                        <dt>{isZh ? '加权攻击力' : 'Blended ATK'}</dt>
+                                        <dd class="csim-mono csim-highlight">{bl.atk.toFixed(4)}</dd>
+                                        <dt>{isZh ? '加权伤害加成（第二层）' : 'Blended DMG Bonus (T2)'}</dt>
+                                        <dd class="csim-mono">{fmtSignedPct(bl.dmgAddRatio, 2)}</dd>
+                                        <dt>{isZh ? '加权伤害加深（第三层）' : 'Blended Deepen (T3)'}</dt>
+                                        <dd class="csim-mono">{fmtSignedPct(bl.deepenAddRatio, 2)}</dd>
+                                        <dt>{isZh ? '加权元素穿透' : 'Blended Elem Pen'}</dt>
+                                        <dd class="csim-mono">{fmtSignedPct(bl.elemPenRatio, 2)}</dd>
+                                        <dt>{isZh ? '加权谐振抗性穿透' : 'Blended Res Pen'}</dt>
+                                        <dd class="csim-mono">{fmtSignedPct(bl.resPenRatio, 2)}</dd>
+                                        <dt>{isZh ? '加权最终伤害（第四层）' : 'Blended Final DMG (T4)'}</dt>
+                                        <dd class="csim-mono">
+                                          {fmtSignedPct(bl.finalDmgAddRatio, 2)}
+                                          {Math.abs(bl.finalFlatAdd) > 1e-6
+                                            ? ` (${bl.finalFlatAdd >= 0 ? '+' : ''}${bl.finalFlatAdd.toFixed(2)})`
+                                            : ''}
+                                        </dd>
+                                        <dt>{isZh ? '加权谐振暴击率 / 倍率' : 'Blended Res Crit Rate / Amp'}</dt>
+                                        <dd class="csim-mono">
+                                          {(bl.resCritRateBp / 100).toFixed(2)}% / {(bl.resCritAmpBp / 100).toFixed(2)}%
+                                        </dd>
+                                      </dl>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
                         );
                       })}
                     </tbody>
@@ -941,50 +1114,81 @@ export function AnalyticsPanel({ store, catalog }: Props) {
               </div>
               {res.abComparison.diff.equal ? (
                 <p class="csim-callout">{s.abIdentical}</p>
-              ) : (
-                <div class="csim-callout csim-callout--warn">
-                  <p>
-                    {s.abFirstDivFmt
-                      .replace('{idx}', String(res.abComparison.diff.firstDiffIndex ?? '?'))
-                      .replace('{reason}', res.abComparison.diff.reason)}
-                  </p>
-                  <div class="csim-diff-pair csim-mono">
-                    <div>
-                      <strong>Baseline A ({res.abComparison.baselineFingerprint.slice(0, 8)}):</strong>{' '}
-                      {res.abComparison.diff.leftEvent
-                        ? `F${res.abComparison.diff.leftEvent.frame} ${res.abComparison.diff.leftEvent.worldMs}ms ${res.abComparison.diff.leftEvent.kind} ${res.abComparison.diff.leftEvent.detail ?? ''}`
-                        : '—'}
+              ) : (() => {
+                const diffFmt = formatTraceDiffHuman(res.abComparison.diff, fmtCtx);
+                const leftEv =
+                  diffFmt.displayLeftEvent !== undefined
+                    ? diffFmt.displayLeftEvent
+                    : res.abComparison.diff.leftEvent;
+                const rightEv =
+                  diffFmt.displayRightEvent !== undefined
+                    ? diffFmt.displayRightEvent
+                    : res.abComparison.diff.rightEvent;
+                return (
+                  <div class="csim-callout csim-callout--warn" data-testid="ab-diff-card">
+                    {diffFmt.commandIdOnlyNote && (
+                      <p class="csim-subtext csim-muted" data-testid="ab-cmdid-note">
+                        {diffFmt.commandIdOnlyNote}
+                      </p>
+                    )}
+                    <div class="csim-row-between">
+                      <p data-testid="ab-diff-summary">{diffFmt.summaryText}</p>
+                      {diffFmt.jumpSeq !== null && (
+                        <button
+                          type="button"
+                          class="csim-btn csim-btn--brass csim-btn--xs"
+                          data-testid="ab-jump-event-btn"
+                          onClick={() => jumpToEventSeq(diffFmt.jumpSeq!)}
+                        >
+                          {s.abJumpToEventFmt.replace('{idx}', String(diffFmt.jumpSeq))}
+                        </button>
+                      )}
                     </div>
-                    <div>
-                      <strong>Active B ({res.fingerprint.slice(0, 8)}):</strong>{' '}
-                      {res.abComparison.diff.rightEvent
-                        ? `F${res.abComparison.diff.rightEvent.frame} ${res.abComparison.diff.rightEvent.worldMs}ms ${res.abComparison.diff.rightEvent.kind} ${res.abComparison.diff.rightEvent.detail ?? ''}`
-                        : '—'}
-                    </div>
+                    {(leftEv || rightEv) && (
+                      <div class="csim-diff-pair">
+                        <div>
+                          <strong>
+                            {locale === 'zh' ? '基准 A' : 'Baseline A'} ({res.abComparison.baselineFingerprint.slice(0, 8)}):
+                          </strong>{' '}
+                          {leftEv
+                            ? `#${leftEv.seq} F${leftEv.frame} (${leftEv.worldMs.toFixed(1)}ms) ${formatEventKindLabel(leftEv.kind, locale)} · ${formatEventOutcomeHuman(leftEv, fmtCtx)}`
+                            : '—'}
+                        </div>
+                        <div>
+                          <strong>
+                            {locale === 'zh' ? '当前 B' : 'Active B'} ({res.fingerprint.slice(0, 8)}):
+                          </strong>{' '}
+                          {rightEv
+                            ? `#${rightEv.seq} F${rightEv.frame} (${rightEv.worldMs.toFixed(1)}ms) ${formatEventKindLabel(rightEv.kind, locale)} · ${formatEventOutcomeHuman(rightEv, fmtCtx)}`
+                            : '—'}
+                        </div>
+                      </div>
+                    )}
+                    <p class="csim-subtext csim-muted">{s.abFingerprintNote}</p>
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
           )}
         </div>
 
-        {/* Lazy Worker Event Breakdown Inspector (shown only on Ledger & Resonance tabs) */}
+        {/* Lazy Worker Event Breakdown Inspector (Ledger tab only; Resonance expands in-place per C02) */}
         {showDetailDrawer && (() => {
           const isZh = locale === 'zh';
-          const selectedProc: ResonanceProcRecord | null =
-            activeTab === 'resonance' && selectedResProcId !== null
-              ? (res.resonance.procs.find((p) => p.procId === selectedResProcId) ?? null)
-              : null;
-          const renderDamageBreakdown = (bd: DamageBreakdown, attackId: number) => {
+          const renderDamageBreakdown = (
+            bd: DamageBreakdown,
+            sourceAttr?: string,
+          ) => {
+            const srcAttrTitle = formatSourceAttrLabel(sourceAttr, locale);
             if (bd.route === DAMAGE_ROUTE.Heal) {
               const totalHeal = bd.effectiveHeal + bd.overheal;
               return (
                 <dl class="csim-dl">
                   <dt>{s.detailRoute}</dt>
                   <dd class="csim-mono">
-                    {isZh ? '治疗 (Heal)' : 'Heal'} (ATK #{attackId})
+                    {isZh ? '治疗 (Heal)' : 'Heal'}
                   </dd>
-                  <dt>{s.detailSourceAttr}</dt>
+                  <dt>{srcAttrTitle}</dt>
                   <dd class="csim-mono">{bd.sourceValue.toFixed(4)}</dd>
                   <dt>{s.detailSkillMult}</dt>
                   <dd class="csim-mono">
@@ -1059,9 +1263,29 @@ export function AnalyticsPanel({ store, catalog }: Props) {
               <dl class="csim-dl">
                 <dt>{s.detailRoute}</dt>
                 <dd class="csim-mono">
-                  {bd.route} (ATK #{attackId})
+                  {bd.route === DAMAGE_ROUTE.Normal
+                    ? isZh
+                      ? '常规直伤'
+                      : 'Normal Direct'
+                    : bd.route === DAMAGE_ROUTE.Pursuit
+                      ? isZh
+                        ? '追击直伤'
+                        : 'Pursuit Direct'
+                      : bd.route === DAMAGE_ROUTE.ResonanceInstant
+                        ? isZh
+                          ? '谐振即时伤'
+                          : 'Resonance Instant'
+                        : bd.route === DAMAGE_ROUTE.ResonanceDot
+                          ? isZh
+                            ? '谐振持续伤'
+                            : 'Resonance DoT'
+                          : bd.route === DAMAGE_ROUTE.TrueDamage
+                            ? isZh
+                              ? '真实伤害'
+                              : 'True Damage'
+                            : bd.route}
                 </dd>
-                <dt>{s.detailSourceAttr}</dt>
+                <dt data-testid="detail-source-attr-label">{srcAttrTitle}</dt>
                 <dd class="csim-mono">{bd.sourceValue.toFixed(4)}</dd>
                 {isDirectOrPursuit && (
                   <>
@@ -1211,114 +1435,143 @@ export function AnalyticsPanel({ store, catalog }: Props) {
           return (
             <aside class="csim-card csim-detail-card" aria-label={s.detailTitle} data-testid="event-detail-drawer">
               <header class="csim-card__head">
-                <h3 class="csim-card__title">
-                  {selectedProc ? s.resBlendedHeading : s.detailTitle}
-                </h3>
-                {(selSeq !== null || selectedProc !== null) && (
+                <h3 class="csim-card__title">{s.detailTitle}</h3>
+                {selSeq !== null && (
                   <button
                     type="button"
                     class="csim-btn csim-btn--ghost csim-btn--xs"
-                    onClick={() => {
-                      if (selectedProc) setSelectedResProcId(null);
-                      else void store.selectEvent(null);
-                    }}
+                    onClick={() => void store.selectEvent(null)}
                   >
                     {s.detailClose}
                   </button>
                 )}
               </header>
               <div class="csim-detail-body">
-                {selectedProc ? (
-                  <div class="csim-stack" data-testid="resonance-proc-detail">
-                    <div class="csim-detail-meta csim-mono">
-                      <span>#{selectedProc.procId}</span>
-                      <span>{resElementLabel(selectedProc.element)}</span>
-                      <span>W:{selectedProc.worldMs.toFixed(0)}ms / C:{selectedProc.combatMs.toFixed(0)}ms</span>
-                    </div>
-                    <dl class="csim-dl">
-                      <dt>{s.resColOwner}</dt>
-                      <dd class="csim-mono">
-                        {actorLabel(selectedProc.ownerId)} ({resPolicyLabel(selectedProc.overflowPolicy)})
-                      </dd>
-                      <dt>{isZh ? '各角色灌槽量 / 占比' : 'Gauge Contributions'}</dt>
-                      <dd class="csim-mono">
-                        {allocateSharePercentages(selectedProc.sharesByActor).map((sh) => (
-                          <div key={sh.actorId}>
-                            {actorLabel(sh.actorId)}: {(selectedProc.consumedByActor[sh.actorId] ?? 0).toFixed(1)}/{selectedProc.threshold} ({sh.pct}%)
-                          </div>
-                        ))}
-                      </dd>
-                      <dt>{isZh ? '加权攻击力' : 'Blended ATK'}</dt>
-                      <dd class="csim-mono csim-highlight">{selectedProc.blended.atk.toFixed(4)}</dd>
-                      <dt>{isZh ? '加权伤害加成（第二层）' : 'Blended DMG Bonus (T2)'}</dt>
-                      <dd class="csim-mono">{fmtSignedPct(selectedProc.blended.dmgAddRatio, 2)}</dd>
-                      <dt>{isZh ? '加权伤害加深（第三层）' : 'Blended Deepen (T3)'}</dt>
-                      <dd class="csim-mono">{fmtSignedPct(selectedProc.blended.deepenAddRatio, 2)}</dd>
-                      <dt>{isZh ? '加权元素穿透' : 'Blended Elem Pen'}</dt>
-                      <dd class="csim-mono">{fmtSignedPct(selectedProc.blended.elemPenRatio, 2)}</dd>
-                      <dt>{isZh ? '加权谐振抗性穿透' : 'Blended Res Pen'}</dt>
-                      <dd class="csim-mono">{fmtSignedPct(selectedProc.blended.resPenRatio, 2)}</dd>
-                      <dt>{isZh ? '加权最终伤害（第四层）' : 'Blended Final DMG (T4)'}</dt>
-                      <dd class="csim-mono">
-                        {fmtSignedPct(selectedProc.blended.finalDmgAddRatio, 2)}
-                        {Math.abs(selectedProc.blended.finalFlatAdd) > 1e-6
-                          ? ` (${selectedProc.blended.finalFlatAdd >= 0 ? '+' : ''}${selectedProc.blended.finalFlatAdd.toFixed(2)})`
-                          : ''}
-                      </dd>
-                      <dt>{isZh ? '加权谐振暴击率 / 倍率' : 'Blended Res Crit Rate / Amp'}</dt>
-                      <dd class="csim-mono">
-                        {(selectedProc.blended.resCritRateBp / 100).toFixed(2)}% / {(selectedProc.blended.resCritAmpBp / 100).toFixed(2)}%
-                      </dd>
-                      <dt>{isZh ? '加权等级' : 'Blended Level'}</dt>
-                      <dd class="csim-mono">Lv.{selectedProc.blended.attackerLevel}</dd>
-                      <dt>{s.resColDamage}</dt>
-                      <dd class="csim-mono csim-highlight">
-                        {selectedProc.strikeCount} / {selectedProc.critProcs} / {selectedProc.totalPopupDamage.toLocaleString()}
-                      </dd>
-                    </dl>
-                  </div>
-                ) : detailLoading ? (
+                {detailLoading ? (
                   <p class="csim-empty">{s.detailLoading}</p>
                 ) : !detail ? (
                   <p class="csim-empty">{s.detailEmpty}</p>
-                ) : (
-                  <div class="csim-stack">
-                    <div class="csim-detail-meta csim-mono">
-                      <span>#{detail.event.seq}</span>
-                      <span title={detail.event.kind}>{formatEventKind(detail.event.kind, isZh)}</span>
-                      <span>W:{detail.event.worldMs}ms / C:{detail.event.combatMs}ms</span>
-                    </div>
+                ) : (() => {
+                  const ev = detail.event;
+                  const de = detail.damageEntry;
+                  const isRej =
+                    ev.kind === SIM_EVENT_KIND.CommandRejected ||
+                    ev.kind === SIM_EVENT_KIND.CommandSkippedParentFailed;
+                  const rejInfo = isRej ? buildRejectionGuidance(ev, fmtCtx) : null;
+                  const matchedCmd = (de?.commandId ?? ev.commandId)
+                    ? sc?.commands.find((c) => c.id === (de?.commandId ?? ev.commandId))
+                    : undefined;
+                  const hitHeadline = de
+                    ? [
+                        formatActorDisplayName(de.actorId, catalog, locale, sc),
+                        de.source === 'direct'
+                          ? formatSkillDisplayName(de.actorId, de.skillId, catalog, locale) ||
+                            formatAttackSourceLabel(de.source, locale)
+                          : formatAttackSourceLabel(de.source, locale),
+                        formatTargetDisplayName(de.targetId, catalog, locale, sc),
+                        `${isZh ? '技能' : 'Skill'} Lv.${de.skillLevel}`,
+                      ].join(' · ')
+                    : null;
 
-                    {detail.event.reasonCode && (
-                      <div class="csim-callout csim-callout--warn">
-                        <strong>{s.detailReasonCode}:</strong> {detail.event.reasonCode}
-                        <br />
-                        <span>{s.reasons[detail.event.reasonCode] ?? detail.event.detail ?? ''}</span>
+                  return (
+                    <div class="csim-stack">
+                      <div class="csim-detail-meta csim-mono">
+                        <span>#{ev.seq}</span>
+                        <span>{formatEventKindLabel(ev.kind, locale)}</span>
+                        <span>
+                          F{ev.frame}
+                          {ev.actorLocalFrame !== null ? ` (L${ev.actorLocalFrame})` : ''} · W:
+                          {ev.worldMs}ms / C:{ev.combatMs}ms
+                        </span>
                       </div>
-                    )}
 
-                    {detail.damageEntry &&
-                      renderDamageBreakdown(detail.damageEntry.breakdown, detail.damageEntry.attackId)}
+                      {hitHeadline && (
+                        <div class="csim-row-between csim-detail-headline" data-testid="detail-hit-headline">
+                          <strong>{hitHeadline}</strong>
+                          {matchedCmd && (
+                            <button
+                              type="button"
+                              class="csim-btn csim-btn--ghost csim-btn--xs"
+                              data-testid="detail-jump-cmd-btn"
+                              onClick={() => {
+                                store.selectedCommandId.value = matchedCmd.id;
+                              }}
+                            >
+                              {s.detailJumpToCommand}
+                            </button>
+                          )}
+                        </div>
+                      )}
 
-                    {detail.event.detail && !detail.damageEntry && (
-                      <p class="csim-mono csim-detail-raw">{detail.event.detail}</p>
-                    )}
+                      {rejInfo && (
+                        <div
+                          class="csim-callout csim-callout--warn csim-stack csim-stack--tight"
+                          data-testid="detail-rejection-guidance"
+                        >
+                          <strong>{rejInfo.summary}</strong>
+                          <span class="csim-subtext">{rejInfo.reasonLabel}</span>
+                          {rejInfo.suggestedLocalFrame !== null && rejInfo.commandId && (
+                            <div>
+                              <button
+                                type="button"
+                                class="csim-btn csim-btn--brass csim-btn--xs"
+                                data-testid="detail-jump-legal-frame-btn"
+                                onClick={() =>
+                                  applyLegalFrameJump(rejInfo.commandId!, rejInfo.suggestedLocalFrame!)
+                                }
+                              >
+                                {s.detailJumpToLegalFrameFmt.replace(
+                                  '{frame}',
+                                  String(rejInfo.suggestedLocalFrame),
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
-                    <div class="csim-neighbors">
-                      <span class="csim-section-label">{s.detailNeighbors}</span>
-                      <ul>
-                        {detail.neighbors.map((nb) => (
-                          <li
-                            key={nb.seq}
-                            class={`csim-mono ${nb.seq === detail.event.seq ? 'is-current' : ''}`}
-                          >
-                            #{nb.seq} F{nb.frame} {formatEventKind(nb.kind, isZh)} {nb.detail ? `· ${nb.detail}` : ''}
-                          </li>
-                        ))}
-                      </ul>
+                      {!rejInfo && ev.reasonCode && (
+                        <div class="csim-callout csim-callout--warn">
+                          <span>{s.reasons[ev.reasonCode] ?? formatEventOutcomeHuman(ev, fmtCtx)}</span>
+                        </div>
+                      )}
+
+                      {de && renderDamageBreakdown(de.breakdown, de.sourceAttr)}
+
+                      {!de && !rejInfo && (
+                        <p class="csim-detail-summary">{formatEventOutcomeHuman(ev, fmtCtx)}</p>
+                      )}
+
+                      <div class="csim-neighbors" data-testid="detail-neighbors">
+                        <span class="csim-section-label">{s.detailNeighbors}</span>
+                        <ul>
+                          {detail.neighbors.map((nb) => (
+                            <li
+                              key={nb.seq}
+                              class={nb.seq === ev.seq ? 'is-current' : ''}
+                            >
+                              <span class="csim-mono">#{nb.seq} F{nb.frame}</span>{' '}
+                              {formatEventKindLabel(nb.kind, locale)} ·{' '}
+                              {formatEventOutcomeHuman(nb, fmtCtx)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <details class="csim-tech-details" data-testid="detail-tech-details">
+                        <summary class="csim-subtext csim-muted">{s.detailTechDetails}</summary>
+                        <div class="csim-mono csim-subtext csim-muted">
+                          #{ev.seq}
+                          {ev.commandId ? ` · cmd=${ev.commandId}` : ''}
+                          {ev.skillId ? ` · skill=${ev.skillId}` : ''}
+                          {de?.attackId ?? ev.attackId ? ` · atk=${de?.attackId ?? ev.attackId}` : ''}
+                          {de?.targetId ? ` · target=${de.targetId}` : ''}
+                          {ev.reasonCode ? ` · reason=${ev.reasonCode}` : ''}
+                        </div>
+                      </details>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             </aside>
           );

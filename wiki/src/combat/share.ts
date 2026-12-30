@@ -352,6 +352,266 @@ function hydrateEquipment(raw: unknown): CharacterEquipmentLoadout | undefined {
   };
 }
 
+function pickNumericRecord(raw: unknown): Readonly<Record<string, number>> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function sanitizeEquipment(eq: CharacterEquipmentLoadout | undefined): CharacterEquipmentLoadout | undefined {
+  if (!eq || typeof eq !== 'object' || Array.isArray(eq)) return undefined;
+  const main =
+    eq.main && typeof eq.main === 'object'
+      ? {
+          equipId: Number(eq.main.equipId),
+          ...(Array.isArray(eq.main.refineLevels) && eq.main.refineLevels.length > 0
+            ? { refineLevels: eq.main.refineLevels.map(Number) }
+            : {}),
+          ...(Array.isArray(eq.main.enchants) && eq.main.enchants.length > 0
+            ? {
+                enchants: eq.main.enchants.map((e) => ({
+                  enchantId: Number(e.enchantId),
+                  level: Number(e.level),
+                })),
+              }
+            : {}),
+        }
+      : undefined;
+  const subs =
+    Array.isArray(eq.subs) && eq.subs.length > 0
+      ? eq.subs.map((sl) => ({
+          slot: sl.slot,
+          suitId: Number(sl.suitId),
+          level: Number(sl.level),
+          rarity: Number(sl.rarity),
+          ...(sl.refineLevel !== undefined ? { refineLevel: Number(sl.refineLevel) } : {}),
+          ...(sl.subAttrOverride
+            ? {
+                subAttrOverride: {
+                  type: String(sl.subAttrOverride.type),
+                  baseValue: Number(sl.subAttrOverride.baseValue),
+                  ...(sl.subAttrOverride.refineId !== undefined
+                    ? { refineId: Number(sl.subAttrOverride.refineId) }
+                    : {}),
+                },
+              }
+            : {}),
+        }))
+      : undefined;
+  const customSubStats =
+    Array.isArray(eq.customSubStats) && eq.customSubStats.length > 0
+      ? eq.customSubStats.map((st) => ({
+          type: String(st.type),
+          value: Number(st.value),
+        }))
+      : undefined;
+  if (!main && !subs && !customSubStats) return undefined;
+  return {
+    ...(main ? { main } : {}),
+    ...(subs ? { subs } : {}),
+    ...(customSubStats ? { customSubStats } : {}),
+  };
+}
+
+/**
+ * B07: Recursively whitelists ONLY public CombatScenario contract fields for sharing/exporting.
+ * Strips any extraneous user notes or unknown properties (e.g. `memo`) at root, roster, enemy,
+ * extraTargets, commands, switches, enemyScript, initialBuffs, and reactor levels without losing
+ * any valid combat calculation field or precision.
+ */
+export function sanitizeScenarioForPublicShare(scenario: CombatScenario): CombatScenario {
+  const roster: RosterLoadout[] = scenario.roster.map((m) => {
+    const skillLevels = pickNumericRecord(m.skillLevels) ?? {};
+    const extraPctOutBp = pickNumericRecord(m.extraPctOutBp);
+    const extraFlatOut = pickNumericRecord(m.extraFlatOut);
+    const extraRatesBp = pickNumericRecord(m.extraRatesBp);
+    const panelOverrides = pickNumericRecord(m.panelOverrides);
+    const equipment = sanitizeEquipment(m.equipment);
+    const motive = m.motive
+      ? {
+          motiveId: Number(m.motive.motiveId),
+          level: Number(m.motive.level),
+          breakLevel: Number(m.motive.breakLevel),
+          refineLevel: Number(m.motive.refineLevel),
+        }
+      : undefined;
+    return {
+      characterId: String(m.characterId),
+      level: Number(m.level),
+      ...(m.breakLevel !== undefined ? { breakLevel: Number(m.breakLevel) } : {}),
+      constellation: Number(m.constellation),
+      skillLevels,
+      ...(m.talentNodes && m.talentNodes.length > 0
+        ? { talentNodes: Array.from(new Set(m.talentNodes.map(Number))).sort((a, b) => a - b) }
+        : {}),
+      ...(m.passiveUnlocked === false ? { passiveUnlocked: false } : {}),
+      ...(motive ? { motive } : {}),
+      ...(equipment ? { equipment } : {}),
+      ...(extraPctOutBp ? { extraPctOutBp } : {}),
+      ...(extraFlatOut ? { extraFlatOut } : {}),
+      ...(extraRatesBp ? { extraRatesBp } : {}),
+      ...(panelOverrides ? { panelOverrides } : {}),
+      ...(m.initialTags && m.initialTags.length > 0
+        ? { initialTags: m.initialTags.map(Number) }
+        : {}),
+      ...(m.initialSpace !== undefined ? { initialSpace: String(m.initialSpace) } : {}),
+      ...(m.affixIds && m.affixIds.length > 0 ? { affixIds: m.affixIds.map(String) } : {}),
+      ...(m.disableDefaultAffixes ? { disableDefaultAffixes: true } : {}),
+    };
+  });
+
+  const e = scenario.enemy;
+  const enemy: CombatScenario['enemy'] = {
+    enemyId: String(e.enemyId),
+    scenarioKey: String(e.scenarioKey),
+    level: Number(e.level),
+    ...(e.statMode !== undefined ? { statMode: e.statMode } : {}),
+    ...(e.atkOverride !== undefined ? { atkOverride: Number(e.atkOverride) } : {}),
+    ...(e.defenseOverride !== undefined ? { defenseOverride: Number(e.defenseOverride) } : {}),
+    ...(e.maxHp !== undefined ? { maxHp: Number(e.maxHp) } : {}),
+    ...(e.elementResOverride !== undefined ? { elementResOverride: Number(e.elementResOverride) } : {}),
+    ...(e.resonanceResOverride !== undefined ? { resonanceResOverride: Number(e.resonanceResOverride) } : {}),
+    ...(e.normalDmgRedOverride !== undefined ? { normalDmgRedOverride: Number(e.normalDmgRedOverride) } : {}),
+    ...(e.maxStunOverride !== undefined ? { maxStunOverride: Number(e.maxStunOverride) } : {}),
+    ...(e.stunTimeMsOverride !== undefined ? { stunTimeMsOverride: Number(e.stunTimeMsOverride) } : {}),
+    ...(e.tenacityOverride !== undefined ? { tenacityOverride: Number(e.tenacityOverride) } : {}),
+    ...(e.initialTeamShield !== undefined ? { initialTeamShield: Number(e.initialTeamShield) } : {}),
+    ...(e.initialPersonalShield !== undefined ? { initialPersonalShield: Number(e.initialPersonalShield) } : {}),
+    ...(e.lockOneHp !== undefined ? { lockOneHp: Boolean(e.lockOneHp) } : {}),
+    ...(e.stunned !== undefined ? { stunned: Boolean(e.stunned) } : {}),
+    ...(e.breakDefLoss !== undefined ? { breakDefLoss: Number(e.breakDefLoss) } : {}),
+    ...(e.enableAutoAttacks !== undefined ? { enableAutoAttacks: Boolean(e.enableAutoAttacks) } : {}),
+    ...(e.autoAttackMoveTagId !== undefined ? { autoAttackMoveTagId: Number(e.autoAttackMoveTagId) } : {}),
+    ...(e.autoAttackStartWorldMs !== undefined ? { autoAttackStartWorldMs: Number(e.autoAttackStartWorldMs) } : {}),
+    ...(e.counterattackAttr253Bp !== undefined ? { counterattackAttr253Bp: Number(e.counterattackAttr253Bp) } : {}),
+    ...(e.abnormalThreshold !== undefined ? { abnormalThreshold: Number(e.abnormalThreshold) } : {}),
+  };
+
+  const extraTargets =
+    scenario.extraTargets && scenario.extraTargets.length > 0
+      ? scenario.extraTargets.map((et) => ({
+          targetId: String(et.targetId),
+          ...(et.label !== undefined ? { label: String(et.label) } : {}),
+          ...(et.level !== undefined ? { level: Number(et.level) } : {}),
+          ...(et.defenseOverride !== undefined ? { defenseOverride: Number(et.defenseOverride) } : {}),
+          ...(et.maxHp !== undefined ? { maxHp: Number(et.maxHp) } : {}),
+          ...(et.elementResOverride !== undefined ? { elementResOverride: Number(et.elementResOverride) } : {}),
+          ...(et.resonanceResOverride !== undefined ? { resonanceResOverride: Number(et.resonanceResOverride) } : {}),
+          ...(et.normalDmgRedOverride !== undefined ? { normalDmgRedOverride: Number(et.normalDmgRedOverride) } : {}),
+          ...(et.stunned !== undefined ? { stunned: Boolean(et.stunned) } : {}),
+          ...(et.breakDefLoss !== undefined ? { breakDefLoss: Number(et.breakDefLoss) } : {}),
+          ...(et.maxStun !== undefined ? { maxStun: Number(et.maxStun) } : {}),
+          ...(et.stunTimeMs !== undefined ? { stunTimeMs: Number(et.stunTimeMs) } : {}),
+          ...(et.abnormalThreshold !== undefined ? { abnormalThreshold: Number(et.abnormalThreshold) } : {}),
+        }))
+      : undefined;
+
+  const commands: CombatScenario['commands'] = scenario.commands.map((c) => ({
+    id: String(c.id),
+    characterId: String(c.characterId),
+    ...(c.kind !== undefined ? { kind: c.kind } : {}),
+    skillId: String(c.skillId),
+    ...(c.trigger !== undefined ? { trigger: c.trigger } : {}),
+    anchor:
+      c.anchor.type === 'relative'
+        ? {
+            type: 'relative' as const,
+            afterCmdId: String(c.anchor.afterCmdId),
+            localFrame: Number(c.anchor.localFrame),
+          }
+        : {
+            type: 'world' as const,
+            timeMs: Number(c.anchor.timeMs),
+          },
+    contactPolicy: c.contactPolicy,
+    ...(c.contactFrame !== undefined ? { contactFrame: Number(c.contactFrame) } : {}),
+    ...(c.holdDurationMs !== undefined ? { holdDurationMs: Number(c.holdDurationMs) } : {}),
+    ...(c.critHits !== undefined ? { critHits: String(c.critHits) } : {}),
+    ...(c.targetId !== undefined ? { targetId: String(c.targetId) } : {}),
+    ...(c.targetPolicy !== undefined ? { targetPolicy: c.targetPolicy } : {}),
+    ...(c.cleaveCount !== undefined ? { cleaveCount: Number(c.cleaveCount) } : {}),
+  }));
+
+  const switchCommands =
+    scenario.switchCommands && scenario.switchCommands.length > 0
+      ? scenario.switchCommands.map((sw) => ({
+          timeMs: Number(sw.timeMs),
+          toCharacterId: String(sw.toCharacterId),
+          ...(sw.force ? { force: true } : {}),
+        }))
+      : undefined;
+
+  const enemyScript =
+    scenario.enemyScript && scenario.enemyScript.length > 0
+      ? scenario.enemyScript.map((es) => ({
+          id: String(es.id),
+          skillTagId: Number(es.skillTagId),
+          startWorldMs: Number(es.startWorldMs),
+        }))
+      : undefined;
+
+  const initialBuffs =
+    scenario.initialBuffs && scenario.initialBuffs.length > 0
+      ? scenario.initialBuffs.map((ib) => ({
+          targetId: String(ib.targetId),
+          sourceId: String(ib.sourceId),
+          buffId: Number(ib.buffId),
+          ...(ib.level !== undefined ? { level: Number(ib.level) } : {}),
+          ...(ib.stacks !== undefined ? { stacks: Number(ib.stacks) } : {}),
+          ...(ib.overrideDurationMs !== undefined ? { overrideDurationMs: Number(ib.overrideDurationMs) } : {}),
+          ...(ib.defOverride !== undefined ? { defOverride: ib.defOverride } : {}),
+        }))
+      : undefined;
+
+  const initialTeamResources = pickNumericRecord(scenario.initialTeamResources);
+  const reactor =
+    scenario.reactor &&
+    (scenario.reactor.enabled || Object.keys(scenario.reactor.equippedByCharacter ?? {}).length > 0)
+      ? {
+          enabled: Boolean(scenario.reactor.enabled),
+          equippedByCharacter: Object.fromEntries(
+            Object.entries(scenario.reactor.equippedByCharacter ?? {}).map(([cid, list]) => [
+              String(cid),
+              Array.isArray(list) ? list.map(Number) : [],
+            ]),
+          ),
+        }
+      : undefined;
+
+  return {
+    schemaVersion: String(scenario.schemaVersion),
+    packHash: String(scenario.packHash),
+    clockMode: scenario.clockMode,
+    fps: scenario.fps,
+    rngMode: scenario.rngMode,
+    ...(scenario.critPolicy !== undefined ? { critPolicy: scenario.critPolicy } : {}),
+    ...(scenario.applyAttackSpeed !== undefined ? { applyAttackSpeed: Boolean(scenario.applyAttackSpeed) } : {}),
+    seed: Number(scenario.seed),
+    durationMs: Number(scenario.durationMs),
+    ...(scenario.allowExperimentalCharacters ? { allowExperimentalCharacters: true } : {}),
+    ...(initialTeamResources ? { initialTeamResources } : {}),
+    ...(scenario.staminaRegenPerSec !== undefined ? { staminaRegenPerSec: Number(scenario.staminaRegenPerSec) } : {}),
+    ...(scenario.maxTeamStamina !== undefined ? { maxTeamStamina: Number(scenario.maxTeamStamina) } : {}),
+    roster,
+    enemy,
+    ...(scenario.resonanceOverflowPolicy !== undefined
+      ? { resonanceOverflowPolicy: scenario.resonanceOverflowPolicy }
+      : {}),
+    ...(reactor ? { reactor } : {}),
+    ...(enemyScript ? { enemyScript } : {}),
+    ...(extraTargets ? { extraTargets } : {}),
+    ...(scenario.summonDefOverrides && Object.keys(scenario.summonDefOverrides).length > 0
+      ? { summonDefOverrides: scenario.summonDefOverrides }
+      : {}),
+    ...(initialBuffs ? { initialBuffs } : {}),
+    ...(switchCommands ? { switchCommands } : {}),
+    commands,
+  };
+}
+
 function compactRosterMember(member: RosterLoadout): Record<string, unknown> {
   const out: Record<string, unknown> = { ...member };
   if (member.equipment) {
@@ -359,22 +619,52 @@ function compactRosterMember(member: RosterLoadout): Record<string, unknown> {
     const ceq = compactEquipment(member.equipment);
     if (Object.keys(ceq).length > 0) out.eq = ceq;
   }
+  if (member.talentNodes !== undefined) {
+    delete out.talentNodes;
+    if (member.talentNodes.length > 0) {
+      out.tn = Array.from(new Set(member.talentNodes)).sort((a, b) => a - b);
+    }
+  }
+  if (member.passiveUnlocked !== undefined) {
+    delete out.passiveUnlocked;
+    if (member.passiveUnlocked === false) out.pu = 0;
+  }
   return out;
 }
 
 function hydrateRosterMember(raw: unknown): RosterLoadout | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
-  if ('eq' in obj && !('equipment' in obj)) {
-    const rest = { ...obj };
-    const eq = hydrateEquipment(rest.eq);
-    delete rest.eq;
-    return {
-      ...(rest as unknown as RosterLoadout),
-      ...(eq ? { equipment: eq } : {}),
-    };
+  const hasCompactEq = 'eq' in obj && !('equipment' in obj);
+  const hasCompactTn = 'tn' in obj && !('talentNodes' in obj);
+  const hasCompactPu = 'pu' in obj && !('passiveUnlocked' in obj);
+  if (!hasCompactEq && !hasCompactTn && !hasCompactPu) {
+    return raw as RosterLoadout;
   }
-  return raw as RosterLoadout;
+  const rest = { ...obj };
+  let eq: CharacterEquipmentLoadout | undefined;
+  if (hasCompactEq) {
+    eq = hydrateEquipment(rest.eq);
+    delete rest.eq;
+  }
+  let talentNodes: number[] | undefined;
+  if (hasCompactTn) {
+    if (Array.isArray(rest.tn)) {
+      talentNodes = (rest.tn as unknown[]).map((x) => Number(x));
+    }
+    delete rest.tn;
+  }
+  let passiveUnlocked: boolean | undefined;
+  if (hasCompactPu) {
+    passiveUnlocked = Boolean(rest.pu);
+    delete rest.pu;
+  }
+  return {
+    ...(rest as unknown as RosterLoadout),
+    ...(eq ? { equipment: eq } : {}),
+    ...(talentNodes && talentNodes.length > 0 ? { talentNodes } : {}),
+    ...(passiveUnlocked !== undefined ? { passiveUnlocked } : {}),
+  };
 }
 
 interface CompactShareEnvelope {
@@ -564,7 +854,8 @@ function hydrateEnvelope(raw: unknown): {
  * Encodes a CombatScenario into a `#s=<base64url(deflate-raw(json))>` URL hash fragment.
  */
 export async function encodeScenarioToShareHash(scenario: CombatScenario): Promise<string> {
-  const compact = compactScenario(scenario);
+  const clean = sanitizeScenarioForPublicShare(scenario);
+  const compact = compactScenario(clean);
   const utf8 = encodeUtf8(JSON.stringify(compact));
   if (utf8.byteLength > MAX_SHARE_DECOMPRESSED_BYTES) {
     throw new Error(`Scenario JSON exceeds ${MAX_SHARE_DECOMPRESSED_BYTES} byte share cap`);

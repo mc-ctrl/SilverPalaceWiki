@@ -48,7 +48,7 @@ const PROJECT_ROOT = path.resolve(WIKI_DIR, '..');
 const COMBAT_DIR = path.join(PROJECT_ROOT, 'WikiOutput', 'combat');
 
 const EXPECTED_COMBAT_PACK_HASH =
-  '87fc2fe44f9350ffe8e62d2311173a8bd3d6e8de7df8d66b47eecc66527f0bc6';
+  '931eae1a96695b05aed992376e6846cd24263dc1ec42c03e1d31cc564d6af9c9';
 
 function loadJson<T>(filePath: string): T {
   return JSON.parse(readFileSync(filePath, 'utf-8')) as T;
@@ -102,9 +102,9 @@ const GOLDEN_33_PRESETS: Readonly<Record<string, { readonly fp: string; readonly
   'm4a-morgane-1507': { fp: 'f252fc947c88e680', popup: 3632, hits: 60 },
   'm4a-tinsley-1509': { fp: 'df4662f61b752c4f', popup: 51594, hits: 18 }, // P0 fix: ATK_NonBreakDamage (51509701) active
   'm4b-feys-1014': { fp: '78939d2669901a37', popup: 2585, hits: 31 },
-  'm4b-redrose-1504': { fp: '6c1bae4a203c032f', popup: 36361, hits: 35 }, // P0 fix: ATK_IgnoreTargetDefence (1504003) active
+  'm4b-redrose-1504': { fp: '7a67adcc55c3599a', popup: 36361, hits: 35 }, // P0 fix + P1 B01 fix: C6-only Affix 99 gated off at C5
   'm4c-ashley-1501': { fp: '184d4cfa07c8fe59', popup: 73754, hits: 34 }, // P0 fix: C6 +55% ATK_IgnoreTargetDefence (1501601) active
-  'm4c-cynthia-1505': { fp: '5e0791e904d2e22a', popup: 31085, hits: 31 },
+  'm4c-cynthia-1505': { fp: '5e0791e904d2e22a', popup: 31526, hits: 31 }, // Third-review P0 A02 fix: C2 +30% Liquid_AbsorbRate & C4 +30% Ult DMG active
 };
 
 function buildStress60sScenario(): CombatScenario {

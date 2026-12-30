@@ -301,7 +301,11 @@ export function TimelineCanvas({ store, catalog }: Props) {
   };
   const buffDisplayText = (buffId: number, maxStacks: number): string => {
     const meta = catalog.buffLabels?.[String(buffId)];
-    const base = meta ? (locale === 'zh' ? meta.zh : meta.en) : `#${buffId}`;
+    const base = meta
+      ? locale === 'zh'
+        ? meta.zh
+        : meta.en
+      : `#${buffId} ${s.buffCanvasPendingShort}`;
     return maxStacks > 1 ? `${base} ×${maxStacks}` : base;
   };
 
@@ -765,10 +769,13 @@ export function TimelineCanvas({ store, catalog }: Props) {
     }
 
     // 5. Telemetry Curves (Cumulative Damage, Team Shield, Energy, Stun, Personal Shield)
+    // C05: Display true peak values (DMG 0 on zero-damage runs); clamp division denominator separately to >= 1.
     const cols = res.columns;
     if (cols.sampleCount > 1) {
-      const maxDmg = Math.max(1, findArrayPeak(cols.cumDamage, cols.sampleCount));
-      const maxShield = Math.max(1, findArrayPeak(cols.teamShield, cols.sampleCount));
+      const rawMaxDmg = findArrayPeak(cols.cumDamage, cols.sampleCount);
+      const maxDmgScale = Math.max(1, rawMaxDmg);
+      const rawMaxShield = findArrayPeak(cols.teamShield, cols.sampleCount);
+      const maxShieldScale = Math.max(1, rawMaxShield);
       const maxEnergy = findArrayPeak(cols.energy, cols.sampleCount);
       const maxStun = findArrayPeak(cols.stun, cols.sampleCount);
       const maxPShield = findArrayPeak(cols.personalShield, cols.sampleCount);
@@ -788,8 +795,9 @@ export function TimelineCanvas({ store, catalog }: Props) {
         ctx.fillText(text, hdrX, headerY);
         hdrX += w + 10;
       };
-      drawHeaderTag(`DMG ${Math.round(maxDmg).toLocaleString()}`, pal.brass);
-      if (maxShield > 1.5) drawHeaderTag(`SHD ${Math.round(maxShield).toLocaleString()}`, pal.silver);
+      drawHeaderTag(`[${s.canvasIndepScaleTag}]`, pal.inkMuted);
+      drawHeaderTag(`DMG ${Math.round(rawMaxDmg).toLocaleString()}`, pal.brass);
+      if (rawMaxShield > 1.5) drawHeaderTag(`SHD ${Math.round(rawMaxShield).toLocaleString()}`, pal.silver);
       if (maxEnergy > 0) {
         drawHeaderTag(`${s.legendEnergyCurve} ↑${maxEnergy.toFixed(1)}`, pal.amber);
       }
@@ -804,7 +812,7 @@ export function TimelineCanvas({ store, catalog }: Props) {
       ctx.beginPath();
       for (let i = 0; i < cols.sampleCount; i++) {
         const px = msToX(cols.timeMs[i]!);
-        const py = cBot - (cols.cumDamage[i]! / maxDmg) * cSpan;
+        const py = cBot - (cols.cumDamage[i]! / maxDmgScale) * cSpan;
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
@@ -818,11 +826,11 @@ export function TimelineCanvas({ store, catalog }: Props) {
       ctx.fill();
 
       // Team shield stroke (silver dashed)
-      if (maxShield > 1.5) {
+      if (rawMaxShield > 1.5) {
         ctx.beginPath();
         for (let i = 0; i < cols.sampleCount; i++) {
           const px = msToX(cols.timeMs[i]!);
-          const py = cBot - (cols.teamShield[i]! / maxShield) * cSpan;
+          const py = cBot - (cols.teamShield[i]! / maxShieldScale) * cSpan;
           if (i === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
@@ -1176,6 +1184,106 @@ export function TimelineCanvas({ store, catalog }: Props) {
           </div>
         )}
       </div>
+
+      {/* C05: Outside-canvas fixed selected-bar summary (touch-friendly) & expandable full frame readout */}
+      {(() => {
+        const selCast = selCmdId
+          ? res?.timeline.casts.find((c) => c.commandId === selCmdId)
+          : undefined;
+        const selectedBarText = (() => {
+          if (!selCast) return s.canvasSelectedBarEmpty;
+          const fps = sc?.fps ?? 60;
+          const wins = selCast.cancelWindows
+            .map((w) => {
+              if (typeof w.rangeStart === 'number') {
+                const endFrame = Math.max(
+                  w.rangeStart,
+                  Math.round(((w.endMs - selCast.startMs) * fps) / 1000),
+                );
+                return `F${w.rangeStart}–F${endFrame}`;
+              }
+              return `${Math.round(w.startMs)}–${Math.round(w.endMs)}ms`;
+            })
+            .slice(0, 3);
+          const cancelStr =
+            wins.length > 0
+              ? s.canvasCancelWindowFmt.replace('{windows}', wins.join(', '))
+              : s.canvasNoCancelWindow;
+          return s.canvasSelectedBarFmt
+            .replace('{actor}', charName(selCast.characterId))
+            .replace('{skill}', skillShort(selCast.characterId, selCast.skillId))
+            .replace('{start}', String(Math.round(selCast.startMs)))
+            .replace('{end}', String(Math.round(selCast.endMs)))
+            .replace('{cancel}', cancelStr);
+        })();
+        const cols = res?.columns;
+        const hasCols = Boolean(cols && cols.sampleCount > 0);
+        const peakDmg = hasCols ? findArrayPeak(cols!.cumDamage, cols!.sampleCount) : 0;
+        const peakShd = hasCols ? findArrayPeak(cols!.teamShield, cols!.sampleCount) : 0;
+        const peakEnergy = hasCols ? findArrayPeak(cols!.energy, cols!.sampleCount) : 0;
+        const peakStun = hasCols ? findArrayPeak(cols!.stun, cols!.sampleCount) : 0;
+        const peakPShd = hasCols ? findArrayPeak(cols!.personalShield, cols!.sampleCount) : 0;
+        const activeMs =
+          hoverCrosshairMs !== null
+            ? hoverCrosshairMs
+            : hasCols
+              ? cols!.timeMs[cols!.sampleCount - 1]!
+              : 0;
+        const activeIdx = hasCols
+          ? findNearestSampleIndex(cols!.timeMs, cols!.sampleCount, activeMs)
+          : -1;
+        const curDmg = activeIdx >= 0 ? cols!.cumDamage[activeIdx]! : 0;
+        const curShd = activeIdx >= 0 ? cols!.teamShield[activeIdx]! : 0;
+        const curEnergy = activeIdx >= 0 ? cols!.energy[activeIdx]! : 0;
+        const curStun = activeIdx >= 0 ? cols!.stun[activeIdx]! : 0;
+        const curPShd = activeIdx >= 0 ? cols!.personalShield[activeIdx]! : 0;
+        const activeFrame = Math.round((activeMs / 1000) * (sc?.fps ?? 60));
+
+        return (
+          <div class="csim-canvas-readout-bar">
+            <div
+              class="csim-canvas-selected-bar csim-mono"
+              data-testid="canvas-selected-bar-summary"
+              title={selectedBarText}
+            >
+              {selectedBarText}
+            </div>
+            {hasCols && (
+              <details class="csim-canvas-frame-readout" data-testid="canvas-frame-readout">
+                <summary class="csim-mono">
+                  <span>{s.canvasFullReadoutBtn}</span>
+                  <span class="csim-badge">{s.canvasIndepScaleTag}</span>
+                  <span data-testid="canvas-peak-dmg">
+                    DMG {Math.round(peakDmg).toLocaleString()}
+                  </span>
+                </summary>
+                <div class="csim-canvas-frame-readout__grid csim-mono">
+                  <span>
+                    t = {Math.round(activeMs)}ms (F{activeFrame})
+                  </span>
+                  <span>
+                    {s.legendDamageCurve}: <b>{Math.round(curDmg).toLocaleString()}</b> (↑
+                    {Math.round(peakDmg).toLocaleString()})
+                  </span>
+                  <span>
+                    {s.legendShieldCurve}: <b>{Math.round(curShd).toLocaleString()}</b> (↑
+                    {Math.round(peakShd).toLocaleString()})
+                  </span>
+                  <span>
+                    {s.legendEnergyCurve}: <b>{curEnergy.toFixed(1)}</b> (↑{peakEnergy.toFixed(1)})
+                  </span>
+                  <span>
+                    {s.legendStunCurve}: <b>{Math.round(curStun)}</b> (↑{Math.round(peakStun)})
+                  </span>
+                  <span>
+                    {s.legendPersonalShield}: <b>{Math.round(curPShd)}</b> (↑{Math.round(peakPShd)})
+                  </span>
+                </div>
+              </details>
+            )}
+          </div>
+        );
+      })()}
 
       <footer class="csim-legend" aria-label="Timeline legend">
         <span class="csim-legend__item"><i class="csim-swatch csim-swatch--brass" />{s.legendCast}</span>

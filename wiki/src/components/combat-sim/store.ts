@@ -17,6 +17,7 @@ import {
   decodeScenarioFromShareHash,
   encodeScenarioToShareHash,
   parseScenarioJson,
+  sanitizeScenarioForPublicShare,
   type BeamSearchObjective,
   type BeamSearchProgress,
   type BeamSearchResult,
@@ -42,6 +43,7 @@ import {
 } from './worker-client.ts';
 
 const DRAFT_STORAGE_KEY = 'sp-combat-sim-draft-v1';
+const MC_ITER_STORAGE_KEY = 'sp-combat-sim-mc-iter-v1';
 const MAX_HISTORY = 60;
 
 export type AbCompareMode = 'off' | 'ideal60' | 'pinned' | 'preview';
@@ -72,8 +74,9 @@ export interface StaleDraftState {
   readonly parsedScenario: CombatScenario | null;
   readonly originalPackHash: string | null;
   readonly originalSchemaVersion: string | null;
-  readonly reason: 'pack_mismatch' | 'invalid_schema';
+  readonly reason: 'pack_mismatch' | 'invalid_schema' | 'share_conflict';
   readonly bannerVisible: boolean;
+  readonly openedFromShare?: boolean;
 }
 
 export interface CreateCombatWorkbenchStoreOptions {
@@ -94,6 +97,9 @@ export interface CombatWorkbenchStore {
   readonly mcProgress: Signal<PoolProgressEvent | null>;
   readonly poolStatus: Signal<PoolStatusSnapshot>;
   readonly activePresetId: Signal<string>;
+  readonly basePresetId: Signal<string | null>;
+  readonly isPresetModified: ReadonlySignal<boolean>;
+  readonly rawBackupJson: Signal<string | null>;
   readonly scenario: Signal<CombatScenario | null>;
   readonly scenarioRevision: Signal<number>;
   readonly past: Signal<readonly CombatScenario[]>;
@@ -154,6 +160,8 @@ export interface CombatWorkbenchStore {
   selectEvent(seq: number | null): Promise<void>;
   copyShareLink(): Promise<void>;
   exportScenarioJson(): string;
+  exportRawBackupJson(): string | null;
+  getShareUserLabels(): readonly string[];
   importScenarioJson(raw: string): Promise<boolean>;
   confirmPackMismatchUpgrade(): Promise<boolean>;
   dismissPackMismatch(): void;
@@ -161,6 +169,8 @@ export interface CombatWorkbenchStore {
   reopenStaleDraftBanner(): void;
   exportStaleDraftRaw(): string | null;
   confirmStaleDraftUpgrade(): Promise<boolean>;
+  restoreProtectedDraft(): Promise<boolean>;
+  overwriteProtectedDraftWithCurrent(): void;
   nudgeSelectedCommand(deltaFrames: number): void;
   dispose(): void;
 }
@@ -176,6 +186,15 @@ function readInitialTheme(): 'dark' | 'light' {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 }
 
+function readInitialMcIterations(): McPrecisionLevel {
+  if (typeof localStorage === 'undefined') return 1000;
+  try {
+    return localStorage.getItem(MC_ITER_STORAGE_KEY) === '5000' ? 5000 : 1000;
+  } catch {
+    return 1000;
+  }
+}
+
 export function createCombatWorkbenchStore(
   storeOptions?: CreateCombatWorkbenchStoreOptions,
 ): CombatWorkbenchStore {
@@ -187,7 +206,7 @@ export function createCombatWorkbenchStore(
   const loadingPack = signal<boolean>(true);
   const loadError = signal<string | null>(null);
   const computing = signal<boolean>(false);
-  const mcIterations = signal<McPrecisionLevel>(1000);
+  const mcIterations = signal<McPrecisionLevel>(readInitialMcIterations());
   const mcProgress = signal<PoolProgressEvent | null>(null);
   const poolStatus = signal<PoolStatusSnapshot>({
     maxWorkers: 1,
@@ -198,6 +217,11 @@ export function createCombatWorkbenchStore(
   });
 
   const activePresetId = signal<string>('munin-na1-na2-f22');
+  const basePresetId = signal<string | null>('munin-na1-na2-f22');
+  const isPresetModified = computed(
+    () => activePresetId.value === '__custom__' && basePresetId.value !== null,
+  );
+  const rawBackupJson = signal<string | null>(null);
   const scenario = signal<CombatScenario | null>(null);
   const scenarioRevision = signal<number>(0);
   const past = signal<readonly CombatScenario[]>([]);
@@ -248,22 +272,139 @@ export function createCombatWorkbenchStore(
   let langListener: ((ev: Event) => void) | null = null;
   let hashListener: (() => void) | null = null;
   let themeObserver: MutationObserver | null = null;
+  let packMismatchFromShare = false;
 
-  const syncShareHashIfActive = (sc: CombatScenario) => {
+  const buildSafeShareSearch = (): string => {
+    if (typeof window === 'undefined' || !window.location.search) return '';
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const lang = params.get('lang');
+      if (lang && /^[a-zA-Z0-9_-]{2,16}$/.test(lang)) {
+        const out = new URLSearchParams();
+        out.set('lang', lang);
+        return `?${out.toString()}`;
+      }
+      return '';
+    } catch {
+      return '';
+    }
+  };
+
+  const clearShareHashFromUrl = () => {
     if (typeof window === 'undefined' || !window.location.hash.includes('s=')) return;
-    void encodeScenarioToShareHash(sc)
-      .then((hash) => {
-        if (scenario.value === sc) {
-          window.history.replaceState(
-            null,
-            '',
-            `${window.location.pathname}${window.location.search}${hash}`,
-          );
-        }
-      })
-      .catch(() => {
-        // Ignore if scenario exceeds short-link size cap
-      });
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${window.location.search}`,
+    );
+  };
+
+  type InspectedLocalDraft =
+    | { readonly kind: 'empty' }
+    | {
+        readonly kind: 'invalid_schema';
+        readonly rawJson: string;
+        readonly parsedScenario: CombatScenario | null;
+        readonly originalPackHash: string | null;
+        readonly originalSchemaVersion: string | null;
+      }
+    | {
+        readonly kind: 'pack_mismatch';
+        readonly rawJson: string;
+        readonly parsedScenario: CombatScenario;
+        readonly originalPackHash: string | null;
+        readonly originalSchemaVersion: string;
+      }
+    | {
+        readonly kind: 'valid';
+        readonly rawJson: string;
+        readonly scenario: CombatScenario;
+        readonly originalPackHash: string;
+      };
+
+  const inspectLocalStorageDraft = async (meta: PackReadyMeta): Promise<InspectedLocalDraft> => {
+    if (typeof localStorage === 'undefined') return { kind: 'empty' };
+    let rawDraft: string | null = null;
+    try {
+      rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+    } catch {
+      rawDraft = null;
+    }
+    if (!rawDraft) return { kind: 'empty' };
+    const parsed = parseScenarioJson(rawDraft, meta.packHash);
+    if (!parsed.ok) {
+      return {
+        kind: 'invalid_schema',
+        rawJson: rawDraft,
+        parsedScenario: null,
+        originalPackHash: null,
+        originalSchemaVersion: null,
+      };
+    }
+    if (parsed.packHashMismatch || parsed.scenario.schemaVersion !== meta.schemaVersion) {
+      return {
+        kind: 'pack_mismatch',
+        rawJson: rawDraft,
+        parsedScenario: parsed.scenario,
+        originalPackHash: parsed.originalPackHash,
+        originalSchemaVersion: parsed.scenario.schemaVersion,
+      };
+    }
+    if (client) {
+      const val = await client.validateScenario(parsed.scenario);
+      if (!val.ok) {
+        return {
+          kind: 'invalid_schema',
+          rawJson: rawDraft,
+          parsedScenario: parsed.scenario,
+          originalPackHash: parsed.originalPackHash,
+          originalSchemaVersion: parsed.scenario.schemaVersion,
+        };
+      }
+    }
+    return {
+      kind: 'valid',
+      rawJson: rawDraft,
+      scenario: parsed.scenario,
+      originalPackHash: parsed.originalPackHash,
+    };
+  };
+
+  const protectExistingLocalDraftForShare = async (
+    incomingShare: CombatScenario,
+    meta: PackReadyMeta,
+    preInspected?: InspectedLocalDraft,
+  ): Promise<void> => {
+    // Already holding a read-only lock on an original local draft — never weaken it.
+    if (staleDraftState.value !== null) return;
+    const inspected = preInspected ?? (await inspectLocalStorageDraft(meta));
+    if (inspected.kind === 'empty') return;
+    if (inspected.kind === 'invalid_schema' || inspected.kind === 'pack_mismatch') {
+      staleDraftState.value = {
+        rawJson: inspected.rawJson,
+        parsedScenario: inspected.parsedScenario,
+        originalPackHash: inspected.originalPackHash,
+        originalSchemaVersion: inspected.originalSchemaVersion,
+        reason: inspected.kind,
+        bannerVisible: true,
+        openedFromShare: true,
+      };
+      return;
+    }
+    if (
+      JSON.stringify(sanitizeScenarioForPublicShare(inspected.scenario)) !==
+      JSON.stringify(sanitizeScenarioForPublicShare(incomingShare))
+    ) {
+      staleDraftState.value = {
+        rawJson: inspected.rawJson,
+        parsedScenario: inspected.scenario,
+        originalPackHash: inspected.originalPackHash,
+        originalSchemaVersion: inspected.scenario.schemaVersion,
+        reason: 'share_conflict',
+        bannerVisible: true,
+        openedFromShare: true,
+      };
+    }
   };
 
   const showToast = (kind: 'info' | 'warn' | 'error', text: string) => {
@@ -284,16 +425,37 @@ export function createCombatWorkbenchStore(
     return `${first.path ? `${first.path} ` : ''}[${first.code}] ${first.message}`;
   };
 
+  const presetJsonIndexCache = new Map<string, Map<string, string>>();
+
   const detectMatchingPresetId = (sc: CombatScenario, meta: PackReadyMeta): string => {
-    const scJson = JSON.stringify(sc);
-    for (const p of COMBAT_PRESET_LIST) {
-      const candidate = buildPresetScenario(p.id, meta, {
-        clockMode: sc.clockMode,
-        fps: sc.fps,
-      });
-      if (JSON.stringify(candidate) === scJson) return p.id;
+    const cacheKey = `${meta.packHash}|${sc.clockMode}|${sc.fps}`;
+    let byJson = presetJsonIndexCache.get(cacheKey);
+    if (!byJson) {
+      byJson = new Map<string, string>();
+      for (const p of COMBAT_PRESET_LIST) {
+        const candidate = sanitizeScenarioForPublicShare(
+          buildPresetScenario(p.id, meta, {
+            clockMode: sc.clockMode,
+            fps: sc.fps,
+          }),
+        );
+        byJson.set(JSON.stringify(candidate), p.id);
+      }
+      presetJsonIndexCache.set(cacheKey, byJson);
     }
-    return '__custom__';
+    return byJson.get(JSON.stringify(sanitizeScenarioForPublicShare(sc))) ?? '__custom__';
+  };
+
+  const syncPresetMetadata = (sc: CombatScenario, clearBaseIfUnmatched = false) => {
+    const meta = packReady.value;
+    if (!meta) return;
+    const matched = detectMatchingPresetId(sc, meta);
+    activePresetId.value = matched;
+    if (matched !== '__custom__') {
+      basePresetId.value = matched;
+    } else if (clearBaseIfUnmatched) {
+      basePresetId.value = null;
+    }
   };
 
   const persistDraft = (sc: CombatScenario) => {
@@ -426,8 +588,9 @@ export function createCombatWorkbenchStore(
     }
     invalidateAxis();
     scenario.value = next;
+    syncPresetMetadata(next);
+    clearShareHashFromUrl();
     persistDraft(next);
-    syncShareHashIfActive(next);
     void runActiveScenario(next);
   };
 
@@ -451,8 +614,9 @@ export function createCombatWorkbenchStore(
     future.value = [cur, ...future.value].slice(0, MAX_HISTORY);
     invalidateAxis();
     scenario.value = prev;
+    syncPresetMetadata(prev);
+    clearShareHashFromUrl();
     persistDraft(prev);
-    syncShareHashIfActive(prev);
     void runActiveScenario(prev);
   };
 
@@ -470,8 +634,9 @@ export function createCombatWorkbenchStore(
     past.value = [...past.value, cur].slice(-MAX_HISTORY);
     invalidateAxis();
     scenario.value = next;
+    syncPresetMetadata(next);
+    clearShareHashFromUrl();
     persistDraft(next);
-    syncShareHashIfActive(next);
     void runActiveScenario(next);
   };
 
@@ -487,6 +652,8 @@ export function createCombatWorkbenchStore(
     optimizerResult.value = null;
     optimizerMcEntries.value = [];
     activePresetId.value = presetId;
+    basePresetId.value = presetId;
+    rawBackupJson.value = null;
     const next = buildPresetScenario(presetId, meta);
     if (scenario.value) {
       past.value = [...past.value, scenario.value].slice(-MAX_HISTORY);
@@ -497,8 +664,8 @@ export function createCombatWorkbenchStore(
     selectedCommandId.value = next.commands[1]?.id ?? next.commands[0]?.id ?? null;
     selectedEventSeq.value = null;
     eventDetail.value = null;
+    clearShareHashFromUrl();
     persistDraft(next);
-    syncShareHashIfActive(next);
     void runActiveScenario(next);
   };
 
@@ -515,8 +682,16 @@ export function createCombatWorkbenchStore(
   };
 
   const setMcIterations = (n: McPrecisionLevel) => {
-    if (mcIterations.value === n) return;
-    mcIterations.value = n;
+    const clamped: McPrecisionLevel = n === 5000 ? 5000 : 1000;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(MC_ITER_STORAGE_KEY, String(clamped));
+      }
+    } catch {
+      // Ignore storage errors in private mode
+    }
+    if (mcIterations.value === clamped) return;
+    mcIterations.value = clamped;
     if (scenario.value && scenario.value.rngMode === RNG_MODE.MonteCarlo1000) {
       void runActiveScenario(scenario.value);
     }
@@ -786,9 +961,10 @@ export function createCombatWorkbenchStore(
     future.value = [];
     invalidateAxis();
     scenario.value = next;
+    syncPresetMetadata(next);
     selectedCommandId.value = next.commands[next.commands.length - 1]?.id ?? null;
+    clearShareHashFromUrl();
     persistDraft(next);
-    syncShareHashIfActive(next);
     showToast('info', strings.value.optAppliedToast);
     void runActiveScenario(next);
   };
@@ -797,9 +973,11 @@ export function createCombatWorkbenchStore(
     const sc = scenario.value;
     if (!sc || typeof window === 'undefined') return;
     try {
-      const hash = await encodeScenarioToShareHash(sc);
-      const url = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
-      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
+      const sanitized = sanitizeScenarioForPublicShare(sc);
+      const hash = await encodeScenarioToShareHash(sanitized);
+      const safeSearch = buildSafeShareSearch();
+      const url = `${window.location.origin}${window.location.pathname}${safeSearch}${hash}`;
+      window.history.replaceState(null, '', `${window.location.pathname}${safeSearch}${hash}`);
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
       }
@@ -810,12 +988,28 @@ export function createCombatWorkbenchStore(
   };
 
   const exportScenarioJson = (): string => {
-    return scenario.value ? JSON.stringify(scenario.value, null, 2) : '{}';
+    if (!scenario.value) return '{}';
+    return JSON.stringify(sanitizeScenarioForPublicShare(scenario.value), null, 2);
+  };
+
+  const exportRawBackupJson = (): string | null => {
+    if (rawBackupJson.value) return rawBackupJson.value;
+    return scenario.value ? JSON.stringify(scenario.value, null, 2) : null;
+  };
+
+  const getShareUserLabels = (): readonly string[] => {
+    const sc = scenario.value;
+    if (!sc) return [];
+    const labels: string[] = [];
+    for (const et of sc.extraTargets ?? []) {
+      if (et.label && et.label.trim()) labels.push(et.label.trim());
+    }
+    return labels;
   };
 
   /**
    * Shared validate-then-commit pipeline for JSON import, URL share hash, local draft restore,
-   * and pack-version upgrade (B07). Loads required shards & executes full semantic validation
+   * and pack-version upgrade (B06/B07). Loads required shards & executes full semantic validation
    * BEFORE modifying scenario, undo history, preset selection, or localStorage draft.
    */
   const validateAndCommitExternalScenario = async (
@@ -823,13 +1017,16 @@ export function createCombatWorkbenchStore(
     opts: {
       readonly recordHistory: boolean;
       readonly releaseStaleDraftLock?: boolean;
+      readonly clearUrlHash?: boolean;
+      readonly rawSourceJson?: string | null;
       readonly errorTemplate?: string;
     },
   ): Promise<boolean> => {
     const meta = packReady.value;
     if (!client || !meta) return false;
+    const cleanCandidate = sanitizeScenarioForPublicShare(candidate);
     try {
-      const report = await client.validateScenario(candidate);
+      const report = await client.validateScenario(cleanCandidate);
       if (!report.ok) {
         const detail = formatValidationDetail(report.issues, strings.value.importInvalid);
         const tmpl = opts.errorTemplate ?? strings.value.importValidationFailedFmt;
@@ -858,14 +1055,18 @@ export function createCombatWorkbenchStore(
       past.value = [...past.value, scenario.value].slice(-MAX_HISTORY);
       future.value = [];
     }
-    activePresetId.value = detectMatchingPresetId(candidate, meta);
+    rawBackupJson.value = opts.rawSourceJson ?? null;
+    syncPresetMetadata(cleanCandidate, true);
     invalidateAxis();
-    scenario.value = candidate;
-    selectedCommandId.value = candidate.commands[0]?.id ?? null;
+    scenario.value = cleanCandidate;
+    selectedCommandId.value = cleanCandidate.commands[0]?.id ?? null;
     selectedEventSeq.value = null;
     eventDetail.value = null;
-    persistDraft(candidate);
-    await runActiveScenario(candidate);
+    if (opts.clearUrlHash !== false) {
+      clearShareHashFromUrl();
+    }
+    persistDraft(cleanCandidate);
+    await runActiveScenario(cleanCandidate);
     return true;
   };
 
@@ -878,10 +1079,16 @@ export function createCombatWorkbenchStore(
       return false;
     }
     if (res.packHashMismatch || (meta && res.scenario.schemaVersion !== meta.schemaVersion)) {
+      packMismatchFromShare = false;
+      rawBackupJson.value = raw;
       packMismatchScenario.value = res.scenario;
       return true;
     }
-    return validateAndCommitExternalScenario(res.scenario, { recordHistory: true });
+    return validateAndCommitExternalScenario(res.scenario, {
+      recordHistory: true,
+      clearUrlHash: true,
+      rawSourceJson: raw,
+    });
   };
 
   const confirmPackMismatchUpgrade = async (): Promise<boolean> => {
@@ -893,15 +1100,20 @@ export function createCombatWorkbenchStore(
       schemaVersion: meta.schemaVersion,
       packHash: meta.packHash,
     };
+    if (packMismatchFromShare) {
+      await protectExistingLocalDraftForShare(upgraded, meta);
+    }
     const ok = await validateAndCommitExternalScenario(upgraded, { recordHistory: true });
     if (ok) {
       packMismatchScenario.value = null;
+      packMismatchFromShare = false;
     }
     return ok;
   };
 
   const dismissPackMismatch = () => {
     packMismatchScenario.value = null;
+    packMismatchFromShare = false;
   };
 
   const keepStaleDraft = () => {
@@ -930,11 +1142,42 @@ export function createCombatWorkbenchStore(
       schemaVersion: meta.schemaVersion,
       packHash: meta.packHash,
     };
-    return validateAndCommitExternalScenario(upgraded, {
+    const ok = await validateAndCommitExternalScenario(upgraded, {
       recordHistory: true,
       releaseStaleDraftLock: true,
       errorTemplate: strings.value.staleDraftUpgradeFailedFmt,
     });
+    if (ok) {
+      clearShareHashFromUrl();
+    }
+    return ok;
+  };
+
+  const restoreProtectedDraft = async (): Promise<boolean> => {
+    const cur = staleDraftState.value;
+    const meta = packReady.value;
+    if (!cur || !cur.parsedScenario || !meta) return false;
+    if (cur.reason === 'pack_mismatch') {
+      return confirmStaleDraftUpgrade();
+    }
+    const ok = await validateAndCommitExternalScenario(cur.parsedScenario, {
+      recordHistory: true,
+      releaseStaleDraftLock: true,
+      errorTemplate: strings.value.staleDraftUpgradeFailedFmt,
+    });
+    if (ok) {
+      clearShareHashFromUrl();
+      showToast('info', strings.value.draftRestoredToast);
+    }
+    return ok;
+  };
+
+  const overwriteProtectedDraftWithCurrent = () => {
+    const curSc = scenario.value;
+    if (!curSc || staleDraftState.value === null) return;
+    staleDraftState.value = null;
+    persistDraft(curSc);
+    showToast('info', strings.value.shareDraftOverwrittenToast);
   };
 
   const nudgeSelectedCommand = (deltaFrames: number) => {
@@ -984,17 +1227,23 @@ export function createCombatWorkbenchStore(
       hashListener = () => {
         const meta = packReady.value;
         if (!meta || !window.location.hash.includes('s=')) return;
-        void decodeScenarioFromShareHash(window.location.hash, meta.packHash).then((decoded) => {
+        void decodeScenarioFromShareHash(window.location.hash, meta.packHash).then(async (decoded) => {
           if (!decoded.ok) {
             const detail = formatValidationDetail(decoded.issues, decoded.message);
             showToast('warn', strings.value.importValidationFailedFmt.replace('{detail}', detail));
             return;
           }
           if (decoded.packHashMismatch || decoded.scenario.schemaVersion !== meta.schemaVersion) {
+            packMismatchFromShare = true;
             packMismatchScenario.value = decoded.scenario;
             return;
           }
-          void validateAndCommitExternalScenario(decoded.scenario, { recordHistory: true });
+          // A03: Protect any existing local draft before loading an external share link in-tab.
+          await protectExistingLocalDraftForShare(decoded.scenario, meta);
+          await validateAndCommitExternalScenario(decoded.scenario, {
+            recordHistory: true,
+            clearUrlHash: false,
+          });
         });
       };
       window.addEventListener('hashchange', hashListener);
@@ -1026,18 +1275,26 @@ export function createCombatWorkbenchStore(
       packReady.value = meta;
       loadingPack.value = false;
 
-      // Priority 1: URL Hash `#s=...` (validate shards + semantics before committing)
+      // A03: Separate "which scenario to display" from "whether localStorage slot is writable".
+      // Always inspect localStorage BEFORE accepting a share link so stale, corrupt, or
+      // same-version differing local drafts can never be bypassed or overwritten silently.
+      const inspectedLocalDraft = await inspectLocalStorageDraft(meta);
+
+      // Priority 1: URL Hash `#s=...` (validate shards + semantics before displaying)
       let initialScenario: CombatScenario | null = null;
+      let openedFromShare = false;
       if (typeof window !== 'undefined' && window.location.hash.includes('s=')) {
         const decoded = await decodeScenarioFromShareHash(window.location.hash, meta.packHash);
         if (decoded.ok) {
           if (decoded.packHashMismatch || decoded.scenario.schemaVersion !== meta.schemaVersion) {
+            packMismatchFromShare = true;
             packMismatchScenario.value = decoded.scenario;
           } else {
             const val = await client.validateScenario(decoded.scenario);
             if (val.ok) {
-              initialScenario = decoded.scenario;
-              activePresetId.value = detectMatchingPresetId(decoded.scenario, meta);
+              initialScenario = sanitizeScenarioForPublicShare(decoded.scenario);
+              openedFromShare = true;
+              syncPresetMetadata(initialScenario, true);
             } else {
               const detail = formatValidationDetail(val.issues, strings.value.importInvalid);
               showToast('warn', strings.value.importValidationFailedFmt.replace('{detail}', detail));
@@ -1049,57 +1306,29 @@ export function createCombatWorkbenchStore(
         }
       }
 
-      // Priority 2: LocalStorage draft (protect stale/invalid drafts read-only; never silently overwrite!)
-      if (!initialScenario && typeof localStorage !== 'undefined') {
-        let rawDraft: string | null = null;
-        try {
-          rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
-        } catch {
-          rawDraft = null;
-        }
-        if (rawDraft) {
-          const parsed = parseScenarioJson(rawDraft, meta.packHash);
-          if (!parsed.ok) {
-            staleDraftState.value = {
-              rawJson: rawDraft,
-              parsedScenario: null,
-              originalPackHash: null,
-              originalSchemaVersion: null,
-              reason: 'invalid_schema',
-              bannerVisible: true,
-            };
-          } else if (parsed.packHashMismatch || parsed.scenario.schemaVersion !== meta.schemaVersion) {
-            staleDraftState.value = {
-              rawJson: rawDraft,
-              parsedScenario: parsed.scenario,
-              originalPackHash: parsed.originalPackHash,
-              originalSchemaVersion: parsed.scenario.schemaVersion,
-              reason: 'pack_mismatch',
-              bannerVisible: true,
-            };
-          } else {
-            const val = await client.validateScenario(parsed.scenario);
-            if (val.ok) {
-              initialScenario = parsed.scenario;
-              activePresetId.value = detectMatchingPresetId(parsed.scenario, meta);
-              showToast('info', strings.value.draftRestoredToast);
-            } else {
-              staleDraftState.value = {
-                rawJson: rawDraft,
-                parsedScenario: parsed.scenario,
-                originalPackHash: parsed.originalPackHash,
-                originalSchemaVersion: parsed.scenario.schemaVersion,
-                reason: 'invalid_schema',
-                bannerVisible: true,
-              };
-            }
-          }
-        }
+      // Priority 2: LocalStorage draft inspection & read-only protection lock
+      if (openedFromShare && initialScenario) {
+        await protectExistingLocalDraftForShare(initialScenario, meta, inspectedLocalDraft);
+      } else if (inspectedLocalDraft.kind === 'invalid_schema' || inspectedLocalDraft.kind === 'pack_mismatch') {
+        staleDraftState.value = {
+          rawJson: inspectedLocalDraft.rawJson,
+          parsedScenario: inspectedLocalDraft.parsedScenario,
+          originalPackHash: inspectedLocalDraft.originalPackHash,
+          originalSchemaVersion: inspectedLocalDraft.originalSchemaVersion,
+          reason: inspectedLocalDraft.kind,
+          bannerVisible: true,
+          openedFromShare: false,
+        };
+      } else if (inspectedLocalDraft.kind === 'valid') {
+        initialScenario = sanitizeScenarioForPublicShare(inspectedLocalDraft.scenario);
+        syncPresetMetadata(initialScenario, true);
+        showToast('info', strings.value.draftRestoredToast);
       }
 
       // Priority 3: Canonical default preset (`munin-na1-na2-f22`)
       if (!initialScenario) {
         activePresetId.value = 'munin-na1-na2-f22';
+        basePresetId.value = 'munin-na1-na2-f22';
         initialScenario = buildPresetScenario('munin-na1-na2-f22', meta);
       }
 
@@ -1149,6 +1378,9 @@ export function createCombatWorkbenchStore(
     mcProgress,
     poolStatus,
     activePresetId,
+    basePresetId,
+    isPresetModified,
+    rawBackupJson,
     scenario,
     scenarioRevision,
     past,
@@ -1208,6 +1440,8 @@ export function createCombatWorkbenchStore(
     selectEvent,
     copyShareLink,
     exportScenarioJson,
+    exportRawBackupJson,
+    getShareUserLabels,
     importScenarioJson,
     confirmPackMismatchUpgrade,
     dismissPackMismatch,
@@ -1215,6 +1449,8 @@ export function createCombatWorkbenchStore(
     reopenStaleDraftBanner,
     exportStaleDraftRaw,
     confirmStaleDraftUpgrade,
+    restoreProtectedDraft,
+    overwriteProtectedDraftWithCurrent,
     nudgeSelectedCommand,
     dispose,
   };

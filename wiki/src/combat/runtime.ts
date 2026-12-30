@@ -24,7 +24,10 @@ import {
 import {
   AttributeGraph,
   buildCharacterAttributeGraph,
+  collectActiveConstellationPermanentAttrs,
+  deriveEnemyGrowthStats,
   resolveEquipmentLoadout,
+  type ConstellationPermanentAttrEntry,
 } from './attributes.ts';
 import {
   SPBuffSystem,
@@ -222,6 +225,7 @@ export interface DamageLedgerEntry {
   readonly skillId: string;
   readonly attackId: number;
   readonly skillLevel: number;
+  readonly sourceAttr?: string;
   readonly source:
     | 'direct'
     | 'customizer'
@@ -255,8 +259,14 @@ export interface ActorPanelSummary {
   readonly resCritRateBp?: number;
   readonly resCritAmpBp?: number;
   readonly resEffBp?: number;
+  readonly resPenBp?: number;
+  readonly ultDmgBp?: number;
+  readonly pursueBreakDef?: number;
   readonly liquidAbsorbBp?: number;
   readonly healOutBp?: number;
+  readonly talentNodesSelected?: number;
+  readonly talentNodesTotal?: number;
+  readonly constellationPermanentAttrs?: readonly ConstellationPermanentAttrEntry[];
   readonly effectiveSkillLevels?: Readonly<Record<string, number>>;
 }
 
@@ -318,6 +328,37 @@ export interface EnemyStateSummary {
   readonly activeTenacity: number;
 }
 
+export type EnemyStatSource = 'override' | 'growth' | 'dummy' | 'shard';
+
+export interface EnemyEffectiveStatsSummary {
+  readonly statMode: 'dummy' | 'level_growth';
+  readonly level: number;
+  readonly growthTableId: number | null;
+  readonly maxHp: number;
+  readonly maxHpSource: EnemyStatSource;
+  readonly atk: number;
+  readonly atkSource: EnemyStatSource;
+  readonly defense: number;
+  readonly defenseSource: EnemyStatSource;
+  readonly elementResistances: Readonly<
+    Record<string, { readonly value: number; readonly source: EnemyStatSource; readonly shardDefault: number }>
+  >;
+  readonly resonanceRes: number;
+  readonly resonanceResSource: EnemyStatSource;
+  readonly resonanceResDefault: number;
+  readonly normalDmgRed: number;
+  readonly normalDmgRedSource: EnemyStatSource;
+  readonly abnormalThreshold: number;
+  readonly abnormalThresholdSource: EnemyStatSource;
+  readonly maxStun: number;
+  readonly maxStunSource: EnemyStatSource;
+  readonly stunTimeMs: number;
+  readonly stunTimeMsSource: EnemyStatSource;
+  readonly breakDefLossInitial: number;
+  readonly breakDefLossFinal: number;
+  readonly stunAccumRateFinal: number;
+}
+
 export interface TargetSlotSummary {
   readonly targetId: string;
   readonly label: string;
@@ -327,6 +368,8 @@ export interface TargetSlotSummary {
   readonly popupDamageTaken: number;
   readonly hitsTaken: number;
   readonly poise: EnemyPoiseSnapshot;
+  readonly finalBreakDefLoss?: number;
+  readonly finalStunAccumRate?: number;
   readonly activeControls: Readonly<Record<string, number>>;
   readonly appliedControls: readonly {
     readonly controlType: string;
@@ -352,6 +395,7 @@ export interface SimRunResult {
   readonly buffCoverage: readonly BuffCoverageEntry[];
   readonly blackboards: Readonly<Record<string, Readonly<Record<string, number>>>>;
   readonly enemyState: EnemyStateSummary;
+  readonly enemyEffectiveStats?: EnemyEffectiveStatsSummary;
   readonly resonance: ResonanceLedgerSummary;
   readonly targetSummaries: readonly TargetSlotSummary[];
   readonly summonStats: SummonStatsSummary;
@@ -393,9 +437,25 @@ export interface TraceDiff {
   readonly leftFingerprint: string;
   readonly rightFingerprint: string;
   readonly firstDiffIndex: number | null;
+  readonly firstDiffLeftSeq?: number | null;
+  readonly firstDiffRightSeq?: number | null;
+  readonly diffKind?: 'identical' | 'ledger' | 'summary' | 'event' | 'trace_length' | 'fingerprint';
+  readonly diffField?: string;
+  readonly leftValue?: string;
+  readonly rightValue?: string;
   readonly reason: string;
   readonly leftEvent: SimEvent | null;
   readonly rightEvent: SimEvent | null;
+  // C04: When the first diff is only an auto-generated commandId change, separate the first actual combat divergence.
+  readonly firstCombatDiffIndex?: number | null;
+  readonly firstCombatDiffLeftSeq?: number | null;
+  readonly firstCombatDiffRightSeq?: number | null;
+  readonly firstCombatDiffKind?: 'identical' | 'ledger' | 'summary' | 'event' | 'trace_length';
+  readonly firstCombatDiffField?: string;
+  readonly firstCombatLeftValue?: string;
+  readonly firstCombatRightValue?: string;
+  readonly firstCombatLeftEvent?: SimEvent | null;
+  readonly firstCombatRightEvent?: SimEvent | null;
 }
 
 interface ActiveTaskState {
@@ -427,6 +487,7 @@ interface StateFastMeta {
   readonly hasStopRecoveryDepotOps: boolean;
   readonly hasAnyTier2StepWork: boolean;
   readonly hasContinuousTier2: boolean;
+  readonly hasExecutePreCheck: boolean;
 }
 
 interface ActiveCast {
@@ -513,9 +574,9 @@ interface TargetRuntime {
   readonly elementRes: number | undefined;
   readonly resonanceRes: number;
   readonly normalDmgRed: number;
-  readonly stunAccumRate: number;
+  stunAccumRate: number;
   stunned: boolean;
-  readonly breakDefLoss: number;
+  breakDefLoss: number;
   readonly survival: TargetSurvivalState;
   readonly poise: EnemyPoiseWeakTracker;
   readonly counterattack: MonsterCounterattackTracker;
@@ -797,11 +858,16 @@ function buildStateFastMeta(stateDef: CharacterActionState, fps: number): StateF
 
   let timeoutTransSec = Number.POSITIVE_INFINITY;
   let timeoutTargetStateName: string | null = null;
+  let hasExecutePreCheck = false;
   const transitions = stateDef.transitions;
   if (transitions && transitions.length > 0) {
     for (let i = 0; i < transitions.length; i++) {
       const tr = transitions[i]!;
+      if (!tr.conditional && tr.taskType === 'ExecutePreCheck' && tr.targetState) {
+        hasExecutePreCheck = true;
+      }
       if (
+        timeoutTargetStateName === null &&
         !tr.conditional &&
         tr.taskType === 'SkillStateTimeOut' &&
         tr.targetState &&
@@ -810,7 +876,6 @@ function buildStateFastMeta(stateDef: CharacterActionState, fps: number): StateF
       ) {
         timeoutTransSec = tr.endFrame * invFps - 1e-6;
         timeoutTargetStateName = tr.targetState;
-        break;
       }
     }
   }
@@ -876,6 +941,7 @@ function buildStateFastMeta(stateDef: CharacterActionState, fps: number): StateF
     hasStopRecoveryDepotOps,
     hasAnyTier2StepWork,
     hasContinuousTier2,
+    hasExecutePreCheck,
   };
 }
 
@@ -1015,26 +1081,106 @@ export function computeTraceFingerprint(events: readonly SimEvent[]): string {
 }
 
 export function diffSimulationRuns(left: SimRunResult, right: SimRunResult): TraceDiff {
-  const timingEqual = left.fingerprint === right.fingerprint && left.events.length === right.events.length;
-  if (timingEqual) {
+  const ledgerPriorityKeys = [
+    'critTriggered',
+    'popupDamage',
+    'finalDamageRaw',
+    'critMult',
+    'effectiveHeal',
+    'sourceValue',
+    'defZone',
+    'tier2Mult',
+    'tier3Mult',
+    'elemResMult',
+    'stateMult',
+    'finalMult',
+    'effectiveScale',
+    'skillLevel',
+    'targetId',
+    'attackId',
+  ] as const;
+
+  const findFirstLedgerDiff = (ignoreCommandId: boolean) => {
     for (let i = 0; i < Math.max(left.damageLedger.length, right.damageLedger.length); i++) {
       const a = left.damageLedger[i], b = right.damageLedger[i];
       if (JSON.stringify(a) === JSON.stringify(b)) continue;
-      const index = left.events.findIndex(e => e.seq === (a ?? b)!.eventSeq);
-      const values = (row: DamageLedgerEntry | undefined) => ({ ...row, ...row?.breakdown });
+      const targetSeq = (a ?? b)!.eventSeq;
+      const index = left.events.findIndex(e => e.seq === targetSeq);
+      const values = (row: DamageLedgerEntry | undefined): Record<string, unknown> => ({ ...row, ...row?.breakdown });
       const x = values(a), y = values(b);
-      const key = (Object.keys({ ...x, ...y }) as (keyof typeof x)[])
-        .find(k => k !== 'breakdown' && JSON.stringify(x[k]) !== JSON.stringify(y[k]));
-      return { equal: false, leftFingerprint: left.fingerprint, rightFingerprint: right.fingerprint,
-        firstDiffIndex: index, reason: `ledger[${i}].${key} differs: ${key && x[key]} vs ${key && y[key]}`,
-        leftEvent: left.events[index] ?? null, rightEvent: right.events[index] ?? null };
+      let key: string | undefined = ledgerPriorityKeys.find(
+        (k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
+      );
+      if (!key) {
+        key = Object.keys({ ...x, ...y }).find(
+          (k) =>
+            k !== 'breakdown' &&
+            (!ignoreCommandId || k !== 'commandId') &&
+            JSON.stringify(x[k]) !== JSON.stringify(y[k]),
+        );
+      }
+      if (!key) continue;
+      const leftEv = index >= 0 ? (left.events[index] ?? null) : null;
+      const rightEv = index >= 0 ? (right.events[index] ?? null) : null;
+      return {
+        index: index >= 0 ? index : null,
+        leftSeq: leftEv?.seq ?? a?.eventSeq ?? targetSeq,
+        rightSeq: rightEv?.seq ?? b?.eventSeq ?? targetSeq,
+        field: key,
+        leftValue: String(x[key]),
+        rightValue: String(y[key]),
+        reason: `ledger[${i}].${key} differs: ${x[key]} vs ${y[key]}`,
+        leftEvent: leftEv,
+        rightEvent: rightEv,
+      };
     }
-  }
-  if (timingEqual) {
+    return null;
+  };
+
+  const findFirstSummaryDiff = () => {
     for (const key of ['playerSurvival', 'targetSummaries', 'teamShieldRemaining', 'energyByActor', 'permanentLiquidByActor', 'finalTeamResources'] as const) {
-      if (JSON.stringify(left[key]) !== JSON.stringify(right[key])) return {
-        equal: false, leftFingerprint: left.fingerprint, rightFingerprint: right.fingerprint,
-        reason: `summary.${key} differs`, firstDiffIndex: null, leftEvent: null, rightEvent: null };
+      if (JSON.stringify(left[key]) !== JSON.stringify(right[key])) {
+        return { field: key, reason: `summary.${key} differs` };
+      }
+    }
+    return null;
+  };
+
+  const timingEqual = left.fingerprint === right.fingerprint && left.events.length === right.events.length;
+  if (timingEqual) {
+    const ledgerCombatDiff = findFirstLedgerDiff(true);
+    if (ledgerCombatDiff) {
+      return {
+        equal: false,
+        leftFingerprint: left.fingerprint,
+        rightFingerprint: right.fingerprint,
+        firstDiffIndex: ledgerCombatDiff.index,
+        firstDiffLeftSeq: ledgerCombatDiff.leftSeq,
+        firstDiffRightSeq: ledgerCombatDiff.rightSeq,
+        diffKind: 'ledger',
+        diffField: ledgerCombatDiff.field,
+        leftValue: ledgerCombatDiff.leftValue,
+        rightValue: ledgerCombatDiff.rightValue,
+        reason: ledgerCombatDiff.reason,
+        leftEvent: ledgerCombatDiff.leftEvent,
+        rightEvent: ledgerCombatDiff.rightEvent,
+      };
+    }
+    const summaryDiff = findFirstSummaryDiff();
+    if (summaryDiff) {
+      return {
+        equal: false,
+        leftFingerprint: left.fingerprint,
+        rightFingerprint: right.fingerprint,
+        firstDiffIndex: null,
+        firstDiffLeftSeq: null,
+        firstDiffRightSeq: null,
+        diffKind: 'summary',
+        diffField: summaryDiff.field,
+        reason: summaryDiff.reason,
+        leftEvent: null,
+        rightEvent: null,
+      };
     }
   }
   if (timingEqual && JSON.stringify(left.events) === JSON.stringify(right.events) &&
@@ -1044,59 +1190,184 @@ export function diffSimulationRuns(left: SimRunResult, right: SimRunResult): Tra
       leftFingerprint: left.fingerprint,
       rightFingerprint: right.fingerprint,
       firstDiffIndex: null,
+      firstDiffLeftSeq: null,
+      firstDiffRightSeq: null,
+      diffKind: 'identical',
       reason: 'identical',
       leftEvent: null,
       rightEvent: null,
     };
   }
+
+  // Compare semantic combat fields first at each event; if only commandId differs, keep scanning
+  // to locate the first actual combat divergence so auto-generated command IDs do not mask real diffs (C04).
+  const semanticKeys: readonly (keyof SimEvent)[] = [
+    'frame',
+    'subStep',
+    'worldMs',
+    'combatMs',
+    'actorLocalFrame',
+    'kind',
+    'actorId',
+    'skillId',
+    'state',
+    'attackId',
+    'reasonCode',
+    'detail',
+    'castId',
+    'epoch',
+  ];
+  let firstCmdIdOnly: { readonly index: number; readonly a: SimEvent; readonly b: SimEvent } | null = null;
   const maxLen = Math.max(left.events.length, right.events.length);
   for (let i = 0; i < maxLen; i++) {
     const a = left.events[i] ?? null;
     const b = right.events[i] ?? null;
     if (!a || !b) {
+      if (firstCmdIdOnly) {
+        return {
+          equal: false,
+          leftFingerprint: left.fingerprint,
+          rightFingerprint: right.fingerprint,
+          firstDiffIndex: firstCmdIdOnly.index,
+          firstDiffLeftSeq: firstCmdIdOnly.a.seq,
+          firstDiffRightSeq: firstCmdIdOnly.b.seq,
+          diffKind: 'event',
+          diffField: 'commandId',
+          leftValue: String(firstCmdIdOnly.a.commandId),
+          rightValue: String(firstCmdIdOnly.b.commandId),
+          reason: `event[${firstCmdIdOnly.index}].commandId differs: ${String(firstCmdIdOnly.a.commandId)} vs ${String(firstCmdIdOnly.b.commandId)}`,
+          leftEvent: firstCmdIdOnly.a,
+          rightEvent: firstCmdIdOnly.b,
+          firstCombatDiffIndex: i,
+          firstCombatDiffLeftSeq: a?.seq ?? null,
+          firstCombatDiffRightSeq: b?.seq ?? null,
+          firstCombatDiffKind: 'trace_length',
+          firstCombatLeftEvent: a,
+          firstCombatRightEvent: b,
+        };
+      }
       return {
         equal: false,
         leftFingerprint: left.fingerprint,
         rightFingerprint: right.fingerprint,
         firstDiffIndex: i,
+        firstDiffLeftSeq: a?.seq ?? null,
+        firstDiffRightSeq: b?.seq ?? null,
+        diffKind: 'trace_length',
         reason: !a ? 'left_trace_ended_early' : 'right_trace_ended_early',
         leftEvent: a,
         rightEvent: b,
       };
     }
-    const keys: readonly (keyof SimEvent)[] = [
-      'frame',
-      'subStep',
-      'worldMs',
-      'combatMs',
-      'actorLocalFrame',
-      'kind',
-      'actorId',
-      'commandId',
-      'skillId',
-      'state',
-      'attackId',
-      'reasonCode', 'detail', 'castId', 'epoch',
-    ];
-    for (const k of keys) {
+    for (const k of semanticKeys) {
       if (a[k] !== b[k]) {
+        if (firstCmdIdOnly) {
+          return {
+            equal: false,
+            leftFingerprint: left.fingerprint,
+            rightFingerprint: right.fingerprint,
+            firstDiffIndex: firstCmdIdOnly.index,
+            firstDiffLeftSeq: firstCmdIdOnly.a.seq,
+            firstDiffRightSeq: firstCmdIdOnly.b.seq,
+            diffKind: 'event',
+            diffField: 'commandId',
+            leftValue: String(firstCmdIdOnly.a.commandId),
+            rightValue: String(firstCmdIdOnly.b.commandId),
+            reason: `event[${firstCmdIdOnly.index}].commandId differs: ${String(firstCmdIdOnly.a.commandId)} vs ${String(firstCmdIdOnly.b.commandId)}`,
+            leftEvent: firstCmdIdOnly.a,
+            rightEvent: firstCmdIdOnly.b,
+            firstCombatDiffIndex: i,
+            firstCombatDiffLeftSeq: a.seq,
+            firstCombatDiffRightSeq: b.seq,
+            firstCombatDiffKind: 'event',
+            firstCombatDiffField: String(k),
+            firstCombatLeftValue: String(a[k]),
+            firstCombatRightValue: String(b[k]),
+            firstCombatLeftEvent: a,
+            firstCombatRightEvent: b,
+          };
+        }
         return {
           equal: false,
           leftFingerprint: left.fingerprint,
           rightFingerprint: right.fingerprint,
           firstDiffIndex: i,
+          firstDiffLeftSeq: a.seq,
+          firstDiffRightSeq: b.seq,
+          diffKind: 'event',
+          diffField: String(k),
+          leftValue: String(a[k]),
+          rightValue: String(b[k]),
           reason: `event[${i}].${k} differs: ${String(a[k])} vs ${String(b[k])}`,
           leftEvent: a,
           rightEvent: b,
         };
       }
     }
+    if (!firstCmdIdOnly && a.commandId !== b.commandId) {
+      firstCmdIdOnly = { index: i, a, b };
+    }
+  }
+  if (firstCmdIdOnly) {
+    const combatLedger = findFirstLedgerDiff(true);
+    if (combatLedger) {
+      return {
+        equal: false,
+        leftFingerprint: left.fingerprint,
+        rightFingerprint: right.fingerprint,
+        firstDiffIndex: firstCmdIdOnly.index,
+        firstDiffLeftSeq: firstCmdIdOnly.a.seq,
+        firstDiffRightSeq: firstCmdIdOnly.b.seq,
+        diffKind: 'event',
+        diffField: 'commandId',
+        leftValue: String(firstCmdIdOnly.a.commandId),
+        rightValue: String(firstCmdIdOnly.b.commandId),
+        reason: `event[${firstCmdIdOnly.index}].commandId differs: ${String(firstCmdIdOnly.a.commandId)} vs ${String(firstCmdIdOnly.b.commandId)}`,
+        leftEvent: firstCmdIdOnly.a,
+        rightEvent: firstCmdIdOnly.b,
+        firstCombatDiffIndex: combatLedger.index,
+        firstCombatDiffLeftSeq: combatLedger.leftSeq,
+        firstCombatDiffRightSeq: combatLedger.rightSeq,
+        firstCombatDiffKind: 'ledger',
+        firstCombatDiffField: combatLedger.field,
+        firstCombatLeftValue: combatLedger.leftValue,
+        firstCombatRightValue: combatLedger.rightValue,
+        firstCombatLeftEvent: combatLedger.leftEvent,
+        firstCombatRightEvent: combatLedger.rightEvent,
+      };
+    }
+    const combatSummary = findFirstSummaryDiff();
+    return {
+      equal: false,
+      leftFingerprint: left.fingerprint,
+      rightFingerprint: right.fingerprint,
+      firstDiffIndex: firstCmdIdOnly.index,
+      firstDiffLeftSeq: firstCmdIdOnly.a.seq,
+      firstDiffRightSeq: firstCmdIdOnly.b.seq,
+      diffKind: 'event',
+      diffField: 'commandId',
+      leftValue: String(firstCmdIdOnly.a.commandId),
+      rightValue: String(firstCmdIdOnly.b.commandId),
+      reason: `event[${firstCmdIdOnly.index}].commandId differs: ${String(firstCmdIdOnly.a.commandId)} vs ${String(firstCmdIdOnly.b.commandId)}`,
+      leftEvent: firstCmdIdOnly.a,
+      rightEvent: firstCmdIdOnly.b,
+      firstCombatDiffIndex: null,
+      firstCombatDiffLeftSeq: null,
+      firstCombatDiffRightSeq: null,
+      firstCombatDiffKind: combatSummary ? 'summary' : 'identical',
+      ...(combatSummary ? { firstCombatDiffField: combatSummary.field } : {}),
+      firstCombatLeftEvent: null,
+      firstCombatRightEvent: null,
+    };
   }
   return {
     equal: false,
     leftFingerprint: left.fingerprint,
     rightFingerprint: right.fingerprint,
     firstDiffIndex: null,
+    firstDiffLeftSeq: null,
+    firstDiffRightSeq: null,
+    diffKind: 'fingerprint',
     reason: 'fingerprint_mismatch',
     leftEvent: null,
     rightEvent: null,
@@ -1218,20 +1489,44 @@ function resolveRosterAffixIds(
     out.push(id);
   };
   if (!member.disableDefaultAffixes) {
-    const constPrefix = `5${member.characterId}`;
-    for (const axId of shard.affixIds) {
-      if (axId.startsWith(constPrefix) && axId.length === constPrefix.length + 1) {
-        const tier = Number(axId.slice(-1));
-        if (Number.isInteger(tier) && tier >= 1 && tier <= 6) {
-          if (tier <= member.constellation) add(axId);
-          continue;
+    const hasStructuredSources =
+      shard.innateAffixIds !== undefined ||
+      shard.passiveAffixIds !== undefined ||
+      shard.constellationTiers !== undefined;
+    if (hasStructuredSources) {
+      const allowedCharAffixes = new Set<string>();
+      for (const axId of shard.innateAffixIds ?? []) allowedCharAffixes.add(axId);
+      if (member.passiveUnlocked !== false) {
+        for (const axId of shard.passiveAffixIds ?? []) allowedCharAffixes.add(axId);
+      }
+      for (const tierDef of shard.constellationTiers ?? []) {
+        if (tierDef.tier <= member.constellation) {
+          for (const axId of tierDef.affixIds ?? []) allowedCharAffixes.add(axId);
         }
       }
-      add(axId);
+      // Preserve canonical shard.affixIds registration order for deterministic trace identity
+      for (const axId of shard.affixIds) {
+        if (allowedCharAffixes.has(axId)) add(axId);
+      }
+      for (const axId of allowedCharAffixes) add(axId);
+    } else {
+      const constPrefix = `5${member.characterId}`;
+      for (const axId of shard.affixIds) {
+        if (axId.startsWith(constPrefix) && axId.length === constPrefix.length + 1) {
+          const tier = Number(axId.slice(-1));
+          if (Number.isInteger(tier) && tier >= 1 && tier <= 6) {
+            if (tier <= member.constellation) add(axId);
+            continue;
+          }
+        }
+        add(axId);
+      }
     }
     if (member.motive) {
       const mDef = pack.core.motives[String(member.motive.motiveId)];
-      const mAffixes = mDef?.affixByRefine?.[String(member.motive.refineLevel)] ?? [];
+      const maxRef = mDef?.maxRefineLevel ?? 5;
+      const effRef = Math.min(Math.max(1, Math.trunc(member.motive.refineLevel)), maxRef);
+      const mAffixes = mDef?.affixByRefine?.[String(effRef)] ?? [];
       for (const axId of mAffixes) add(axId);
     }
   }
@@ -1497,6 +1792,10 @@ export function runSimulation(
             breakLevel: member.breakLevel ?? 6,
             bounds: pack.core.attributes,
             charGrowthTable: pack.core.characterLevelGrowth,
+            talentAttrNodes: shard.talentAttrNodes,
+            selectedTalentNodes: member.talentNodes,
+            constellation: member.constellation,
+            constellationTiers: shard.constellationTiers,
             motive:
               member.motive && motiveDef
                 ? {
@@ -1572,8 +1871,17 @@ export function runSimulation(
         resCritRateBp: attrs.getRateBp('ATK_Abn_CriticalChance'),
         resCritAmpBp: attrs.getRateBp('ATK_Abn_CriticalDamage'),
         resEffBp: attrs.getRateBp('ATK_AbnElemAccumEfficiency'),
+        resPenBp: attrs.getRateBp('ATK_ElementDamage_Spec'),
+        ultDmgBp: attrs.getRateBp('ATK_UltimateDamage_Add_Rate'),
+        pursueBreakDef: attrs.getRateBp('ATK_Pursue_BreakDEF'),
         liquidAbsorbBp: attrs.getRateBp('Liquid_AbsorbRate') || 10_000,
         healOutBp: attrs.getRateBp('ATK_Heal_Add_Rate'),
+        talentNodesSelected: member.talentNodes?.length ?? 0,
+        talentNodesTotal: shard.talentAttrNodes?.length ?? 0,
+        constellationPermanentAttrs: collectActiveConstellationPermanentAttrs(
+          shard.constellationTiers,
+          member.constellation,
+        ),
         effectiveSkillLevels: { ...effectiveSkillLevels },
       };
     }
@@ -1635,19 +1943,39 @@ export function runSimulation(
   const enemyActorId = `enemy:${scenario.enemy.enemyId}`;
   actorIds.push(enemyActorId);
 
-  const enemyMaxHp = scenario.enemy.maxHp ?? 1_000_000;
+  const enemyStatMode: 'dummy' | 'level_growth' =
+    scenario.enemy.statMode === 'level_growth' ? 'level_growth' : 'dummy';
+  const growthTableId = enemyShard.growthTableId ?? null;
+  const enemyGrowthTable =
+    growthTableId !== null ? pack.core.enemyGrowthTables?.[String(growthTableId)] : undefined;
+  const derivedEnemyGrowth =
+    enemyStatMode === 'level_growth' && enemyGrowthTable
+      ? deriveEnemyGrowthStats(enemyShard.baseStats, enemyGrowthTable, scenario.enemy.level)
+      : null;
+
+  const enemyMaxHp = scenario.enemy.maxHp ?? (derivedEnemyGrowth ? derivedEnemyGrowth.hp : 1_000_000);
+  const enemyMaxHpSource: EnemyStatSource =
+    scenario.enemy.maxHp !== undefined ? 'override' : derivedEnemyGrowth ? 'growth' : 'dummy';
   const baseDefense = enemyShard.baseStats['DEF'] ?? 200;
-  const enemyDef = scenario.enemy.defenseOverride ?? baseDefense * (1 + 0.05 * scenario.enemy.level);
+  const enemyDef =
+    scenario.enemy.defenseOverride ??
+    (derivedEnemyGrowth ? derivedEnemyGrowth.def : baseDefense * (1 + 0.05 * scenario.enemy.level));
+  const enemyDefSource: EnemyStatSource =
+    scenario.enemy.defenseOverride !== undefined ? 'override' : derivedEnemyGrowth ? 'growth' : 'dummy';
   const enemyElemRes = scenario.enemy.elementResOverride;
   const resistance = (t: TargetRuntime, element: string) =>
     t.elementRes ?? (enemyShard.elementResistancesBp?.[element] ?? 0) / 10000;
-  const enemyResonanceRes =
-    scenario.enemy.resonanceResOverride ?? (enemyShard.resonanceResBp ?? 0) / 10_000;
+  const enemyResonanceResDefault = (enemyShard.resonanceResBp ?? 0) / 10_000;
+  const enemyResonanceRes = scenario.enemy.resonanceResOverride ?? enemyResonanceResDefault;
   const enemyNormalDmgRed =
     scenario.enemy.normalDmgRedOverride ?? (enemyShard.unStunDamSubRateBp ?? 0) / 10_000;
   const enemyAtk =
     scenario.enemy.atkOverride ??
-    (enemyShard.baseStats['ATK'] ?? 33) * (1 + 0.05 * scenario.enemy.level);
+    (derivedEnemyGrowth
+      ? derivedEnemyGrowth.atk
+      : (enemyShard.baseStats['ATK'] ?? 33) * (1 + 0.05 * scenario.enemy.level));
+  const enemyAtkSource: EnemyStatSource =
+    scenario.enemy.atkOverride !== undefined ? 'override' : derivedEnemyGrowth ? 'growth' : 'dummy';
 
   const primaryStunCfg =
     scenario.enemy.maxStunOverride !== undefined || scenario.enemy.stunTimeMsOverride !== undefined
@@ -1670,7 +1998,9 @@ export function runSimulation(
     enemyShard.baseStats['DEF_Pursue_Catalyst'] !== undefined &&
     enemyShard.baseStats['DEF_Pursue_Catalyst'] > 0
       ? enemyShard.baseStats['DEF_Pursue_Catalyst'] / 10_000
-      : 1.5;
+      : 1.0;
+  const primaryInitialBreakDefLoss = scenario.enemy.breakDefLoss ?? 1.0;
+  const primaryInitialStunAccumRate = scenario.enemy.breakDefLoss ?? defaultStunAccumRate;
   const primaryTargetAttrs = new AttributeGraph();
   const primaryTarget: TargetRuntime = {
     targetId: enemyActorId,
@@ -1681,9 +2011,9 @@ export function runSimulation(
     elementRes: enemyElemRes,
     resonanceRes: enemyResonanceRes,
     normalDmgRed: enemyNormalDmgRed,
-    stunAccumRate: defaultStunAccumRate,
+    stunAccumRate: primaryInitialStunAccumRate,
     stunned: Boolean(scenario.enemy.stunned),
-    breakDefLoss: scenario.enemy.breakDefLoss ?? 1.0,
+    breakDefLoss: primaryInitialBreakDefLoss,
     survival: {
       maxHp: enemyMaxHp,
       currentHp: enemyMaxHp,
@@ -1710,7 +2040,12 @@ export function runSimulation(
   if (scenario.extraTargets) {
     for (let ti = 0; ti < scenario.extraTargets.length; ti++) {
       const et = scenario.extraTargets[ti]!;
-      const mhp = et.maxHp ?? enemyMaxHp;
+      const slotLevel = et.level ?? scenario.enemy.level;
+      const slotGrowth =
+        enemyStatMode === 'level_growth' && enemyGrowthTable
+          ? deriveEnemyGrowthStats(enemyShard.baseStats, enemyGrowthTable, slotLevel)
+          : null;
+      const mhp = et.maxHp ?? (slotGrowth ? slotGrowth.hp : enemyMaxHp);
       const baseStunCfg = primaryStunCfg;
       const slotStunCfg =
         et.maxStun !== undefined || et.stunTimeMs !== undefined
@@ -1725,8 +2060,15 @@ export function runSimulation(
               staggerRecoveryRatePerSec: baseStunCfg?.staggerRecoveryRatePerSec ?? 10,
             }
           : baseStunCfg;
-      const slotLevel = et.level ?? scenario.enemy.level;
-      const slotDef = et.defenseOverride ?? (et.level !== undefined ? baseDefense * (1 + 0.05 * slotLevel) : enemyDef);
+      const slotDef =
+        et.defenseOverride ??
+        (slotGrowth
+          ? slotGrowth.def
+          : et.level !== undefined
+            ? baseDefense * (1 + 0.05 * slotLevel)
+            : enemyDef);
+      const slotInitBreakDefLoss = et.breakDefLoss ?? 1.0;
+      const slotInitStunAccumRate = et.breakDefLoss ?? defaultStunAccumRate;
       targets.set(et.targetId, {
         targetId: et.targetId,
         label: et.label ?? `Target ${ti + 2}`,
@@ -1736,9 +2078,9 @@ export function runSimulation(
         elementRes: et.elementResOverride ?? enemyElemRes,
         resonanceRes: et.resonanceResOverride ?? enemyResonanceRes,
         normalDmgRed: et.normalDmgRedOverride ?? enemyNormalDmgRed,
-        stunAccumRate: defaultStunAccumRate,
+        stunAccumRate: slotInitStunAccumRate,
         stunned: Boolean(et.stunned),
-        breakDefLoss: et.breakDefLoss ?? 1.0,
+        breakDefLoss: slotInitBreakDefLoss,
         survival: {
           maxHp: mhp,
           currentHp: mhp,
@@ -2528,6 +2870,7 @@ export function runSimulation(
                 skillId: `buff:${inst.buffId}`,
                 attackId: atkId,
                 skillLevel: inst.level,
+                sourceAttr: atkDef.sourceAttr,
                 source: 'buff_dot',
                 breakdown,
               });
@@ -2612,6 +2955,7 @@ export function runSimulation(
                 skillId: `buff:${inst.buffId}`,
                 attackId: atkId,
                 skillLevel: inst.level,
+                sourceAttr: atkDef.sourceAttr,
                 source: 'buff_dot',
                 breakdown,
               });
@@ -2728,6 +3072,7 @@ export function runSimulation(
           skillId: `res:${strike.element}`,
           attackId: strike.attackId,
           skillLevel: 1,
+          sourceAttr: 'Causer_ATK',
           source: sourceKind,
           breakdown,
         });
@@ -3167,6 +3512,7 @@ export function runSimulation(
           skillId,
           attackId,
           skillLevel: skillLv,
+          sourceAttr: atkDef.sourceAttr,
           source: params.sourceKind,
           breakdown,
         });
@@ -3215,6 +3561,7 @@ export function runSimulation(
         skillId,
         attackId,
         skillLevel: skillLv,
+        sourceAttr: atkDef.sourceAttr,
         source: params.sourceKind,
         breakdown,
       });
@@ -4155,6 +4502,13 @@ export function runSimulation(
     localFrame: number | null,
     hitOverride?: ActiveHitSnapshotOverride,
   ): void => {
+    // Capture pre-hit target stun & break multipliers so breaking hits settle with pre-hit state (§4.5)
+    const preHitStunned = hitTarget.stunned;
+    const preHitCatalystBp = hitTarget.attrs.getRateBp('DEF_Pursue_Catalyst');
+    const preHitStunAccumRate =
+      preHitCatalystBp > 0 ? preHitCatalystBp / 10_000 : hitTarget.stunAccumRate;
+    const atkRoute = normalizeDamageRoute(hitOverride?.routeOverride ?? atkDef.route);
+
     // Check Boss dynamic lockStun window on primary enemy (e.g. Redback Spider / Rex Superintendent)
     const activeEnemyPoise =
       hitTarget.targetId === enemyActorId ? enemyRunner?.getActivePoiseState() : undefined;
@@ -4169,6 +4523,31 @@ export function runSimulation(
       worldSec * 1000,
     );
     hitTarget.stunned = hitTarget.poise.stunned;
+
+    // B03 (§4.5): Dynamic Break Exploit progression — Normal attacks with purseRate > 0 advance
+    // both per-target breakDefLoss and stunAccumRate from 1.00 up to 1.50 (reset only on EnemyWeakExit).
+    if (atkDef.purseRate > 0 && atkRoute === DAMAGE_ROUTE.Normal) {
+      const breakExploitPts = Math.max(
+        0,
+        actor.attrs.getRateBp('ATK_Pursue_BreakDEF') +
+          (hitOverride?.attackerBpDelta['ATK_Pursue_BreakDEF'] ?? 0),
+      );
+      if (breakExploitPts > 0) {
+        const purseRatio = trunc4(atkDef.purseRate) / 10_000;
+        const deltaRatio = trunc4(breakExploitPts * purseRatio) / 10_000;
+        if (deltaRatio > 0) {
+          hitTarget.breakDefLoss = Math.min(
+            1.5,
+            Math.max(1.0, Math.round((hitTarget.breakDefLoss + deltaRatio) * 1e8) / 1e8),
+          );
+          hitTarget.stunAccumRate = Math.min(
+            1.5,
+            Math.max(1.0, Math.round((hitTarget.stunAccumRate + deltaRatio) * 1e8) / 1e8),
+          );
+        }
+      }
+    }
+
     if (enteredWeak) {
       if (recordEvent()) {
         pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.EnemyWeakEnter, hitTarget.targetId, {
@@ -4207,7 +4586,6 @@ export function runSimulation(
     if (isResonanceElement(atkDef.element) && atkDef.elementByLevel.length > 0) {
       const eIdx = Math.min(Math.max(0, skillLv - 1), atkDef.elementByLevel.length - 1);
       const baseElemGain = atkDef.elementByLevel[eIdx] ?? 0;
-      const atkRoute = normalizeDamageRoute(hitOverride?.routeOverride ?? atkDef.route);
       const effBp =
         actor.attrs.getRateBp('ATK_AbnElemAccumEfficiency') +
         (hitOverride?.attackerBpDelta['ATK_AbnElemAccumEfficiency'] ?? 0);
@@ -4218,14 +4596,12 @@ export function runSimulation(
               (hitOverride?.attackerBpDelta[resSkillKeys.scaleAmp] ?? 0)) /
             10_000
           : 0;
-      const catalystBp = hitTarget.attrs.getRateBp('DEF_Pursue_Catalyst');
-      const stunAccumRate = catalystBp > 0 ? catalystBp / 10_000 : hitTarget.stunAccumRate;
       const gain = computeResonanceGainFast(
         atkRoute,
         baseElemGain,
         effBp,
-        hitTarget.stunned,
-        stunAccumRate,
+        preHitStunned,
+        preHitStunAccumRate,
         skillGainBonus,
       );
       if (gain > 0 && hitTarget.abnormalThreshold > 0) {
@@ -5649,6 +6025,7 @@ export function runSimulation(
     if (
       (cast.releaseSec < Infinity && cast.stateDef.transitions !== undefined) ||
       cast.skillId === '10092002' ||
+      meta.hasExecutePreCheck ||
       meta.hasContinuousTier2 ||
       cast.contactPolicy === CONTACT_POLICY.ExplicitFrame ||
       (onSubStep !== null &&
@@ -6228,14 +6605,26 @@ export function runSimulation(
         continue;
       }
 
-      // Only evaluate branches with known operands. Input release is cached on
-      // the original command key. A missing magazine source is not an empty depot.
+      // Only evaluate branches with known operands (plus ExecutePreCheck when target is stunned).
+      // Input release is cached on the original command key. A missing magazine source is not an empty depot.
       let transition = curTime >= meta.timeoutTransSec ? meta.timeoutTargetStateName : null;
-      if (cast.stateDef.transitions && (cast.skillId === '10092002' || cast.releaseSec < Infinity)) {
+      if (
+        cast.stateDef.transitions &&
+        (cast.skillId === '10092002' || cast.releaseSec < Infinity || meta.hasExecutePreCheck)
+      ) {
         for (const t of cast.stateDef.transitions) {
-          const op = t.operands;
-          if (!op || t.conditional || curFrame < (t.startFrame ?? 0) ||
+          if (t.conditional || curFrame < (t.startFrame ?? 0) ||
               curFrame >= (t.endFrame ?? meta.horizonFrames)) continue;
+          if (t.taskType === 'ExecutePreCheck') {
+            const execTarget = targets.get(cast.targetId);
+            if (execTarget?.stunned) {
+              transition = t.targetState;
+              break;
+            }
+            continue;
+          }
+          const op = t.operands;
+          if (!op) continue;
           const release = t.taskType === 'CachedSkillCommandCheck' && op.trigger === 'Released' &&
             op.logicKey === cast.logicKey && cast.released;
           const insufficient = t.taskType === 'DepotCheck' && op.depotId === 10091002 &&
@@ -6392,6 +6781,8 @@ export function runSimulation(
             const weakTick = tgt.poise.tickClock1(cDt);
             tgt.stunned = tgt.poise.stunned;
             if (weakTick.exitedWeak) {
+              tgt.breakDefLoss = 1.0;
+              tgt.stunAccumRate = 1.0;
               if (recordEvent()) {
                 pushEvent(fc, 0, wSec, null, SIM_EVENT_KIND.EnemyWeakExit, tgt.targetId, {
                   detail: 'weak_expired_clock1',
@@ -6660,6 +7051,14 @@ export function runSimulation(
     const targetInitStunned = targetList.map((_t, ti) =>
       ti === 0 ? Boolean(scenario.enemy.stunned) : Boolean(scenario.extraTargets?.[ti - 1]?.stunned),
     );
+    const targetInitBreakDefLoss = targetList.map((_t, ti) =>
+      ti === 0 ? primaryInitialBreakDefLoss : (scenario.extraTargets?.[ti - 1]?.breakDefLoss ?? 1.0),
+    );
+    const targetInitStunAccumRate = targetList.map((_t, ti) =>
+      ti === 0
+        ? primaryInitialStunAccumRate
+        : (scenario.extraTargets?.[ti - 1]?.breakDefLoss ?? defaultStunAccumRate),
+    );
     const initTeamResEntries = Object.entries(scenario.initialTeamResources ?? {});
 
     const hasExtraTeamResKeys =
@@ -6749,6 +7148,8 @@ export function runSimulation(
           const stInit = targetInitStunned[ti]!;
           t.attrs.copyFrom(emptyTargetAttrsTemplate);
           t.stunned = stInit;
+          t.breakDefLoss = targetInitBreakDefLoss[ti]!;
+          t.stunAccumRate = targetInitStunAccumRate[ti]!;
           t.survival.currentHp = t.survival.maxHp;
           t.survival.teamShields.length = 0;
           t.survival.personalShields.length = 0;
@@ -6889,6 +7290,7 @@ export function runSimulation(
       for (const state of action?.states ?? []) {
         for (const t of state.transitions ?? []) {
           if (t.taskType === 'SkillStateTimeOut' && !t.conditional) continue;
+          if (t.taskType === 'ExecutePreCheck' && !t.conditional) continue;
           if (!t.conditional && t.taskType === 'CachedSkillCommandCheck' && t.operands?.trigger === 'Released' &&
               t.operands.logicKey === pack.chars[cmd.characterId]?.commands.find(c => c.skillId === cmd.skillId)?.key) continue;
           if (cmd.skillId === '10092002' && t.taskType === 'DepotCheck' && t.operands?.depotId === 10091002) continue;
@@ -6959,11 +7361,71 @@ export function runSimulation(
           popupDamageTaken: t.popupDamageTaken,
           hitsTaken: t.hitsTaken,
           poise: t.poise.getSnapshot(),
+          finalBreakDefLoss: t.breakDefLoss,
+          finalStunAccumRate: t.stunAccumRate,
           activeControls: activeCtrls,
           appliedControls: t.appliedControls ?? [],
         };
       })
     : [];
+
+  const enemyEffectiveStats: EnemyEffectiveStatsSummary | undefined = minimalMetricsOnly
+    ? undefined
+    : (() => {
+        const elems = ['Fire', 'Ice', 'Thunder', 'Gravity', 'Radiation', 'Silver', 'BlackIron'] as const;
+        const elementResistances: Record<
+          string,
+          { readonly value: number; readonly source: EnemyStatSource; readonly shardDefault: number }
+        > = {};
+        for (const el of elems) {
+          const shardDef = (enemyShard.elementResistancesBp?.[el] ?? 0) / 10_000;
+          elementResistances[el] =
+            scenario.enemy.elementResOverride !== undefined
+              ? { value: scenario.enemy.elementResOverride, source: 'override', shardDefault: shardDef }
+              : { value: shardDef, source: 'shard', shardDefault: shardDef };
+        }
+        return {
+          statMode: enemyStatMode,
+          level: scenario.enemy.level,
+          growthTableId,
+          maxHp: enemyMaxHp,
+          maxHpSource: enemyMaxHpSource,
+          atk: enemyAtk,
+          atkSource: enemyAtkSource,
+          defense: enemyDef,
+          defenseSource: enemyDefSource,
+          elementResistances,
+          resonanceRes: enemyResonanceRes,
+          resonanceResSource: scenario.enemy.resonanceResOverride !== undefined ? 'override' : 'shard',
+          resonanceResDefault: enemyResonanceResDefault,
+          normalDmgRed: enemyNormalDmgRed,
+          normalDmgRedSource: scenario.enemy.normalDmgRedOverride !== undefined ? 'override' : 'shard',
+          abnormalThreshold: defaultAbnormalThreshold,
+          abnormalThresholdSource:
+            scenario.enemy.abnormalThreshold !== undefined
+              ? 'override'
+              : enemyShard.resonanceThreshold !== undefined
+                ? 'shard'
+                : 'dummy',
+          maxStun: primaryStunCfg?.maxStun ?? 5000,
+          maxStunSource:
+            scenario.enemy.maxStunOverride !== undefined
+              ? 'override'
+              : enemyShard.stunConfig?.maxStun !== undefined
+                ? 'shard'
+                : 'dummy',
+          stunTimeMs: primaryStunCfg?.stunTimeMs ?? 5000,
+          stunTimeMsSource:
+            scenario.enemy.stunTimeMsOverride !== undefined
+              ? 'override'
+              : enemyShard.stunConfig?.stunTimeMs !== undefined
+                ? 'shard'
+                : 'dummy',
+          breakDefLossInitial: primaryInitialBreakDefLoss,
+          breakDefLossFinal: primaryTarget.breakDefLoss,
+          stunAccumRateFinal: primaryTarget.stunAccumRate,
+        };
+      })();
 
   return {
     status: guardAborted ? 'guard_aborted' : 'ok',
@@ -7044,6 +7506,7 @@ export function runSimulation(
           scenario.enemy.tenacityOverride ??
           enemyShard.baseTenacity,
     },
+    enemyEffectiveStats,
     resonance: minimalMetricsOnly
       ? {
           overflowPolicy: scenario.resonanceOverflowPolicy ?? RESONANCE_OVERFLOW_POLICY.TriggerOwner,
@@ -7100,7 +7563,11 @@ export function buildPrecomputedSimOptions(
       level: member.level,
       breakLevel: member.breakLevel ?? 6,
       bounds: pack.core.attributes,
-            charGrowthTable: pack.core.characterLevelGrowth,
+      charGrowthTable: pack.core.characterLevelGrowth,
+      talentAttrNodes: shard.talentAttrNodes,
+      selectedTalentNodes: member.talentNodes,
+      constellation: member.constellation,
+      constellationTiers: shard.constellationTiers,
       motive:
         member.motive && motiveDef
           ? {

@@ -13,6 +13,8 @@
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import {
+  CRIT_POLICY,
+  RNG_MODE,
   dslCatalogFromEntityCatalog,
   materializeCandidateScenario,
   scenarioToDsl,
@@ -578,6 +580,28 @@ export function OptimizerPanel({ store, catalog }: Props) {
               </div>
             )}
 
+            {(() => {
+              const activeUsesExpected =
+                sc.rngMode === RNG_MODE.Deterministic && sc.critPolicy === CRIT_POLICY.ExpectedValue;
+              if (activeUsesExpected) return null;
+              const activeModeLabel =
+                sc.rngMode === RNG_MODE.MonteCarlo1000
+                  ? s.rngMonteCarlo
+                  : sc.rngMode === RNG_MODE.SingleSeed
+                    ? s.rngSingleSeed
+                    : sc.critPolicy === CRIT_POLICY.ForcedCrit
+                      ? s.rngForceCrit
+                      : s.rngNonCrit;
+              return (
+                <div
+                  class="csim-callout csim-subtext"
+                  data-testid="opt-policy-mismatch-note"
+                >
+                  {s.optScorePolicyMismatchFmt.replace('{mode}', activeModeLabel)}
+                </div>
+              );
+            })()}
+
             <div class="csim-opt-cards">
               {optRes.topK.map((cand, idx) => {
                 const candScenario = materializeCandidateScenario(optBase ?? sc, cand);
@@ -595,6 +619,12 @@ export function OptimizerPanel({ store, catalog }: Props) {
                       <div class="csim-row-gap">
                         <span class={`csim-badge ${idx === 0 ? 'csim-badge--brass' : ''}`}>
                           {rankLabel}
+                        </span>
+                        <span
+                          class="csim-badge"
+                          data-testid={`opt-score-policy-badge-${idx}`}
+                        >
+                          {s.optScorePolicyTag}
                         </span>
                         {cand.switchCommands.length > 0 && (
                           <span class="csim-badge">

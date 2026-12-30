@@ -14,10 +14,16 @@ import {
   TARGET_POLICY,
   clampBreakLevelForLevel,
   dslCatalogFromEntityCatalog,
+  getCascadeRemovedTalentNodes,
+  getMaxReachableSkillLevelForBreak,
+  getTalentNodeLockReasons,
+  getUnlockableTalentNodeIds,
   getValidCharBreakLevels,
   getValidMotiveBreakLevels,
+  getValidMotiveRefineLevels,
   parseDslToScenario,
   scenarioToDsl,
+  summarizeTalentAttrBonuses,
   type CharacterEquipmentLoadout,
   type CombatScenario,
   type DslDiagnostic,
@@ -33,6 +39,11 @@ import type {
   SimEnchantOption,
   SimMainEquipGroupOption,
 } from '../../data/combatSimCatalog';
+import {
+  buildRejectionGuidance,
+  formatValidationIssueHuman,
+  type FormatterContext,
+} from './eventFormatters';
 import type { CombatWorkbenchStore } from './store';
 
 interface Props {
@@ -42,10 +53,39 @@ interface Props {
 
 type DrawerTab = 'roster' | 'enemy' | 'commands' | 'dsl';
 
+type PendingTalentCascade =
+  | {
+      readonly characterId: string;
+      readonly rosterIdx: number;
+      readonly kind: 'uncheck';
+      readonly targetNodeId: number;
+      readonly removed: readonly number[];
+      readonly remaining: readonly number[];
+    }
+  | {
+      readonly characterId: string;
+      readonly rosterIdx: number;
+      readonly kind: 'level';
+      readonly nextLevel: number;
+      readonly removed: readonly number[];
+      readonly remaining: readonly number[];
+    }
+  | {
+      readonly characterId: string;
+      readonly rosterIdx: number;
+      readonly kind: 'passive';
+      readonly removed: readonly number[];
+      readonly remaining: readonly number[];
+    };
+
 export function ConfigDrawer({ store, catalog }: Props) {
   const [tab, setTab] = useState<DrawerTab>('commands');
   const [addCharId, setAddCharId] = useState<string>('');
   const [cmdFilterCharId, setCmdFilterCharId] = useState<string>('all');
+  const [unitResetHintKey, setUnitResetHintKey] = useState<string | null>(null);
+  const [pendingTalentCascade, setPendingTalentCascade] = useState<PendingTalentCascade | null>(
+    null,
+  );
   const dslCatalog = useMemo(() => dslCatalogFromEntityCatalog(catalog), [catalog]);
   const [dslText, setDslText] = useState('');
   const [dslDiagnostics, setDslDiagnostics] = useState<readonly DslDiagnostic[]>([]);
@@ -67,6 +107,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
   // Keep DSL text synchronized with external scenario mutations (canvas drag, presets, forms, undo/redo)
   useEffect(() => {
     if (!sc) return;
+    setPendingTalentCascade(null);
     if (dslEditedScenarioRef.current === sc) return;
     setDslText(scenarioToDsl(sc, dslCatalog));
     setDslDiagnostics([]);
@@ -217,9 +258,16 @@ export function ConfigDrawer({ store, catalog }: Props) {
 
   const computeEquipSkillBonuses = (
     eq: CharacterEquipmentLoadout | undefined,
-  ): { basic: number; skill: number; ult: number; chain: number } => {
+  ): {
+    basic: number;
+    skill: number;
+    ult: number;
+    chain: number;
+    sources: readonly string[];
+  } => {
     const out = { basic: 0, skill: 0, ult: 0, chain: 0 };
-    if (!eq?.main?.enchants?.length) return out;
+    const sources: string[] = [];
+    if (!eq?.main?.enchants?.length) return { ...out, sources };
     const seen = new Set<number>();
     for (const slot of eq.main.enchants.slice(0, 4)) {
       if (!slot || slot.enchantId <= 0 || seen.has(slot.enchantId)) continue;
@@ -230,6 +278,9 @@ export function ConfigDrawer({ store, catalog }: Props) {
       const factor = opt.factors[idx] ?? 10_000;
       for (const sb of opt.skillBonuses) {
         const add = Math.floor((sb.baseLevel * factor) / 10_000);
+        if (add <= 0) continue;
+        const sbName = locale === 'zh' ? sb.nameZh : sb.nameEn;
+        sources.push(`${sbName} +${add}`);
         for (const st of sb.skillTypes) {
           if (st === 1) out.basic += add;
           else if (st === 2) out.skill += add;
@@ -238,7 +289,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
         }
       }
     }
-    return out;
+    return { ...out, sources };
   };
 
   const updateMemberEquipment = (
@@ -482,15 +533,24 @@ export function ConfigDrawer({ store, catalog }: Props) {
     });
   };
 
+  const hasExperimentalChars = catalog.characters.some((c) => !c.whitelisted);
+  const ensureTabVisibleOnFocus = (ev: FocusEvent) => {
+    (ev.currentTarget as HTMLElement | null)?.scrollIntoView?.({
+      block: 'nearest',
+      inline: 'nearest',
+    });
+  };
+
   return (
     <aside class="csim-card csim-drawer" aria-label={s.configDrawerTitle}>
-      <nav class="csim-tabs" role="tablist" aria-label={s.configDrawerTitle}>
+      <nav class="csim-tabs csim-tabs--drawer" role="tablist" aria-label={s.configDrawerTitle}>
         <button
           type="button"
           role="tab"
           aria-selected={tab === 'commands'}
           class={`csim-tab ${tab === 'commands' ? 'is-active' : ''}`}
           onClick={() => setTab('commands')}
+          onFocus={ensureTabVisibleOnFocus}
           data-testid="drawer-tab-commands"
         >
           {s.tabCommands} ({sc.commands.length})
@@ -501,6 +561,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
           aria-selected={tab === 'dsl'}
           class={`csim-tab ${tab === 'dsl' ? 'is-active' : ''}`}
           onClick={() => setTab('dsl')}
+          onFocus={ensureTabVisibleOnFocus}
           data-testid="drawer-tab-dsl"
         >
           {s.tabDsl}
@@ -511,6 +572,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
           aria-selected={tab === 'roster'}
           class={`csim-tab ${tab === 'roster' ? 'is-active' : ''}`}
           onClick={() => setTab('roster')}
+          onFocus={ensureTabVisibleOnFocus}
           data-testid="drawer-tab-roster"
         >
           {s.tabRoster} ({sc.roster.length})
@@ -521,6 +583,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
           aria-selected={tab === 'enemy'}
           class={`csim-tab ${tab === 'enemy' ? 'is-active' : ''}`}
           onClick={() => setTab('enemy')}
+          onFocus={ensureTabVisibleOnFocus}
           data-testid="drawer-tab-enemy"
         >
           {s.tabEnemy}
@@ -532,18 +595,22 @@ export function ConfigDrawer({ store, catalog }: Props) {
           <div class="csim-stack">
             <div class="csim-row-between">
               <h3 class="csim-section-label">{s.rosterHeading}</h3>
-              <label class="csim-checkbox">
-                <input
-                  type="checkbox"
-                  checked={showExp}
-                  onChange={(e) => {
-                    store.showExperimental.value = (e.target as HTMLInputElement).checked;
-                  }}
-                />
-                <span>{s.experimentalToggle}</span>
-              </label>
+              {hasExperimentalChars && (
+                <label class="csim-checkbox" data-testid="experimental-toggle">
+                  <input
+                    type="checkbox"
+                    checked={showExp}
+                    onChange={(e) => {
+                      store.showExperimental.value = (e.target as HTMLInputElement).checked;
+                    }}
+                  />
+                  <span>{s.experimentalToggle}</span>
+                </label>
+              )}
             </div>
-            {showExp && <p class="csim-callout csim-callout--warn">{s.experimentalWarning}</p>}
+            {hasExperimentalChars && showExp && (
+              <p class="csim-callout csim-callout--warn">{s.experimentalWarning}</p>
+            )}
 
             {availableToAdd.length > 0 && sc.roster.length < 4 && (
               <div class="csim-add-char-row">
@@ -577,8 +644,75 @@ export function ConfigDrawer({ store, catalog }: Props) {
             {sc.roster.map((member, idx) => {
               const entry = charById.get(member.characterId);
               const panel = res?.actorPanels[member.characterId];
-              const hasOverride =
-                member.panelOverrides && Object.keys(member.panelOverrides).length > 0;
+              const overrideEntries = Object.entries(member.panelOverrides ?? {});
+              const hasOverride = overrideEntries.length > 0;
+              const attrLabels = catalog.equipment.attrLabels ?? {};
+              const formatAttrDisplayName = (k: string): string => {
+                if (k === 'ATK') return s.attrAtk;
+                if (k === 'MAXHP') return s.attrMaxHp;
+                if (k === 'DEF') return s.attrDef;
+                if (k === 'ATK_CriticalChance') return s.attrCritRate;
+                if (k === 'ATK_CriticalDamage') return s.attrCritDmg;
+                const hit = attrLabels[k];
+                if (hit) return locale === 'zh' ? hit.zh : hit.en;
+                return k;
+              };
+              const extraModifierItems: { label: string; valueText: string; source: string }[] = [];
+              for (const [k, v] of Object.entries(member.extraPctOutBp ?? {})) {
+                if (v) {
+                  extraModifierItems.push({
+                    label: formatAttrDisplayName(k),
+                    valueText: `${v > 0 ? '+' : ''}${(v / 100).toFixed(1).replace(/\.0$/, '')}%`,
+                    source: locale === 'zh' ? '样例百分比修正' : 'Preset % Mod',
+                  });
+                }
+              }
+              for (const [k, v] of Object.entries(member.extraFlatOut ?? {})) {
+                if (v) {
+                  extraModifierItems.push({
+                    label: formatAttrDisplayName(k),
+                    valueText: `${v > 0 ? '+' : ''}${v}`,
+                    source: locale === 'zh' ? '样例固定值修正' : 'Preset Flat Mod',
+                  });
+                }
+              }
+              for (const [k, v] of Object.entries(member.extraRatesBp ?? {})) {
+                if (v) {
+                  const isFlat = attrLabels[k]?.isFlat || k === 'ATK_Pursue_BreakDEF';
+                  extraModifierItems.push({
+                    label: formatAttrDisplayName(k),
+                    valueText: isFlat
+                      ? `${v > 0 ? '+' : ''}${v}`
+                      : `${v > 0 ? '+' : ''}${(v / 100).toFixed(1).replace(/\.0$/, '')}%`,
+                    source: locale === 'zh' ? '样例乘区修正' : 'Preset Rate Mod',
+                  });
+                }
+              }
+              const hasPresetExtras =
+                extraModifierItems.length > 0 || Boolean(member.disableDefaultAffixes);
+              const headerModSummaryParts: string[] = [];
+              if (hasOverride) {
+                headerModSummaryParts.push(
+                  locale === 'zh' ? `覆盖 ${overrideEntries.length} 项` : `${overrideEntries.length} override(s)`,
+                );
+              }
+              if (extraModifierItems.length > 0) {
+                headerModSummaryParts.push(
+                  locale === 'zh'
+                    ? `额外增益 ${extraModifierItems.length} 项`
+                    : `${extraModifierItems.length} extra mod(s)`,
+                );
+              }
+              if (member.disableDefaultAffixes) {
+                headerModSummaryParts.push(s.presetModsDefaultAffixOff);
+              }
+              if ((member.initialTags?.length ?? 0) > 0) {
+                headerModSummaryParts.push(
+                  locale === 'zh'
+                    ? `初始标签 ${member.initialTags!.length} 项`
+                    : `${member.initialTags!.length} initial tag(s)`,
+                );
+              }
               return (
                 <div key={member.characterId} class="csim-subcard">
                   <div class="csim-subcard__head">
@@ -594,9 +728,21 @@ export function ConfigDrawer({ store, catalog }: Props) {
                         />
                       )}
                       <div>
-                        <strong class="csim-char-name">
-                          {entry?.names[locale] ?? `#${member.characterId}`}
-                        </strong>
+                        <div class="csim-char-name-row">
+                          <strong class="csim-char-name">
+                            {entry?.names[locale] ?? `#${member.characterId}`}
+                          </strong>
+                          <a
+                            class="csim-char-wiki-link"
+                            href={`/characters/${member.characterId}/`}
+                            target="_blank"
+                            rel="noopener"
+                            data-testid={`char-wiki-link-${member.characterId}`}
+                            aria-label={`${entry?.names[locale] ?? `#${member.characterId}`} · ${s.charWikiProfileLink}`}
+                          >
+                            {s.charWikiProfileLink} ↗
+                          </a>
+                        </div>
                         <span
                           class={`csim-badge ${
                             entry?.whitelisted ? 'csim-badge--ok' : 'csim-badge--warn'
@@ -616,6 +762,47 @@ export function ConfigDrawer({ store, catalog }: Props) {
                       </button>
                     )}
                   </div>
+
+                  {/* B04: Always-visible active preset/override modifiers summary at top of card */}
+                  {headerModSummaryParts.length > 0 && (
+                    <div
+                      class="csim-callout csim-callout--warn csim-char-mods-bar"
+                      data-testid={`char-mods-summary-${member.characterId}`}
+                    >
+                      <div class="csim-row-between">
+                        <span class="csim-subtext">
+                          {s.presetModsBadgeFmt.replace('{summary}', headerModSummaryParts.join(' · '))}
+                        </span>
+                      </div>
+                      <details class="csim-char-mods-details">
+                        <summary class="csim-equip-sublabel">{s.presetModsDetailToggle}</summary>
+                        <div class="csim-char-mods-list">
+                          {overrideEntries.map(([k, v]) => (
+                            <span key={`ov-${k}`} class="csim-badge csim-badge--brass">
+                              {formatAttrDisplayName(k)} ={' '}
+                              {k === 'ATK_CriticalChance' || k === 'ATK_CriticalDamage'
+                                ? `${(Number(v) / 100).toFixed(1)}%`
+                                : String(v)}{' '}
+                              ({locale === 'zh' ? '手填覆盖' : 'Manual Override'})
+                            </span>
+                          ))}
+                          {extraModifierItems.map((it, mi) => (
+                            <span key={`ex-${mi}`} class="csim-badge">
+                              {it.label} {it.valueText} ({it.source})
+                            </span>
+                          ))}
+                          {member.disableDefaultAffixes && (
+                            <span class="csim-badge csim-badge--warn">{s.presetModsDefaultAffixOff}</span>
+                          )}
+                          {(member.initialTags?.length ?? 0) > 0 && (
+                            <span class="csim-badge">
+                              {s.initialTagsLabel}: {member.initialTags!.join(', ')}
+                            </span>
+                          )}
+                        </div>
+                      </details>
+                    </div>
+                  )}
 
                   {sc.applyAttackSpeed && (
                     <label class="csim-field">
@@ -663,9 +850,35 @@ export function ConfigDrawer({ store, catalog }: Props) {
                         type="number"
                         min={1}
                         max={80}
-                        value={member.level}
+                        data-testid={`char-level-input-${member.characterId}`}
+                        value={
+                          pendingTalentCascade?.kind === 'level' &&
+                          pendingTalentCascade.characterId === member.characterId
+                            ? pendingTalentCascade.nextLevel
+                            : member.level
+                        }
                         onInput={(e) => {
                           const v = Math.max(1, Math.min(80, Math.trunc(Number((e.target as HTMLInputElement).value)) || 1));
+                          const tNodes = entry?.talentAttrNodes ?? [];
+                          const curSelected = member.talentNodes ?? [];
+                          if (tNodes.length > 0 && curSelected.length > 0 && v < member.level) {
+                            const cascade = getCascadeRemovedTalentNodes(tNodes, curSelected, {
+                              kind: 'level',
+                              nextLevel: v,
+                            });
+                            if (cascade.removed.length > 0) {
+                              setPendingTalentCascade({
+                                characterId: member.characterId,
+                                rosterIdx: idx,
+                                kind: 'level',
+                                nextLevel: v,
+                                removed: cascade.removed,
+                                remaining: cascade.remaining,
+                              });
+                              return;
+                            }
+                          }
+                          setPendingTalentCascade(null);
                           updateRosterMember(idx, (m) => ({
                             ...m,
                             level: v,
@@ -699,6 +912,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
                         type="number"
                         min={0}
                         max={6}
+                        data-testid={`char-constellation-input-${member.characterId}`}
                         value={member.constellation}
                         onInput={(e) => {
                           const v = Math.max(0, Math.min(6, Math.trunc(Number((e.target as HTMLInputElement).value)) || 0));
@@ -708,83 +922,616 @@ export function ConfigDrawer({ store, catalog }: Props) {
                     </label>
                   </div>
 
-                  {/* Skill Levels (with live Epiphany skill-level enchant bonus readout) */}
+                  {/* A02 / B01: Constellation permanent static attributes & conditional affix breakdown */}
+                  {entry &&
+                    entry.constellationTiers.some(
+                      (t) => t.attributes.length > 0 || t.affixIds.length > 0,
+                    ) && (() => {
+                      const permTiers = entry.constellationTiers.filter(
+                        (t) => t.attributes.length > 0,
+                      );
+                      const totalAffixTiers = entry.constellationTiers.filter(
+                        (t) => t.affixIds.length > 0,
+                      ).length;
+                      const activeAffixTiers = entry.constellationTiers.filter(
+                        (t) => t.tier <= member.constellation && t.affixIds.length > 0,
+                      ).length;
+                      return (
+                        <div
+                          class="csim-constellation-perm"
+                          data-testid={`constellation-perm-${member.characterId}`}
+                        >
+                          <div class="csim-row-between">
+                            <span class="csim-equip-sublabel">{s.constellationPermHeading}</span>
+                            <span class="csim-muted csim-mono">
+                              {s.constellationAffixCountFmt
+                                .replace('{active}', String(activeAffixTiers))
+                                .replace('{total}', String(totalAffixTiers))}
+                            </span>
+                          </div>
+                          {permTiers.length > 0 && (
+                            <div class="csim-constellation-perm__chips">
+                              {permTiers.map((t) => {
+                                const unlocked = t.tier <= member.constellation;
+                                const labelText = t.attributes
+                                  .map(
+                                    (a) =>
+                                      `${locale === 'zh' ? a.nameZh : a.nameEn} ${formatStatValue(a.value, a.isFlat)}`,
+                                  )
+                                  .join(' · ');
+                                return (
+                                  <span
+                                    key={t.tier}
+                                    class={`csim-badge ${unlocked ? 'csim-badge--brass' : ''}`}
+                                  >
+                                    {unlocked
+                                      ? `C${t.tier} ${labelText}`
+                                      : s.constellationPermLockedFmt
+                                          .replace('{tier}', String(t.tier))
+                                          .replace('{label}', labelText)}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                          {entry.constellationTiers.some((t) => t.descZh || t.nameZh) && (
+                            <details
+                              class="csim-persona-details"
+                              data-testid={`persona-effects-${member.characterId}`}
+                            >
+                              <summary class="csim-subtext csim-muted">
+                                {s.constellationEffectToggle} (C{member.constellation}/6)
+                              </summary>
+                              <ul class="csim-persona-list">
+                                {entry.constellationTiers.map((t) => {
+                                  const unlocked = t.tier <= member.constellation;
+                                  const pName = locale === 'zh' ? t.nameZh : (t.nameEn ?? t.nameZh);
+                                  const pDesc = locale === 'zh' ? t.descZh : (t.descEn ?? t.descZh);
+                                  return (
+                                    <li
+                                      key={t.tier}
+                                      class={`csim-persona-item ${unlocked ? 'is-unlocked' : ''}`}
+                                    >
+                                      <strong>
+                                        C{t.tier}
+                                        {pName ? ` · ${pName}` : ''}
+                                      </strong>
+                                      {pDesc && <span>：{pDesc}</span>}
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            </details>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                  {/* B01: Skill Levels with Reachable Ascension Cap, Epiphany Bonus, and Overcap Trial Indicator */}
                   {(() => {
                     const skBonus = computeEquipSkillBonuses(member.equipment);
+                    const effBreak = clampBreakLevelForLevel(
+                      member.level,
+                      member.breakLevel ?? 6,
+                      'character',
+                    );
+                    const reachableCap = getMaxReachableSkillLevelForBreak(effBreak);
+                    const skillKeys = ['basic', 'skill', 'ult', 'chain'] as const;
+                    const hasOvercap = skillKeys.some(
+                      (k) => (member.skillLevels[k] ?? 1) > reachableCap,
+                    );
                     return (
-                      <div class="csim-field-grid csim-field-grid--4">
-                        {(
-                          [
-                            ['basic', s.skillLvBasic],
-                            ['skill', s.skillLvSkill],
-                            ['ult', s.skillLvUlt],
-                            ['chain', s.skillLvChain],
-                          ] as const
-                        ).map(([skKey, skLabel]) => {
-                          const baseLv = member.skillLevels[skKey] ?? 1;
-                          const addLv = skBonus[skKey];
-                          return (
-                            <label key={skKey} class="csim-field">
-                              <span>
-                                {skLabel}
-                                {addLv > 0 && (
-                                  <small class="csim-highlight">
-                                    {' '}
-                                    +{addLv} ({baseLv + addLv})
-                                  </small>
-                                )}
+                      <div class="csim-stack csim-stack--tight" data-testid={`skill-levels-${member.characterId}`}>
+                        <div class="csim-row-between">
+                          <span class="csim-subtext csim-muted">
+                            {s.skillReachableCapFmt.replace('{cap}', String(reachableCap))}
+                          </span>
+                          {hasOvercap && (
+                            <div class="csim-row-gap">
+                              <span
+                                class="csim-badge csim-badge--warn"
+                                data-testid={`skill-overcap-badge-${member.characterId}`}
+                              >
+                                {s.skillOvercapBadge}
                               </span>
-                              <input
-                                type="number"
-                                min={1}
-                                max={10}
-                                step={1}
-                                value={baseLv}
-                                onInput={(e) => {
-                                  const v = Math.max(1, Math.min(10, Math.trunc(Number((e.target as HTMLInputElement).value)) || 1));
+                              <button
+                                type="button"
+                                class="csim-btn csim-btn--ghost csim-btn--xs"
+                                data-testid={`skill-clamp-cap-${member.characterId}`}
+                                onClick={() =>
                                   updateRosterMember(idx, (m) => ({
                                     ...m,
-                                    skillLevels: { ...m.skillLevels, [skKey]: v },
-                                  }));
-                                }}
-                              />
-                            </label>
-                          );
-                        })}
+                                    skillLevels: {
+                                      basic: Math.min(m.skillLevels.basic ?? 1, reachableCap),
+                                      skill: Math.min(m.skillLevels.skill ?? 1, reachableCap),
+                                      ult: Math.min(m.skillLevels.ult ?? 1, reachableCap),
+                                      chain: Math.min(m.skillLevels.chain ?? 1, reachableCap),
+                                    },
+                                  }))
+                                }
+                              >
+                                {s.skillClampCapBtn}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <div class="csim-field-grid csim-field-grid--4">
+                          {(
+                            [
+                              ['basic', s.skillLvBasic],
+                              ['skill', s.skillLvSkill],
+                              ['ult', s.skillLvUlt],
+                              ['chain', s.skillLvChain],
+                            ] as const
+                          ).map(([skKey, skLabel]) => {
+                            const baseLv = member.skillLevels[skKey] ?? 1;
+                            const addLv = skBonus[skKey];
+                            const isOvercap = baseLv > reachableCap;
+                            return (
+                              <label key={skKey} class={`csim-field ${isOvercap ? 'is-overcap' : ''}`}>
+                                <span>
+                                  {skLabel}
+                                  {addLv > 0 && (
+                                    <small class="csim-highlight">
+                                      {' '}
+                                      {s.skillEpiphanyBonusFmt.replace('{n}', String(addLv))} ({baseLv + addLv})
+                                    </small>
+                                  )}
+                                </span>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={10}
+                                  step={1}
+                                  value={baseLv}
+                                  onInput={(e) => {
+                                    const v = Math.max(1, Math.min(10, Math.trunc(Number((e.target as HTMLInputElement).value)) || 1));
+                                    updateRosterMember(idx, (m) => ({
+                                      ...m,
+                                      skillLevels: { ...m.skillLevels, [skKey]: v },
+                                    }));
+                                  }}
+                                />
+                              </label>
+                            );
+                          })}
+                        </div>
+                        {skBonus.sources.length > 0 && (
+                          <div
+                            class="csim-subtext csim-highlight"
+                            data-testid={`skill-bonus-source-${member.characterId}`}
+                          >
+                            {s.skillBonusSourceFmt.replace(
+                              '{sources}',
+                              skBonus.sources.join(' · '),
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })()}
 
-                  {/* Motive Selector */}
+                  {/* B01: Passive Skill (Node #5) Independent Unlock Toggle */}
+                  {entry && (() => {
+                    const passiveUnlocked = member.passiveUnlocked !== false;
+                    const passiveName =
+                      entry.passiveSkillName?.[locale] ??
+                      entry.passiveSkillName?.zh ??
+                      s.passiveToggleHeading;
+                    const passiveAffixCount = entry.passiveAffixIds?.length ?? 0;
+                    const tNodes = entry.talentAttrNodes ?? [];
+                    const curSelected = member.talentNodes ?? [];
+                    const handlePassiveToggle = (nextChecked: boolean) => {
+                      if (!nextChecked && tNodes.length > 0 && curSelected.length > 0) {
+                        const unlockableWithoutPassive = new Set(
+                          getUnlockableTalentNodeIds(tNodes, member.level, {
+                            passiveUnlocked: false,
+                          }),
+                        );
+                        const removed = curSelected.filter((id) => !unlockableWithoutPassive.has(id));
+                        if (removed.length > 0) {
+                          const remaining = curSelected.filter((id) =>
+                            unlockableWithoutPassive.has(id),
+                          );
+                          setPendingTalentCascade({
+                            characterId: member.characterId,
+                            rosterIdx: idx,
+                            kind: 'passive',
+                            removed,
+                            remaining,
+                          });
+                          return;
+                        }
+                      }
+                      setPendingTalentCascade(null);
+                      updateRosterMember(idx, (m) => ({
+                        ...m,
+                        passiveUnlocked: nextChecked ? undefined : false,
+                      }));
+                    };
+                    return (
+                      <div
+                        class="csim-passive-box"
+                        data-testid={`passive-box-${member.characterId}`}
+                      >
+                        <div class="csim-row-between">
+                          <label class="csim-checkbox">
+                            <input
+                              type="checkbox"
+                              checked={passiveUnlocked}
+                              data-testid={`passive-toggle-${member.characterId}`}
+                              onChange={(e) =>
+                                handlePassiveToggle((e.target as HTMLInputElement).checked)
+                              }
+                            />
+                            <span>
+                              {s.passiveToggleHeading} · <b>{passiveName}</b>
+                            </span>
+                          </label>
+                          <div class="csim-row-gap">
+                            <span
+                              class={`csim-badge ${passiveUnlocked && !member.disableDefaultAffixes ? 'csim-badge--ok' : ''}`}
+                            >
+                              {passiveUnlocked ? s.passiveActiveBadge : s.passiveOffBadge}
+                            </span>
+                            <span class="csim-muted csim-mono csim-subtext">
+                              {s.passiveAffixCountFmt.replace('{n}', String(passiveAffixCount))}
+                            </span>
+                          </div>
+                        </div>
+                        {member.disableDefaultAffixes && (
+                          <p class="csim-subtext csim-muted">{s.passiveDisabledByPresetHint}</p>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* A01: Attribute Talents (12 attribute nodes 6..17, prerequisite-aware with cascade preview & 1-step Undo) */}
+                  {entry && entry.talentAttrNodes.length > 0 && (() => {
+                    const tNodes = entry.talentAttrNodes;
+                    const selectedArr = member.talentNodes ?? [];
+                    const selectedSet = new Set(selectedArr);
+                    const selectedCount = selectedArr.length;
+                    const totalCount = tNodes.length;
+                    const passiveUnlocked = member.passiveUnlocked !== false;
+                    const unlockableIds = getUnlockableTalentNodeIds(tNodes, member.level, {
+                      passiveUnlocked,
+                    });
+                    const summaryEntries = summarizeTalentAttrBonuses(tNodes, selectedArr);
+                    const labelByAttr = new Map(
+                      tNodes.map((n) => [n.attr, locale === 'zh' ? n.nameZh : n.nameEn]),
+                    );
+                    const nodeIdSet = new Set(tNodes.map((n) => n.nodeId));
+                    const activeCascade =
+                      pendingTalentCascade && pendingTalentCascade.characterId === member.characterId
+                        ? pendingTalentCascade
+                        : null;
+
+                    const toggleTalentNode = (nodeId: number, checked: boolean) => {
+                      if (checked) {
+                        setPendingTalentCascade(null);
+                        const next = Array.from(new Set([...selectedArr, nodeId])).sort(
+                          (a, b) => a - b,
+                        );
+                        updateRosterMember(idx, (m) => ({ ...m, talentNodes: next }));
+                      } else {
+                        const cascade = getCascadeRemovedTalentNodes(tNodes, selectedArr, {
+                          kind: 'uncheck',
+                          nodeId,
+                          level: member.level,
+                        });
+                        const extraChildren = cascade.removed.filter((id) => id !== nodeId);
+                        if (extraChildren.length > 0) {
+                          setPendingTalentCascade({
+                            characterId: member.characterId,
+                            rosterIdx: idx,
+                            kind: 'uncheck',
+                            targetNodeId: nodeId,
+                            removed: extraChildren,
+                            remaining: cascade.remaining,
+                          });
+                          return;
+                        }
+                        setPendingTalentCascade(null);
+                        updateRosterMember(idx, (m) => ({
+                          ...m,
+                          talentNodes: cascade.remaining.length > 0 ? cascade.remaining : undefined,
+                        }));
+                      }
+                    };
+
+                    const confirmCascade = () => {
+                      if (!activeCascade) return;
+                      setPendingTalentCascade(null);
+                      if (activeCascade.kind === 'level') {
+                        const nextLv = activeCascade.nextLevel;
+                        updateRosterMember(idx, (m) => ({
+                          ...m,
+                          level: nextLv,
+                          breakLevel: clampBreakLevelForLevel(nextLv, m.breakLevel ?? 6, 'character'),
+                          talentNodes:
+                            activeCascade.remaining.length > 0
+                              ? [...activeCascade.remaining]
+                              : undefined,
+                        }));
+                      } else if (activeCascade.kind === 'passive') {
+                        updateRosterMember(idx, (m) => ({
+                          ...m,
+                          passiveUnlocked: false,
+                          talentNodes:
+                            activeCascade.remaining.length > 0
+                              ? [...activeCascade.remaining]
+                              : undefined,
+                        }));
+                      } else {
+                        updateRosterMember(idx, (m) => ({
+                          ...m,
+                          talentNodes:
+                            activeCascade.remaining.length > 0
+                              ? [...activeCascade.remaining]
+                              : undefined,
+                        }));
+                      }
+                    };
+
+                    return (
+                      <div
+                        class="csim-talent-box"
+                        data-testid={`talent-box-${member.characterId}`}
+                      >
+                        <div class="csim-row-between csim-talent-box__head">
+                          <div class="csim-row-gap">
+                            <span class="csim-section-label">
+                              {s.talentHeadingFmt
+                                .replace('{selected}', String(selectedCount))
+                                .replace('{total}', String(totalCount))}
+                            </span>
+                            {selectedCount === 0 && (
+                              <span
+                                class="csim-badge"
+                                data-testid={`talent-excluded-badge-${member.characterId}`}
+                              >
+                                {s.talentNotIncludedBadge}
+                              </span>
+                            )}
+                          </div>
+                          <div class="csim-row-gap">
+                            <button
+                              type="button"
+                              class="csim-btn csim-btn--brass csim-btn--xs"
+                              data-testid={`talent-fill-${member.characterId}`}
+                              disabled={
+                                unlockableIds.length === 0 ||
+                                (unlockableIds.length === selectedCount &&
+                                  unlockableIds.every((id) => selectedSet.has(id)))
+                              }
+                              onClick={() => {
+                                setPendingTalentCascade(null);
+                                updateRosterMember(idx, (m) => ({
+                                  ...m,
+                                  talentNodes: unlockableIds.length > 0 ? unlockableIds : undefined,
+                                }));
+                              }}
+                            >
+                              {s.talentFillMaxBtn}
+                            </button>
+                            <button
+                              type="button"
+                              class="csim-btn csim-btn--ghost csim-btn--xs"
+                              data-testid={`talent-clear-${member.characterId}`}
+                              disabled={selectedCount === 0}
+                              onClick={() => {
+                                setPendingTalentCascade(null);
+                                updateRosterMember(idx, (m) => ({ ...m, talentNodes: undefined }));
+                              }}
+                            >
+                              {s.talentClearBtn}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div
+                          class="csim-talent-summary"
+                          data-testid={`talent-summary-${member.characterId}`}
+                        >
+                          {summaryEntries.length > 0 ? (
+                            summaryEntries.map((ent) => (
+                              <span key={ent.attr} class="csim-talent-chip">
+                                {labelByAttr.get(ent.attr) ?? ent.attr}{' '}
+                                <b>{formatStatValue(ent.totalValue, ent.isFlat)}</b>
+                              </span>
+                            ))
+                          ) : (
+                            <span class="csim-muted">{s.talentNoneHint}</span>
+                          )}
+                        </div>
+
+                        {activeCascade && (
+                          <div
+                            class="csim-callout csim-callout--warn csim-talent-cascade"
+                            role="alert"
+                            data-testid={`talent-cascade-preview-${member.characterId}`}
+                          >
+                            <p>
+                              {activeCascade.kind === 'level'
+                                ? s.talentCascadeLevelFmt
+                                    .replace('{lv}', String(activeCascade.nextLevel))
+                                    .replace('{count}', String(activeCascade.removed.length))
+                                    .replace(
+                                      '{nodes}',
+                                      activeCascade.removed.map((id) => `#${id}`).join('、'),
+                                    )
+                                : activeCascade.kind === 'passive'
+                                  ? s.passiveCascadeOffFmt.replace(
+                                      '{nodes}',
+                                      activeCascade.removed.map((id) => `#${id}`).join('、'),
+                                    )
+                                  : s.talentCascadeUncheckFmt
+                                      .replace('{node}', String(activeCascade.targetNodeId))
+                                      .replace(
+                                        '{nodes}',
+                                        activeCascade.removed.map((id) => `#${id}`).join('、'),
+                                      )}
+                            </p>
+                            <div class="csim-row-gap">
+                              <button
+                                type="button"
+                                class="csim-btn csim-btn--brass csim-btn--xs"
+                                data-testid={`talent-cascade-confirm-${member.characterId}`}
+                                onClick={confirmCascade}
+                              >
+                                {s.talentCascadeConfirmBtn}
+                              </button>
+                              <button
+                                type="button"
+                                class="csim-btn csim-btn--ghost csim-btn--xs"
+                                data-testid={`talent-cascade-cancel-${member.characterId}`}
+                                onClick={() => setPendingTalentCascade(null)}
+                              >
+                                {s.talentCascadeCancelBtn}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        <details
+                          class="csim-talent-details"
+                          data-testid={`talent-details-${member.characterId}`}
+                        >
+                          <summary class="csim-equip-sublabel">{s.talentToggleNodes}</summary>
+                          <div class="csim-talent-grid">
+                            {tNodes.map((node) => {
+                              const isChecked = selectedSet.has(node.nodeId);
+                              const lockReasons = isChecked
+                                ? []
+                                : getTalentNodeLockReasons(
+                                    node,
+                                    tNodes,
+                                    member.level,
+                                    selectedSet,
+                                    { passiveUnlocked },
+                                  );
+                              const isLocked = !isChecked && lockReasons.length > 0;
+                              const attrName = locale === 'zh' ? node.nameZh : node.nameEn;
+                              const parentTags = node.parentIds.map((pid) =>
+                                nodeIdSet.has(pid)
+                                  ? s.talentParentTagFmt.replace('{id}', String(pid))
+                                  : s.talentPassiveParentTag,
+                              );
+                              const lockText = lockReasons
+                                .map((r) =>
+                                  r.kind === 'level'
+                                    ? s.talentNeedLvFmt.replace('{lv}', String(r.requiredLevel))
+                                    : r.kind === 'parent_passive'
+                                      ? s.talentNeedPassiveHint
+                                      : s.talentNeedParentFmt.replace('{id}', String(r.parentNodeId)),
+                                )
+                                .join(' · ');
+                              return (
+                                <label
+                                  key={node.nodeId}
+                                  class={`csim-talent-node ${isChecked ? 'is-checked' : ''} ${isLocked ? 'is-locked' : ''}`}
+                                  data-testid={`talent-node-row-${member.characterId}-${node.nodeId}`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    disabled={isLocked}
+                                    data-testid={`talent-node-${member.characterId}-${node.nodeId}`}
+                                    onChange={(e) =>
+                                      toggleTalentNode(
+                                        node.nodeId,
+                                        (e.target as HTMLInputElement).checked,
+                                      )
+                                    }
+                                  />
+                                  <div class="csim-talent-node__body">
+                                    <div class="csim-talent-node__top">
+                                      <span class="csim-mono">#{node.nodeId}</span>
+                                      <span class="csim-talent-node__attr">
+                                        {attrName} <b>{formatStatValue(node.value, node.isFlat)}</b>
+                                      </span>
+                                    </div>
+                                    <div class="csim-talent-node__meta">
+                                      <span>Lv.{node.unlockLevel}</span>
+                                      {parentTags.length > 0 && <span>{parentTags.join(' ')}</span>}
+                                      {isLocked && (
+                                        <span class="csim-talent-node__lock">{lockText}</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </details>
+                      </div>
+                    );
+                  })()}
+
+                  {/* B02: Motive Selector with Per-Motive Break/Refine Cap Intersection & Detail Card */}
                   {entry && entry.motives.length > 0 && (() => {
-                    const motiveNameCounts = new Map<string, number>();
-                    for (const mv of entry.motives) {
-                      const nm = mv.names[locale];
-                      motiveNameCounts.set(nm, (motiveNameCounts.get(nm) ?? 0) + 1);
-                    }
+                    const motiveNameSeen = new Map<string, number>();
+                    const curMotiveOpt = entry.motives.find(
+                      (mv) => mv.motiveId === member.motive?.motiveId,
+                    );
+                    const curMaxBreak = curMotiveOpt?.maxBreakLevel ?? 7;
+                    const curMaxRefine = curMotiveOpt?.maxRefineLevel ?? 5;
+                    const validMotiveBreaks = member.motive
+                      ? getValidMotiveBreakLevels(member.motive.level, curMaxBreak)
+                      : [];
+                    const validMotiveRefines = getValidMotiveRefineLevels(curMaxRefine);
+                    const curEffBreak = member.motive
+                      ? clampBreakLevelForLevel(
+                          member.motive.level,
+                          member.motive.breakLevel,
+                          'motive',
+                          curMaxBreak,
+                        )
+                      : 0;
+                    const curEffRefine = member.motive
+                      ? Math.min(curMaxRefine, Math.max(1, Math.trunc(member.motive.refineLevel)))
+                      : 1;
+                    const curRefineEffect =
+                      curMotiveOpt?.effectsByRefine?.[String(curEffRefine)] ??
+                      curMotiveOpt?.effectsByRefine?.['1'];
+                    const curRefineScaleBp =
+                      curMotiveOpt?.refineScales?.[curEffRefine - 1] ??
+                      curMotiveOpt?.refineScales?.[0] ??
+                      10_000;
                     return (
                     <div class="csim-stack csim-stack--tight">
                       <label class="csim-field">
                         <span>{s.motiveLabel}</span>
                         <select
+                          data-testid={`motive-select-${member.characterId}`}
                           value={member.motive?.motiveId ?? ''}
                           onChange={(e) => {
                             const raw = (e.target as HTMLSelectElement).value;
                             updateRosterMember(idx, (m) => {
                               if (!raw) return { ...m, motive: undefined };
+                              const nextId = Number(raw);
+                              const nextOpt = entry.motives.find((mv) => mv.motiveId === nextId);
+                              const nextMaxBreak = nextOpt?.maxBreakLevel ?? 7;
+                              const nextMaxRefine = nextOpt?.maxRefineLevel ?? 5;
                               const nextLv = m.motive?.level ?? 80;
                               const nextBreak = clampBreakLevelForLevel(
                                 nextLv,
-                                m.motive?.breakLevel ?? 6,
+                                m.motive?.breakLevel ?? Math.min(6, nextMaxBreak),
                                 'motive',
+                                nextMaxBreak,
+                              );
+                              const nextRefine = Math.min(
+                                nextMaxRefine,
+                                Math.max(1, Math.trunc(m.motive?.refineLevel ?? 1)),
                               );
                               return {
                                 ...m,
                                 motive: {
-                                  motiveId: Number(raw),
+                                  motiveId: nextId,
                                   level: nextLv,
                                   breakLevel: nextBreak,
-                                  refineLevel: m.motive?.refineLevel ?? 1,
+                                  refineLevel: nextRefine,
                                 },
                               };
                             });
@@ -793,93 +1540,166 @@ export function ConfigDrawer({ store, catalog }: Props) {
                           <option value="">{s.motiveNone}</option>
                           {entry.motives.map((mv) => {
                             const nm = mv.names[locale];
-                            const dup = (motiveNameCounts.get(nm) ?? 0) > 1;
+                            const idxNum = (motiveNameSeen.get(nm) ?? 0) + 1;
+                            motiveNameSeen.set(nm, idxNum);
+                            const sameEffectSuffix =
+                              mv.sameEffectPeerIds && mv.sameEffectPeerIds.length > 0 && idxNum > 1
+                                ? locale === 'zh'
+                                  ? '（同效款）'
+                                  : ' (Same Effect)'
+                                : '';
                             return (
                               <option key={mv.motiveId} value={mv.motiveId}>
-                                {'★'.repeat(mv.rarity)} {nm}
-                                {dup ? ` (#${mv.motiveId})` : ''}
+                                {mv.rarity}★ {nm}
+                                {sameEffectSuffix}
                               </option>
                             );
                           })}
                         </select>
                       </label>
                       {member.motive && (
-                        <div class="csim-field-grid csim-field-grid--3">
-                          <label class="csim-field">
-                            <span>{s.motiveLvLabel}</span>
-                            <input
-                              type="number"
-                              min={1}
-                              max={80}
-                              value={member.motive.level}
-                              onInput={(e) => {
-                                const v = Math.max(1, Math.min(80, Math.trunc(Number((e.target as HTMLInputElement).value)) || 1));
-                                updateRosterMember(idx, (m) => ({
-                                  ...m,
-                                  motive: m.motive
-                                    ? {
-                                        ...m.motive,
-                                        level: v,
-                                        breakLevel: clampBreakLevelForLevel(
-                                          v,
-                                          m.motive.breakLevel,
-                                          'motive',
-                                        ),
-                                      }
-                                    : undefined,
-                                }));
-                              }}
-                            />
-                          </label>
-                          <label class="csim-field">
-                            <span>{s.motiveBreakLabel}</span>
-                            <select
-                              value={clampBreakLevelForLevel(
-                                member.motive.level,
-                                member.motive.breakLevel,
-                                'motive',
-                              )}
-                              onChange={(e) => {
-                                const b = Number((e.target as HTMLSelectElement).value);
-                                updateRosterMember(idx, (m) => ({
-                                  ...m,
-                                  motive: m.motive
-                                    ? {
-                                        ...m.motive,
-                                        breakLevel: clampBreakLevelForLevel(
-                                          m.motive.level,
-                                          b,
-                                          'motive',
-                                        ),
-                                      }
-                                    : undefined,
-                                }));
-                              }}
+                        <>
+                          <div class="csim-field-grid csim-field-grid--3">
+                            <label class="csim-field">
+                              <span>{s.motiveLvLabel}</span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={80}
+                                data-testid={`motive-level-${member.characterId}`}
+                                value={member.motive.level}
+                                onInput={(e) => {
+                                  const v = Math.max(1, Math.min(80, Math.trunc(Number((e.target as HTMLInputElement).value)) || 1));
+                                  updateRosterMember(idx, (m) => ({
+                                    ...m,
+                                    motive: m.motive
+                                      ? {
+                                          ...m.motive,
+                                          level: v,
+                                          breakLevel: clampBreakLevelForLevel(
+                                            v,
+                                            m.motive.breakLevel,
+                                            'motive',
+                                            curMaxBreak,
+                                          ),
+                                        }
+                                      : undefined,
+                                  }));
+                                }}
+                              />
+                            </label>
+                            <label class="csim-field">
+                              <span>{s.motiveBreakLabel}</span>
+                              <select
+                                data-testid={`motive-break-${member.characterId}`}
+                                value={curEffBreak}
+                                onChange={(e) => {
+                                  const b = Number((e.target as HTMLSelectElement).value);
+                                  updateRosterMember(idx, (m) => ({
+                                    ...m,
+                                    motive: m.motive
+                                      ? {
+                                          ...m.motive,
+                                          breakLevel: clampBreakLevelForLevel(
+                                            m.motive.level,
+                                            b,
+                                            'motive',
+                                            curMaxBreak,
+                                          ),
+                                        }
+                                      : undefined,
+                                  }));
+                                }}
+                              >
+                                {validMotiveBreaks.map((b) => (
+                                  <option key={b} value={b}>
+                                    {b}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label class="csim-field">
+                              <span>{s.motiveRefineLabel}</span>
+                              <select
+                                data-testid={`motive-refine-${member.characterId}`}
+                                value={curEffRefine}
+                                onChange={(e) => {
+                                  const v = Math.max(
+                                    1,
+                                    Math.min(curMaxRefine, Math.trunc(Number((e.target as HTMLSelectElement).value)) || 1),
+                                  );
+                                  updateRosterMember(idx, (m) => ({
+                                    ...m,
+                                    motive: m.motive ? { ...m.motive, refineLevel: v } : undefined,
+                                  }));
+                                }}
+                              >
+                                {validMotiveRefines.map((rf) => (
+                                  <option key={rf} value={rf}>
+                                    R{rf}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </div>
+
+                          {curMotiveOpt && (
+                            <div
+                              class="csim-motive-detail"
+                              data-testid={`motive-detail-${member.characterId}`}
                             >
-                              {getValidMotiveBreakLevels(member.motive.level).map((b) => (
-                                <option key={b} value={b}>
-                                  {b}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <label class="csim-field">
-                            <span>{s.motiveRefineLabel}</span>
-                            <input
-                              type="number"
-                              min={1}
-                              max={5}
-                              value={member.motive.refineLevel}
-                              onInput={(e) => {
-                                const v = Math.max(1, Math.min(5, Math.trunc(Number((e.target as HTMLInputElement).value)) || 1));
-                                updateRosterMember(idx, (m) => ({
-                                  ...m,
-                                  motive: m.motive ? { ...m.motive, refineLevel: v } : undefined,
-                                }));
-                              }}
-                            />
-                          </label>
-                        </div>
+                              <div class="csim-row-between">
+                                <span class="csim-mono csim-subtext">
+                                  ATK {curMotiveOpt.baseAtk} · HP {curMotiveOpt.baseMaxHp}
+                                  {curMotiveOpt.subAttrs.map((sa) => {
+                                    const scaled = Math.trunc((sa.value * curRefineScaleBp) / 10_000);
+                                    return ` · ${locale === 'zh' ? sa.nameZh : sa.nameEn} ${formatStatValue(scaled, sa.isFlat)}`;
+                                  })}
+                                </span>
+                                <span
+                                  class={`csim-badge ${member.disableDefaultAffixes ? 'csim-badge--warn' : 'csim-badge--ok'}`}
+                                >
+                                  {member.disableDefaultAffixes
+                                    ? s.motiveEffectDisabled
+                                    : s.motiveEffectActive}
+                                </span>
+                              </div>
+                              {(curMaxBreak < 7 || curMaxRefine < 5) && (
+                                <p class="csim-subtext csim-muted">
+                                  {s.motiveCapNoteFmt
+                                    .replace('{maxBreak}', String(curMaxBreak))
+                                    .replace('{maxRefine}', String(curMaxRefine))}
+                                </p>
+                              )}
+                              {curRefineEffect && (
+                                <p class="csim-equip-desc">
+                                  <b>
+                                    {locale === 'zh'
+                                      ? curRefineEffect.nameZh
+                                      : curRefineEffect.nameEn}
+                                    （R{curEffRefine}）：
+                                  </b>
+                                  {locale === 'zh'
+                                    ? curRefineEffect.descZh
+                                    : curRefineEffect.descEn}
+                                </p>
+                              )}
+                              {curMotiveOpt.sameEffectPeerIds &&
+                                curMotiveOpt.sameEffectPeerIds.length > 0 && (
+                                  <p class="csim-subtext csim-muted">{s.motiveSameEffectHint}</p>
+                                )}
+                              <details class="csim-tech-details">
+                                <summary class="csim-subtext csim-muted">
+                                  {s.motiveDetailsToggle}
+                                </summary>
+                                <span class="csim-mono csim-subtext csim-muted">
+                                  ID #{curMotiveOpt.motiveId} · Asc 0–{curMaxBreak} · Refine 1–
+                                  {curMaxRefine}
+                                </span>
+                              </details>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                     );
@@ -1049,6 +1869,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
                                 <label class="csim-field">
                                   <span>{s.equipSubRareLabel}</span>
                                   <select
+                                    data-testid={`equip-sub-rare-${member.characterId}`}
                                     value={curSubRare}
                                     onChange={(e) => {
                                       const rare = Number((e.target as HTMLSelectElement).value) || 5;
@@ -1058,11 +1879,11 @@ export function ConfigDrawer({ store, catalog }: Props) {
                                       }));
                                     }}
                                   >
-                                    <option value={5}>★★★★★</option>
-                                    <option value={4}>★★★★</option>
-                                    <option value={3}>★★★</option>
-                                    <option value={2}>★★</option>
-                                    <option value={1}>★</option>
+                                    <option value={5}>5★</option>
+                                    <option value={4}>4★</option>
+                                    <option value={3}>3★</option>
+                                    <option value={2}>2★</option>
+                                    <option value={1}>1★</option>
                                   </select>
                                 </label>
                                 <label class="csim-field">
@@ -1241,6 +2062,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
                                 <label class="csim-field csim-field--grow">
                                   <span>{s.equipMainRareLabel}</span>
                                   <select
+                                    data-testid={`equip-main-rare-${member.characterId}`}
                                     value={curMainRare}
                                     onChange={(e) => {
                                       const rare = Number((e.target as HTMLSelectElement).value) || 5;
@@ -1266,7 +2088,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
                                       .sort((a, b) => b - a)
                                       .map((r) => (
                                         <option key={r} value={r}>
-                                          {'★'.repeat(r)}
+                                          {r}★
                                         </option>
                                       ))}
                                   </select>
@@ -1534,6 +2356,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
                             <button
                               type="button"
                               class="csim-btn csim-btn--ghost csim-btn--xs"
+                              data-testid={`custom-stat-add-${member.characterId}`}
                               onClick={() => {
                                 updateMemberEquipment(idx, (prev) => ({
                                   ...prev,
@@ -1548,70 +2371,105 @@ export function ConfigDrawer({ store, catalog }: Props) {
                             </button>
                           </div>
                           {curCustomStats.map((st, si) => {
-                            const meta = customStatByType.get(st.type);
-                            const isFlat = meta?.isFlat ?? /_(Add|ADD)$/.test(st.type);
+                            const isFlatType = (t: string): boolean => {
+                              const m = customStatByType.get(t);
+                              return m?.isFlat ?? (/(_Add|_ADD)$/.test(t) || t === 'ATK_Pursue_BreakDEF');
+                            };
+                            const isFlat = isFlatType(st.type);
                             const uiVal = isFlat ? st.value : Number((st.value / 100).toFixed(2));
+                            const rowHintKey = `${member.characterId}:${si}`;
                             return (
-                              <div key={`${st.type}-${si}`} class="csim-equip-row">
-                                <select
-                                  value={st.type}
-                                  onChange={(e) => {
-                                    const nextType = (e.target as HTMLSelectElement).value;
-                                    updateMemberEquipment(idx, (prev) => ({
-                                      ...prev,
-                                      customSubStats: (prev?.customSubStats ?? []).map((it, i) =>
-                                        i === si ? { ...it, type: nextType } : it,
-                                      ),
-                                    }));
-                                  }}
-                                >
-                                  {eqCatalog.customStats.map((opt) => (
-                                    <option key={opt.type} value={opt.type}>
-                                      {locale === 'zh' ? opt.labelZh : opt.labelEn}
-                                    </option>
-                                  ))}
-                                </select>
-                                <input
-                                  type="number"
-                                  class="csim-equip-val-input"
-                                  step={isFlat ? '1' : '0.1'}
-                                  value={uiVal}
-                                  onChange={(e) => {
-                                    const num = Number((e.target as HTMLInputElement).value);
-                                    if (!Number.isFinite(num)) return;
-                                    const rawVal = isFlat ? num : Math.round(num * 100);
-                                    updateMemberEquipment(idx, (prev) => ({
-                                      ...prev,
-                                      customSubStats: (prev?.customSubStats ?? []).map((it, i) =>
-                                        i === si ? { ...it, value: rawVal } : it,
-                                      ),
-                                    }));
-                                  }}
-                                />
-                                <button
-                                  type="button"
-                                  class="csim-btn csim-btn--ghost csim-btn--xs"
-                                  aria-label={s.cmdDeleteBtn}
-                                  onClick={() => {
-                                    updateMemberEquipment(idx, (prev) => {
-                                      const nextStats = (prev?.customSubStats ?? []).filter(
-                                        (_, i) => i !== si,
-                                      );
-                                      const merged: CharacterEquipmentLoadout = {
-                                        ...(prev?.main ? { main: prev.main } : {}),
-                                        ...(prev?.subs?.length ? { subs: prev.subs } : {}),
-                                        ...(nextStats.length > 0
-                                          ? { customSubStats: nextStats }
-                                          : {}),
-                                      };
-                                      return merged.main || merged.subs || merged.customSubStats
-                                        ? merged
-                                        : undefined;
-                                    });
-                                  }}
-                                >
-                                  ×
-                                </button>
+                              <div key={si} class="csim-stack csim-stack--tight">
+                                <div class="csim-equip-row">
+                                  <select
+                                    data-testid={`custom-stat-type-${member.characterId}-${si}`}
+                                    value={st.type}
+                                    onChange={(e) => {
+                                      const nextType = (e.target as HTMLSelectElement).value;
+                                      const nextIsFlat = isFlatType(nextType);
+                                      let didUnitChange = isFlat !== nextIsFlat;
+                                      updateMemberEquipment(idx, (prev) => ({
+                                        ...prev,
+                                        customSubStats: (prev?.customSubStats ?? []).map((it, i) => {
+                                          if (i !== si) return it;
+                                          didUnitChange = isFlatType(it.type) !== nextIsFlat;
+                                          return {
+                                            ...it,
+                                            type: nextType,
+                                            value: didUnitChange ? 0 : it.value,
+                                          };
+                                        }),
+                                      }));
+                                      if (didUnitChange) {
+                                        setUnitResetHintKey(rowHintKey);
+                                      } else if (unitResetHintKey === rowHintKey) {
+                                        setUnitResetHintKey(null);
+                                      }
+                                    }}
+                                  >
+                                    {eqCatalog.customStats.map((opt) => (
+                                      <option key={opt.type} value={opt.type}>
+                                        {locale === 'zh' ? opt.labelZh : opt.labelEn}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <input
+                                    type="number"
+                                    class="csim-equip-val-input"
+                                    data-testid={`custom-stat-val-${member.characterId}-${si}`}
+                                    step={isFlat ? '1' : '0.1'}
+                                    value={uiVal}
+                                    onInput={(e) => {
+                                      const rawStr = (e.target as HTMLInputElement).value.trim();
+                                      if (rawStr === '' || rawStr === '-') return;
+                                      const num = Number(rawStr);
+                                      if (!Number.isFinite(num)) return;
+                                      if (unitResetHintKey === rowHintKey) {
+                                        setUnitResetHintKey(null);
+                                      }
+                                      updateMemberEquipment(idx, (prev) => ({
+                                        ...prev,
+                                        customSubStats: (prev?.customSubStats ?? []).map((it, i) => {
+                                          if (i !== si) return it;
+                                          const rawVal = isFlatType(it.type) ? num : Math.round(num * 100);
+                                          return { ...it, value: rawVal };
+                                        }),
+                                      }));
+                                    }}
+                                  />
+                                  <button
+                                    type="button"
+                                    class="csim-btn csim-btn--ghost csim-btn--xs"
+                                    aria-label={s.cmdDeleteBtn}
+                                    onClick={() => {
+                                      updateMemberEquipment(idx, (prev) => {
+                                        const nextStats = (prev?.customSubStats ?? []).filter(
+                                          (_, i) => i !== si,
+                                        );
+                                        const merged: CharacterEquipmentLoadout = {
+                                          ...(prev?.main ? { main: prev.main } : {}),
+                                          ...(prev?.subs?.length ? { subs: prev.subs } : {}),
+                                          ...(nextStats.length > 0
+                                            ? { customSubStats: nextStats }
+                                            : {}),
+                                        };
+                                        return merged.main || merged.subs || merged.customSubStats
+                                          ? merged
+                                          : undefined;
+                                      });
+                                    }}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                                {unitResetHintKey === rowHintKey && (
+                                  <span
+                                    class="csim-subtext csim-highlight"
+                                    data-testid={`custom-stat-unit-hint-${member.characterId}-${si}`}
+                                  >
+                                    {s.customStatUnitResetHint}
+                                  </span>
+                                )}
                               </div>
                             );
                           })}
@@ -1660,8 +2518,20 @@ export function ConfigDrawer({ store, catalog }: Props) {
                             <b>{((panel.nonBreakBp ?? 0) / 100).toFixed(1)}%</b>
                           </span>
                           <span>
-                            {locale === 'zh' ? '破韧' : 'Break'}{' '}
+                            {locale === 'zh' ? '破韧系数' : 'Break Coeff'}{' '}
                             <b>{((panel.breakCoeffBp ?? 0) / 100).toFixed(1)}%</b>
+                          </span>
+                          <span>
+                            {locale === 'zh' ? '击破增势' : 'Break Exploit'}{' '}
+                            <b>{Math.trunc(panel.pursueBreakDef ?? 100)}</b>
+                          </span>
+                          <span>
+                            {locale === 'zh' ? '谐振穿透' : 'Res PEN'}{' '}
+                            <b>{((panel.resPenBp ?? 0) / 100).toFixed(1)}%</b>
+                          </span>
+                          <span>
+                            {locale === 'zh' ? '绝技增伤' : 'Ult DMG'}{' '}
+                            <b>{((panel.ultDmgBp ?? 0) / 100).toFixed(1)}%</b>
                           </span>
                           <span>
                             {locale === 'zh' ? '谐振暴击/暴伤' : 'Res Crit'}{' '}
@@ -1687,23 +2557,73 @@ export function ConfigDrawer({ store, catalog }: Props) {
                     </div>
                   )}
 
-                  {/* Track B: Manual Panel Override */}
+                  {/* Track B: Manual Panel Override (B04: split clear manual overrides vs remove preset extras) */}
                   <div class="csim-override-box">
                     <div class="csim-row-between">
                       <span class="csim-section-label">{s.panelOverrideHeading}</span>
-                      {hasOverride && (
+                      {(hasOverride || hasPresetExtras) && (
                         <div class="csim-row-gap">
-                          <span class="csim-badge csim-badge--brass">{s.panelOverrideActiveBadge}</span>
-                          <button
-                            type="button"
-                            class="csim-btn csim-btn--ghost csim-btn--xs"
-                            onClick={() => updateRosterMember(idx, (m) => ({ ...m, panelOverrides: undefined }))}
-                          >
-                            {s.panelOverrideReset}
-                          </button>
+                          {hasOverride && (
+                            <span class="csim-badge csim-badge--brass">
+                              {s.panelOverrideKeysFmt.replace(
+                                '{keys}',
+                                Object.keys(member.panelOverrides ?? {})
+                                  .map((k) => formatAttrDisplayName(k))
+                                  .join(' / '),
+                              )}
+                            </span>
+                          )}
+                          {hasOverride && (
+                            <button
+                              type="button"
+                              class="csim-btn csim-btn--ghost csim-btn--xs"
+                              data-testid={`clear-panel-overrides-${member.characterId}`}
+                              onClick={() =>
+                                updateRosterMember(idx, (m) => ({
+                                  ...m,
+                                  panelOverrides: undefined,
+                                }))
+                              }
+                            >
+                              {s.presetModsClearOverridesBtn}
+                            </button>
+                          )}
+                          {hasPresetExtras && (
+                            <button
+                              type="button"
+                              class="csim-btn csim-btn--ghost csim-btn--xs"
+                              data-testid={`clear-preset-extras-${member.characterId}`}
+                              onClick={() =>
+                                updateRosterMember(idx, (m) => ({
+                                  ...m,
+                                  extraPctOutBp: undefined,
+                                  extraFlatOut: undefined,
+                                  extraRatesBp: undefined,
+                                  disableDefaultAffixes: undefined,
+                                }))
+                              }
+                            >
+                              {s.presetModsClearExtraBtn}
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
+                    {hasOverride && hasPresetExtras && (
+                      <p
+                        class="csim-subtext csim-highlight"
+                        data-testid={`preset-mods-retained-${member.characterId}`}
+                      >
+                        {s.presetModsRetainedFmt.replace(
+                          '{items}',
+                          [
+                            ...extraModifierItems.map((it) => `${it.label} ${it.valueText}`),
+                            ...(member.disableDefaultAffixes ? [s.presetModsDefaultAffixOff] : []),
+                          ].join(' · '),
+                        )}
+                      </p>
+                    )}
+                    <p class="csim-hint">{s.panelOverrideScopeHint}</p>
                     <div class="csim-field-grid csim-field-grid--3">
                       <label class="csim-field">
                         <span>{s.attrAtk}</span>
@@ -1920,7 +2840,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
                                         }
                                       >
                                         <span>
-                                          {cat ? `${'★'.repeat(Math.min(5, cat.rarity))} ${cat.names[locale]}` : `#${catId}`}
+                                          {cat ? `${Math.min(5, cat.rarity)}★ ${cat.names[locale]}` : `#${catId}`}
                                         </span>
                                         <button
                                           type="button"
@@ -1959,7 +2879,7 @@ export function ConfigDrawer({ store, catalog }: Props) {
                                     .filter((c) => !eqSet.has(c.id))
                                     .map((cat) => (
                                       <option key={cat.id} value={cat.id}>
-                                        {'★'.repeat(Math.min(5, cat.rarity))} {cat.names[locale]}
+                                        {Math.min(5, cat.rarity)}★ {cat.names[locale]}
                                         {cat.synergyGroup ? ` [${cat.synergyGroup}]` : ''}
                                       </option>
                                     ))}
@@ -2232,16 +3152,155 @@ export function ConfigDrawer({ store, catalog }: Props) {
               </label>
             </div>
 
-            {enemyEntry?.elementResistancesBp &&
-              Object.keys(enemyEntry.elementResistancesBp).length > 0 && (
-                <div class="csim-res-blended-chips csim-enemy-res-strip">
-                  {Object.entries(enemyEntry.elementResistancesBp).map(([k, v]) => (
-                    <span key={k} class="csim-mono">
-                      {elemNameLabel(k)} {(v / 100).toFixed(0)}%
-                    </span>
-                  ))}
-                </div>
-              )}
+            {/* B05: Enemy Stat Mode (Dummy vs Data Level Growth) + Effective Stats & Source Chips */}
+            <label class="csim-field">
+              <span>{s.enemyStatModeLabel}</span>
+              <select
+                data-testid="enemy-stat-mode-select"
+                value={sc.enemy.statMode === 'level_growth' ? 'level_growth' : 'dummy'}
+                disabled={!enemyEntry?.growthTableId}
+                onChange={(e) => {
+                  const nextMode =
+                    (e.target as HTMLSelectElement).value === 'level_growth'
+                      ? ('level_growth' as const)
+                      : ('dummy' as const);
+                  store.updateScenario((prev) => ({
+                    ...prev,
+                    enemy: {
+                      ...prev.enemy,
+                      statMode: nextMode === 'level_growth' ? 'level_growth' : undefined,
+                    },
+                  }));
+                }}
+              >
+                <option value="dummy">{s.enemyStatModeDummy}</option>
+                {enemyEntry?.growthTableId && (
+                  <option value="level_growth">{s.enemyStatModeGrowth}</option>
+                )}
+              </select>
+            </label>
+
+            {(() => {
+              const eff = res?.enemyEffectiveStats;
+              const srcLabel = (src: 'override' | 'growth' | 'dummy' | 'shard'): string =>
+                src === 'override'
+                  ? s.enemySrcOverride
+                  : src === 'growth'
+                    ? s.enemySrcGrowth
+                    : src === 'dummy'
+                      ? s.enemySrcDummy
+                      : s.enemySrcShard;
+              const activeOverrideLabels: string[] = [];
+              if (sc.enemy.maxHp !== undefined) activeOverrideLabels.push(s.enemyMaxHpLabel.split('（')[0]!);
+              if (sc.enemy.atkOverride !== undefined) activeOverrideLabels.push(s.enemyAtkLabel);
+              if (sc.enemy.defenseOverride !== undefined) activeOverrideLabels.push(s.enemyDefLabel);
+              if (sc.enemy.elementResOverride !== undefined) activeOverrideLabels.push(s.enemyResLabel);
+              if (sc.enemy.resonanceResOverride !== undefined) activeOverrideLabels.push(s.enemyResonanceResLabel);
+              if (sc.enemy.abnormalThreshold !== undefined) activeOverrideLabels.push(s.enemyAbnThresholdLabel);
+              if (sc.enemy.maxStunOverride !== undefined) activeOverrideLabels.push(s.enemyMaxStunLabel);
+              if (sc.enemy.normalDmgRedOverride !== undefined) activeOverrideLabels.push(s.enemyNormalDmgRedLabel);
+
+              return (
+                <>
+                  {activeOverrideLabels.length > 0 && (
+                    <div
+                      class="csim-callout csim-callout--warn csim-row-between"
+                      data-testid="enemy-retained-overrides"
+                    >
+                      <span class="csim-subtext">
+                        {s.enemyRetainedOverridesFmt
+                          .replace('{count}', String(activeOverrideLabels.length))
+                          .replace('{items}', activeOverrideLabels.join(' / '))}
+                      </span>
+                      <button
+                        type="button"
+                        class="csim-btn csim-btn--ghost csim-btn--xs"
+                        data-testid="enemy-clear-overrides-btn"
+                        onClick={() =>
+                          store.updateScenario((prev) => ({
+                            ...prev,
+                            enemy: {
+                              ...prev.enemy,
+                              maxHp: undefined,
+                              atkOverride: undefined,
+                              defenseOverride: undefined,
+                              elementResOverride: undefined,
+                              resonanceResOverride: undefined,
+                              abnormalThreshold: undefined,
+                              maxStunOverride: undefined,
+                              normalDmgRedOverride: undefined,
+                            },
+                          }))
+                        }
+                      >
+                        {s.enemyClearOverridesBtn}
+                      </button>
+                    </div>
+                  )}
+
+                  {eff && (
+                    <div class="csim-subcard csim-enemy-eff-card" data-testid="enemy-effective-stats">
+                      <span class="csim-section-label">{s.enemyEffectiveHeading}</span>
+                      <div class="csim-enemy-eff-grid csim-mono">
+                        <span>
+                          HP <b>{Math.round(eff.maxHp).toLocaleString()}</b>{' '}
+                          <em class={`csim-src-chip is-${eff.maxHpSource}`}>{srcLabel(eff.maxHpSource)}</em>
+                        </span>
+                        <span>
+                          ATK <b>{eff.atk.toFixed(2).replace(/\.00$/, '')}</b>{' '}
+                          <em class={`csim-src-chip is-${eff.atkSource}`}>{srcLabel(eff.atkSource)}</em>
+                        </span>
+                        <span>
+                          DEF <b>{eff.defense.toFixed(1).replace(/\.0$/, '')}</b>{' '}
+                          <em class={`csim-src-chip is-${eff.defenseSource}`}>{srcLabel(eff.defenseSource)}</em>
+                        </span>
+                        <span>
+                          {locale === 'zh' ? '谐振抗' : 'Res RES'}{' '}
+                          <b>{(eff.resonanceRes * 100).toFixed(0)}%</b>{' '}
+                          <em class={`csim-src-chip is-${eff.resonanceResSource}`}>
+                            {srcLabel(eff.resonanceResSource)}
+                          </em>
+                        </span>
+                        <span>
+                          {locale === 'zh' ? '谐振阈值' : 'Res Thr'}{' '}
+                          <b>{eff.abnormalThreshold}</b>{' '}
+                          <em class={`csim-src-chip is-${eff.abnormalThresholdSource}`}>
+                            {srcLabel(eff.abnormalThresholdSource)}
+                          </em>
+                        </span>
+                        <span>
+                          {locale === 'zh' ? '破韧上限' : 'MaxStun'}{' '}
+                          <b>{eff.maxStun}</b>{' '}
+                          <em class={`csim-src-chip is-${eff.maxStunSource}`}>
+                            {srcLabel(eff.maxStunSource)}
+                          </em>
+                        </span>
+                      </div>
+                      <p class="csim-subtext csim-muted" data-testid="enemy-break-exploit-status">
+                        {s.enemyBreakExploitStatusFmt
+                          .replace('{defLoss}', (eff.breakDefLossFinal * 100).toFixed(2))
+                          .replace('{accumRate}', (eff.stunAccumRateFinal * 100).toFixed(2))}
+                      </p>
+                      <div
+                        class="csim-res-blended-chips csim-enemy-res-strip"
+                        data-testid="enemy-effective-res-strip"
+                      >
+                        {Object.entries(eff.elementResistances).map(([el, info]) => (
+                          <span key={el} class="csim-mono">
+                            {elemNameLabel(el)} <b>{(info.value * 100).toFixed(0)}%</b> (
+                            {srcLabel(info.source)}
+                            {info.source === 'override'
+                              ? ` · ${locale === 'zh' ? '资料' : 'Data'} ${(info.shardDefault * 100).toFixed(0)}%`
+                              : ''}
+                            )
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             <label class="csim-checkbox">
               <input
@@ -2669,6 +3728,30 @@ export function ConfigDrawer({ store, catalog }: Props) {
 
                 const priorCommands = sc.commands.slice(0, idx);
 
+                const fmtCtx: FormatterContext = {
+                  locale,
+                  strings: s,
+                  catalog,
+                  scenario: sc,
+                  timeline: res?.timeline ?? null,
+                };
+                const rejGuidance =
+                  outcome?.status === 'rejected'
+                    ? buildRejectionGuidance(
+                        {
+                          actorId: cmd.characterId,
+                          commandId: cmd.id,
+                          skillId: cmd.skillId,
+                          reasonCode: outcome.reasonCode ?? undefined,
+                          actorLocalFrame:
+                            cmd.anchor.type === 'relative'
+                              ? cmd.anchor.localFrame
+                              : outcome.actorLocalFrame,
+                        },
+                        fmtCtx,
+                      )
+                    : null;
+
                 return (
                   <div
                     key={cmd.id}
@@ -2683,22 +3766,51 @@ export function ConfigDrawer({ store, catalog }: Props) {
                       <div class="csim-cmd-head-tools">
                         <span class={`csim-status-pill ${statusClass}`}>
                           {cmdIssues.length > 0
-                            ? `[${cmdIssues[0]!.code}]`
+                            ? (locale === 'zh' ? '参数有误' : 'Invalid')
                             : outcome?.status === 'accepted'
                               ? `${s.cmdStatusAccepted} @ ${outcome.worldMs}ms`
                               : outcome?.status === 'rejected'
-                                ? `${s.cmdStatusRejected}: ${outcome.reasonCode ?? ''}`
+                                ? s.cmdStatusRejected
                                 : outcome?.status === 'skipped_parent_failed'
                                   ? s.cmdStatusSkipped
                                   : s.cmdStatusUnreached}
                         </span>
                       </div>
                     </div>
+                    {rejGuidance && (
+                      <div
+                        class="csim-callout csim-callout--warn csim-cmd-rej-hint"
+                        data-testid={`cmd-reject-guidance-${cmd.id}`}
+                      >
+                        <span>{rejGuidance.summary}</span>
+                        {rejGuidance.suggestedLocalFrame !== null && cmd.anchor.type === 'relative' && (
+                          <button
+                            type="button"
+                            class="csim-btn csim-btn--brass csim-btn--xs"
+                            data-testid={`cmd-jump-legal-frame-${cmd.id}`}
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              const nextF = rejGuidance.suggestedLocalFrame!;
+                              updateCommand(cmd.id, (c) =>
+                                c.anchor.type === 'relative'
+                                  ? { ...c, anchor: { ...c.anchor, localFrame: nextF } }
+                                  : c,
+                              );
+                            }}
+                          >
+                            {s.detailJumpToLegalFrameFmt.replace(
+                              '{frame}',
+                              String(rejGuidance.suggestedLocalFrame),
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {cmdIssues.length > 0 && (
-                      <div class="csim-callout csim-callout--err csim-mono" data-testid={`cmd-error-${cmd.id}`}>
+                      <div class="csim-callout csim-callout--err" data-testid={`cmd-error-${cmd.id}`}>
                         {cmdIssues.map((iss, j) => (
                           <div key={`${iss.code}-${j}`}>
-                            {iss.path ? `${iss.path}: ` : ''}[{iss.code}] {iss.message}
+                            {formatValidationIssueHuman(iss, fmtCtx)}
                           </div>
                         ))}
                       </div>
