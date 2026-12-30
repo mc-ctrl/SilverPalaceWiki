@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import preact from '@astrojs/preact';
 import sitemap from '@astrojs/sitemap';
 import { summarizeItemVisibility } from './src/data/itemVisibility';
 import { buildEquipmentItemGroups } from './src/data/itemGroups';
@@ -38,6 +39,7 @@ const rawComm = JSON.parse(readFileSync(commPath, 'utf-8'));
 const { archivedIds: archivedCommissionIds } = summarizeCommissions(rawComm.tasks ?? []);
 
 const excludedSitemapUrls = new Set([
+  `${SITE}/tools/combat-simulator/`,
   ...[...nonPublicRoutableIds].map((id) => `${SITE}/items/${id}/`),
   ...[...archivedBlessingIds].map((id) => `${SITE}/hotel/blessings/${id}/`),
   ...[...archivedRelicIds].map((id) => `${SITE}/hotel/relics/${id}/`),
@@ -55,6 +57,7 @@ export default defineConfig({
     format: 'directory',
   },
   integrations: [
+    preact({ include: ['**/combat-sim/**/*.tsx'] }),
     sitemap({
       filter: (page) => !excludedSitemapUrls.has(page),
     }),

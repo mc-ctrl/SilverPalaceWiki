@@ -50,6 +50,7 @@ import {
   isLegacyV1ActiveMainEquipment,
   MAX_LEGACY_MAIN_REDIRECTS,
 } from '../src/data/mainEquipmentGroups.ts';
+import { buildCombatSimEntityCatalog } from '../src/data/combatSimCatalog.ts';
 import { buildSearchIndexes } from './build-search-index.mjs';
 
 const wikiRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -1161,6 +1162,72 @@ for (const lang of LOCALES) {
   enemyMovesI18nManifest[lang] = `/data/${hashed}`;
 }
 
+// ---- 2b4. Combat simulator IR shards (WikiOutput/combat/) ----
+const combatSimManifest = {
+  manifest: null,
+  catalog: null,
+  gameBuild: null,
+  packHash: null,
+  core: null,
+  affixIr: null,
+  chars: {},
+  enemies: {},
+};
+const combatSrcDir = path.join(outputDir, 'combat');
+const combatManifestPath = path.join(combatSrcDir, 'manifest.json');
+if (existsSync(combatManifestPath)) {
+  const rawManifest = JSON.parse(readFileSync(combatManifestPath, 'utf-8'));
+  const verifyAndEmitCombatShard = (prefix, rec) => {
+    const absPath = path.join(combatSrcDir, rec.path);
+    if (!existsSync(absPath)) {
+      throw new Error(`[build-static-data] missing combat shard: ${rec.path}`);
+    }
+    const rawBuf = readFileSync(absPath);
+    const actualSha = createHash('sha256').update(rawBuf).digest('hex');
+    if (actualSha !== rec.sha256) {
+      throw new Error(
+        `[build-static-data] combat shard hash mismatch for ${rec.path}: ${actualSha} != ${rec.sha256}`,
+      );
+    }
+    const parsed = JSON.parse(rawBuf.toString('utf-8'));
+    const published = JSON.stringify(parsed);
+    rec.sha256 = createHash('sha256').update(published).digest('hex');
+    rec.bytes = Buffer.byteLength(published);
+    const hashed = writeHashed(publicDataDir, prefix, parsed, keepData);
+    return `/data/${hashed}`;
+  };
+
+  if ((rawManifest.audit?.totalShardBytes ?? 0) >= 5_000_000) {
+    throw new Error(
+      `[build-static-data] combat shard pack exceeds 5 MB hard cap: ${rawManifest.audit?.totalShardBytes}`,
+    );
+  }
+  combatSimManifest.packHash = rawManifest.packHash;
+  combatSimManifest.core = verifyAndEmitCombatShard('combat-core', rawManifest.shards.core);
+  combatSimManifest.affixIr = verifyAndEmitCombatShard('combat-affix-ir', rawManifest.shards.affixIr);
+  for (const [cid, rec] of Object.entries(rawManifest.shards.chars ?? {})) {
+    combatSimManifest.chars[cid] = verifyAndEmitCombatShard(`combat-char-${cid}`, rec);
+  }
+  for (const [eid, rec] of Object.entries(rawManifest.shards.enemies ?? {})) {
+    combatSimManifest.enemies[eid] = verifyAndEmitCombatShard(`combat-enemy-${eid}`, rec);
+  }
+  const publicCombatManifest = {
+    ...rawManifest,
+    urls: {
+      core: combatSimManifest.core,
+      affixIr: combatSimManifest.affixIr,
+      chars: combatSimManifest.chars,
+      enemies: combatSimManifest.enemies,
+    },
+  };
+  const hashedManifest = writeHashed(publicDataDir, 'combat-manifest', publicCombatManifest, keepData);
+  combatSimManifest.manifest = `/data/${hashedManifest}`;
+  const entityCatalog = buildCombatSimEntityCatalog();
+  const hashedCatalog = writeHashed(publicDataDir, 'combat-catalog', entityCatalog, keepData);
+  combatSimManifest.catalog = `/data/${hashedCatalog}`;
+  combatSimManifest.gameBuild = entityCatalog.gameBuild;
+}
+
 pruneStale(publicDataDir, keepData);
 
 // ---- 2c. Maintain v1.0 legacy sub/main-equipment 301 redirect blocks in public/_redirects ----
@@ -1273,6 +1340,16 @@ export const ASSET_MANIFEST: {
   actionTimelineI18n: Record<Locale, string>;
   enemyMoves: Record<string, string>;
   enemyMovesI18n: Record<Locale, string>;
+  combat: {
+    manifest: string | null;
+    catalog: string | null;
+    gameBuild: string | null;
+    packHash: string | null;
+    core: string | null;
+    affixIr: string | null;
+    chars: Record<string, string>;
+    enemies: Record<string, string>;
+  };
   dialogues: Record<string, Record<OtherLocale, string>>;
   hotelEvents: Record<OtherLocale, string>;
   search: Record<Locale, string>;
@@ -1300,6 +1377,7 @@ export const ASSET_MANIFEST: {
     actionTimelineI18n: actionTimelineI18nManifest,
     enemyMoves: enemyMovesManifest,
     enemyMovesI18n: enemyMovesI18nManifest,
+    combat: combatSimManifest,
     dialogues: dialoguesManifest,
     hotelEvents: hotelEventsManifest,
     search: searchManifest,

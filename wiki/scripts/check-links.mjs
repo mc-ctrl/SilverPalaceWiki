@@ -5,7 +5,7 @@
 // 4. Page-i18n index bounds check across ALL HTML files (0 out-of-bounds data-t / data-th / data-ta)
 // 5. Public item ID set consistency across items.json, /data/items-*.json, /search/index-*.json, and sitemap
 // 6. Semantic regression checks (201011, 204012/81403001, 204011/72010013, 201016, 72205015, 1501)
-// 7. Cloudflare Pages deployment ceilings (<= 18,000 files, <= 20 MB per file)
+// 7. Cloudflare Pages deployment ceilings (< 15,000 files, <= 20 MB per file)
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,9 @@ const outputDir = fileURLToPath(new URL('../../WikiOutput', import.meta.url));
 const SITE_ORIGIN = 'https://sp.csxylic.com';
 const BASE = '';
 
-const MAX_DIST_FILES = 18_000;
+const MAX_DIST_FILES = 15_000;
+const withinFileBudget = count => count < MAX_DIST_FILES;
+if (!withinFileBudget(14_999) || withinFileBudget(15_000)) throw new Error('Invalid dist budget boundary');
 const MAX_SINGLE_FILE_BYTES = 20 * 1024 * 1024;
 
 function walkAll(dir, allFiles, htmlFiles) {
@@ -2948,14 +2950,14 @@ for (const sample of i18nOobSamples) console.error(`  [I18N OOB] ${sample}`);
 for (const err of semanticErrors) console.error(`  [CHECK FAIL] ${err}`);
 
 const gateErrors = [];
-if (allFiles.length > MAX_DIST_FILES) {
+if (!withinFileBudget(allFiles.length)) {
   gateErrors.push(
-    `dist file count ${allFiles.length} exceeds gate ${MAX_DIST_FILES} (CF Pages limit: 20,000)`,
+    `dist file count ${allFiles.length} must be below ${MAX_DIST_FILES} (CF Pages limit: 20,000)`,
   );
 }
 if (maxBytes > MAX_SINGLE_FILE_BYTES) {
   gateErrors.push(
-    `largest file ${maxFile} (${(maxBytes / 1024 / 1024).toFixed(2)} MB) exceeds gate ${(MAX_SINGLE_FILE_BYTES / 1024 / 1024).toFixed(0)} MB (CF Pages limit: 25 MB)`,
+    `largest file ${maxFile} (${(maxBytes / 1024 / 1024).toFixed(2)} MB) must be below ${(MAX_SINGLE_FILE_BYTES / 1024 / 1024).toFixed(0)} MB (CF Pages limit: 25 MB)`,
   );
 }
 

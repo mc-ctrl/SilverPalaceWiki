@@ -1,0 +1,49 @@
+---
+/**
+ * Silver Palace Combat Simulator Workbench Route (M2 Pilot Direct Link)
+ *
+ * Route: /tools/combat-simulator/
+ * - Mounts Preact + Signals + Canvas2D workbench strictly via `client:only="preact"`
+ * - Zero extra JS/CSS emitted onto any other Wiki route
+ * - Reuses existing 12-locale Wiki entity names at build time (zero copy in WikiOutput/combat/)
+ */
+import Base from '../../layouts/Base.astro';
+import '../../styles/pages/combat-simulator.css';
+import { PageI18nCollector } from '../../data/pageI18n';
+import { COMBAT_SIM_STRINGS } from '../../data/combatSimStrings';
+import { ASSET_MANIFEST } from '../../generated/asset-manifest';
+import CombatWorkbench from '../../components/combat-sim/CombatWorkbench';
+import type { CombatShardUrlMap } from '../../combat/worker-protocol';
+
+const p = new PageI18nCollector();
+p.setTitle((l) => COMBAT_SIM_STRINGS[l].pageTitle);
+
+const combatUrls = ASSET_MANIFEST.combat;
+if (!combatUrls.manifest || !combatUrls.catalog || !combatUrls.core || !combatUrls.affixIr) {
+  throw new Error('[combat-simulator] ASSET_MANIFEST.combat shards missing — run build-static-data.mjs first');
+}
+
+const shardUrls: CombatShardUrlMap = {
+  manifest: combatUrls.manifest,
+  core: combatUrls.core,
+  affixIr: combatUrls.affixIr,
+  chars: combatUrls.chars,
+  enemies: combatUrls.enemies,
+};
+---
+<Base
+  title={COMBAT_SIM_STRINGS.zh.pageTitle}
+  description={COMBAT_SIM_STRINGS.zh.pageSubtitle}
+  path="/tools/combat-simulator/"
+  layoutMode="editorial"
+  i18n={p}
+  noindex={true}
+>
+  <CombatWorkbench
+    client:only="preact"
+    shardUrls={shardUrls}
+    catalogUrl={combatUrls.catalog}
+    initialGameBuild={combatUrls.gameBuild ?? undefined}
+    initialPackHash={combatUrls.packHash ?? undefined}
+  />
+</Base>

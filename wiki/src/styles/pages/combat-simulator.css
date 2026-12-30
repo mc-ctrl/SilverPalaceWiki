@@ -1,0 +1,1733 @@
+/* ==========================================================================
+   Silver Palace Combat Simulator — Horological Workbench Stylesheet (P5)
+   Strictly scoped to /tools/combat-simulator/ (0 bytes loaded on other pages)
+   Harmonized with Obsidian Ledger (Dark) & Vellum Folio (Light) design tokens
+   ========================================================================== */
+
+@layer pages {
+  .csim-shell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-bottom: 64px;
+    color: var(--ink-primary);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .csim-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .csim-muted {
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+  }
+
+  .csim-masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-strong);
+    border-top: 2px solid var(--accent-brass);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-card);
+  }
+
+  .csim-masthead__eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  .csim-masthead__title {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: 1.15;
+    margin: 0;
+    color: var(--ink-primary);
+  }
+
+  .csim-masthead__sub {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
+    color: var(--ink-secondary);
+  }
+
+  .csim-masthead__notice {
+    max-width: 420px;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-left: 2px solid var(--accent-brass);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-m);
+    box-shadow: var(--shadow-card);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .csim-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line-subtle);
+  }
+
+  .csim-card__title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin: 0;
+    color: var(--ink-primary);
+  }
+
+  /* Top Control Bar */
+  .csim-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .csim-topbar__group {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+    flex: 1 1 640px;
+  }
+
+  .csim-topbar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  /* Main Workspace Split */
+  .csim-workspace {
+    display: grid;
+    grid-template-columns: 332px minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .csim-workspace.is-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .csim-stage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  /* Form Fields & Buttons */
+  .csim-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: var(--text-xs);
+    color: var(--ink-secondary);
+    min-width: 0;
+  }
+
+  .csim-field--preset {
+    flex: 1 1 250px;
+    max-width: 380px;
+  }
+
+  .csim-field--compact {
+    width: 88px;
+  }
+
+  .csim-field select,
+  .csim-field input,
+  .csim-inline-field input,
+  .csim-script-row select {
+    height: 30px;
+    padding: 0 8px;
+    font-size: var(--text-xs);
+    font-family: var(--font-body);
+    color: var(--ink-primary);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .csim-field input[type='number'] {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .csim-field select:focus-visible,
+  .csim-field input:focus-visible,
+  .csim-btn:focus-visible,
+  .csim-tab:focus-visible,
+  .csim-canvas:focus-visible {
+    outline: 2px solid var(--accent-brass);
+    outline-offset: 1px;
+  }
+
+  .csim-field-grid {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .csim-field-grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .csim-field-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .csim-field-grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .csim-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    white-space: nowrap;
+  }
+
+  .csim-btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: var(--accent-brass);
+  }
+
+  .csim-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .csim-btn--brass {
+    background: var(--accent-brass-soft);
+    border-color: var(--line-brass);
+    color: var(--accent-brass-hi);
+  }
+
+  .csim-btn--ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--ink-secondary);
+  }
+
+  .csim-btn--sm {
+    height: 28px;
+    padding: 0 8px;
+  }
+
+  .csim-btn--xs {
+    height: 24px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  .csim-btn-group {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .csim-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-elevated);
+    color: var(--ink-secondary);
+  }
+
+  .csim-badge--brass {
+    border-color: var(--line-brass);
+    background: var(--accent-brass-soft);
+    color: var(--accent-brass-hi);
+  }
+
+  .csim-badge--ok {
+    border-color: rgba(44, 150, 158, 0.45);
+    background: rgba(44, 150, 158, 0.14);
+    color: var(--ink-primary);
+  }
+
+  .csim-badge--warn {
+    border-color: var(--line-crimson);
+    background: var(--accent-crimson-soft);
+    color: var(--accent-crimson-hi);
+  }
+
+  /* Config Drawer */
+  .csim-drawer {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 140px);
+    overflow: hidden;
+  }
+
+  .csim-drawer__body {
+    padding: var(--space-3);
+    overflow-y: auto;
+    flex: 1 1 auto;
+  }
+
+  .csim-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+  }
+
+  .csim-tabs--inline {
+    background: transparent;
+    border-bottom: none;
+    gap: var(--space-1);
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: thin;
+  }
+
+  .csim-tab {
+    flex: 1 1 auto;
+    padding: 9px 10px;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--ink-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .csim-tab:hover {
+    color: var(--ink-primary);
+  }
+
+  .csim-tab.is-active {
+    color: var(--accent-brass-hi);
+    border-bottom-color: var(--accent-brass);
+  }
+
+  .csim-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .csim-stack--tight {
+    gap: var(--space-2);
+  }
+
+  .csim-row-between {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .csim-row-gap {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .csim-section-label {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-secondary);
+    margin: 0;
+  }
+
+  .csim-subcard {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-subcard__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .csim-char-ident {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .csim-avatar {
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-strong);
+    object-fit: cover;
+  }
+
+  .csim-char-name {
+    display: block;
+    font-size: var(--text-sm);
+    margin-bottom: 2px;
+  }
+
+  .csim-panel-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 6px 8px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+    color: var(--ink-secondary);
+  }
+
+  .csim-panel-readout b {
+    color: var(--ink-primary);
+  }
+
+  .csim-override-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px dashed var(--line-strong);
+  }
+
+  .csim-add-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .csim-add-char-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .csim-add-char-row select {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    font-size: var(--text-xs);
+    color: var(--ink-primary);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-panel-more summary,
+  .csim-equip-subslots summary,
+  .csim-aux-details summary {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .csim-panel-more__grid {
+    margin-top: 6px;
+  }
+
+  .csim-equip-stat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-equip-stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ink-secondary);
+  }
+
+  .csim-equip-stat-row.is-main {
+    padding-bottom: 4px;
+    border-bottom: 1px dashed var(--line-subtle);
+    color: var(--ink-primary);
+  }
+
+  .csim-equip-stat-row b {
+    color: var(--ink-primary);
+  }
+
+  .csim-refine-select {
+    width: 52px;
+    height: 22px;
+    padding: 0 4px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--ink-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-equip-subslots {
+    padding-top: 4px;
+    border-top: 1px dashed var(--line-subtle);
+  }
+
+  .csim-slot-list {
+    margin-top: 6px;
+  }
+
+  .csim-slot-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-slot-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .csim-slot-controls select {
+    height: 24px;
+    padding: 0 5px;
+    font-size: 11px;
+    color: var(--ink-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-slot-controls select:first-child {
+    flex: 1 1 130px;
+    min-width: 0;
+  }
+
+  .csim-enemy-res-strip {
+    padding: 6px 8px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-cmd-head-tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .csim-cmd-extra {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .csim-cmd-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-top: 4px;
+    border-top: 1px dashed var(--line-subtle);
+  }
+
+  .csim-aux-strips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .csim-aux-details {
+    flex: 1 1 240px;
+    padding: 6px 10px;
+    font-size: var(--text-xs);
+    color: var(--ink-secondary);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-aux-details__body {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .csim-ledger-meta {
+    flex-shrink: 0;
+  }
+
+  .csim-buff-eff {
+    max-width: 220px;
+    color: var(--ink-secondary);
+  }
+
+  .csim-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--text-xs);
+    color: var(--ink-secondary);
+    cursor: pointer;
+  }
+
+  .csim-script-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .csim-inline-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ink-secondary);
+  }
+
+  .csim-inline-field input {
+    width: 78px;
+  }
+
+  /* Command List */
+  .csim-cmd-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .csim-cmd-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-left: 3px solid var(--line-strong);
+    border-radius: var(--radius-s);
+    cursor: pointer;
+  }
+
+  .csim-cmd-item.is-ok {
+    border-left-color: var(--accent-brass);
+  }
+
+  .csim-cmd-item.is-err {
+    border-left-color: var(--accent-crimson);
+  }
+
+  .csim-cmd-item.is-selected {
+    background: var(--bg-elevated);
+    border-color: var(--line-brass);
+  }
+
+  .csim-cmd-item__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .csim-cmd-id {
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  .csim-cmd-actions {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .csim-status-pill {
+    font-size: 10.5px;
+    font-family: var(--font-mono);
+    padding: 1px 6px;
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-status-pill.is-ok {
+    background: rgba(44, 150, 158, 0.16);
+    color: var(--ink-primary);
+  }
+
+  .csim-status-pill.is-err {
+    background: var(--accent-crimson-soft);
+    color: var(--accent-crimson-hi);
+  }
+
+  .csim-reject-note {
+    margin: 0;
+    padding: 5px 8px;
+    font-size: 11px;
+    color: var(--accent-crimson-hi);
+    background: var(--accent-crimson-soft);
+    border-radius: var(--radius-xs);
+  }
+
+  /* Timeline Canvas */
+  .csim-timeline-head__title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .csim-hint {
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .csim-timeline-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .csim-canvas-wrap {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    background: var(--bg-sunken);
+  }
+
+  .csim-canvas {
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .csim-canvas:active {
+    cursor: grabbing;
+  }
+
+  .csim-canvas-tooltip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 5;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--ink-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-brass);
+    border-radius: var(--radius-xs);
+    box-shadow: var(--shadow-hover);
+    white-space: nowrap;
+  }
+
+  .csim-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-top: 1px solid var(--line-subtle);
+    font-size: 11px;
+    color: var(--ink-secondary);
+  }
+
+  .csim-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .csim-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .csim-swatch--brass { background: var(--accent-brass); }
+  .csim-swatch--teal { background: #2c969e; }
+  .csim-swatch--cancel {
+    background: rgba(44, 150, 158, 0.25);
+    border-bottom: 3px solid #2c969e;
+  }
+  .csim-swatch--amber { background: #ecc260; }
+  .csim-swatch--diamond {
+    width: 8px;
+    height: 8px;
+    background: #ecc260;
+    transform: rotate(45deg);
+    border-radius: 1px;
+  }
+  .csim-swatch--hitstop {
+    background: rgba(236, 194, 96, 0.35);
+    border: 1px solid #ecc260;
+  }
+  .csim-swatch--crimson { background: var(--accent-crimson); }
+  .csim-swatch--purple { background: #b894e6; }
+  .csim-swatch--purple-dashed {
+    background: rgba(184, 148, 230, 0.22);
+    border: 1px dashed #b894e6;
+  }
+  .csim-swatch--summon {
+    background: rgba(44, 150, 158, 0.16);
+    border: 1.5px solid #2c969e;
+  }
+  .csim-swatch--resonance {
+    width: 8px;
+    height: 8px;
+    background: #ecc260;
+    border: 1.5px solid #2c969e;
+    transform: rotate(45deg);
+    border-radius: 1px;
+  }
+  .csim-swatch--warn { background: #c99022; }
+  .csim-swatch--silver { background: var(--accent-silver); }
+  .csim-swatch--line-brass {
+    height: 3px;
+    width: 12px;
+    background: var(--accent-brass);
+  }
+  .csim-swatch--line-silver {
+    height: 0;
+    width: 12px;
+    border-top: 2px dashed var(--accent-silver);
+  }
+  .csim-swatch--line-amber {
+    height: 2px;
+    width: 12px;
+    background: #ecc260;
+  }
+  .csim-swatch--line-crimson {
+    height: 2px;
+    width: 12px;
+    background: var(--accent-crimson);
+  }
+  .csim-swatch--line-teal {
+    height: 2px;
+    width: 12px;
+    background: #2c969e;
+  }
+
+  /* KPI Ribbon & Analytics */
+  .csim-analytics {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .csim-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .csim-kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: var(--space-3);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-kpi__label {
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .csim-kpi__val {
+    font-size: var(--text-sm);
+    line-height: 1.3;
+    color: var(--ink-primary);
+  }
+
+  /* Monte Carlo Bar */
+  .csim-mc-card {
+    padding: var(--space-3) var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .csim-mc-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    font-size: var(--text-xs);
+    color: var(--ink-secondary);
+  }
+
+  .csim-mc-metrics b {
+    color: var(--ink-primary);
+  }
+
+  .csim-mc-track {
+    position: relative;
+    height: 10px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-pill);
+  }
+
+  .csim-mc-range {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    background: var(--accent-brass-soft);
+    border: 1px solid var(--accent-brass);
+    border-radius: var(--radius-pill);
+  }
+
+  .csim-mc-median {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 3px;
+    background: var(--accent-brass-hi);
+    border-radius: 2px;
+  }
+
+  .csim-mc-progress-card {
+    border-color: var(--line-brass);
+  }
+
+  .csim-mc-progress__label {
+    font-size: var(--text-xs);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+  }
+
+  .csim-mc-progress__track {
+    position: relative;
+    height: 8px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+  }
+
+  .csim-mc-progress__fill {
+    height: 100%;
+    background: var(--accent-brass);
+    border-radius: var(--radius-pill);
+    transition: width 80ms linear;
+  }
+
+  .csim-pool-badge {
+    border-color: var(--line-brass);
+    color: var(--accent-brass-hi);
+  }
+
+  /* Ledger + Detail Split */
+  .csim-analytics-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(290px, 0.95fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .csim-analytics-split.is-full-width {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .csim-ledger-head {
+    padding: 0 var(--space-3);
+    border-bottom: 1px solid var(--line-subtle);
+  }
+
+  .csim-fp {
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .csim-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--line-subtle);
+    background: var(--bg-sunken);
+  }
+
+  .csim-pill {
+    padding: 3px 9px;
+    font-size: 11px;
+    color: var(--ink-secondary);
+    background: transparent;
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+  }
+
+  .csim-pill.is-active {
+    background: var(--accent-brass-soft);
+    border-color: var(--line-brass);
+    color: var(--accent-brass-hi);
+  }
+
+  /* ARIA Virtualized Grid */
+  .csim-vgrid {
+    font-size: 12px;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .csim-vgrid__header,
+  .csim-vgrid__row {
+    display: grid;
+    grid-template-columns: 38px 104px 72px 66px 102px minmax(100px, 1fr);
+    min-width: 520px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  .csim-vgrid__header {
+    height: 30px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    background: var(--bg-sunken);
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .csim-vgrid__scroll {
+    overflow-y: auto;
+    overflow-x: auto;
+  }
+
+  .csim-vgrid__row {
+    border-bottom: 1px solid var(--line-subtle);
+    cursor: pointer;
+  }
+
+  .csim-vgrid__row:hover {
+    background: var(--bg-hover);
+  }
+
+  .csim-vgrid__row.is-selected {
+    background: var(--accent-brass-soft);
+  }
+
+  .csim-vgrid__row.is-err {
+    color: var(--accent-crimson-hi);
+  }
+
+  .csim-vgrid__row.is-hit {
+    font-weight: 500;
+  }
+
+  .csim-event-kind {
+    font-size: 10.5px;
+    color: var(--ink-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .csim-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Standard Tables */
+  .csim-table-wrap {
+    overflow-x: auto;
+    padding: var(--space-2);
+  }
+
+  .csim-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-xs);
+  }
+
+  .csim-table th,
+  .csim-table td {
+    padding: 7px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--line-subtle);
+  }
+
+  .csim-table th {
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+
+  .csim-pad {
+    padding: var(--space-3);
+  }
+
+  .csim-empty {
+    padding: var(--space-4);
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+    line-height: 1.5;
+  }
+
+  /* Detail Drawer */
+  .csim-detail-body {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .csim-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-size: 11px;
+    color: var(--accent-brass-hi);
+  }
+
+  .csim-dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 5px 12px;
+    margin: 0;
+    font-size: var(--text-xs);
+  }
+
+  .csim-dl dt {
+    color: var(--ink-muted);
+  }
+
+  .csim-dl dd {
+    margin: 0;
+    text-align: right;
+    color: var(--ink-primary);
+  }
+
+  .csim-highlight {
+    color: var(--accent-brass-hi) !important;
+    font-weight: 600;
+  }
+
+  .csim-detail-raw {
+    margin: 0;
+    padding: var(--space-2);
+    font-size: 11px;
+    background: var(--bg-sunken);
+    border-radius: var(--radius-xs);
+    word-break: break-word;
+  }
+
+  .csim-neighbors ul {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .csim-neighbors li.is-current {
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  /* Callouts, Toast, Loading */
+  .csim-callout {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-left: 3px solid var(--accent-brass);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-callout--warn {
+    border-left-color: var(--accent-crimson);
+    background: var(--accent-crimson-soft);
+  }
+
+  .csim-callout--err {
+    border-left-color: var(--accent-crimson);
+    padding: var(--space-4);
+  }
+
+  .csim-mismatch-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .csim-mismatch-bar p {
+    margin: 4px 0 0;
+  }
+
+  .csim-diff-pair {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: var(--space-2);
+    font-size: 11px;
+  }
+
+  .csim-toast {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-xs);
+    border-radius: var(--radius-s);
+    border: 1px solid var(--line-brass);
+    background: var(--accent-brass-soft);
+    color: var(--ink-primary);
+  }
+
+  .csim-toast--error {
+    border-color: var(--line-crimson);
+    background: var(--accent-crimson-soft);
+  }
+
+  .csim-loading {
+    padding: var(--space-6);
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--ink-secondary);
+  }
+
+  /* Equipment Builder (M3a) */
+  .csim-equip-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-field--grow {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .csim-equip-4pc-badge {
+    align-self: flex-end;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+  }
+
+  .csim-equip-desc {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--ink-secondary);
+  }
+
+  .csim-equip-sublabel {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-secondary);
+  }
+
+  .csim-equip-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .csim-equip-row select {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 11px;
+    color: var(--ink-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-equip-lv-input,
+  .csim-equip-lv-select {
+    flex: 0 0 auto !important;
+    width: 96px;
+    height: 26px;
+    padding: 0 5px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--ink-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-subtext {
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+
+  .csim-clickable-row {
+    cursor: pointer;
+  }
+
+  .csim-clickable-row:hover {
+    background: var(--bg-hover);
+  }
+
+  .csim-clickable-row.is-selected {
+    background: var(--accent-brass-soft);
+  }
+
+  .csim-res-blended-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 6px;
+    margin-top: 3px;
+    font-size: 10.5px;
+    color: var(--ink-secondary);
+  }
+
+  .csim-res-blended-chips span {
+    padding: 0 4px;
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+    white-space: nowrap;
+  }
+
+  .csim-equip-val-input {
+    width: 72px;
+    height: 26px;
+    padding: 0 5px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--ink-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+  }
+
+  /* M3c: Bidirectional Text DSL, Boss Meta, Resonance Ledger & Reactor Catalysts */
+  .csim-boss-meta {
+    margin: 0;
+    padding: 5px 8px;
+    font-size: 11px;
+    color: var(--ink-secondary);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-dsl-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .csim-dsl-textarea {
+    width: 100%;
+    min-height: 280px;
+    padding: var(--space-2);
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--ink-primary);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+    resize: vertical;
+    tab-size: 2;
+  }
+
+  .csim-dsl-textarea:focus-visible {
+    outline: 2px solid var(--accent-brass);
+    outline-offset: 1px;
+  }
+
+  .csim-dsl-diag {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--accent-crimson-hi);
+    background: var(--accent-crimson-soft);
+    border: 1px solid var(--line-crimson);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-reactor-box {
+    border-style: dashed;
+  }
+
+  .csim-reactor-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+
+  .csim-reactor-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .csim-reactor-char {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--line-subtle);
+  }
+
+  .csim-reactor-pills,
+  .csim-synergy-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .csim-reactor-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    font-size: 11px;
+    color: var(--ink-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-brass);
+    border-radius: var(--radius-xs);
+  }
+
+  .csim-reactor-select {
+    height: 28px;
+    padding: 0 7px;
+    font-size: 11px;
+    color: var(--ink-primary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .csim-synergy-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-pill);
+  }
+
+  .csim-synergy-pill.is-active {
+    color: var(--accent-brass-hi);
+    background: var(--accent-brass-soft);
+    border-color: var(--line-brass);
+    font-weight: 600;
+  }
+
+  .csim-resonance-strip {
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+  }
+
+  /* M5c: One-Click Compaction Banner & Auto-Optimizer Panel */
+  .csim-compact-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-color: var(--line-brass);
+    background: var(--accent-brass-soft);
+  }
+
+  .csim-compact-banner__info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .csim-opt-summary {
+    font-size: 11.5px;
+    color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .csim-opt-panel {
+    gap: var(--space-4);
+  }
+
+  .csim-opt-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-opt-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .csim-opt-compact-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-brass);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-opt-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--space-2);
+  }
+
+  .csim-opt-toolbar {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .csim-opt-skillpool {
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-opt-skillpool__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--line-subtle);
+  }
+
+  .csim-opt-skillgroup {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .csim-opt-skillgroup__name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .csim-opt-skillgroup__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .csim-opt-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    user-select: none;
+  }
+
+  .csim-opt-chip input {
+    margin: 0;
+  }
+
+  .csim-opt-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-brass);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-opt-result-head {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .csim-opt-cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .csim-opt-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--bg-surface);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-s);
+  }
+
+  .csim-opt-card.is-top {
+    border-color: var(--line-brass);
+  }
+
+  .csim-opt-dsl {
+    margin: 0;
+    padding: var(--space-2);
+    max-height: 140px;
+    overflow: auto;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--ink-primary);
+    background: var(--bg-sunken);
+    border: 1px solid var(--line-subtle);
+    border-radius: var(--radius-xs);
+    white-space: pre;
+  }
+
+  .csim-opt-mc-line {
+    font-size: 11px;
+  }
+
+  .csim-preview-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    border-left-color: var(--accent-brass);
+    background: var(--accent-brass-soft);
+  }
+
+  /* Light-theme contrast polish for muted stats & disabled buttons */
+  [data-theme='light'] .csim-muted,
+  [data-theme='light'] .csim-kpi__label,
+  [data-theme='light'] .csim-hint,
+  [data-theme='light'] .csim-vgrid__header,
+  [data-theme='light'] .csim-dl dt {
+    color: #5b5449;
+  }
+
+  [data-theme='light'] .csim-btn:disabled {
+    opacity: 0.62;
+  }
+
+  /* Responsive Breakpoints */
+  @media (max-width: 1320px) {
+    .csim-kpi-grid {
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+  }
+
+  @media (max-width: 1180px) {
+    .csim-workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .csim-drawer {
+      max-height: 520px;
+    }
+    .csim-analytics-split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 680px) {
+    .csim-shell {
+      padding-bottom: 88px;
+    }
+    .csim-masthead {
+      padding: var(--space-4);
+    }
+    .csim-topbar {
+      padding: var(--space-3);
+    }
+    .csim-kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .csim-field--preset {
+      max-width: none;
+      flex-basis: 100%;
+    }
+    .csim-vgrid__header,
+    .csim-vgrid__row {
+      grid-template-columns: 36px 94px 66px 62px 86px minmax(88px, 1fr);
+      min-width: 468px;
+      font-size: 11px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .csim-btn {
+      transition: none;
+    }
+  }
+}

@@ -1,0 +1,7259 @@
+/**
+ * Engine-faithful Phased + Sub-Stepping skill runtime & simulation runner (P1).
+ *
+ * Implements verified engine semantics:
+ * - DualClockBus (Clock 1: SPCombatTimeManager vs Clock 2: Actor DeltaTime)
+ * - Phased sub-stepping (N = clamp(ceil(dt / 0.033333), 1, 4))
+ * - Up to 21 chained state transitions per substep
+ * - State transition resets localTime and immediately adds substep_dt (sub_8BDAC70)
+ * - Ordinary tasks start at localTime >= start - 0.0001 (not ending same tick) and
+ *   execute 1 final tick before OnEnd when endTime > 1e-8 && localTime >= endTime
+ * - Active cast cancellation increments epoch, preventing any residual body hits
+ * - Dual-anchor command resolution (world time + action-relative local frame surviving HitStop)
+ * - Hit ledger deduplication + HitStop curve injection into Clock 2
+ * - Pure JS deterministic 64-bit FNV-1a trace fingerprint & first-divergence diff
+ */
+
+import {
+  AffixVm,
+  elementIdToBloodType,
+  normalizeSkillTypeAlias,
+  type ActiveHitSnapshotOverride,
+  type AffixRuntimeHost,
+} from './affix-vm.ts';
+import {
+  AttributeGraph,
+  buildCharacterAttributeGraph,
+  resolveEquipmentLoadout,
+} from './attributes.ts';
+import {
+  SPBuffSystem,
+  createBuffDefCatalog,
+  type BuffCoverageEntry,
+  type BuffDefCatalog,
+  type BuffInstance,
+  type BuffLifecycleCallbacks,
+} from './buffs.ts';
+import {
+  DualClockBus,
+  SKILL_RUNTIME_DEFAULTS,
+  TIME_DILATION_TYPE,
+  computeSkillSubSteps,
+  createFastFrameStepBuffer,
+  evalTimeDilationCurve,
+} from './clocks.ts';
+import {
+  CONTACT_POLICY,
+  RNG_MODE,
+  validateScenario,
+  type AttackDef,
+  type CharacterActionDef,
+  type CharacterActionState,
+  type CharacterCombatShard,
+  type CharacterCommandDef,
+  type CombatScenario,
+  type LoadedCombatPack,
+  type PoiseWindowItem,
+  type ScenarioCommand,
+  type ValidationIssue,
+} from './contracts.ts';
+import {
+  createDefaultCustomizerRegistry,
+  type CustomizerHookContext,
+  type CustomizerRegistry,
+  type ICharacterCustomizer,
+} from './customizers.ts';
+import {
+  CRIT_POLICY,
+  DAMAGE_ROUTE,
+  absorbWithShields,
+  computeShieldAmount,
+  createMutableDamageBreakdown,
+  normalizeDamageRoute,
+  settleDamage,
+  settleDamageInto,
+  trunc4,
+  type CritPolicy,
+  type DamageBreakdown,
+  type ShieldInstance,
+  type TargetSurvivalState,
+} from './damage.ts';
+import {
+  RESONANCE_OVERFLOW_POLICY,
+  ResonanceLedgerManager,
+  computeResonanceGainFast,
+  isResonanceElement,
+  type ResonanceContributionSnapshot,
+  type ResonanceLedgerSummary,
+  type ScheduledResonanceStrike,
+} from './resonance.ts';
+import {
+  EnemyFixedScriptRunner,
+  EnemyPoiseWeakTracker,
+  MonsterCounterattackTracker,
+  computeActualCounterattackAdd,
+  type CounterattackSnapshot,
+  type EnemyPoiseSnapshot,
+  type EnemyRunnerCallbacks,
+} from './enemy.ts';
+import {
+  GATE_REJECTION,
+  SkillCooldownManager,
+  createProtectWindowState,
+  evaluateMoveCancelGate,
+  evaluateSkillAdmissionGate,
+  isFrameInRanges,
+  recordCastProtectWindow,
+  type ProtectWindowState,
+} from './gates.ts';
+import { SplitMix64 } from './math.ts';
+import {
+  SummonPoolManager,
+  resolveHitTargets,
+  type ActiveSummonEntity,
+  type CoreSummonDef,
+  type SummonStatsSummary,
+  type TargetPolicy,
+} from './summons.ts';
+
+export const SIM_EVENT_KIND = {
+  InputReleased: 'INPUT_RELEASED',
+  CommandAccepted: 'COMMAND_ACCEPTED',
+  CommandRejected: 'COMMAND_REJECTED',
+  CommandSkippedParentFailed: 'COMMAND_SKIPPED_PARENT_FAILED',
+  MoveCancelAccepted: 'MOVE_CANCEL_ACCEPTED',
+  CastStart: 'CAST_START',
+  StateEnter: 'STATE_ENTER',
+  StateTransition: 'STATE_TRANSITION',
+  CastExit: 'CAST_EXIT',
+  TaskStart: 'TASK_START',
+  TaskEnd: 'TASK_END',
+  HitContact: 'HIT_CONTACT',
+  DamageSettled: 'DAMAGE_SETTLED',
+  HitStopApplied: 'HITSTOP_APPLIED',
+  CustomizerAttack: 'CUSTOMIZER_ATTACK',
+  CustomizerEffect: 'CUSTOMIZER_EFFECT',
+  CooldownStart: 'COOLDOWN_START',
+  ResourceConsumed: 'RESOURCE_CONSUMED',
+  BuffAcquired: 'BUFF_ACQUIRED',
+  BuffExpired: 'BUFF_EXPIRED',
+  BuffRemoved: 'BUFF_REMOVED',
+  BuffPausedBg: 'BUFF_PAUSED_BG',
+  BuffResumedFg: 'BUFF_RESUMED_FG',
+  BuffDotTick: 'BUFF_DOT_TICK',
+  AffixTriggered: 'AFFIX_TRIGGERED',
+  BonusAttackApplied: 'BONUS_ATTACK_APPLIED',
+  CharacterSwitch: 'CHARACTER_SWITCH',
+  SwitchRejected: 'SWITCH_REJECTED',
+  CoaxialTriggered: 'COAXIAL_TRIGGERED',
+  TeamShieldApplied: 'TEAM_SHIELD_APPLIED',
+  ShieldExpired: 'SHIELD_EXPIRED',
+  UltimateTimeStopStart: 'ULTIMATE_TIME_STOP_START',
+  UltimateTimeStopEnd: 'ULTIMATE_TIME_STOP_END',
+  EnemyCastStart: 'ENEMY_CAST_START',
+  EnemyWarningStart: 'ENEMY_WARNING_START',
+  EnemyWarningEnd: 'ENEMY_WARNING_END',
+  EnemyHitContact: 'ENEMY_HIT_CONTACT',
+  EnemyCastEnd: 'ENEMY_CAST_END',
+  EnemyWeakEnter: 'ENEMY_WEAK_ENTER',
+  EnemyWeakExit: 'ENEMY_WEAK_EXIT',
+  EnemyPoiseWindow: 'ENEMY_POISE_WINDOW',
+  SummonSpawn: 'SUMMON_SPAWN',
+  SummonTick: 'SUMMON_TICK',
+  SummonDespawn: 'SUMMON_DESPAWN',
+  AbnormalFinalState: 'ABNORMAL_FINAL_STATE',
+  ResonanceStrike: 'RESONANCE_STRIKE',
+  AbnormalControlApplied: 'ABNORMAL_CONTROL_APPLIED',
+  PlayerDefenseReaction: 'PLAYER_DEFENSE_REACTION',
+  PlayerDamageTaken: 'PLAYER_DAMAGE_TAKEN',
+  GuardTriggered: 'GUARD_TRIGGERED',
+} as const;
+
+export type SimEventKind = (typeof SIM_EVENT_KIND)[keyof typeof SIM_EVENT_KIND];
+
+export interface SimEvent {
+  readonly seq: number;
+  readonly frame: number;
+  readonly subStep: number;
+  readonly worldMs: number;
+  readonly combatMs: number;
+  readonly actorLocalFrame: number | null;
+  readonly buffChange?: { instanceId: number; buffId: number; stacks: number };
+  readonly hitStopMs?: number;
+  readonly kind: SimEventKind;
+  readonly actorId: string;
+  readonly castId?: number;
+  readonly epoch?: number;
+  readonly commandId?: string;
+  readonly skillId?: string;
+  readonly state?: string;
+  readonly attackId?: number;
+  readonly reasonCode?: string;
+  readonly detail?: string;
+}
+
+export interface CancelWindow {
+  readonly cmdIndex: number;
+  readonly rangeStart: number;
+  readonly epoch: number;
+  readonly startMs: number;
+  endMs: number;
+}
+
+export interface CommandOutcome {
+  readonly commandId: string;
+  readonly status: 'accepted' | 'rejected' | 'skipped_parent_failed' | 'unreached';
+  readonly frame: number | null;
+  readonly worldMs: number | null;
+  readonly actorLocalFrame: number | null;
+  readonly castId: number | null;
+  readonly reasonCode: string | null;
+  readonly detail: string;
+}
+
+export interface DamageLedgerEntry {
+  readonly eventSeq: number;
+  readonly frame: number;
+  readonly worldMs: number;
+  readonly actorLocalFrame: number;
+  readonly actorId: string;
+  readonly targetId: string;
+  readonly commandId: string;
+  readonly skillId: string;
+  readonly attackId: number;
+  readonly skillLevel: number;
+  readonly source:
+    | 'direct'
+    | 'customizer'
+    | 'bonus_30035'
+    | 'buff_dot'
+    | 'summon'
+    | 'resonance_instant'
+    | 'resonance_dot';
+  readonly breakdown: DamageBreakdown;
+}
+
+export interface ActorPanelSummary {
+  readonly characterId: string;
+  readonly level: number;
+  readonly atkRaw: number;
+  readonly atkDisplay: number;
+  readonly maxHpRaw: number;
+  readonly maxHpDisplay: number;
+  readonly defRaw: number;
+  readonly defDisplay: number;
+  readonly critChanceBp: number;
+  readonly critDamageBp: number;
+  readonly allDmgBp?: number;
+  readonly elemDmgBp?: number;
+  readonly elemName?: string;
+  readonly deepenBp?: number;
+  readonly finalDmgBp?: number;
+  readonly ignoreDefBp?: number;
+  readonly nonBreakBp?: number;
+  readonly breakCoeffBp?: number;
+  readonly resCritRateBp?: number;
+  readonly resCritAmpBp?: number;
+  readonly resEffBp?: number;
+  readonly liquidAbsorbBp?: number;
+  readonly healOutBp?: number;
+  readonly effectiveSkillLevels?: Readonly<Record<string, number>>;
+}
+
+export interface SimMetrics {
+  readonly totalFrames: number;
+  readonly finalWorldMs: number;
+  readonly finalCombatMs: number;
+  readonly totalEvents: number;
+  readonly acceptedCommands: number;
+  readonly rejectedCommands: number;
+  readonly totalHits: number;
+  readonly critHits: number;
+  readonly nonCritHits: number;
+  readonly totalDamageRaw: number;
+  readonly totalPopupDamage: number;
+  readonly totalActualHpLoss: number;
+  readonly totalShieldAbsorbed: number;
+  readonly dps: number;
+  readonly hitStopCount: number;
+  readonly totalActorTimeLostToHitStopMs: number;
+  /** M5c: accepted/rejected character switches & last active cast/hit timestamp (zero-alloc scalars). */
+  readonly acceptedSwitches?: number;
+  readonly rejectedSwitches?: number;
+  readonly lastActivityWorldMs?: number;
+  /** B01/B05: heal ledger totals & skipped/unreached command counts. */
+  readonly totalEffectiveHeal?: number;
+  readonly totalOverheal?: number;
+  readonly skippedCommands?: number;
+  readonly unreachedCommands?: number;
+}
+
+export interface PlayerSurvivalSummary {
+  readonly characterId: string;
+  readonly maxHp: number;
+  readonly currentHp: number;
+  readonly personalShieldRemaining: number;
+  readonly damageTakenRaw: number;
+  readonly damageAbsorbedByShield: number;
+  readonly actualHpLoss: number;
+  readonly effectiveHealReceived?: number;
+  readonly overhealReceived?: number;
+  readonly perfectDodges: number;
+  readonly defuses: number;
+  readonly dodges: number;
+  readonly blocks: number;
+}
+
+export interface EnemyStateSummary {
+  readonly enemyId: string;
+  readonly scenarioKey: string;
+  readonly attackIntervalSec: number;
+  readonly poise: EnemyPoiseSnapshot;
+  readonly counterattack: CounterattackSnapshot;
+  readonly enemyCastCount: number;
+  readonly warningCount: number;
+  readonly enemyHitCount: number;
+  readonly vulnerableWindowCount: number;
+  readonly clashParryCount: number;
+  readonly activeTenacity: number;
+}
+
+export interface TargetSlotSummary {
+  readonly targetId: string;
+  readonly label: string;
+  readonly maxHp: number;
+  readonly currentHp: number;
+  readonly damageTakenRaw: number;
+  readonly popupDamageTaken: number;
+  readonly hitsTaken: number;
+  readonly poise: EnemyPoiseSnapshot;
+  readonly activeControls: Readonly<Record<string, number>>;
+  readonly appliedControls: readonly {
+    readonly controlType: string;
+    readonly startCombatMs: number;
+    readonly durationSec: number;
+  }[];
+}
+
+export interface SimRunResult {
+  readonly status: 'ok' | 'invalid_scenario' | 'guard_aborted';
+  readonly packHash: string;
+  readonly clockMode: CombatScenario['clockMode'];
+  readonly fps: CombatScenario['fps'];
+  readonly fingerprint: string;
+  readonly issues: readonly ValidationIssue[];
+  readonly actorPanels: Readonly<Record<string, ActorPanelSummary>>;
+  readonly metrics: SimMetrics;
+  readonly commandOutcomes: Readonly<Record<string, CommandOutcome>>;
+  readonly stateSamples?: readonly { worldMs: number; teamShield: number; personalShield: number; energy: number; stun: number }[];
+  readonly cancelWindows?: Readonly<Record<number, readonly CancelWindow[]>>;
+  readonly hasCritTriggers?: boolean;
+  readonly damageLedger: readonly DamageLedgerEntry[];
+  readonly buffCoverage: readonly BuffCoverageEntry[];
+  readonly blackboards: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  readonly enemyState: EnemyStateSummary;
+  readonly resonance: ResonanceLedgerSummary;
+  readonly targetSummaries: readonly TargetSlotSummary[];
+  readonly summonStats: SummonStatsSummary;
+  readonly playerSurvival: Readonly<Record<string, PlayerSurvivalSummary>>;
+  readonly teamShieldRemaining: number;
+  readonly customizerSnapshots: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly energyByActor?: Readonly<Record<string, number>>;
+  readonly permanentLiquidByActor?: Readonly<Record<string, number>>;
+  readonly finalTeamResources: Readonly<Record<string, number>>;
+  readonly events: readonly SimEvent[];
+}
+
+export function summarizeBreaks(samples: ArrayLike<number>) {
+  const values = Array.from(samples).filter(Number.isFinite).sort((a,b) => a - b);
+  const pct = (p: number) => values[Math.floor((values.length - 1) * p)] ?? null;
+  return { p5Ms: pct(0.05), medianMs: pct(0.5), p95Ms: pct(0.95),
+    unbrokenRatio: samples.length ? 1 - values.length / samples.length : null };
+}
+
+export interface MonteCarloSummary {
+  readonly firstBreak?: ReturnType<typeof summarizeBreaks>;
+  readonly iterations: number;
+  readonly seedBase: number;
+  readonly elapsedMs: number;
+  readonly meanDamage: number;
+  readonly medianDamage: number;
+  readonly p5Damage: number;
+  readonly p95Damage: number;
+  readonly minDamage: number;
+  readonly maxDamage: number;
+  readonly meanDps: number;
+  readonly medianDps: number;
+  readonly p5Dps: number;
+  readonly p95Dps: number;
+}
+
+export interface TraceDiff {
+  readonly equal: boolean;
+  readonly leftFingerprint: string;
+  readonly rightFingerprint: string;
+  readonly firstDiffIndex: number | null;
+  readonly reason: string;
+  readonly leftEvent: SimEvent | null;
+  readonly rightEvent: SimEvent | null;
+}
+
+interface ActiveTaskState {
+  readonly conditional: boolean;
+  readonly index: number;
+  readonly startSec: number;
+  readonly endSec: number;
+  readonly damageId: number | null;
+  readonly summonId: string | null;
+  readonly taskType: string;
+  readonly kind: string;
+  readonly taskEnableId?: number;
+  readonly targetBuffId?: number;
+  readonly causerBuffId?: number;
+  state: 0 | 1 | 2; // 0=pending, 1=active, 2=ended
+  hitFired: boolean;
+}
+
+interface StateFastMeta {
+  readonly fps: number;
+  readonly invFps: number;
+  readonly horizonFrames: number;
+  readonly horizonSec: number;
+  readonly timeoutTransSec: number;
+  readonly timeoutTargetStateName: string | null;
+  readonly activeDepotOps:
+    | readonly NonNullable<NonNullable<CharacterActionState['tier2Tasks']>['depotOps']>[number][]
+    | null;
+  readonly hasStopRecoveryDepotOps: boolean;
+  readonly hasAnyTier2StepWork: boolean;
+  readonly hasContinuousTier2: boolean;
+}
+
+interface ActiveCast {
+  holdElapsedSec: number;
+  released: boolean;
+  readonly releaseSec: number;
+  readonly logicKey: string;
+  readonly castId: number;
+  readonly commandId: string;
+  readonly skillId: string;
+  readonly trigger?: string;
+  readonly action: CharacterActionDef;
+  readonly contactPolicy: ScenarioCommand['contactPolicy'];
+  readonly contactFrame?: number;
+  readonly targetId: string;
+  readonly targetPolicy?: TargetPolicy;
+  readonly cleaveCount?: number;
+  epoch: number;
+  stateDef: CharacterActionState;
+  stateMeta: StateFastMeta;
+  readonly timeF64: Float64Array;
+  justEnteredThisSubStep: boolean;
+  tasks: ActiveTaskState[];
+  pendingTasks: number;
+  hitLedger: Set<string> | null;
+  primaryAttackedCount: number;
+  attackedCountByTarget: Map<string, number> | null;
+  skillAttackCount: number;
+  tier2FiredMask: number;
+  tier2Fired: Set<number> | null;
+  tier2PerFrameAcc: Map<number, number> | null;
+  activeUltHandles: Set<string> | null;
+  ultHandleCache?: string[];
+}
+
+interface ActorRuntime {
+  readonly characterId: string;
+  readonly level: number;
+  readonly shard: CharacterCombatShard;
+  readonly attrs: AttributeGraph;
+  readonly customizer: ICharacterCustomizer | undefined;
+  readonly skillLevels: Readonly<Record<string, number>>;
+  readonly space: string;
+  readonly tags: Set<number>;
+  readonly cooldowns: SkillCooldownManager;
+  readonly protect: ProtectWindowState;
+  readonly survival: TargetSurvivalState;
+  activeCast: ActiveCast | null;
+  inCoaxialOffField: boolean;
+  coaxialFreeWindow: boolean;
+  lastMaxHp: number;
+  cumulativeActorTimeSec: number;
+  energy: number;
+  permanentLiquid: number;
+  inTransformation: boolean;
+  damageTakenRaw: number;
+  damageAbsorbedByShield: number;
+  actualHpLoss: number;
+  effectiveHealReceived: number;
+  overhealReceived: number;
+  perfectDodges: number;
+  defuses: number;
+  dodges: number;
+  blocks: number;
+  worldCmds: readonly ScenarioCommand[];
+  worldCmdCursor: number;
+  relCmds: readonly ScenarioCommand[];
+  customizerCtx?: unknown;
+  readonly customizerOnFrameTick: ((ctx: CustomizerHookContext, actorDt: number) => void) | null;
+  readonly customizerOnFrameTickFast: ((ctx: CustomizerHookContext) => void) | null;
+  readonly customizerHasFrameTickWork: ((teamStaminaFull?: boolean) => boolean) | null;
+  readonly customizerNeedsPositiveDt: boolean;
+  readonly customizerOnSubStepTick: ((ctx: CustomizerHookContext) => void) | null;
+  readonly customizerNeedsSubStepTick: ((activeSkillId: string) => boolean) | null;
+  readonly castTimeF64: Float64Array;
+}
+
+interface TargetRuntime {
+  readonly targetId: string;
+  readonly label: string;
+  readonly level: number;
+  readonly attrs: AttributeGraph;
+  readonly defense: number;
+  readonly elementRes: number | undefined;
+  readonly resonanceRes: number;
+  readonly normalDmgRed: number;
+  readonly stunAccumRate: number;
+  stunned: boolean;
+  readonly breakDefLoss: number;
+  readonly survival: TargetSurvivalState;
+  readonly poise: EnemyPoiseWeakTracker;
+  readonly counterattack: MonsterCounterattackTracker;
+  readonly abnormalThreshold: number;
+  activeControls: Map<string, number> | null;
+  appliedControls: {
+    readonly controlType: string;
+    readonly startCombatMs: number;
+    readonly durationSec: number;
+  }[] | null;
+  damageTakenRaw: number;
+  popupDamageTaken: number;
+  hitsTaken: number;
+}
+
+const MAX_EVENTS_PER_RUN = 200_000;
+
+interface ElemAttrKeyGroup {
+  readonly dmgAdd: string;
+  readonly deepen: string;
+  readonly pen: string;
+  readonly defSub: string;
+  readonly defLess: string;
+  readonly defRes: string;
+}
+
+const ELEM_ATTR_KEY_CACHE = new Map<string, ElemAttrKeyGroup>();
+for (const el of ['Fire', 'Ice', 'Thunder', 'Gravity', 'Radiation', 'Silver', 'BlackIron', 'Physical']) {
+  ELEM_ATTR_KEY_CACHE.set(el, {
+    dmgAdd: `ATK_${el}Damage_Add_Rate`,
+    deepen: `ATK_${el}Damage_Extra_Rate`,
+    pen: `ATK_${el}_Spec`,
+    defSub: `DEF_${el}Damage_Sub_Rate`,
+    defLess: `DEF_${el}Damage_Less_Rate`,
+    defRes: `DEF_${el}_Res`,
+  });
+}
+
+function getElemAttrKeys(element: string | undefined): ElemAttrKeyGroup | null {
+  if (!element || element === 'None') return null;
+  let g = ELEM_ATTR_KEY_CACHE.get(element);
+  if (!g) {
+    g = {
+      dmgAdd: `ATK_${element}Damage_Add_Rate`,
+      deepen: `ATK_${element}Damage_Extra_Rate`,
+      pen: `ATK_${element}_Spec`,
+      defSub: `DEF_${element}Damage_Sub_Rate`,
+      defLess: `DEF_${element}Damage_Less_Rate`,
+      defRes: `DEF_${element}_Res`,
+    };
+    ELEM_ATTR_KEY_CACHE.set(element, g);
+  }
+  return g;
+}
+
+interface SkillAttrKeyGroup {
+  /** Tier 1 multiplicative scale amp (0x7B-gated: skips Strafe & AbnAttack). */
+  readonly scaleAmp: string;
+  /** Tier 1 additive scale bonus (permyriad). */
+  readonly scaleAdd: string;
+  /** Tier 1 flat extra damage (non-permyriad). */
+  readonly extraFlat: string;
+  /** Tier 2 attacker skill DMG bonus. */
+  readonly dmgAdd: string;
+  /** Tier 2 defender skill DMG reduction / vuln. */
+  readonly defSub: string;
+  /** Tier 3 attacker skill deepen (0x7B-gated). */
+  readonly deepen: string;
+  /** Tier 3 defender skill deepen less / vuln (0x7B-gated). */
+  readonly defLess: string;
+}
+
+const SKILL_ATTR_KEY_CACHE = new Map<string, SkillAttrKeyGroup>([
+  [
+    'BasicAttack',
+    {
+      scaleAmp: 'ATK_BasicAttack_Multi_Rate',
+      scaleAdd: 'ATK_BasicAttack_Add_Rate',
+      extraFlat: 'ATK_BasicAttack_Add_Value',
+      dmgAdd: 'ATK_BasicAttackDamage_Add_Rate',
+      defSub: 'DEF_BasicAttackDamage_Sub_Rate',
+      deepen: 'ATK_BasicAttackDamage_Extra_Rate',
+      defLess: 'DEF_BasicAttackDamage_Less_Rate',
+    },
+  ],
+  [
+    'ChargeAttack',
+    {
+      scaleAmp: 'ATK_ChargedAttack_Multi_Rate',
+      scaleAdd: 'ATK_ChargedAttack_Add_Rate',
+      extraFlat: 'ATK_ChargedAttack_Add_Value',
+      dmgAdd: 'ATK_ChargedAttackDamage_Add_Rate',
+      defSub: 'DEF_ChargedAttackDamage_Sub_Rate',
+      deepen: 'ATK_ChargedAttackDamage_Extra_Rate',
+      defLess: 'DEF_ChargedAttackDamage_Less_Rate',
+    },
+  ],
+  [
+    'Strafe',
+    {
+      scaleAmp: '',
+      scaleAdd: 'ATK_Strafe_Add_Rate',
+      extraFlat: 'ATK_Strafe_Add_Value',
+      dmgAdd: 'ATK_StrafeDamage_Add_Rate',
+      defSub: 'DEF_StrafeDamage_Sub_Rate',
+      deepen: '',
+      defLess: '',
+    },
+  ],
+  [
+    'Execution',
+    {
+      scaleAmp: 'ATK_Execution_Multi_Rate',
+      scaleAdd: 'ATK_Execution_Add_Rate',
+      extraFlat: 'ATK_Execution_Add_Value',
+      dmgAdd: 'ATK_ExecutionDamage_Add_Rate',
+      defSub: 'DEF_ExecutionDamage_Sub_Rate',
+      deepen: 'ATK_ExecutionDamage_Extra_Rate',
+      defLess: 'DEF_ExecutionDamage_Less_Rate',
+    },
+  ],
+  [
+    'Ultimate',
+    {
+      scaleAmp: 'ATK_Ultimate_Multi_Rate',
+      scaleAdd: 'ATK_Ultimate_Add_Rate',
+      extraFlat: 'ATK_Ultimate_Add_Value',
+      dmgAdd: 'ATK_UltimateDamage_Add_Rate',
+      defSub: 'DEF_UltimateDamage_Sub_Rate',
+      deepen: 'ATK_UltimateDamage_Extra_Rate',
+      defLess: 'DEF_UltimateDamage_Less_Rate',
+    },
+  ],
+  [
+    'ChainSkill',
+    {
+      scaleAmp: 'ATK_ChainSkill_Multi_Rate',
+      scaleAdd: 'ATK_ChainSkill_Add_Rate',
+      extraFlat: 'ATK_ChainSkill_Add_Value',
+      dmgAdd: 'ATK_ChainSkillDamage_Add_Rate',
+      defSub: 'DEF_ChainSkillDamage_Sub_Rate',
+      deepen: 'ATK_ChainSkillDamage_Extra_Rate',
+      defLess: 'DEF_ChainSkillDamage_Less_Rate',
+    },
+  ],
+  [
+    'SelfSkill',
+    {
+      scaleAmp: 'ATK_SelfSkill_Multi_Rate',
+      scaleAdd: 'ATK_SelfSkill_Add_Rate',
+      extraFlat: 'ATK_SelfSkill_Add_Value',
+      dmgAdd: 'ATK_SelfSkillDamage_Add_Rate',
+      defSub: 'DEF_SelfSkillDamage_Sub_Rate',
+      deepen: 'ATK_SelfSkillDamage_Extra_Rate',
+      defLess: 'DEF_SelfSkillDamage_Less_Rate',
+    },
+  ],
+]);
+
+function getSkillAttrKeys(skillType: string | undefined): SkillAttrKeyGroup | null {
+  if (!skillType || skillType === 'None' || skillType === 'AbnAttack') return null;
+  return SKILL_ATTR_KEY_CACHE.get(normalizeSkillTypeAlias(skillType)) ?? null;
+}
+
+const CORE_CURVE_MAP_CACHE = new WeakMap<
+  LoadedCombatPack['core'],
+  Map<string, LoadedCombatPack['core']['timeDilationCurves'][string]>
+>();
+
+function getCoreTimeDilationCurveMap(
+  core: LoadedCombatPack['core'],
+): Map<string, LoadedCombatPack['core']['timeDilationCurves'][string]> {
+  let map = CORE_CURVE_MAP_CACHE.get(core);
+  if (!map) {
+    map = new Map();
+    for (const [k, v] of Object.entries(core.timeDilationCurves)) {
+      map.set(k, v);
+    }
+    CORE_CURVE_MAP_CACHE.set(core, map);
+  }
+  return map;
+}
+
+function clearStringRecord(rec: Record<string, number>): void {
+  for (const k in rec) {
+    delete rec[k];
+  }
+}
+
+const r3 = (v: number): number => Math.round(v * 1000) / 1000;
+
+function roundMs(sec: number): number {
+  return r3(sec * 1000);
+}
+
+function localTimeToFrame(localTimeSec: number, fps: number = 60): number {
+  return Math.floor(localTimeSec * fps + 1e-6);
+}
+
+function isFrameInPoiseWindows(
+  frame: number,
+  windows: readonly PoiseWindowItem[] | undefined,
+  horizon: number,
+): boolean {
+  if (!windows || windows.length === 0) return false;
+  for (let i = 0; i < windows.length; i++) {
+    const w = windows[i]!;
+    const sf = w.start_frame ?? 0;
+    const ef = w.end_frame ?? horizon;
+    if (frame >= sf && frame < ef) return true;
+  }
+  return false;
+}
+
+const EMPTY_ACTIVE_TASKS: ActiveTaskState[] = [];
+
+function allowsContact(cast: ActiveCast, fps: number): boolean {
+  return cast.contactPolicy === CONTACT_POLICY.FirstValidFrame ||
+    (cast.contactPolicy === CONTACT_POLICY.ExplicitFrame && cast.epoch === 1 &&
+      localTimeToFrame(cast.timeF64[0]!, fps) === cast.contactFrame);
+}
+
+function buildStateTasks(stateDef: CharacterActionState, fps: number): ActiveTaskState[] {
+  const attacks = stateDef.attacks;
+  if (!attacks || attacks.length === 0) return EMPTY_ACTIVE_TASKS;
+  const invFps = 1 / fps;
+  const out = new Array<ActiveTaskState>(attacks.length);
+  for (let i = 0; i < attacks.length; i++) {
+    const atk = attacks[i]!;
+    const startFrame = atk.startFrame ?? null;
+    const endFrame = atk.endFrame ?? null;
+    const effStartFrame = startFrame === null ? 0 : startFrame;
+    const effEndFrame = endFrame === null ? stateDef.horizon : endFrame;
+    out[i] = {
+      index: i,
+      startSec: effStartFrame * invFps,
+      endSec: effEndFrame * invFps,
+      damageId: atk.damageId ?? null,
+      summonId:
+        atk.summonId !== undefined && atk.summonId !== null ? String(atk.summonId) : null,
+      taskType: atk.taskType,
+      conditional: Boolean(atk.conditional),
+      kind: atk.kind ?? 'direct_hit',
+      taskEnableId: atk.taskEnableId,
+      targetBuffId: atk.targetBuffId,
+      causerBuffId: atk.causerBuffId,
+      state: 0,
+      hitFired: false,
+    };
+  }
+  return out;
+}
+
+function findEntryState(action: CharacterActionDef): CharacterActionState | null {
+  if (action.entryState) {
+    const byName = action.states.find((s) => s.state === action.entryState);
+    if (byName) return byName;
+  }
+  const byFlag = action.states.find((s) => s.isEntry);
+  if (byFlag) return byFlag;
+  return action.states[0] ?? null;
+}
+
+interface ShardLookupIndex {
+  readonly commandsBySkillId: Map<string, readonly CharacterCommandDef[]>;
+  readonly actionBySlug: Map<string, CharacterActionDef>;
+  readonly actionBySkillId: Map<string, CharacterActionDef>;
+  readonly entryStateBySlug: Map<string, CharacterActionState | null>;
+  readonly stateByActionAndName: Map<string, Map<string, CharacterActionState>>;
+  readonly stateMeta: WeakMap<CharacterActionState, StateFastMeta>;
+}
+
+const SHARD_LOOKUP_CACHE = new WeakMap<CharacterCombatShard, ShardLookupIndex>();
+
+function buildStateFastMeta(stateDef: CharacterActionState, fps: number): StateFastMeta {
+  const invFps = 1 / fps;
+  const horizonFrames = stateDef.timeoutFrames?.[0] ?? stateDef.horizon;
+  const horizonSec = horizonFrames > 0 ? horizonFrames * invFps - 1e-6 : -1;
+
+  let timeoutTransSec = Number.POSITIVE_INFINITY;
+  let timeoutTargetStateName: string | null = null;
+  const transitions = stateDef.transitions;
+  if (transitions && transitions.length > 0) {
+    for (let i = 0; i < transitions.length; i++) {
+      const tr = transitions[i]!;
+      if (
+        !tr.conditional &&
+        tr.taskType === 'SkillStateTimeOut' &&
+        tr.targetState &&
+        tr.endFrame !== undefined &&
+        tr.endFrame !== null
+      ) {
+        timeoutTransSec = tr.endFrame * invFps - 1e-6;
+        timeoutTargetStateName = tr.targetState;
+        break;
+      }
+    }
+  }
+
+  const t2 = stateDef.tier2Tasks;
+  let activeDepotOps: NonNullable<NonNullable<CharacterActionState['tier2Tasks']>['depotOps']>[number][] | null =
+    null;
+  let hasStopRecoveryDepotOps = false;
+  if (t2?.depotOps && t2.depotOps.length > 0) {
+    for (let i = 0; i < t2.depotOps.length; i++) {
+      const dop = t2.depotOps[i]!;
+      if (dop.op === 'StopRecovery') {
+        hasStopRecoveryDepotOps = true;
+      } else {
+        if (!activeDepotOps) activeDepotOps = [];
+        activeDepotOps.push(dop);
+      }
+    }
+  }
+  const hasAnyTier2StepWork =
+    t2 !== undefined &&
+    ((t2.timeDilationSpecs !== undefined && t2.timeDilationSpecs.length > 0) ||
+      (t2.teamResourceMods !== undefined && t2.teamResourceMods.length > 0) ||
+      (t2.modifyBuffs !== undefined && t2.modifyBuffs.length > 0) ||
+      activeDepotOps !== null ||
+      (t2.triggerAffixes !== undefined && t2.triggerAffixes.length > 0));
+
+  let hasContinuousTier2 = false;
+  if (t2?.timeDilationSpecs) {
+    for (let i = 0; i < t2.timeDilationSpecs.length; i++) {
+      if (t2.timeDilationSpecs[i]!.curve) {
+        hasContinuousTier2 = true;
+        break;
+      }
+    }
+  }
+  if (!hasContinuousTier2 && t2?.teamResourceMods) {
+    for (let i = 0; i < t2.teamResourceMods.length; i++) {
+      if (t2.teamResourceMods[i]!.mode !== 'instant') {
+        hasContinuousTier2 = true;
+        break;
+      }
+    }
+  }
+  if (!hasContinuousTier2 && activeDepotOps !== null) {
+    for (let i = 0; i < activeDepotOps.length; i++) {
+      const op = activeDepotOps[i]!.op;
+      if (op === 'RegainContinuous' || op === 'ConsumeContinuous') {
+        hasContinuousTier2 = true;
+        break;
+      }
+    }
+  }
+
+  return {
+    fps,
+    invFps,
+    horizonFrames,
+    horizonSec,
+    timeoutTransSec,
+    timeoutTargetStateName,
+    activeDepotOps,
+    hasStopRecoveryDepotOps,
+    hasAnyTier2StepWork,
+    hasContinuousTier2,
+  };
+}
+
+function getShardLookupIndex(shard: CharacterCombatShard): ShardLookupIndex {
+  let idx = SHARD_LOOKUP_CACHE.get(shard);
+  if (idx) return idx;
+  const commandsBySkillId = new Map<string, CharacterCommandDef[]>();
+  for (let i = 0; i < shard.commands.length; i++) {
+    const c = shard.commands[i]!;
+    let list = commandsBySkillId.get(c.skillId);
+    if (!list) {
+      list = [];
+      commandsBySkillId.set(c.skillId, list);
+    }
+    list.push(c);
+  }
+  const actionBySlug = new Map<string, CharacterActionDef>();
+  const actionBySkillId = new Map<string, CharacterActionDef>();
+  const entryStateBySlug = new Map<string, CharacterActionState | null>();
+  const stateByActionAndName = new Map<string, Map<string, CharacterActionState>>();
+  const stateMeta = new WeakMap<CharacterActionState, StateFastMeta>();
+  for (let i = 0; i < shard.actions.length; i++) {
+    const a = shard.actions[i]!;
+    if (!actionBySlug.has(a.slug)) {
+      actionBySlug.set(a.slug, a);
+    }
+    for (let j = 0; j < a.skillIds.length; j++) {
+      const sid = a.skillIds[j]!;
+      if (!actionBySkillId.has(sid)) {
+        actionBySkillId.set(sid, a);
+      }
+    }
+    entryStateBySlug.set(a.slug, findEntryState(a));
+    const stMap = new Map<string, CharacterActionState>();
+    for (let si = 0; si < a.states.length; si++) {
+      const st = a.states[si]!;
+      stMap.set(st.state, st);
+      stateMeta.set(st, buildStateFastMeta(st, shard.fps));
+    }
+    stateByActionAndName.set(a.slug, stMap);
+  }
+  idx = {
+    commandsBySkillId,
+    actionBySlug,
+    actionBySkillId,
+    entryStateBySlug,
+    stateByActionAndName,
+    stateMeta,
+  };
+  SHARD_LOOKUP_CACHE.set(shard, idx);
+  return idx;
+}
+
+function partitionScenarioCommandsByActor(
+  scenario: CombatScenario,
+): Map<string, { readonly worldCmds: readonly ScenarioCommand[]; readonly relCmds: readonly ScenarioCommand[] }> {
+  const byActor = new Map<
+    string,
+    { readonly worldCmds: readonly ScenarioCommand[]; readonly relCmds: readonly ScenarioCommand[] }
+  >();
+  for (let i = 0; i < scenario.roster.length; i++) {
+    const cid = scenario.roster[i]!.characterId;
+    const wList: ScenarioCommand[] = [];
+    const rList: ScenarioCommand[] = [];
+    for (let ci = 0; ci < scenario.commands.length; ci++) {
+      const c = scenario.commands[ci]!;
+      if (c.characterId !== cid) continue;
+      if (c.anchor.type === 'world') wList.push(c);
+      else rList.push(c);
+    }
+    if (wList.length > 1) {
+      wList.sort((x, y) =>
+        x.anchor.type === 'world' && y.anchor.type === 'world'
+          ? x.anchor.timeMs - y.anchor.timeMs
+          : 0,
+      );
+    }
+    byActor.set(cid, { worldCmds: wList, relCmds: rList });
+  }
+  return byActor;
+}
+
+function selectCommandDef(
+  shard: CharacterCombatShard,
+  skillId: string,
+  preferredTrigger?: string,
+  activeState?: CharacterActionState | null,
+): CharacterCommandDef | null {
+  const candidates = getShardLookupIndex(shard).commandsBySkillId.get(skillId);
+  if (!candidates || candidates.length === 0) return null;
+  if (preferredTrigger) {
+    for (let i = 0; i < candidates.length; i++) {
+      if (candidates[i]!.trigger === preferredTrigger) return candidates[i]!;
+    }
+  }
+  // If an active state exists, prefer a command variant that has an entry in activeState.cancelPairs
+  if (activeState && activeState.cancelPairs && activeState.cancelPairs.length > 0) {
+    const cancelPairs = activeState.cancelPairs;
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i]!;
+      for (let j = 0; j < cancelPairs.length; j++) {
+        if (cancelPairs[j]![0] === c.cmdIndex) return c;
+      }
+    }
+  }
+  return candidates[0] ?? null;
+}
+
+/**
+ * Pure deterministic 64-bit FNV-1a fingerprint over normalized trace events
+ * (identical across Node 24 CLI and Browser Web Worker without crypto imports).
+ * Computed in pure 32-bit unsigned integer arithmetic (bit-identical to BigInt FNV-1a 64-bit).
+ */
+export function computeTraceFingerprint(events: readonly SimEvent[]): string {
+  let hi = 0xcbf29ce4;
+  let lo = 0x84222325;
+
+  for (let ei = 0; ei < events.length; ei++) {
+    const ev = events[ei]!;
+    const s = `${ev.seq}|${ev.frame}|${ev.subStep}|${ev.worldMs}|${ev.combatMs}|${ev.actorLocalFrame ?? ''}|${ev.kind}|${ev.actorId}|${ev.castId ?? ''}|${ev.epoch ?? ''}|${ev.commandId ?? ''}|${ev.skillId ?? ''}|${ev.state ?? ''}|${ev.attackId ?? ''}|${ev.reasonCode ?? ''}`;
+    for (let i = 0; i < s.length; i++) {
+      lo = (lo ^ s.charCodeAt(i)) >>> 0;
+      const p0 = (lo & 0xffff) * 435;
+      const p1 = (lo >>> 16) * 435 + (p0 >>> 16);
+      const nextHi = (Math.imul(hi, 435) + (p1 >>> 16) + ((lo & 0xffffff) << 8)) >>> 0;
+      lo = (((p1 & 0xffff) << 16) | (p0 & 0xffff)) >>> 0;
+      hi = nextHi;
+    }
+    lo = (lo ^ 0x1f) >>> 0;
+    const p0 = (lo & 0xffff) * 435;
+    const p1 = (lo >>> 16) * 435 + (p0 >>> 16);
+    const nextHi = (Math.imul(hi, 435) + (p1 >>> 16) + ((lo & 0xffffff) << 8)) >>> 0;
+    lo = (((p1 & 0xffff) << 16) | (p0 & 0xffff)) >>> 0;
+    hi = nextHi;
+  }
+  return hi.toString(16).padStart(8, '0') + lo.toString(16).padStart(8, '0');
+}
+
+export function diffSimulationRuns(left: SimRunResult, right: SimRunResult): TraceDiff {
+  const timingEqual = left.fingerprint === right.fingerprint && left.events.length === right.events.length;
+  if (timingEqual) {
+    for (let i = 0; i < Math.max(left.damageLedger.length, right.damageLedger.length); i++) {
+      const a = left.damageLedger[i], b = right.damageLedger[i];
+      if (JSON.stringify(a) === JSON.stringify(b)) continue;
+      const index = left.events.findIndex(e => e.seq === (a ?? b)!.eventSeq);
+      const values = (row: DamageLedgerEntry | undefined) => ({ ...row, ...row?.breakdown });
+      const x = values(a), y = values(b);
+      const key = (Object.keys({ ...x, ...y }) as (keyof typeof x)[])
+        .find(k => k !== 'breakdown' && JSON.stringify(x[k]) !== JSON.stringify(y[k]));
+      return { equal: false, leftFingerprint: left.fingerprint, rightFingerprint: right.fingerprint,
+        firstDiffIndex: index, reason: `ledger[${i}].${key} differs: ${key && x[key]} vs ${key && y[key]}`,
+        leftEvent: left.events[index] ?? null, rightEvent: right.events[index] ?? null };
+    }
+  }
+  if (timingEqual) {
+    for (const key of ['playerSurvival', 'targetSummaries', 'teamShieldRemaining', 'energyByActor', 'permanentLiquidByActor', 'finalTeamResources'] as const) {
+      if (JSON.stringify(left[key]) !== JSON.stringify(right[key])) return {
+        equal: false, leftFingerprint: left.fingerprint, rightFingerprint: right.fingerprint,
+        reason: `summary.${key} differs`, firstDiffIndex: null, leftEvent: null, rightEvent: null };
+    }
+  }
+  if (timingEqual && JSON.stringify(left.events) === JSON.stringify(right.events) &&
+      JSON.stringify(left.metrics) === JSON.stringify(right.metrics)) {
+    return {
+      equal: true,
+      leftFingerprint: left.fingerprint,
+      rightFingerprint: right.fingerprint,
+      firstDiffIndex: null,
+      reason: 'identical',
+      leftEvent: null,
+      rightEvent: null,
+    };
+  }
+  const maxLen = Math.max(left.events.length, right.events.length);
+  for (let i = 0; i < maxLen; i++) {
+    const a = left.events[i] ?? null;
+    const b = right.events[i] ?? null;
+    if (!a || !b) {
+      return {
+        equal: false,
+        leftFingerprint: left.fingerprint,
+        rightFingerprint: right.fingerprint,
+        firstDiffIndex: i,
+        reason: !a ? 'left_trace_ended_early' : 'right_trace_ended_early',
+        leftEvent: a,
+        rightEvent: b,
+      };
+    }
+    const keys: readonly (keyof SimEvent)[] = [
+      'frame',
+      'subStep',
+      'worldMs',
+      'combatMs',
+      'actorLocalFrame',
+      'kind',
+      'actorId',
+      'commandId',
+      'skillId',
+      'state',
+      'attackId',
+      'reasonCode', 'detail', 'castId', 'epoch',
+    ];
+    for (const k of keys) {
+      if (a[k] !== b[k]) {
+        return {
+          equal: false,
+          leftFingerprint: left.fingerprint,
+          rightFingerprint: right.fingerprint,
+          firstDiffIndex: i,
+          reason: `event[${i}].${k} differs: ${String(a[k])} vs ${String(b[k])}`,
+          leftEvent: a,
+          rightEvent: b,
+        };
+      }
+    }
+  }
+  return {
+    equal: false,
+    leftFingerprint: left.fingerprint,
+    rightFingerprint: right.fingerprint,
+    firstDiffIndex: null,
+    reason: 'fingerprint_mismatch',
+    leftEvent: null,
+    rightEvent: null,
+  };
+}
+
+export interface RunSimulationOptions {
+  readonly customizers?: CustomizerRegistry;
+  /** Set false for fast trace-less Monte Carlo iterations. Defaults to true. */
+  readonly collectTrace?: boolean;
+  /** Optional explicit crit policy override (used by Monte Carlo runner). */
+  readonly critPolicyOverride?: CritPolicy;
+  /** Optional explicit RNG seed override. */
+  readonly seedOverride?: number;
+  /** Skip scenario validation when caller already validated once (e.g. Monte Carlo loop). */
+  readonly skipValidation?: boolean;
+  /** Pre-built AttributeGraph templates per characterId (cloned per run). */
+  readonly precomputedAttrs?: ReadonlyMap<string, AttributeGraph>;
+  /** Reusable working AttributeGraph instances reset in-place via copyFrom(precomputedAttrs). */
+  readonly reusableWorkingAttrs?: ReadonlyMap<string, AttributeGraph>;
+  /** Pre-built BuffDef catalog shared read-only across Monte Carlo runs. */
+  readonly precomputedBuffCatalog?: BuffDefCatalog;
+  /** Pre-registered AffixVm reused across Monte Carlo runs via resetRunState(). */
+  readonly precomputedAffixVm?: AffixVm;
+  /** Pre-built DualClockBus reused across Monte Carlo runs via reset(). */
+  readonly precomputedBus?: DualClockBus;
+  /** Pre-built SPBuffSystem reused across Monte Carlo runs via resetRunState(). */
+  readonly precomputedBuffSystem?: SPBuffSystem;
+  /** Pre-built SummonPoolManager reused across Monte Carlo runs via reset(). */
+  readonly precomputedSummonPool?: SummonPoolManager;
+  /** Pre-built ResonanceLedgerManager reused across Monte Carlo runs via reset(). */
+  readonly precomputedResonance?: ResonanceLedgerManager;
+  /** Pre-hydrated AttackDef cache shared read-only across Monte Carlo / batch runs. */
+  readonly precomputedAttackDefCache?: Map<number, AttackDef>;
+  /** Pre-sorted switch commands shared read-only across Monte Carlo runs of the same scenario. */
+  readonly precomputedSwitches?: readonly NonNullable<CombatScenario['switchCommands']>[number][];
+  /** Pre-partitioned world/relative commands per actorId for Monte Carlo reuse. */
+  readonly precomputedCmdsByActor?: ReadonlyMap<
+    string,
+    { readonly worldCmds: readonly ScenarioCommand[]; readonly relCmds: readonly ScenarioCommand[] }
+  >;
+  /**
+   * Internal MC fast-teardown flag: skips building unreached commandOutcomes,
+   * resonance summary, and enemy poise/counterattack snapshots when caller only reads `metrics`.
+   */
+  readonly minimalMetricsOnly?: boolean;
+  /**
+   * Internal persistent-closure Monte Carlo batch hook (M5b): runs `[startIndex, endIndex)`
+   * seeds inside a single `runSimulation` closure invocation, eliminating per-iteration
+   * closure/Map/Context allocation and V8 compiler churn while preserving 100% bit-identity.
+   */
+  readonly mcBatch?: {
+    readonly seeds: Uint32Array;
+    readonly startIndex: number;
+    readonly endIndex: number;
+    readonly firstBreakMs?: Float64Array;
+    readonly damages: Float64Array;
+    readonly dpsValues: Float64Array;
+  };
+}
+
+function resolveSkillLevelByType(
+  skillLevels: Readonly<Record<string, number>>,
+  skillType: string,
+): number {
+  const norm = normalizeSkillTypeAlias(skillType);
+  if (norm === 'BasicAttack' || norm === 'ChargeAttack') {
+    return Math.max(1, skillLevels['basic'] ?? skillLevels['BasicAttack'] ?? 1);
+  }
+  if (norm === 'SelfSkill') {
+    return Math.max(1, skillLevels['skill'] ?? skillLevels['SelfSkill'] ?? 1);
+  }
+  if (norm === 'Ultimate') {
+    return Math.max(1, skillLevels['ult'] ?? skillLevels['Ultimate'] ?? 1);
+  }
+  if (norm === 'ChainSkill') {
+    return Math.max(1, skillLevels['chain'] ?? skillLevels['ChainSkill'] ?? 1);
+  }
+  return Math.max(1, skillLevels['basic'] ?? 1);
+}
+
+function resolveSkillLevel(
+  skillLevels: Readonly<Record<string, number>>,
+  attackDef: AttackDef,
+): number {
+  return resolveSkillLevelByType(skillLevels, attackDef.skillType);
+}
+
+function collectDmgAddBonusRatio(
+  attacker: AttributeGraph,
+  skillType: string,
+  element: string,
+  hitOverride?: ActiveHitSnapshotOverride,
+): number {
+  const bpDelta = hitOverride?.attackerBpDelta;
+  let totalBp = attacker.getRateBp('ATK_Damage_Add_Rate') + (bpDelta?.['ATK_Damage_Add_Rate'] ?? 0);
+  const skillKeys = getSkillAttrKeys(skillType);
+  if (skillKeys !== null && skillKeys.dmgAdd) {
+    totalBp += attacker.getRateBp(skillKeys.dmgAdd) + (bpDelta?.[skillKeys.dmgAdd] ?? 0);
+  }
+  const elemKeys = getElemAttrKeys(element);
+  if (elemKeys !== null) {
+    totalBp += attacker.getRateBp(elemKeys.dmgAdd) + (bpDelta?.[elemKeys.dmgAdd] ?? 0);
+  }
+  return totalBp / 10_000;
+}
+
+function resolveRosterAffixIds(
+  member: CombatScenario['roster'][number],
+  shard: CharacterCombatShard,
+  pack: LoadedCombatPack,
+  reactor?: CombatScenario['reactor'],
+): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (id: string): void => {
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    out.push(id);
+  };
+  if (!member.disableDefaultAffixes) {
+    const constPrefix = `5${member.characterId}`;
+    for (const axId of shard.affixIds) {
+      if (axId.startsWith(constPrefix) && axId.length === constPrefix.length + 1) {
+        const tier = Number(axId.slice(-1));
+        if (Number.isInteger(tier) && tier >= 1 && tier <= 6) {
+          if (tier <= member.constellation) add(axId);
+          continue;
+        }
+      }
+      add(axId);
+    }
+    if (member.motive) {
+      const mDef = pack.core.motives[String(member.motive.motiveId)];
+      const mAffixes = mDef?.affixByRefine?.[String(member.motive.refineLevel)] ?? [];
+      for (const axId of mAffixes) add(axId);
+    }
+  }
+  if (member.equipment) {
+    const eqRes = resolveEquipmentLoadout(member.equipment, pack.core.equipment);
+    for (const axId of eqRes.affixIds) add(axId);
+  }
+  // M3c optional Liquid Silver Reactor catalysts (opt-in via scenario.reactor.enabled)
+  if (reactor?.enabled && pack.core.reactor) {
+    const catIds = reactor.equippedByCharacter?.[member.characterId] ?? [];
+    for (let i = 0; i < catIds.length; i++) {
+      const catDef = pack.core.reactor.catalysts[String(catIds[i]!)];
+      if (!catDef) continue;
+      for (const axId of catDef.affixIds) add(axId);
+    }
+  }
+  if (member.affixIds) {
+    for (const axId of member.affixIds) add(axId);
+  }
+  return out;
+}
+
+function resolveSourceAttrValue(
+  sourceAttr: string,
+  attacker: AttributeGraph,
+  targetSurvival: TargetSurvivalState,
+): number {
+  switch (sourceAttr) {
+    case 'Causer_MAXHP':
+    case 'Owner_MAXHP':
+      return attacker.getCombatFloat('MAXHP');
+    case 'Causer_DEF':
+    case 'Owner_DEF':
+      return attacker.getCombatFloat('DEF');
+    case 'Target_MAXHP':
+      return targetSurvival.maxHp;
+    case 'Causer_ATK':
+    case 'Owner_ATK':
+    default:
+      return attacker.getCombatFloat('ATK');
+  }
+}
+
+/**
+ * Execute a deterministic combat simulation run (P1 actions/clocks + P2 attributes/damage/survival).
+ */
+export function runSimulation(
+  scenario: CombatScenario,
+  pack: LoadedCombatPack,
+  options?: RunSimulationOptions,
+): SimRunResult {
+  const collectTrace = options?.collectTrace ?? true;
+  const minimalMetricsOnly = Boolean(options?.minimalMetricsOnly && !collectTrace);
+  const report = options?.skipValidation
+    ? { ok: true, issues: [] as readonly ValidationIssue[] }
+    : validateScenario(scenario, pack);
+  if (!report.ok) {
+    return {
+      status: 'invalid_scenario',
+      packHash: pack.manifest.packHash,
+      clockMode: scenario?.clockMode ?? 'engine_tick',
+      fps: scenario?.fps ?? 60,
+      fingerprint: '0000000000000000',
+      issues: report.issues,
+      actorPanels: {},
+      metrics: {
+        totalFrames: 0,
+        finalWorldMs: 0,
+        finalCombatMs: 0,
+        totalEvents: 0,
+        acceptedCommands: 0,
+        rejectedCommands: 0,
+        totalHits: 0,
+        critHits: 0,
+        nonCritHits: 0,
+        totalDamageRaw: 0,
+        totalPopupDamage: 0,
+        totalActualHpLoss: 0,
+        totalShieldAbsorbed: 0,
+        dps: 0,
+        hitStopCount: 0,
+        totalActorTimeLostToHitStopMs: 0,
+        totalEffectiveHeal: 0,
+        totalOverheal: 0,
+        skippedCommands: 0,
+        unreachedCommands: 0,
+      },
+      commandOutcomes: {},
+      damageLedger: [],
+      buffCoverage: [],
+      blackboards: {},
+      enemyState: {
+        enemyId: scenario?.enemy?.enemyId ?? '',
+        scenarioKey: scenario?.enemy?.scenarioKey ?? '',
+        attackIntervalSec: 0,
+        poise: {
+          maxStun: 0,
+          currentStun: 0,
+          isWeak: false,
+          weakRemainingMs: 0,
+          weakEnterCount: 0,
+          weakExtendedTotalMs: 0,
+          currentStagger: 0,
+        },
+        counterattack: {
+          max: 0,
+          currentValue: 0,
+          blackboardIsFull: false,
+          timeSinceLastHitSec: 0,
+          timeSinceLastCounterSec: 0,
+          currentMultiplier: 1,
+          canAddValue: true,
+          recoveryPaused: false,
+        },
+        enemyCastCount: 0,
+        warningCount: 0,
+        enemyHitCount: 0,
+        vulnerableWindowCount: 0,
+        clashParryCount: 0,
+        activeTenacity: 0,
+      },
+      resonance: {
+        overflowPolicy: scenario?.resonanceOverflowPolicy ?? RESONANCE_OVERFLOW_POLICY.TriggerOwner,
+        runtimePendingTag: '[Runtime-Pending]',
+        totalProcs: 0,
+        totalStrikes: 0,
+        totalResonanceCrits: 0,
+        totalResonanceRawDamage: 0,
+        totalResonancePopupDamage: 0,
+        procsByElement: {},
+        procsByOwner: {},
+        procs: [],
+        remainingGauges: [],
+      },
+      targetSummaries: [],
+      summonStats: {
+        totalSpawned: 0,
+        totalTicks: 0,
+        totalDespawned: 0,
+        totalReplaced: 0,
+        totalIgnored: 0,
+        peakActive: 0,
+        activeAtEnd: 0,
+      },
+      playerSurvival: {},
+      teamShieldRemaining: 0,
+      customizerSnapshots: {},
+      finalTeamResources: {},
+      events: [],
+    };
+  }
+  let hasAnyRelativeCmds = false;
+  for (let i = 0; i < scenario.commands.length; i++) {
+    if (scenario.commands[i]!.anchor.type === 'relative') {
+      hasAnyRelativeCmds = true;
+      break;
+    }
+  }
+  const skipOutcomeRecords = minimalMetricsOnly && !hasAnyRelativeCmds;
+
+  let customizers = options?.customizers;
+  if (!customizers) {
+    const customizerParamsByChar: Record<string, Readonly<Record<string, unknown>>> = {};
+    for (const [cid, shard] of Object.entries(pack.chars)) {
+      customizerParamsByChar[cid] = shard.customizerParams;
+    }
+    customizers = createDefaultCustomizerRegistry(customizerParamsByChar);
+  }
+  customizers.resetAll();
+
+  const bus = options?.precomputedBus
+    ? (options.precomputedBus.reset(), options.precomputedBus)
+    : new DualClockBus({
+        mode: scenario.clockMode,
+        fps: scenario.fps,
+        maxSubSteps: SKILL_RUNTIME_DEFAULTS.maxSubSteps,
+      });
+
+  const critPolicy: CritPolicy =
+    options?.critPolicyOverride ??
+    scenario.critPolicy ??
+    (scenario.rngMode === RNG_MODE.Deterministic ? CRIT_POLICY.ForcedNonCrit : CRIT_POLICY.Roll);
+  const mcBatch = !collectTrace ? options?.mcBatch : undefined;
+  const initialSeed =
+    mcBatch && mcBatch.startIndex < mcBatch.endIndex
+      ? mcBatch.seeds[mcBatch.startIndex]!
+      : (options?.seedOverride ?? scenario.seed);
+  const rng = new SplitMix64(initialSeed);
+  const resonanceRng = new SplitMix64(BigInt(initialSeed) ^ 0x524553n);
+  const affixRng = new SplitMix64(BigInt(initialSeed) ^ 0x414646n);
+
+  const teamResources: Record<string, number> = {
+    TeamStamina: 100,
+    ...(scenario.initialTeamResources ?? {}),
+  };
+  const maxTeamStamina = scenario.maxTeamStamina ?? 100;
+  const staminaRegenPerSec = scenario.staminaRegenPerSec ?? 0;
+
+  const playerTeamShields: ShieldInstance[] = [];
+  const actors = new Map<string, ActorRuntime>();
+  const actorList: ActorRuntime[] = [];
+  const actorPanels: Record<string, ActorPanelSummary> = {};
+  const actorIds: string[] = [];
+
+  // Hydrate lossless wire-omitted AttackDef defaults once per attackId (shared across MC runs when provided)
+  const attackDefCache = options?.precomputedAttackDefCache ?? new Map<number, AttackDef>();
+  const timeDilationCurveMap = getCoreTimeDilationCurveMap(pack.core);
+  const runtimeIssues: ValidationIssue[] = [];
+  const getAttackDef = (attackId: number, origin?: string): AttackDef | undefined => {
+    const cached = attackDefCache.get(attackId);
+    if (cached) return cached;
+    const raw = pack.core.attacks[String(attackId)] as Partial<AttackDef> | undefined;
+    if (!raw) {
+      const path = origin ?? 'core.attacks.' + attackId;
+      if (!runtimeIssues.some(i => i.path === path)) runtimeIssues.push({
+        code: 'MISSING_ATTACK', severity: 'error', path,
+        message: `Missing attack ${attackId} from ${path} at frame ${curFrame}`,
+      });
+      return undefined;
+    }
+    const hydrated: AttackDef = {
+      id: raw.id ?? attackId,
+      route: raw.route ?? 'Normal',
+      skillType: raw.skillType ?? 'None',
+      element: raw.element ?? 'None',
+      subType: raw.subType ?? 'Default',
+      sourceAttr: raw.sourceAttr ?? 'Causer_ATK',
+      scaleByLevel: raw.scaleByLevel ?? [],
+      flatByLevel: raw.flatByLevel ?? [],
+      elementByLevel: raw.elementByLevel ?? [],
+      purseRate: raw.purseRate ?? 0,
+      stunHit: raw.stunHit ?? 0,
+      stunAilments: raw.stunAilments ?? 0,
+      stagger: raw.stagger ?? 0,
+      hitLiquid: raw.hitLiquid ?? 0,
+      energyAmount: raw.energyAmount ?? 0,
+      energyReduce: raw.energyReduce ?? 0,
+      weakIncreaseMs: raw.weakIncreaseMs ?? 0,
+      validHitSec: raw.validHitSec ?? 0,
+      counterAdd: raw.counterAdd ?? 0,
+      hitStopSelf: raw.hitStopSelf,
+      hitStopTarget: raw.hitStopTarget,
+    };
+    attackDefCache.set(attackId, hydrated);
+    return hydrated;
+  };
+  for (const member of scenario.roster) {
+    const shard = pack.chars[member.characterId]!;
+    const precomputed = options?.precomputedAttrs?.get(member.characterId);
+    const working = options?.reusableWorkingAttrs?.get(member.characterId);
+    const attrs =
+      precomputed && working
+        ? (working.copyFrom(precomputed), working)
+        : precomputed
+          ? precomputed.clone()
+          : (() => {
+          const motiveDef = member.motive
+            ? pack.core.motives[String(member.motive.motiveId)]
+            : undefined;
+          return buildCharacterAttributeGraph({
+            baseStats: shard.baseStats,
+            level: member.level,
+            breakLevel: member.breakLevel ?? 6,
+            bounds: pack.core.attributes,
+            charGrowthTable: pack.core.characterLevelGrowth,
+            motive:
+              member.motive && motiveDef
+                ? {
+                    def: motiveDef,
+                    level: member.motive.level,
+                    breakLevel: member.motive.breakLevel,
+                    refineLevel: member.motive.refineLevel,
+                    motiveGrowthTable: pack.core.motiveLevelGrowth,
+                  }
+                : undefined,
+            equipment: member.equipment,
+            coreEquipment: pack.core.equipment,
+            extraPctOutBp: member.extraPctOutBp,
+            extraFlatOut: member.extraFlatOut,
+            extraRatesBp: member.extraRatesBp,
+            panelOverrides: member.panelOverrides,
+          });
+        })();
+    const eqResolved = member.equipment
+      ? resolveEquipmentLoadout(member.equipment, pack.core.equipment)
+      : null;
+    const effectiveSkillLevels: Record<string, number> = { ...member.skillLevels };
+    if (eqResolved) {
+      const sb = eqResolved.skillLevelBonuses;
+      if (sb.basic > 0) {
+        effectiveSkillLevels['basic'] = (effectiveSkillLevels['basic'] ?? 1) + sb.basic;
+      }
+      if (sb.skill > 0) {
+        effectiveSkillLevels['skill'] = (effectiveSkillLevels['skill'] ?? 1) + sb.skill;
+      }
+      if (sb.ult > 0) {
+        effectiveSkillLevels['ult'] = (effectiveSkillLevels['ult'] ?? 1) + sb.ult;
+      }
+      if (sb.chain > 0) {
+        effectiveSkillLevels['chain'] = (effectiveSkillLevels['chain'] ?? 1) + sb.chain;
+      }
+    }
+    const initMaxHp = Math.max(1, attrs.getCombatFloat('MAXHP'));
+    if (collectTrace) {
+      const ELEMENT_ID_TO_NAME: Readonly<Record<number, string>> = {
+        1: 'Fire',
+        2: 'Ice',
+        3: 'Thunder',
+        4: 'Gravity',
+        5: 'Radiation',
+        6: 'Silver',
+        7: 'BlackIron',
+      };
+      const elemName =
+        shard.elementId !== null ? ELEMENT_ID_TO_NAME[shard.elementId] : undefined;
+      const elemKeysPanel = getElemAttrKeys(elemName);
+      actorPanels[member.characterId] = {
+        characterId: member.characterId,
+        level: member.level,
+        atkRaw: attrs.getCombatFloat('ATK'),
+        atkDisplay: attrs.getDisplayPanelFloor('ATK'),
+        maxHpRaw: initMaxHp,
+        maxHpDisplay: attrs.getDisplayPanelFloor('MAXHP'),
+        defRaw: attrs.getCombatFloat('DEF'),
+        defDisplay: attrs.getDisplayPanelFloor('DEF'),
+        critChanceBp: attrs.getRateBp('ATK_CriticalChance'),
+        critDamageBp: attrs.getRateBp('ATK_CriticalDamage'),
+        allDmgBp: attrs.getRateBp('ATK_Damage_Add_Rate'),
+        elemDmgBp: elemKeysPanel ? attrs.getRateBp(elemKeysPanel.dmgAdd) : 0,
+        elemName,
+        deepenBp:
+          attrs.getRateBp('ATK_Damage_Extra_Rate') +
+          (elemKeysPanel ? attrs.getRateBp(elemKeysPanel.deepen) : 0),
+        finalDmgBp: attrs.getRateBp('ATK_FinalDamage_Add_Rate'),
+        ignoreDefBp: attrs.getRateBp('ATK_IgnoreTargetDefence'),
+        nonBreakBp: attrs.getRateBp('ATK_NonBreakDamage'),
+        breakCoeffBp: shard.breakCoefficientBp,
+        resCritRateBp: attrs.getRateBp('ATK_Abn_CriticalChance'),
+        resCritAmpBp: attrs.getRateBp('ATK_Abn_CriticalDamage'),
+        resEffBp: attrs.getRateBp('ATK_AbnElemAccumEfficiency'),
+        liquidAbsorbBp: attrs.getRateBp('Liquid_AbsorbRate') || 10_000,
+        healOutBp: attrs.getRateBp('ATK_Heal_Add_Rate'),
+        effectiveSkillLevels: { ...effectiveSkillLevels },
+      };
+    }
+    const actorCustomizer = customizers.get(member.characterId);
+    const actorRuntime: ActorRuntime = {
+      characterId: member.characterId,
+      level: member.level,
+      shard,
+      attrs,
+      customizer: actorCustomizer,
+      skillLevels: effectiveSkillLevels,
+      space: member.initialSpace ?? 'OnGround',
+      tags: new Set(member.initialTags ?? []),
+      cooldowns: new SkillCooldownManager(),
+      protect: createProtectWindowState(),
+      survival: {
+        maxHp: initMaxHp,
+        currentHp: initMaxHp,
+        lockOneHp: false,
+        teamShields: playerTeamShields,
+        personalShields: [],
+      },
+      activeCast: null,
+      inCoaxialOffField: false,
+      coaxialFreeWindow: false,
+      lastMaxHp: initMaxHp,
+      cumulativeActorTimeSec: 0,
+      energy: 0,
+      permanentLiquid: 0,
+      inTransformation: false,
+      damageTakenRaw: 0,
+      damageAbsorbedByShield: 0,
+      actualHpLoss: 0,
+      effectiveHealReceived: 0,
+      overhealReceived: 0,
+      perfectDodges: 0,
+      defuses: 0,
+      dodges: 0,
+      blocks: 0,
+      worldCmds: [],
+      worldCmdCursor: 0,
+      relCmds: [],
+      customizerOnFrameTick: actorCustomizer?.onFrameTick ?? null,
+      customizerOnFrameTickFast: actorCustomizer?.onFrameTickFast ?? null,
+      customizerHasFrameTickWork: actorCustomizer?.hasFrameTickWork ?? null,
+      customizerNeedsPositiveDt: Boolean(actorCustomizer?.frameTickRequiresPositiveDt),
+      customizerOnSubStepTick: actorCustomizer?.onSubStepTick ?? null,
+      customizerNeedsSubStepTick: actorCustomizer?.needsSubStepTick ?? null,
+      castTimeF64: new Float64Array(2),
+    };
+    actors.set(member.characterId, actorRuntime);
+    actorList.push(actorRuntime);
+    actorIds.push(member.characterId);
+    actorCustomizer?.initFromActor?.(initMaxHp);
+  }
+  bus.registerPlayerActorIds(actorIds);
+
+  const enemyShard = pack.enemies[scenario.enemy.enemyId]!;
+  const enemyActorId = `enemy:${scenario.enemy.enemyId}`;
+  actorIds.push(enemyActorId);
+
+  const enemyMaxHp = scenario.enemy.maxHp ?? 1_000_000;
+  const baseDefense = enemyShard.baseStats['DEF'] ?? 200;
+  const enemyDef = scenario.enemy.defenseOverride ?? baseDefense * (1 + 0.05 * scenario.enemy.level);
+  const enemyElemRes = scenario.enemy.elementResOverride;
+  const resistance = (t: TargetRuntime, element: string) =>
+    t.elementRes ?? (enemyShard.elementResistancesBp?.[element] ?? 0) / 10000;
+  const enemyResonanceRes =
+    scenario.enemy.resonanceResOverride ?? (enemyShard.resonanceResBp ?? 0) / 10_000;
+  const enemyNormalDmgRed =
+    scenario.enemy.normalDmgRedOverride ?? (enemyShard.unStunDamSubRateBp ?? 0) / 10_000;
+  const enemyAtk =
+    scenario.enemy.atkOverride ??
+    (enemyShard.baseStats['ATK'] ?? 33) * (1 + 0.05 * scenario.enemy.level);
+
+  const primaryStunCfg =
+    scenario.enemy.maxStunOverride !== undefined || scenario.enemy.stunTimeMsOverride !== undefined
+      ? {
+          maxStun: scenario.enemy.maxStunOverride ?? enemyShard.stunConfig?.maxStun ?? 5000,
+          stunTimeMs: scenario.enemy.stunTimeMsOverride ?? enemyShard.stunConfig?.stunTimeMs ?? 5000,
+          stunRecoverTimeMs: enemyShard.stunConfig?.stunRecoverTimeMs ?? 20000,
+          stunRecoverSpeedBp: enemyShard.stunConfig?.stunRecoverSpeedBp ?? 2000,
+          staticWeakenDurationMs: enemyShard.stunConfig?.staticWeakenDurationMs ?? 11000,
+          staggerMax: enemyShard.stunConfig?.staggerMax ?? 999999999,
+          staggerRecoveryDelaySec: enemyShard.stunConfig?.staggerRecoveryDelaySec ?? 5,
+          staggerRecoveryRatePerSec: enemyShard.stunConfig?.staggerRecoveryRatePerSec ?? 2000,
+        }
+      : enemyShard.stunConfig;
+
+  const targets = new Map<string, TargetRuntime>();
+  const defaultAbnormalThreshold =
+    scenario.enemy.abnormalThreshold ?? enemyShard.resonanceThreshold ?? 1000;
+  const defaultStunAccumRate =
+    enemyShard.baseStats['DEF_Pursue_Catalyst'] !== undefined &&
+    enemyShard.baseStats['DEF_Pursue_Catalyst'] > 0
+      ? enemyShard.baseStats['DEF_Pursue_Catalyst'] / 10_000
+      : 1.5;
+  const primaryTargetAttrs = new AttributeGraph();
+  const primaryTarget: TargetRuntime = {
+    targetId: enemyActorId,
+    label: 'Target 1',
+    level: scenario.enemy.level,
+    attrs: primaryTargetAttrs,
+    defense: enemyDef,
+    elementRes: enemyElemRes,
+    resonanceRes: enemyResonanceRes,
+    normalDmgRed: enemyNormalDmgRed,
+    stunAccumRate: defaultStunAccumRate,
+    stunned: Boolean(scenario.enemy.stunned),
+    breakDefLoss: scenario.enemy.breakDefLoss ?? 1.0,
+    survival: {
+      maxHp: enemyMaxHp,
+      currentHp: enemyMaxHp,
+      lockOneHp: Boolean(scenario.enemy.lockOneHp),
+      teamShields:
+        (scenario.enemy.initialTeamShield ?? 0) > 0
+          ? [{ id: 'init_team', isTeamShield: true, remaining: scenario.enemy.initialTeamShield! }]
+          : [],
+      personalShields:
+        (scenario.enemy.initialPersonalShield ?? 0) > 0
+          ? [{ id: 'init_personal', isTeamShield: false, remaining: scenario.enemy.initialPersonalShield! }]
+          : [],
+    },
+    poise: new EnemyPoiseWeakTracker(primaryStunCfg, Boolean(scenario.enemy.stunned)),
+    counterattack: new MonsterCounterattackTracker(enemyShard.counterattackConfig),
+    abnormalThreshold: defaultAbnormalThreshold,
+    activeControls: null,
+    appliedControls: null,
+    damageTakenRaw: 0,
+    popupDamageTaken: 0,
+    hitsTaken: 0,
+  };
+  targets.set(enemyActorId, primaryTarget);
+  if (scenario.extraTargets) {
+    for (let ti = 0; ti < scenario.extraTargets.length; ti++) {
+      const et = scenario.extraTargets[ti]!;
+      const mhp = et.maxHp ?? enemyMaxHp;
+      const baseStunCfg = primaryStunCfg;
+      const slotStunCfg =
+        et.maxStun !== undefined || et.stunTimeMs !== undefined
+          ? {
+              maxStun: et.maxStun ?? baseStunCfg?.maxStun ?? 100,
+              stunTimeMs: et.stunTimeMs ?? baseStunCfg?.stunTimeMs ?? 5000,
+              stunRecoverTimeMs: baseStunCfg?.stunRecoverTimeMs ?? 2000,
+              stunRecoverSpeedBp: baseStunCfg?.stunRecoverSpeedBp ?? 1000,
+              staticWeakenDurationMs: baseStunCfg?.staticWeakenDurationMs ?? 3000,
+              staggerMax: baseStunCfg?.staggerMax ?? 100,
+              staggerRecoveryDelaySec: baseStunCfg?.staggerRecoveryDelaySec ?? 3,
+              staggerRecoveryRatePerSec: baseStunCfg?.staggerRecoveryRatePerSec ?? 10,
+            }
+          : baseStunCfg;
+      const slotLevel = et.level ?? scenario.enemy.level;
+      const slotDef = et.defenseOverride ?? (et.level !== undefined ? baseDefense * (1 + 0.05 * slotLevel) : enemyDef);
+      targets.set(et.targetId, {
+        targetId: et.targetId,
+        label: et.label ?? `Target ${ti + 2}`,
+        level: slotLevel,
+        attrs: new AttributeGraph(),
+        defense: slotDef,
+        elementRes: et.elementResOverride ?? enemyElemRes,
+        resonanceRes: et.resonanceResOverride ?? enemyResonanceRes,
+        normalDmgRed: et.normalDmgRedOverride ?? enemyNormalDmgRed,
+        stunAccumRate: defaultStunAccumRate,
+        stunned: Boolean(et.stunned),
+        breakDefLoss: et.breakDefLoss ?? 1.0,
+        survival: {
+          maxHp: mhp,
+          currentHp: mhp,
+          lockOneHp: false,
+          teamShields: [],
+          personalShields: [],
+        },
+        poise: new EnemyPoiseWeakTracker(slotStunCfg, Boolean(et.stunned)),
+        counterattack: new MonsterCounterattackTracker(enemyShard.counterattackConfig),
+        abnormalThreshold: et.abnormalThreshold ?? defaultAbnormalThreshold,
+        activeControls: null,
+        appliedControls: null,
+        damageTakenRaw: 0,
+        popupDamageTaken: 0,
+        hitsTaken: 0,
+      });
+      actorIds.push(et.targetId);
+    }
+  }
+  const targetList: TargetRuntime[] = Array.from(targets.values());
+  const enemyTargetIds = targetList.map((t) => t.targetId);
+  const overflowPolicy =
+    scenario.resonanceOverflowPolicy ?? RESONANCE_OVERFLOW_POLICY.TriggerOwner;
+  const resonance = options?.precomputedResonance
+    ? options.precomputedResonance
+    : new ResonanceLedgerManager(overflowPolicy);
+  resonance.reset(
+    targetList.map((t) => ({ targetId: t.targetId, threshold: t.abnormalThreshold })),
+  );
+  const summonPool = options?.precomputedSummonPool
+    ? (options.precomputedSummonPool.reset(), options.precomputedSummonPool)
+    : new SummonPoolManager();
+  const rosterIds = actorList.map((a) => a.characterId);
+  let frontActorId = rosterIds[0] ?? '';
+
+  const hasEnemyScript =
+    Boolean(scenario.enemy.enableAutoAttacks) || (scenario.enemyScript?.length ?? 0) > 0;
+  const enemyRunner = hasEnemyScript
+    ? new EnemyFixedScriptRunner({
+        shard: enemyShard,
+        scenarioKey: scenario.enemy.scenarioKey,
+        enableAutoAttacks: scenario.enemy.enableAutoAttacks,
+        autoAttackMoveTagId: scenario.enemy.autoAttackMoveTagId,
+        autoAttackStartWorldMs: scenario.enemy.autoAttackStartWorldMs,
+        explicitScript: scenario.enemyScript,
+      })
+    : null;
+  const enemyScenarioDef =
+    enemyShard.scenarios.find((s) => s.key === scenario.enemy.scenarioKey) ??
+    enemyShard.scenarios[0];
+
+  // P3: SPBuffSystem (Clock 1) & Official RPN Affix VM
+  const buffs = options?.precomputedBuffSystem
+    ? (options.precomputedBuffSystem.resetRunState(), options.precomputedBuffSystem)
+    : new SPBuffSystem(options?.precomputedBuffCatalog ?? pack.core.buffs, {
+        collectCoverage: collectTrace,
+      });
+  for (const actor of actorList) {
+    buffs.bindActorAttributes(actor.characterId, actor.attrs);
+  }
+  for (const tgt of targets.values()) {
+    buffs.bindActorAttributes(tgt.targetId, tgt.attrs);
+  }
+  let affixVm: AffixVm;
+  if (options?.precomputedAffixVm) {
+    affixVm = options.precomputedAffixVm;
+    affixVm.resetRunState();
+  } else {
+    affixVm = new AffixVm(pack.affixIr);
+    for (const member of scenario.roster) {
+      const shard = pack.chars[member.characterId]!;
+      const axIds = resolveRosterAffixIds(member, shard, pack, scenario.reactor);
+      for (const axId of axIds) {
+        affixVm.registerActorAffix(member.characterId, axId);
+      }
+    }
+  }
+
+  const events: SimEvent[] = [];
+  const damageLedger: DamageLedgerEntry[] = [];
+  const commandOutcomes: Record<string, CommandOutcome> = {};
+  const dispatchedCommands = new Set<string>();
+  const stateSamples: NonNullable<SimRunResult['stateSamples']>[number][] = [];
+  function sampleState(worldMs: number) {
+    let teamShield = 0, personalShield = 0, energy = 0;
+    for (const sh of playerTeamShields) teamShield += sh.remaining;
+    for (const actor of actorList) {
+      for (const sh of actor.survival.personalShields) personalShield += sh.remaining;
+      energy += actor.energy;
+    }
+    const stun = primaryTarget.poise.stunValue;
+    const last = stateSamples.at(-1);
+    if (!last || teamShield !== last.teamShield || personalShield !== last.personalShield ||
+        energy !== last.energy || stun !== last.stun)
+      stateSamples.push({ worldMs, teamShield, personalShield, energy, stun });
+  }
+  const cancelWindows: Record<number, CancelWindow[]> = {};
+  // Sample before dispatch, at exactly the local clock used by the admission gate.
+  function sampleWindows(actor: ActorRuntime, worldMs: number): void {
+    const cast = actor.activeCast;
+    if (!cast) return;
+    const frame = localTimeToFrame(cast.timeF64[0]!, actor.shard.fps);
+    const windows = cancelWindows[cast.castId] ??= [];
+    for (const [cmdIndex, pre, ranges] of cast.stateDef.cancelPairs ?? []) {
+      if (!pre) continue;
+      const range = ranges.find(([start, end]) => frame >= start && frame < end);
+      if (!range) continue;
+      const last = windows.findLast(w => w.cmdIndex === cmdIndex);
+      if (!last || last.epoch !== cast.epoch || last.rangeStart !== range[0]) {
+        windows.push({ cmdIndex, rangeStart: range[0], epoch: cast.epoch, startMs: worldMs, endMs: worldMs });
+      } else last.endMs = worldMs;
+    }
+  }
+  const parentActors = new Map(scenario.commands.map(c => [c.id, actors.get(c.characterId)]));
+  const crossParents = new Map<ActorRuntime, { id: number; frame: number }>();
+  for (const cmd of scenario.commands) {
+    if (cmd.anchor.type !== 'relative') continue;
+    const parent = parentActors.get(cmd.anchor.afterCmdId);
+    if (parent && parent.characterId !== cmd.characterId) crossParents.set(parent, { id: -1, frame: 0 });
+  }
+  const castIdByCommandId = new Map<string, number>();
+
+  let seq = 0;
+  let nextCastId = 1;
+  const simClockF64 = new Float64Array(4); // [0]=combatSec, [1]=worldSec, [2]=subWorldSec, [3]=subDt
+  const simClock = {
+    get combatSec(): number {
+      return simClockF64[0]!;
+    },
+    set combatSec(v: number) {
+      simClockF64[0] = v;
+    },
+    get worldSec(): number {
+      return simClockF64[1]!;
+    },
+    set worldSec(v: number) {
+      simClockF64[1] = v;
+    },
+  };
+  const silverCreatureBloodTypes: number[] = [];
+  for (let i = 0; i < actorList.length; i++) {
+    const bt = elementIdToBloodType(actorList[i]!.shard.elementId);
+    if (bt > 0) silverCreatureBloodTypes.push(bt);
+  }
+  const reusableBreakdown = createMutableDamageBreakdown();
+  const reusableDotBreakdown = createMutableDamageBreakdown();
+  function notifyKill(t: TargetRuntime, before: number, sourceId: string): void {
+    if (before > 0 && t.survival.currentHp <= 0 && affixVm.hasListeners('KillMonster')) {
+      affixVm.dispatchEvent({ kind: 'KillMonster', sourceId, targetId: t.targetId }, affixHost);
+    }
+  }
+
+  const reusableDotDmgInput = {
+    route: DAMAGE_ROUTE.Normal as ReturnType<typeof normalizeDamageRoute>,
+    attackerLevel: 1,
+    sourceValue: 0,
+    baseScale: 0,
+    baseFlat: 0,
+    scaleAmp: 0,
+    scaleAdd: 0,
+    extraFlat: 0,
+    stacks: 1,
+    targetDef: 0,
+    ignoreDefRatio: 0,
+    dmgAdd: 0,
+    targetDmgRed: 0,
+    deepenAdd: 0,
+    deepenSub: 0,
+    elemPen: 0,
+    targetElemRes: 0,
+    resPen: 0,
+    targetResRes: 0,
+    critChanceBp: 500,
+    critDamageBp: 5000,
+    critPolicy: CRIT_POLICY.ForcedNonCrit as CritPolicy,
+    nonBreakDmgRatio: 0,
+    charBreakCoeffRatio: 0,
+    resonanceCritRateBp: 500,
+    resonanceCritAmpBp: 5000,
+    targetStunned: false,
+    targetBreakDefLoss: 1,
+    finalDmgAdd: 0,
+    finalDmgSub: 0,
+    finalFlatNet: 0,
+    healerOutHealBonus: 0,
+    targetInHealBonus: 0,
+    rng,
+    targetSurvival: primaryTarget.survival,
+  };
+  const reusableResBreakdown = createMutableDamageBreakdown();
+  const reusableResDmgInput = {
+    route: DAMAGE_ROUTE.ResonanceInstant as ReturnType<typeof normalizeDamageRoute>,
+    attackerLevel: 1,
+    sourceValue: 0,
+    baseScale: 0,
+    baseFlat: 0,
+    targetDef: 0,
+    dmgAdd: 0,
+    targetDmgRed: 0,
+    deepenAdd: 0,
+    deepenSub: 0,
+    elemPen: 0,
+    targetElemRes: 0,
+    resPen: 0,
+    targetResRes: 0,
+    finalDmgAdd: 0,
+    finalDmgSub: 0,
+    finalFlatNet: 0,
+    critPolicy: CRIT_POLICY.ForcedNonCrit as CritPolicy,
+    resonanceCritRateBp: 500,
+    resonanceCritAmpBp: 5000,
+    targetStunned: false,
+    targetNormalDmgRed: 0,
+    rng: resonanceRng,
+    targetSurvival: primaryTarget.survival,
+  };
+  const reusableApplyBuffReq = {
+    targetId: '',
+    sourceId: '',
+    buffId: 0,
+    level: 1,
+    count: 1,
+    overrideDurationMs: undefined as number | undefined,
+    sourceAttrs: null as AttributeGraph | null,
+    targetAttrs: null as AttributeGraph | null,
+    combatSec: 0,
+    callbacks: undefined as BuffLifecycleCallbacks | undefined,
+  };
+  const reusablePostEv = {
+    kind: 'DealDamage' as 'HitTarget' | 'DealDamage' | 'ReceiveDamage' | 'WasHit' | 'CritHit',
+    sourceId: '',
+    targetId: '',
+    skillId: '',
+    skillType: '',
+    damageId: 0,
+    damageCalType: '',
+    damageSubType: '',
+    element: '',
+    damageValue: 0,
+    attackedCount: 0,
+    skillAttackCount: 0,
+    isCritical: false,
+  };
+  let postEvInUse = false;
+  const reusableInjectReq = {
+    targetId: '',
+    element: 'Fire' as Parameters<ResonanceLedgerManager['injectGauge']>[0]['element'],
+    gain: 0,
+    snapshot: undefined as unknown as ResonanceContributionSnapshot,
+    combatSec: 0,
+    worldSec: 0,
+  };
+  const reusableDmgInput: {
+    route: ReturnType<typeof normalizeDamageRoute>;
+    attackerLevel: number;
+    sourceValue: number;
+    baseScale: number;
+    baseFlat: number;
+    scaleAmp: number;
+    scaleAdd: number;
+    extraFlat: number;
+    pursuitLevelCoeff: number;
+    targetDef: number;
+    ignoreDefRatio: number;
+    elemPen: number;
+    targetElemRes: number;
+    resPen: number;
+    targetResRes: number;
+    dmgAdd: number;
+    targetDmgRed: number;
+    deepenAdd: number;
+    deepenSub: number;
+    finalDmgAdd: number;
+    finalDmgSub: number;
+    finalFlatNet: number;
+    critChanceBp: number;
+    critDamageBp: number;
+    critPolicy: CritPolicy;
+    nonBreakDmgRatio: number;
+    charBreakCoeffRatio: number;
+    resonanceCritRateBp: number;
+    resonanceCritAmpBp: number;
+    targetStunned: boolean;
+    targetNormalDmgRed: number;
+    targetBreakDefLoss: number;
+    rng: SplitMix64;
+    targetSurvival: TargetSurvivalState;
+  } = {
+    route: DAMAGE_ROUTE.Normal,
+    attackerLevel: 1,
+    sourceValue: 0,
+    baseScale: 0,
+    baseFlat: 0,
+    scaleAmp: 0,
+    scaleAdd: 0,
+    extraFlat: 0,
+    pursuitLevelCoeff: 1,
+    targetDef: 0,
+    ignoreDefRatio: 0,
+    elemPen: 0,
+    targetElemRes: 0,
+    resPen: 0,
+    targetResRes: 0,
+    dmgAdd: 0,
+    targetDmgRed: 0,
+    deepenAdd: 0,
+    deepenSub: 0,
+    finalDmgAdd: 0,
+    finalDmgSub: 0,
+    finalFlatNet: 0,
+    critChanceBp: 500,
+    critDamageBp: 5000,
+    critPolicy: CRIT_POLICY.ForcedNonCrit,
+    nonBreakDmgRatio: 0,
+    charBreakCoeffRatio: 0,
+    resonanceCritRateBp: 500,
+    resonanceCritAmpBp: 5000,
+    targetStunned: false,
+    targetNormalDmgRed: 0,
+    targetBreakDefLoss: 1,
+    rng,
+    targetSurvival: primaryTarget.survival,
+  };
+  const reusableGateActive: {
+    activeSkillId: string;
+    activeState: CharacterActionState;
+    localFrame: number;
+  } = {
+    activeSkillId: '',
+    activeState: undefined as unknown as CharacterActionState,
+    localFrame: 0,
+  };
+  let hitOverrideDepth = 0;
+  const hitOverridePool: ActiveHitSnapshotOverride[] = [];
+  const acquireHitOverride = (): ActiveHitSnapshotOverride => {
+    const d = hitOverrideDepth++;
+    let obj = hitOverridePool[d];
+    if (!obj) {
+      obj = {
+        attackerBpDelta: {},
+        targetBpDelta: {},
+        attackerFlatDelta: {},
+        targetFlatDelta: {},
+      };
+      hitOverridePool[d] = obj;
+    } else {
+      clearStringRecord(obj.attackerBpDelta);
+      clearStringRecord(obj.targetBpDelta);
+      clearStringRecord(obj.attackerFlatDelta);
+      clearStringRecord(obj.targetFlatDelta);
+      obj.forceCrit = undefined;
+      obj.routeOverride = undefined;
+    }
+    return obj;
+  };
+  const releaseHitOverride = (): void => {
+    hitOverrideDepth -= 1;
+  };
+  let curFrame = 0;
+  let curSubStep = 0;
+  let acceptedCommands = 0;
+  let rejectedCommands = 0;
+  let skippedCommands = 0;
+  let unreachedCommands = 0;
+  let acceptedSwitches = 0;
+  let rejectedSwitches = 0;
+  let lastActivityWorldSec = 0;
+  let totalHits = 0;
+  let critHits = 0;
+  let nonCritHits = 0;
+  let totalDamageRaw = 0;
+  let totalPopupDamage = 0;
+  let totalActualHpLoss = 0;
+  let totalShieldAbsorbed = 0;
+  let totalEffectiveHeal = 0;
+  let totalOverheal = 0;
+  let hitStopCount = 0;
+  let enemyCastCount = 0;
+  let enemyWarningCount = 0;
+  let enemyHitCount = 0;
+  let enemyVulnerableWindowCount = 0;
+  let enemyClashParryCount = 0;
+  let lastEnemyWarningType: string | null = null;
+  let guardAborted = false;
+  let frameEvents = 0;
+  let runEvents = 0;
+  let lastCommand = '';
+  const limitReached = new Error('Combat event limit');
+  const commandsById = new Map(scenario.commands.map(c => [c.id, c]));
+  // Charge before allocating trace payloads, including in headless and MC runs.
+  function recordEvent(): boolean {
+    if (++frameEvents > 4096 || ++runEvents > MAX_EVENTS_PER_RUN) {
+      guardAborted = true;
+      const chain: string[] = [];
+      let cmd = commandsById.get(lastCommand);
+      while (cmd && chain.length < commandsById.size) {
+        chain.push(cmd.id);
+        cmd = cmd.anchor.type === 'relative' ? commandsById.get(cmd.anchor.afterCmdId) : undefined;
+      }
+      const message = `Frame ${curFrame}, events ${frameEvents}, run ${runEvents}, command chain ${chain.reverse().join(' -> ')}`;
+      runtimeIssues.push({ severity: 'error', code: frameEvents > 4096 ? 'GUARD_FRAME_EVENTS_EXCEEDED' : 'GUARD_RUN_EVENTS_EXCEEDED', message });
+      throw limitReached;
+    }
+    return collectTrace;
+  }
+
+  const syncActorMaxHpChange = (actorId: string): void => {
+    const a = actors.get(actorId);
+    if (!a) return;
+    const curMaxHp = Math.max(1, a.attrs.getCombatFloat('MAXHP'));
+    if (Math.abs(curMaxHp - a.lastMaxHp) > 1e-6) {
+      const delta = curMaxHp - a.lastMaxHp;
+      a.lastMaxHp = curMaxHp;
+      a.survival.maxHp = curMaxHp;
+      if (delta > 0) a.survival.currentHp = Math.min(curMaxHp, a.survival.currentHp + delta);
+      else a.survival.currentHp = Math.min(curMaxHp, a.survival.currentHp);
+      customizers.get(actorId)?.onMaxHpChanged?.(curMaxHp);
+    }
+  };
+
+  const applyBuffShieldIfPresent = (inst: BuffInstance): void => {
+    const shieldId = inst.def.shieldId;
+    if (shieldId <= 0) return;
+    const shDef = pack.core.shields?.[String(shieldId)];
+    if (!shDef) return;
+    const srcActor = actors.get(shDef.sourceAttrTarget ? inst.targetId : inst.sourceId);
+    if (!srcActor) return;
+    const lvIdx = Math.min(Math.max(0, inst.level - 1), Math.max(0, shDef.ratesByLevel.length - 1));
+    const ratePct = shDef.ratesByLevel[lvIdx] ?? 0;
+    const baseFlat = shDef.baseByLevel[lvIdx] ?? 0;
+    const srcVal =
+      shDef.sourceAttr === 'DEF'
+        ? srcActor.attrs.getCombatFloat('DEF')
+        : shDef.sourceAttr === 'ATK'
+          ? srcActor.attrs.getCombatFloat('ATK')
+          : shDef.sourceAttr === 'MAXHP'
+            ? srcActor.attrs.getCombatFloat('MAXHP')
+            : 0;
+    const amount = computeShieldAmount(srcVal, ratePct / 100, baseFlat, 1);
+    if (amount <= 0) return;
+
+    const shieldKey = `shield_${shieldId}`;
+    if (shDef.isTeamShield) {
+      const matKey = `${curFrame}:${curSubStep}:${simClock.combatSec}:${inst.buffId}:${inst.sourceId}`;
+      const existing = playerTeamShields.find((s) => s.id === shieldKey && s.sourceKind === 'buff');
+      if (existing && existing.lastMaterializedKey === matKey) {
+        // Same AllTeam buff application attaching additional team members: bind source instance without double-applying
+        existing.boundBuffInstanceIds?.add(inst.instanceId);
+        return;
+      }
+      if (existing) {
+        existing.remaining = amount;
+        existing.lastMaterializedKey = matKey;
+        existing.boundBuffInstanceIds?.add(inst.instanceId);
+      } else {
+        playerTeamShields.push({
+          id: shieldKey,
+          isTeamShield: true,
+          remaining: amount,
+          shieldId,
+          sourceKind: 'buff',
+          boundBuffInstanceIds: new Set([inst.instanceId]),
+          lastMaterializedKey: matKey,
+        });
+      }
+    } else {
+      const tgtActor = actors.get(inst.targetId);
+      const tgtEnemy = !tgtActor ? targets.get(inst.targetId) : undefined;
+      const pool = tgtActor ? tgtActor.survival.personalShields : tgtEnemy?.survival.personalShields;
+      if (!pool) return;
+      const existing = pool.find((s) => s.id === shieldKey && s.sourceKind === 'buff');
+      if (existing) {
+        existing.remaining = amount;
+        existing.boundBuffInstanceIds?.add(inst.instanceId);
+      } else {
+        pool.push({
+          id: shieldKey,
+          isTeamShield: false,
+          remaining: amount,
+          shieldId,
+          sourceKind: 'buff',
+          boundBuffInstanceIds: new Set([inst.instanceId]),
+        });
+      }
+    }
+
+    if (recordEvent()) {
+      pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.TeamShieldApplied, inst.sourceId, {
+        detail: `shieldId=${shieldId} team=${shDef.isTeamShield} lv=${inst.level} amount=${amount.toFixed(4)}`,
+      });
+    }
+    const eventTargetId =
+      shDef.isTeamShield && actors.has(inst.sourceId) ? inst.sourceId : inst.targetId;
+    affixVm.dispatchEvent(
+      { kind: 'ShieldAdded', sourceId: inst.sourceId, targetId: eventTargetId, shieldValue: amount },
+      makeAffixHost(),
+    );
+    affixVm.dispatchEvent(
+      { kind: 'ShieldApplied', sourceId: inst.sourceId, targetId: eventTargetId, shieldValue: amount },
+      makeAffixHost(),
+    );
+  };
+
+  const detachBuffShieldSource = (inst: BuffInstance, reason: string): void => {
+    const shieldId = inst.def.shieldId;
+    if (shieldId <= 0) return;
+    const shDef = pack.core.shields?.[String(shieldId)];
+    const pool = shDef?.isTeamShield
+      ? playerTeamShields
+      : (actors.get(inst.targetId)?.survival.personalShields ??
+          targets.get(inst.targetId)?.survival.personalShields);
+    if (!pool || pool.length === 0) return;
+    for (let i = pool.length - 1; i >= 0; i--) {
+      const sh = pool[i]!;
+      if (sh.sourceKind !== 'buff' || !sh.boundBuffInstanceIds?.has(inst.instanceId)) continue;
+      sh.boundBuffInstanceIds.delete(inst.instanceId);
+      if (sh.boundBuffInstanceIds.size === 0) {
+        const lostRemaining = sh.remaining;
+        sh.remaining = 0;
+        pool.splice(i, 1);
+        if (lostRemaining > 1e-8 && recordEvent()) {
+          pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.ShieldExpired, inst.targetId, {
+            reasonCode: reason,
+            detail: `shieldId=${shieldId} team=${sh.isTeamShield} buff=${inst.buffId} expiredRemaining=${lostRemaining.toFixed(4)}`,
+          });
+        }
+      }
+    }
+  };
+
+  const pushEvent = (
+    frame: number,
+    subStep: number,
+    worldSec: number,
+    actorLocalFrame: number | null,
+    kind: SimEventKind,
+    actorId: string,
+    extra?: Omit<
+      SimEvent,
+      'seq' | 'frame' | 'subStep' | 'worldMs' | 'combatMs' | 'actorLocalFrame' | 'kind' | 'actorId'
+    >,
+  ): void => {
+    seq += 1;
+    events.push({
+      seq,
+      frame,
+      subStep,
+      worldMs: roundMs(worldSec),
+      combatMs: roundMs(simClockF64[0]!),
+      actorLocalFrame,
+      kind,
+      actorId,
+      ...extra,
+    });
+  };
+
+  const setCmdOutcome = (
+    commandId: string,
+    status: CommandOutcome['status'],
+    frame: number | null,
+    worldMs: number | null,
+    actorLocalFrame: number | null,
+    castId: number | null,
+    reasonCode: string | null,
+    detail: string,
+  ): void => {
+    commandOutcomes[commandId] = {
+      commandId,
+      status,
+      frame,
+      worldMs,
+      actorLocalFrame,
+      castId,
+      reasonCode,
+      detail,
+    };
+  };
+
+  const buffCallbacks: BuffLifecycleCallbacks = {
+    onBuffAcquired(inst, refreshed) {
+      syncActorMaxHpChange(inst.targetId);
+      if (inst.def.shieldId > 0) {
+        applyBuffShieldIfPresent(inst);
+      }
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.BuffAcquired, inst.targetId, {
+          buffChange: { instanceId: inst.instanceId, buffId: inst.buffId, stacks: inst.stacks },
+          detail: `buff=${inst.buffId} stacks=${inst.stacks} src=${inst.sourceId} refreshed=${refreshed}`,
+        });
+      }
+    },
+    onBuffExpired(inst, remainingStacks) {
+      syncActorMaxHpChange(inst.targetId);
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.BuffExpired, inst.targetId, {
+          buffChange: { instanceId: inst.instanceId, buffId: inst.buffId, stacks: remainingStacks },
+          detail: `buff=${inst.buffId} remainingStacks=${remainingStacks}`,
+        });
+      }
+      if (inst.def.shieldId > 0 && (inst._removed || remainingStacks === 0)) {
+        detachBuffShieldSource(inst, 'BUFF_EXPIRED');
+      }
+      affixVm.dispatchEvent(
+        {
+          kind: 'BuffExpire',
+          sourceId: inst.sourceId,
+          targetId: inst.targetId,
+          buffId: inst.buffId,
+        },
+        makeAffixHost(),
+      );
+    },
+    onBuffRemoved(inst, removedStacks, reason) {
+      syncActorMaxHpChange(inst.targetId);
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.BuffRemoved, inst.targetId, {
+          buffChange: { instanceId: inst.instanceId, buffId: inst.buffId, stacks: inst._removed ? 0 : inst.stacks },
+          reasonCode: reason,
+          detail: `buff=${inst.buffId} removedStacks=${removedStacks}`,
+        });
+      }
+      if (inst.def.shieldId > 0 && inst._removed) {
+        detachBuffShieldSource(inst, reason);
+      }
+    },
+    onBuffPausedBg(inst) {
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.BuffPausedBg, inst.targetId, {
+          reasonCode: 'BUFF_PAUSED_BG_13',
+          detail: `buff=${inst.buffId}`,
+        });
+      }
+    },
+    onBuffResumedFg(inst) {
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.BuffResumedFg, inst.targetId, {
+          reasonCode: 'BUFF_RESUMED_FG_14',
+          detail: `buff=${inst.buffId}`,
+        });
+      }
+    },
+    onBuffDotTick(inst, dotDamageId, dotHealId) {
+      const atkId = dotDamageId > 0 ? dotDamageId : dotHealId;
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.BuffDotTick, inst.targetId, {
+          attackId: atkId > 0 ? atkId : undefined,
+          detail: `buff=${inst.buffId} stacks=${inst.stacks} src=${inst.sourceId}`,
+        });
+      }
+      if (atkId > 0) {
+        const atkDef = getAttackDef(atkId, pack.core.attacks[atkId] ? undefined : 'buff.' + inst.buffId);
+        const srcActor = actors.get(inst.sourceId);
+        const targetEnemy = targets.get(inst.targetId);
+        const targetPlayer = !targetEnemy ? actors.get(inst.targetId) : undefined;
+        if (atkDef && srcActor && (targetEnemy || targetPlayer)) {
+          const targetSurvival = targetPlayer ? targetPlayer.survival : targetEnemy!.survival;
+          const targetAttrs = targetPlayer ? targetPlayer.attrs : targetEnemy!.attrs;
+          const resolvedTargetId = targetPlayer ? targetPlayer.characterId : targetEnemy!.targetId;
+          const snap = inst.sourceSnapshot;
+          const sourceValue =
+            snap && (atkDef.sourceAttr === 'Causer_ATK' || atkDef.sourceAttr === 'Owner_ATK') && snap['ATK'] !== undefined
+              ? snap['ATK'] / 10_000
+              : snap && (atkDef.sourceAttr === 'Causer_DEF' || atkDef.sourceAttr === 'Owner_DEF') && snap['DEF'] !== undefined
+                ? snap['DEF'] / 10_000
+                : snap && (atkDef.sourceAttr === 'Causer_MAXHP' || atkDef.sourceAttr === 'Owner_MAXHP') && snap['MAXHP'] !== undefined
+                  ? snap['MAXHP'] / 10_000
+                  : resolveSourceAttrValue(atkDef.sourceAttr, srcActor.attrs, targetSurvival);
+          const lv = Math.max(1, Math.trunc(inst.level));
+          const scaleIdx = Math.min(Math.max(0, lv - 1), Math.max(0, atkDef.scaleByLevel.length - 1));
+          const flatIdx = Math.min(Math.max(0, lv - 1), Math.max(0, atkDef.flatByLevel.length - 1));
+          const baseScale = atkDef.scaleByLevel[scaleIdx] ?? 0;
+          const baseFlat = atkDef.flatByLevel[flatIdx] ?? 0;
+          const route =
+            dotHealId > 0 && dotDamageId <= 0
+              ? DAMAGE_ROUTE.Heal
+              : normalizeDamageRoute(atkDef.route);
+
+          const dotElemKeys = getElemAttrKeys(atkDef.element);
+          const dotSkillKeys = getSkillAttrKeys(atkDef.skillType);
+          const readDotSrcBp = (attr: string): number =>
+            snap !== null ? (snap[attr] ?? 0) : srcActor.attrs.getRateBp(attr);
+          const dotScaleAmp =
+            dotSkillKeys && dotSkillKeys.scaleAmp
+              ? readDotSrcBp(dotSkillKeys.scaleAmp) / 10_000
+              : 0;
+          const dotScaleAdd =
+            dotSkillKeys && dotSkillKeys.scaleAdd
+              ? readDotSrcBp(dotSkillKeys.scaleAdd) / 10_000
+              : 0;
+          const dotExtraFlat =
+            dotSkillKeys && dotSkillKeys.extraFlat ? readDotSrcBp(dotSkillKeys.extraFlat) : 0;
+          const dotDmgAdd =
+            (readDotSrcBp('ATK_Damage_Add_Rate') +
+              (dotSkillKeys && dotSkillKeys.dmgAdd ? readDotSrcBp(dotSkillKeys.dmgAdd) : 0) +
+              (dotElemKeys ? readDotSrcBp(dotElemKeys.dmgAdd) : 0)) /
+            10_000;
+          const dotTargetDmgRed =
+            (targetAttrs.getRateBp('DEF_Damage_Sub_Rate') +
+              (dotSkillKeys && dotSkillKeys.defSub ? targetAttrs.getRateBp(dotSkillKeys.defSub) : 0) +
+              (dotElemKeys ? targetAttrs.getRateBp(dotElemKeys.defSub) : 0)) /
+            10_000;
+          const dotDeepenAdd =
+            (readDotSrcBp('ATK_Damage_Extra_Rate') +
+              (dotSkillKeys && dotSkillKeys.deepen ? readDotSrcBp(dotSkillKeys.deepen) : 0) +
+              (dotElemKeys ? readDotSrcBp(dotElemKeys.deepen) : 0)) /
+            10_000;
+          const dotDeepenSub =
+            (targetAttrs.getRateBp('DEF_Damage_Less_Rate') +
+              (dotSkillKeys && dotSkillKeys.defLess ? targetAttrs.getRateBp(dotSkillKeys.defLess) : 0) +
+              (dotElemKeys ? targetAttrs.getRateBp(dotElemKeys.defLess) : 0)) /
+            10_000;
+          const dotElemPen = dotElemKeys ? readDotSrcBp(dotElemKeys.pen) / 10_000 : 0;
+          const dotTargetElemRes =
+            (targetPlayer ? 0 : resistance(targetEnemy!, atkDef.element)) +
+            (dotElemKeys ? targetAttrs.getRateBp(dotElemKeys.defRes) / 10_000 : 0);
+          const dotResPen = readDotSrcBp('ATK_ElementDamage_Spec') / 10_000;
+          const dotTargetResRes =
+            (targetPlayer ? 0 : targetEnemy!.resonanceRes) +
+            targetAttrs.getRateBp('DEF_ElementDamage_Res') / 10_000;
+
+          reusableDotDmgInput.route = route;
+          reusableDotDmgInput.attackerLevel = srcActor.level;
+          reusableDotDmgInput.sourceValue = sourceValue;
+          reusableDotDmgInput.baseScale = baseScale;
+          reusableDotDmgInput.baseFlat = baseFlat;
+          reusableDotDmgInput.scaleAmp = dotScaleAmp;
+          reusableDotDmgInput.scaleAdd = dotScaleAdd;
+          reusableDotDmgInput.extraFlat = dotExtraFlat;
+          reusableDotDmgInput.stacks = inst.stacks;
+          reusableDotDmgInput.targetDef = targetPlayer
+            ? targetPlayer.attrs.getCombatFloat('DEF')
+            : targetEnemy!.defense;
+          reusableDotDmgInput.ignoreDefRatio = readDotSrcBp('ATK_IgnoreTargetDefence') / 10_000;
+          reusableDotDmgInput.dmgAdd = dotDmgAdd;
+          reusableDotDmgInput.targetDmgRed = dotTargetDmgRed;
+          reusableDotDmgInput.deepenAdd = dotDeepenAdd;
+          reusableDotDmgInput.deepenSub = dotDeepenSub;
+          reusableDotDmgInput.elemPen = dotElemPen;
+          reusableDotDmgInput.targetElemRes = dotTargetElemRes;
+          reusableDotDmgInput.resPen = dotResPen;
+          reusableDotDmgInput.targetResRes = dotTargetResRes;
+          reusableDotDmgInput.critChanceBp = readDotSrcBp('ATK_CriticalChance');
+          reusableDotDmgInput.critDamageBp = readDotSrcBp('ATK_CriticalDamage');
+          reusableDotDmgInput.critPolicy = critPolicy;
+          reusableDotDmgInput.nonBreakDmgRatio = readDotSrcBp('ATK_NonBreakDamage') / 10_000;
+          reusableDotDmgInput.charBreakCoeffRatio = srcActor.shard.breakCoefficientBp / 10_000;
+          reusableDotDmgInput.resonanceCritRateBp = readDotSrcBp('ATK_Abn_CriticalChance');
+          reusableDotDmgInput.resonanceCritAmpBp = readDotSrcBp('ATK_Abn_CriticalDamage');
+          reusableDotDmgInput.targetStunned = targetPlayer ? false : targetEnemy!.stunned;
+          reusableDotDmgInput.targetBreakDefLoss = targetPlayer ? 1 : targetEnemy!.breakDefLoss;
+          reusableDotDmgInput.finalDmgAdd = readDotSrcBp('ATK_FinalDamage_Add_Rate') / 10_000;
+          reusableDotDmgInput.finalDmgSub = targetAttrs.getRateBp('DEF_FinalDamage_Sub_Rate') / 10_000;
+          reusableDotDmgInput.finalFlatNet =
+            readDotSrcBp('ATK_FinalDamage_Add_Value') - targetAttrs.getRateBp('DEF_FinalDamage_Sub_Value');
+          reusableDotDmgInput.healerOutHealBonus =
+            route === DAMAGE_ROUTE.Heal ? readDotSrcBp('ATK_Heal_Add_Rate') / 10_000 : 0;
+          reusableDotDmgInput.targetInHealBonus =
+            route === DAMAGE_ROUTE.Heal ? targetAttrs.getRateBp('DEF_Heal_Add_Rate') / 10_000 : 0;
+          reusableDotDmgInput.targetSurvival = targetSurvival;
+
+          const beforeHp = targetSurvival.currentHp;
+          const breakdown = collectTrace
+            ? settleDamage(reusableDotDmgInput)
+            : settleDamageInto(reusableDotDmgInput, reusableDotBreakdown);
+          if (targetEnemy) notifyKill(targetEnemy, beforeHp, srcActor.characterId);
+
+          if (route === DAMAGE_ROUTE.Heal) {
+            totalEffectiveHeal += breakdown.effectiveHeal;
+            totalOverheal += breakdown.overheal;
+            if (targetPlayer) {
+              targetPlayer.effectiveHealReceived += breakdown.effectiveHeal;
+              targetPlayer.overhealReceived += breakdown.overheal;
+            }
+            if (recordEvent()) {
+              pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.DamageSettled, srcActor.characterId, {
+                attackId: atkId,
+                detail: `dot heal buff=${inst.buffId} tgt=${resolvedTargetId} stacks=${inst.stacks} effHeal=${breakdown.effectiveHeal.toFixed(4)} overheal=${breakdown.overheal.toFixed(4)}`,
+              });
+              damageLedger.push({
+                eventSeq: seq,
+                frame: curFrame,
+                worldMs: roundMs(simClock.worldSec),
+                actorLocalFrame: 0,
+                actorId: srcActor.characterId,
+                targetId: resolvedTargetId,
+                commandId: `buff:${inst.buffId}`,
+                skillId: `buff:${inst.buffId}`,
+                attackId: atkId,
+                skillLevel: inst.level,
+                source: 'buff_dot',
+                breakdown,
+              });
+            }
+            const totalHealed = breakdown.effectiveHeal + breakdown.overheal;
+            if (Math.abs(targetSurvival.currentHp - beforeHp) > 1e-6 && affixVm.hasListeners('AttributeChanged')) {
+              affixVm.dispatchEvent(
+                {
+                  kind: 'AttributeChanged',
+                  sourceId: srcActor.characterId,
+                  targetId: resolvedTargetId,
+                  attributeName: 'HP',
+                  oldValue: beforeHp,
+                  newValue: targetSurvival.currentHp,
+                },
+                makeAffixHost(),
+              );
+            }
+            if (totalHealed > 0) {
+              if (affixVm.hasListeners('ApplyHeal')) {
+                affixVm.dispatchEvent(
+                  { kind: 'ApplyHeal', sourceId: srcActor.characterId, targetId: resolvedTargetId, healValue: totalHealed },
+                  makeAffixHost(),
+                );
+              }
+              if (affixVm.hasListeners('ReceiveHeal')) {
+                affixVm.dispatchEvent(
+                  { kind: 'ReceiveHeal', sourceId: srcActor.characterId, targetId: resolvedTargetId, healValue: totalHealed },
+                  makeAffixHost(),
+                );
+              }
+            }
+          } else if (targetPlayer) {
+            targetPlayer.damageTakenRaw += breakdown.finalDamageRaw;
+            targetPlayer.damageAbsorbedByShield += breakdown.shieldAbsorbed;
+            targetPlayer.actualHpLoss += breakdown.actualHpLoss;
+            if (recordEvent()) {
+              pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.PlayerDamageTaken, targetPlayer.characterId, {
+                attackId: atkId,
+                detail: `dot buff=${inst.buffId} incoming=${breakdown.preShieldDamage.toFixed(2)} shieldAbs=${breakdown.shieldAbsorbed.toFixed(2)} hpLoss=${breakdown.actualHpLoss.toFixed(2)}`,
+              });
+            }
+            if (Math.abs(targetPlayer.survival.currentHp - beforeHp) > 1e-6 && affixVm.hasListeners('AttributeChanged')) {
+              affixVm.dispatchEvent(
+                {
+                  kind: 'AttributeChanged',
+                  sourceId: srcActor.characterId,
+                  targetId: targetPlayer.characterId,
+                  attributeName: 'HP',
+                  oldValue: beforeHp,
+                  newValue: targetPlayer.survival.currentHp,
+                },
+                makeAffixHost(),
+              );
+            }
+          } else if (targetEnemy) {
+            totalHits += 1;
+            if (breakdown.critTriggered) critHits += 1;
+            else nonCritHits += 1;
+            totalDamageRaw += breakdown.finalDamageRaw;
+            totalPopupDamage += breakdown.popupDamage;
+            if (simClockF64[1]! > lastActivityWorldSec) lastActivityWorldSec = simClockF64[1]!;
+            totalActualHpLoss += breakdown.actualHpLoss;
+            totalShieldAbsorbed += breakdown.shieldAbsorbed;
+            targetEnemy.damageTakenRaw += breakdown.finalDamageRaw;
+            targetEnemy.popupDamageTaken += breakdown.popupDamage;
+            targetEnemy.hitsTaken += 1;
+            if (recordEvent()) {
+              buffs.recordQualifiedHit(srcActor.characterId, targetEnemy.targetId, breakdown.finalDamageRaw);
+              pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.DamageSettled, srcActor.characterId, {
+                attackId: atkId,
+                detail: `dot buff=${inst.buffId} stacks=${inst.stacks} popup=${breakdown.popupDamage} raw=${breakdown.finalDamageRaw.toFixed(4)}`,
+              });
+              damageLedger.push({
+                eventSeq: seq,
+                frame: curFrame,
+                worldMs: roundMs(simClock.worldSec),
+                actorLocalFrame: 0,
+                actorId: srcActor.characterId,
+                targetId: targetEnemy.targetId,
+                commandId: `buff:${inst.buffId}`,
+                skillId: `buff:${inst.buffId}`,
+                attackId: atkId,
+                skillLevel: inst.level,
+                source: 'buff_dot',
+                breakdown,
+              });
+            }
+          }
+        }
+      }
+      if (affixVm.hasListeners('BuffDotSettle')) {
+        affixVm.dispatchEvent(
+          {
+            kind: 'BuffDotSettle',
+            sourceId: inst.sourceId,
+            targetId: inst.targetId,
+            buffId: inst.buffId,
+            dotDamageId,
+            dotHealId,
+          },
+          makeAffixHost(),
+        );
+      }
+    },
+  };
+
+  const settleResonanceStrike = (strike: ScheduledResonanceStrike): void => {
+    const destTargetIds: string[] =
+      strike.targetMode === 'all_targets'
+        ? enemyTargetIds
+        : strike.targetMode === 'other_targets'
+          ? enemyTargetIds.filter((id) => id !== strike.primaryTargetId)
+          : [strike.primaryTargetId];
+    if (destTargetIds.length === 0) return;
+
+    const sourceKind: DamageLedgerEntry['source'] =
+      strike.route === DAMAGE_ROUTE.ResonanceDot ? 'resonance_dot' : 'resonance_instant';
+
+    for (let ti = 0; ti < destTargetIds.length; ti++) {
+      const tid = destTargetIds[ti]!;
+      const tgt = targets.get(tid);
+      if (!tgt) continue;
+      const elemKeys = getElemAttrKeys(strike.element);
+      const tgtElemRes =
+        resistance(tgt, strike.element) +
+        (elemKeys ? tgt.attrs.getRateBp(elemKeys.defRes) / 10_000 : 0);
+      const tgtResRes =
+        tgt.resonanceRes + tgt.attrs.getRateBp('DEF_ElementDamage_Res') / 10_000;
+      const tgtElemDmgRed =
+        (tgt.attrs.getRateBp('DEF_Damage_Sub_Rate') +
+          (elemKeys ? tgt.attrs.getRateBp(elemKeys.defSub) : 0)) /
+        10_000;
+      const tgtDeepenSub =
+        (tgt.attrs.getRateBp('DEF_Damage_Less_Rate') +
+          (elemKeys ? tgt.attrs.getRateBp(elemKeys.defLess) : 0)) /
+        10_000;
+      const tgtFinalSub = tgt.attrs.getRateBp('DEF_FinalDamage_Sub_Rate') / 10_000;
+      const resFinalFlatNet =
+        strike.blended.finalFlatAdd - tgt.attrs.getRateBp('DEF_FinalDamage_Sub_Value');
+      reusableResDmgInput.route = strike.route;
+      reusableResDmgInput.attackerLevel = strike.blended.attackerLevel;
+      reusableResDmgInput.sourceValue = strike.blended.atk;
+      reusableResDmgInput.baseScale = strike.baseScale;
+      reusableResDmgInput.targetDef = tgt.defense;
+      reusableResDmgInput.dmgAdd = strike.blended.dmgAddRatio;
+      reusableResDmgInput.targetDmgRed = tgtElemDmgRed;
+      reusableResDmgInput.deepenAdd = strike.blended.deepenAddRatio;
+      reusableResDmgInput.deepenSub = tgtDeepenSub;
+      reusableResDmgInput.elemPen = strike.blended.elemPenRatio;
+      reusableResDmgInput.targetElemRes = tgtElemRes;
+      reusableResDmgInput.resPen = strike.blended.resPenRatio;
+      reusableResDmgInput.targetResRes = tgtResRes;
+      reusableResDmgInput.finalDmgAdd = strike.blended.finalDmgAddRatio;
+      reusableResDmgInput.finalDmgSub = tgtFinalSub;
+      reusableResDmgInput.finalFlatNet = resFinalFlatNet;
+      reusableResDmgInput.critPolicy = critPolicy;
+      reusableResDmgInput.resonanceCritRateBp = strike.blended.resCritRateBp;
+      reusableResDmgInput.resonanceCritAmpBp = strike.blended.resCritAmpBp;
+      reusableResDmgInput.targetStunned = tgt.stunned;
+      reusableResDmgInput.targetNormalDmgRed = tgt.normalDmgRed;
+      reusableResDmgInput.targetSurvival = tgt.survival;
+      const hpBeforeStrike = tgt.survival.currentHp;
+      const breakdown = collectTrace
+        ? settleDamage(reusableResDmgInput)
+        : settleDamageInto(reusableResDmgInput, reusableResBreakdown);
+      notifyKill(tgt, hpBeforeStrike, strike.ownerId);
+      const resRaw = breakdown.finalDamageRaw;
+      const resPopup = breakdown.popupDamage;
+      const resCrit = breakdown.critTriggered;
+
+      totalHits += 1;
+      if (resCrit) critHits += 1;
+      else nonCritHits += 1;
+      totalDamageRaw += resRaw;
+      totalPopupDamage += resPopup;
+      if (simClockF64[1]! > lastActivityWorldSec) lastActivityWorldSec = simClockF64[1]!;
+      totalActualHpLoss += breakdown.actualHpLoss;
+      totalShieldAbsorbed += breakdown.shieldAbsorbed;
+      tgt.damageTakenRaw += resRaw;
+      tgt.popupDamageTaken += resPopup;
+      tgt.hitsTaken += 1;
+      resonance.recordStrikeSettlement(strike.procId, resRaw, resPopup, resCrit);
+
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.ResonanceStrike, strike.ownerId, {
+          attackId: strike.attackId,
+          detail: `proc=#${strike.procId} elem=${strike.element} route=${strike.route} tgt=${tgt.targetId} popup=${resPopup} raw=${resRaw.toFixed(4)} crit=${resCrit}(${breakdown.critMult.toFixed(2)}x) ${strike.label}`,
+        });
+        damageLedger.push({
+          eventSeq: seq,
+          frame: curFrame,
+          worldMs: roundMs(simClock.worldSec),
+          actorLocalFrame: 0,
+          actorId: strike.ownerId,
+          targetId: tgt.targetId,
+          commandId: `res:${strike.procId}:${strike.label}`,
+          skillId: `res:${strike.element}`,
+          attackId: strike.attackId,
+          skillLevel: 1,
+          source: sourceKind,
+          breakdown,
+        });
+      }
+
+      if (resCrit && affixVm.hasListeners('AbnCriticalHit')) {
+        affixVm.dispatchEvent(
+          {
+            kind: 'AbnCriticalHit',
+            sourceId: strike.ownerId,
+            targetId: tgt.targetId,
+            element: strike.element,
+            damageId: strike.attackId,
+            damageCalType: strike.route,
+            damageValue: resRaw,
+            isCritical: true,
+          },
+          makeAffixHost(),
+        );
+      }
+
+      // Thunder Overload triggers on positive ResonanceInstant too (recursion-guarded via isOverload)
+      const overloadStrike = resonance.consumeThunderOverloadOnDamage(
+        tgt.targetId,
+        strike.route,
+        resRaw,
+        simClockF64[0]!,
+        Boolean(strike.isOverload),
+      );
+      if (overloadStrike) {
+        settleResonanceStrike(overloadStrike);
+      }
+    }
+  };
+
+  const settleAttackEvent = (params: {
+    readonly actor: ActorRuntime;
+    readonly targetId: string;
+    readonly attackId: number;
+    readonly skillId: string;
+    readonly commandId: string;
+    readonly castId?: number;
+    readonly epoch?: number;
+    readonly stateName?: string;
+    readonly localFrame: number;
+    readonly skillLevelOverride?: number;
+    readonly dynamicFlatOverride?: number;
+    readonly dynamicScaleOverride?: number;
+    readonly attrsOverride?: AttributeGraph;
+    readonly sourceKind: 'direct' | 'customizer' | 'bonus_30035' | 'summon';
+    readonly attackedCount: number;
+    readonly skillAttackCount: number;
+    readonly manualCrit?: string;
+  }): { readonly skillLv: number; readonly settled: boolean; readonly lastHitOverride?: ActiveHitSnapshotOverride } => {
+    const { actor, targetId, attackId, skillId, commandId } = params;
+    const atkDef = getAttackDef(attackId, pack.core.attacks[attackId] ? undefined :
+      `${params.sourceKind}.${params.commandId}.${params.skillId}.${attackId}`);
+    if (!atkDef) return { skillLv: 1, settled: false };
+
+    const targetEnemy = targets.get(targetId);
+    const targetPlayer = !targetEnemy ? actors.get(targetId) : undefined;
+    if (!targetEnemy && !targetPlayer) {
+      return { skillLv: 1, settled: false };
+    }
+
+    // Handle player-targeted attacks/heals (e.g. Reactor self-bleed 5387 / self-heal 5373)
+    if (targetPlayer) {
+      const routeSelf = normalizeDamageRoute(atkDef.route);
+      const skillLvSelf = params.skillLevelOverride ?? resolveSkillLevel(actor.skillLevels, atkDef);
+      const lvIdxSelf = Math.min(Math.max(0, Math.trunc(skillLvSelf) - 1), Math.max(0, atkDef.scaleByLevel.length - 1));
+      const flatIdxSelf = Math.min(Math.max(0, Math.trunc(skillLvSelf) - 1), Math.max(0, atkDef.flatByLevel.length - 1));
+      const baseScaleSelf = params.dynamicScaleOverride ?? (atkDef.scaleByLevel[lvIdxSelf] ?? 0);
+      const baseFlatSelf = params.dynamicFlatOverride ?? (atkDef.flatByLevel[flatIdxSelf] ?? 0);
+      const srcValSelf = resolveSourceAttrValue(atkDef.sourceAttr, actor.attrs, targetPlayer.survival);
+      const beforeHp = targetPlayer.survival.currentHp;
+      const bdSelf = settleDamage({
+        route: routeSelf,
+        attackerLevel: actor.level,
+        sourceValue: srcValSelf,
+        baseScale: baseScaleSelf,
+        baseFlat: baseFlatSelf,
+        targetDef: targetPlayer.attrs.getCombatFloat('DEF'),
+        critPolicy: CRIT_POLICY.ForcedNonCrit,
+        healerOutHealBonus:
+          routeSelf === DAMAGE_ROUTE.Heal ? actor.attrs.getRateBp('ATK_Heal_Add_Rate') / 10_000 : 0,
+        targetInHealBonus:
+          routeSelf === DAMAGE_ROUTE.Heal ? targetPlayer.attrs.getRateBp('DEF_Heal_Add_Rate') / 10_000 : 0,
+        targetSurvival: targetPlayer.survival,
+      });
+      if (routeSelf === DAMAGE_ROUTE.Heal) {
+        totalEffectiveHeal += bdSelf.effectiveHeal;
+        totalOverheal += bdSelf.overheal;
+        targetPlayer.effectiveHealReceived += bdSelf.effectiveHeal;
+        targetPlayer.overhealReceived += bdSelf.overheal;
+        if (recordEvent()) {
+          pushEvent(curFrame, curSubStep, simClockF64[1]!, params.localFrame, SIM_EVENT_KIND.DamageSettled, actor.characterId, {
+            castId: params.castId,
+            epoch: params.epoch,
+            commandId,
+            skillId,
+            state: params.stateName,
+            attackId,
+            detail: `heal tgt=${targetPlayer.characterId} effHeal=${bdSelf.effectiveHeal.toFixed(4)} overheal=${bdSelf.overheal.toFixed(4)}`,
+          });
+          damageLedger.push({
+            eventSeq: seq,
+            frame: curFrame,
+            worldMs: roundMs(simClockF64[1]!),
+            actorLocalFrame: params.localFrame,
+            actorId: actor.characterId,
+            targetId: targetPlayer.characterId,
+            commandId,
+            skillId,
+            attackId,
+            skillLevel: skillLvSelf,
+            source: params.sourceKind,
+            breakdown: bdSelf,
+          });
+        }
+      } else {
+        targetPlayer.damageTakenRaw += bdSelf.finalDamageRaw;
+        targetPlayer.damageAbsorbedByShield += bdSelf.shieldAbsorbed;
+        targetPlayer.actualHpLoss += bdSelf.actualHpLoss;
+      }
+      if (Math.abs(targetPlayer.survival.currentHp - beforeHp) > 1e-6) {
+        affixVm.dispatchEvent(
+          {
+            kind: 'AttributeChanged',
+            sourceId: actor.characterId,
+            targetId: targetPlayer.characterId,
+            attributeName: 'HP',
+            oldValue: beforeHp,
+            newValue: targetPlayer.survival.currentHp,
+          },
+          makeAffixHost(),
+        );
+      }
+      return { skillLv: skillLvSelf, settled: false };
+    }
+
+    const atkAttrs = params.attrsOverride ?? actor.attrs;
+    const tgt = targetEnemy!;
+    const skillLv = params.skillLevelOverride ?? resolveSkillLevel(actor.skillLevels, atkDef);
+    const scaleIdx = Math.min(Math.max(0, skillLv - 1), Math.max(0, atkDef.scaleByLevel.length - 1));
+    const flatIdx = Math.min(Math.max(0, skillLv - 1), Math.max(0, atkDef.flatByLevel.length - 1));
+    const baseScale = params.dynamicScaleOverride ?? (atkDef.scaleByLevel[scaleIdx] ?? 0);
+    const baseFlat = params.dynamicFlatOverride ?? (atkDef.flatByLevel[flatIdx] ?? 0);
+    const pursuitIdx = Math.min(119, Math.max(0, Math.ceil(actor.level) - 1));
+    const pursuitCoeff = pack.core.pursuitLevelCoeffs[pursuitIdx] ?? 1.0;
+
+    // 1. Synchronous 11xxx pre-damage interceptors (31036 ModifyAttributeSnapshot, 30016/30017 ForceCrit)
+    const hasPreDeal = affixVm.hasListeners('Immediate_DealDamage');
+    const hasPreRecv = affixVm.hasListeners('Immediate_ReceiveDamage');
+    const hasPreCrit = affixVm.hasListeners('Immediate_CritHit');
+    const hasCustPre = actor.customizer?.onDamagePreCalc !== undefined;
+    const needHitOverride = hasPreDeal || hasPreRecv || hasPreCrit || hasCustPre;
+    const hitOverride: ActiveHitSnapshotOverride | undefined = needHitOverride
+      ? acquireHitOverride()
+      : undefined;
+    try {
+    const host = makeAffixHost();
+    if (hasPreDeal) {
+      affixVm.dispatchEvent(
+        {
+          kind: 'Immediate_DealDamage',
+          sourceId: actor.characterId,
+          targetId: tgt.targetId,
+          skillId,
+          skillType: atkDef.skillType,
+          damageId: attackId,
+          damageCalType: atkDef.route,
+          damageSubType: atkDef.subType,
+          element: atkDef.element,
+          attackedCount: params.attackedCount,
+          skillAttackCount: params.skillAttackCount,
+          hitOverride,
+        },
+        host,
+      );
+    }
+    if (hasPreRecv) {
+      affixVm.dispatchEvent(
+        {
+          kind: 'Immediate_ReceiveDamage',
+          sourceId: actor.characterId,
+          targetId: tgt.targetId,
+          skillId,
+          skillType: atkDef.skillType,
+          damageId: attackId,
+          damageCalType: atkDef.route,
+          damageSubType: atkDef.subType,
+          element: atkDef.element,
+          attackedCount: params.attackedCount,
+          skillAttackCount: params.skillAttackCount,
+          hitOverride,
+        },
+        host,
+      );
+    }
+
+    if (hasCustPre) {
+      actor.customizer!.onDamagePreCalc!(
+        buildActorCustomizerContext(
+          actor,
+          curFrame,
+          curSubStep,
+          simClockF64[1]!,
+          0,
+          actor.activeCast,
+        ),
+        attackId,
+        hitOverride,
+      );
+    }
+
+    const preRoute = normalizeDamageRoute(hitOverride?.routeOverride ?? atkDef.route);
+    const { manualCrit } = params;
+    const effCritPolicy: CritPolicy =
+      manualCrit === '1' ? CRIT_POLICY.ForcedCrit :
+      manualCrit === '0' ? CRIT_POLICY.ForcedNonCrit :
+      hitOverride?.forceCrit === 'crit'
+        ? CRIT_POLICY.ForcedCrit
+        : hitOverride?.forceCrit === 'non_crit'
+          ? CRIT_POLICY.ForcedNonCrit
+          : critPolicy;
+
+    // B04: Resolve crit decision ONCE before Immediate_CritHit (11006) so synchronous
+    // on-crit modifiers (e.g. 909102 +5760bp CritDMG, 917102 +2400bp Fire DMG) apply to THIS hit
+    // with a single shield/HP deduction and identical RNG consumption.
+    let resolvedCritPolicy: CritPolicy = effCritPolicy;
+    if (hasPreCrit && (preRoute === DAMAGE_ROUTE.Normal || preRoute === DAMAGE_ROUTE.Pursuit)) {
+      let critWillTrigger = false;
+      if (effCritPolicy === CRIT_POLICY.ForcedCrit) {
+        critWillTrigger = true;
+      } else if (effCritPolicy === CRIT_POLICY.ForcedNonCrit) {
+        critWillTrigger = false;
+      } else if (effCritPolicy === CRIT_POLICY.ExpectedValue) {
+        critWillTrigger = false; // A weighted multiplier is not a sampled event.
+      } else {
+        const preChanceBp =
+          atkAttrs.getRateBp('ATK_CriticalChance') +
+          (hitOverride?.attackerBpDelta['ATK_CriticalChance'] ?? 0);
+        const clampedChanceBp = Math.max(0, Math.min(10_000, Math.trunc(preChanceBp)));
+        critWillTrigger = rng.nextMod(10_001) <= clampedChanceBp;
+        resolvedCritPolicy = critWillTrigger ? CRIT_POLICY.ForcedCrit : CRIT_POLICY.ForcedNonCrit;
+      }
+      if (critWillTrigger) {
+        affixVm.dispatchEvent(
+          {
+            kind: 'Immediate_CritHit',
+            sourceId: actor.characterId,
+            targetId: tgt.targetId,
+            skillId,
+            skillType: atkDef.skillType,
+            damageId: attackId,
+            damageCalType: atkDef.route,
+            damageSubType: atkDef.subType,
+            element: atkDef.element,
+            attackedCount: params.attackedCount,
+            skillAttackCount: params.skillAttackCount,
+            isCritical: true,
+            hitOverride,
+          },
+          host,
+        );
+      }
+    }
+
+    const route = normalizeDamageRoute(hitOverride?.routeOverride ?? atkDef.route);
+    const baseSrc = resolveSourceAttrValue(atkDef.sourceAttr, atkAttrs, tgt.survival);
+    const srcFlatAdd = hitOverride
+      ? atkDef.sourceAttr === 'Causer_ATK' || atkDef.sourceAttr === 'Owner_ATK'
+        ? (hitOverride.attackerFlatDelta['ATK'] ?? 0)
+        : atkDef.sourceAttr === 'Causer_MAXHP' || atkDef.sourceAttr === 'Owner_MAXHP'
+          ? (hitOverride.attackerFlatDelta['MAXHP'] ?? 0)
+          : atkDef.sourceAttr === 'Causer_DEF' || atkDef.sourceAttr === 'Owner_DEF'
+            ? (hitOverride.attackerFlatDelta['DEF'] ?? 0)
+            : 0
+      : 0;
+
+    const dmgAdd = collectDmgAddBonusRatio(atkAttrs, atkDef.skillType, atkDef.element, hitOverride);
+    const elemKeys = getElemAttrKeys(atkDef.element);
+    const skillKeys = getSkillAttrKeys(atkDef.skillType);
+    const atkBpDelta = hitOverride?.attackerBpDelta;
+    const tgtBpDelta = hitOverride?.targetBpDelta;
+    const deepenAdd =
+      (atkAttrs.getRateBp('ATK_Damage_Extra_Rate') +
+        (atkBpDelta?.['ATK_Damage_Extra_Rate'] ?? 0) +
+        (elemKeys
+          ? atkAttrs.getRateBp(elemKeys.deepen) + (atkBpDelta?.[elemKeys.deepen] ?? 0)
+          : 0) +
+        (skillKeys && skillKeys.deepen
+          ? atkAttrs.getRateBp(skillKeys.deepen) + (atkBpDelta?.[skillKeys.deepen] ?? 0)
+          : 0)) /
+      10_000;
+    const deepenSub =
+      (tgt.attrs.getRateBp('DEF_Damage_Less_Rate') +
+        (tgtBpDelta?.['DEF_Damage_Less_Rate'] ?? 0) +
+        (elemKeys
+          ? tgt.attrs.getRateBp(elemKeys.defLess) + (tgtBpDelta?.[elemKeys.defLess] ?? 0)
+          : 0) +
+        (skillKeys && skillKeys.defLess
+          ? tgt.attrs.getRateBp(skillKeys.defLess) + (tgtBpDelta?.[skillKeys.defLess] ?? 0)
+          : 0)) /
+      10_000;
+    const elemPen =
+      elemKeys !== null
+        ? (atkAttrs.getRateBp(elemKeys.pen) + (atkBpDelta?.[elemKeys.pen] ?? 0)) / 10_000
+        : 0;
+    const targetElemRes =
+      resistance(tgt, atkDef.element) +
+      (elemKeys !== null
+        ? (tgt.attrs.getRateBp(elemKeys.defRes) + (tgtBpDelta?.[elemKeys.defRes] ?? 0)) / 10_000
+        : 0);
+    const resPen =
+      (atkAttrs.getRateBp('ATK_ElementDamage_Spec') +
+        (atkBpDelta?.['ATK_ElementDamage_Spec'] ?? 0)) /
+      10_000;
+    const targetResRes =
+      tgt.resonanceRes +
+      (tgt.attrs.getRateBp('DEF_ElementDamage_Res') +
+        (tgtBpDelta?.['DEF_ElementDamage_Res'] ?? 0)) /
+        10_000;
+    const targetDmgRed =
+      (tgt.attrs.getRateBp('DEF_Damage_Sub_Rate') +
+        (tgtBpDelta?.['DEF_Damage_Sub_Rate'] ?? 0) +
+        (elemKeys
+          ? tgt.attrs.getRateBp(elemKeys.defSub) + (tgtBpDelta?.[elemKeys.defSub] ?? 0)
+          : 0) +
+        (skillKeys && skillKeys.defSub
+          ? tgt.attrs.getRateBp(skillKeys.defSub) + (tgtBpDelta?.[skillKeys.defSub] ?? 0)
+          : 0)) /
+      10_000;
+    const finalDmgAdd =
+      (atkAttrs.getRateBp('ATK_FinalDamage_Add_Rate') +
+        (atkBpDelta?.['ATK_FinalDamage_Add_Rate'] ?? 0)) /
+      10_000;
+    const finalDmgSub =
+      (tgt.attrs.getRateBp('DEF_FinalDamage_Sub_Rate') +
+        (tgtBpDelta?.['DEF_FinalDamage_Sub_Rate'] ?? 0)) /
+      10_000;
+    const finalFlatNet =
+      atkAttrs.getRateBp('ATK_FinalDamage_Add_Value') +
+      (atkBpDelta?.['ATK_FinalDamage_Add_Value'] ?? 0) -
+      (tgt.attrs.getRateBp('DEF_FinalDamage_Sub_Value') +
+        (tgtBpDelta?.['DEF_FinalDamage_Sub_Value'] ?? 0));
+    const ignoreDefRatio =
+      (atkAttrs.getRateBp('ATK_IgnoreTargetDefence') +
+        (atkBpDelta?.['ATK_IgnoreTargetDefence'] ?? 0)) /
+      10_000;
+    const nonBreakDmgRatio =
+      (atkAttrs.getRateBp('ATK_NonBreakDamage') +
+        (atkBpDelta?.['ATK_NonBreakDamage'] ?? 0)) /
+      10_000;
+    const scaleAmp =
+      skillKeys !== null && skillKeys.scaleAmp
+        ? (atkAttrs.getRateBp(skillKeys.scaleAmp) + (atkBpDelta?.[skillKeys.scaleAmp] ?? 0)) /
+          10_000
+        : 0;
+    const scaleAdd =
+      skillKeys !== null && skillKeys.scaleAdd
+        ? (atkAttrs.getRateBp(skillKeys.scaleAdd) + (atkBpDelta?.[skillKeys.scaleAdd] ?? 0)) /
+          10_000
+        : 0;
+    const extraFlat =
+      skillKeys !== null && skillKeys.extraFlat
+        ? atkAttrs.getRateBp(skillKeys.extraFlat) + (atkBpDelta?.[skillKeys.extraFlat] ?? 0)
+        : 0;
+
+    reusableDmgInput.route = route;
+    reusableDmgInput.attackerLevel = actor.level;
+    reusableDmgInput.sourceValue = baseSrc + srcFlatAdd;
+    reusableDmgInput.baseScale = baseScale;
+    reusableDmgInput.baseFlat = baseFlat;
+    reusableDmgInput.scaleAmp = scaleAmp;
+    reusableDmgInput.scaleAdd = scaleAdd;
+    reusableDmgInput.extraFlat = extraFlat;
+    reusableDmgInput.pursuitLevelCoeff = pursuitCoeff;
+    reusableDmgInput.targetDef = tgt.defense;
+    reusableDmgInput.ignoreDefRatio = ignoreDefRatio;
+    reusableDmgInput.elemPen = elemPen;
+    reusableDmgInput.targetElemRes = targetElemRes;
+    reusableDmgInput.resPen = resPen;
+    reusableDmgInput.targetResRes = targetResRes;
+    reusableDmgInput.dmgAdd = dmgAdd;
+    reusableDmgInput.targetDmgRed = targetDmgRed;
+    reusableDmgInput.deepenAdd = deepenAdd;
+    reusableDmgInput.deepenSub = deepenSub;
+    reusableDmgInput.finalDmgAdd = finalDmgAdd;
+    reusableDmgInput.finalDmgSub = finalDmgSub;
+    reusableDmgInput.finalFlatNet = finalFlatNet;
+    reusableDmgInput.critChanceBp =
+      atkAttrs.getRateBp('ATK_CriticalChance') +
+      (atkBpDelta?.['ATK_CriticalChance'] ?? 0);
+    reusableDmgInput.critDamageBp =
+      atkAttrs.getRateBp('ATK_CriticalDamage') +
+      (atkBpDelta?.['ATK_CriticalDamage'] ?? 0);
+    reusableDmgInput.critPolicy = resolvedCritPolicy;
+    reusableDmgInput.nonBreakDmgRatio = nonBreakDmgRatio;
+    reusableDmgInput.charBreakCoeffRatio = actor.shard.breakCoefficientBp / 10_000;
+    reusableDmgInput.resonanceCritRateBp =
+      atkAttrs.getRateBp('ATK_Abn_CriticalChance') +
+      (atkBpDelta?.['ATK_Abn_CriticalChance'] ?? 0);
+    reusableDmgInput.resonanceCritAmpBp =
+      atkAttrs.getRateBp('ATK_Abn_CriticalDamage') +
+      (atkBpDelta?.['ATK_Abn_CriticalDamage'] ?? 0);
+    reusableDmgInput.targetStunned = tgt.stunned;
+    reusableDmgInput.targetNormalDmgRed = tgt.normalDmgRed;
+    reusableDmgInput.targetBreakDefLoss = tgt.breakDefLoss;
+    reusableDmgInput.targetSurvival = tgt.survival;
+    const hpBeforeAttack = tgt.survival.currentHp;
+    const breakdown = collectTrace
+      ? settleDamage(reusableDmgInput)
+      : settleDamageInto(reusableDmgInput, reusableBreakdown);
+
+    if (route === DAMAGE_ROUTE.Heal) {
+      totalEffectiveHeal += breakdown.effectiveHeal;
+      totalOverheal += breakdown.overheal;
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClockF64[1]!, params.localFrame, SIM_EVENT_KIND.DamageSettled, actor.characterId, {
+          castId: params.castId,
+          epoch: params.epoch,
+          commandId,
+          skillId,
+          state: params.stateName,
+          attackId,
+          detail: `heal tgt=${tgt.targetId} effHeal=${breakdown.effectiveHeal.toFixed(4)} overheal=${breakdown.overheal.toFixed(4)}`,
+        });
+        damageLedger.push({
+          eventSeq: seq,
+          frame: curFrame,
+          worldMs: roundMs(simClockF64[1]!),
+          actorLocalFrame: params.localFrame,
+          actorId: actor.characterId,
+          targetId: tgt.targetId,
+          commandId,
+          skillId,
+          attackId,
+          skillLevel: skillLv,
+          source: params.sourceKind,
+          breakdown,
+        });
+      }
+      return { skillLv, settled: false, lastHitOverride: hitOverride };
+    }
+
+    totalHits += 1;
+    if (breakdown.critTriggered) {
+      critHits += 1;
+    } else {
+      nonCritHits += 1;
+    }
+    const finalDmgRaw = breakdown.finalDamageRaw;
+    const popupDmg = breakdown.popupDamage;
+    const critTrig = breakdown.critTriggered;
+    totalDamageRaw += finalDmgRaw;
+    totalPopupDamage += popupDmg;
+    if (simClockF64[1]! > lastActivityWorldSec) lastActivityWorldSec = simClockF64[1]!;
+    totalActualHpLoss += breakdown.actualHpLoss;
+    totalShieldAbsorbed += breakdown.shieldAbsorbed;
+    tgt.damageTakenRaw += finalDmgRaw;
+    tgt.popupDamageTaken += popupDmg;
+    tgt.hitsTaken += 1;
+
+    // Record qualified hit for 3-metric buff coverage BEFORE post-hit removals (e.g. 30006)
+    if (recordEvent()) {
+      buffs.recordQualifiedHit(actor.characterId, tgt.targetId, finalDmgRaw);
+      pushEvent(curFrame, curSubStep, simClockF64[1]!, params.localFrame, SIM_EVENT_KIND.DamageSettled, actor.characterId, {
+        castId: params.castId,
+        epoch: params.epoch,
+        commandId,
+        skillId,
+        state: params.stateName,
+        attackId,
+        detail: `tgt=${tgt.targetId} popup=${popupDmg} raw=${finalDmgRaw.toFixed(4)} crit=${critTrig} shield=${breakdown.shieldAbsorbed.toFixed(2)}`,
+      });
+      damageLedger.push({
+        eventSeq: seq,
+        frame: curFrame,
+        worldMs: roundMs(simClockF64[1]!),
+        actorLocalFrame: params.localFrame,
+        actorId: actor.characterId,
+        targetId: tgt.targetId,
+        commandId,
+        skillId,
+        attackId,
+        skillLevel: skillLv,
+        source: params.sourceKind,
+        breakdown,
+      });
+    }
+
+    // 2. Post-damage 10xxx event dispatches (listener-guarded to avoid per-hit object spreads)
+    const wantHitTarget =
+      (params.sourceKind === 'direct' || params.sourceKind === 'summon') &&
+      affixVm.hasListeners('HitTarget');
+    notifyKill(tgt, hpBeforeAttack, actor.characterId);
+    const wantDeal = affixVm.hasListeners('DealDamage');
+    const wantRecv = affixVm.hasListeners('ReceiveDamage');
+    const wantWasHit = affixVm.hasListeners('WasHit');
+    const wantCrit = critTrig && affixVm.hasListeners('CritHit');
+    if (wantHitTarget || wantDeal || wantRecv || wantWasHit || wantCrit) {
+      const useReusable = !postEvInUse;
+      const postEv = useReusable
+        ? reusablePostEv
+        : {
+            kind: 'DealDamage' as 'HitTarget' | 'DealDamage' | 'ReceiveDamage' | 'WasHit' | 'CritHit',
+            sourceId: actor.characterId,
+            targetId: tgt.targetId,
+            skillId,
+            skillType: atkDef.skillType,
+            damageId: attackId,
+            damageCalType: atkDef.route,
+            damageSubType: atkDef.subType,
+            element: atkDef.element,
+            damageValue: finalDmgRaw,
+            attackedCount: params.attackedCount + 1,
+            skillAttackCount: params.skillAttackCount,
+            isCritical: critTrig,
+          };
+      if (useReusable) {
+        postEvInUse = true;
+        postEv.sourceId = actor.characterId;
+        postEv.targetId = tgt.targetId;
+        postEv.skillId = skillId;
+        postEv.skillType = atkDef.skillType;
+        postEv.damageId = attackId;
+        postEv.damageCalType = atkDef.route;
+        postEv.damageSubType = atkDef.subType;
+        postEv.element = atkDef.element;
+        postEv.damageValue = finalDmgRaw;
+        postEv.attackedCount = params.attackedCount + 1;
+        postEv.skillAttackCount = params.skillAttackCount;
+        postEv.isCritical = critTrig;
+      }
+      if (wantHitTarget) {
+        postEv.kind = 'HitTarget';
+        affixVm.dispatchEvent(postEv, host);
+      }
+      if (wantDeal) {
+        postEv.kind = 'DealDamage';
+        affixVm.dispatchEvent(postEv, host);
+      }
+      if (wantRecv) {
+        postEv.kind = 'ReceiveDamage';
+        affixVm.dispatchEvent(postEv, host);
+      }
+      if (wantWasHit) {
+        postEv.kind = 'WasHit';
+        affixVm.dispatchEvent(postEv, host);
+      }
+      if (wantCrit) {
+        postEv.kind = 'CritHit';
+        affixVm.dispatchEvent(postEv, host);
+      }
+      if (useReusable) postEvInUse = false;
+    }
+    if (affixVm.isGuardAborted()) {
+      guardAborted = true;
+    }
+
+    // Thunder Overload reactive strike on positive hit damage (M3c)
+    const overloadStrike = resonance.consumeThunderOverloadOnDamage(
+      tgt.targetId,
+      route,
+      finalDmgRaw,
+      simClockF64[0]!,
+      false,
+    );
+    if (overloadStrike) {
+      settleResonanceStrike(overloadStrike);
+    }
+
+    return { skillLv, settled: true, lastHitOverride: hitOverride };
+    } finally {
+      if (needHitOverride) releaseHitOverride();
+    }
+  };
+
+  const affixHost: AffixRuntimeHost = {
+    get combatSec() {
+      return simClockF64[0]!;
+    },
+    get worldSec() {
+      return simClockF64[1]!;
+    },
+    buffs,
+    rng: affixRng,
+    getTeamRosterIds: () => rosterIds,
+    getFrontActorId: () => frontActorId,
+    getEnemyIds: () => enemyTargetIds,
+    getActorAttrs: (aid) => actors.get(aid)?.attrs ?? targets.get(aid)?.attrs ?? null,
+    getActorElementId: (aid) => elementIdToBloodType(actors.get(aid)?.shard.elementId),
+    getSilverCreatureBloodTypes: () => silverCreatureBloodTypes,
+    getActorPoise: (aid) => {
+      const t = targets.get(aid);
+      if (t) {
+        return { currentStun: t.poise.stunValue, maxStun: t.poise.maxStun };
+      }
+      return null;
+    },
+    getActorLevel: (aid) => {
+      const a = actors.get(aid);
+      if (a) return a.level;
+      const t = targets.get(aid);
+      if (t) return t.level;
+      return 1;
+    },
+    getActorSkillLevel: (aid, skillType) => {
+      const a = actors.get(aid);
+      return a ? resolveSkillLevelByType(a.skillLevels, skillType) : 1;
+    },
+    getActorRunningSkillId: (aid) => {
+      const sid = actors.get(aid)?.activeCast?.skillId;
+      return sid ? Number(sid) || 0 : 0;
+    },
+    getActorRunningSkillType: (aid) =>
+      actors.get(aid)?.activeCast?.action.primarySkillType ?? '',
+    isActorStunned: (aid) => targets.get(aid)?.stunned ?? false,
+    isActorInTransformation: (aid) => actors.get(aid)?.inTransformation ?? false,
+    getActorShieldValue: (aid) => {
+      const t = targets.get(aid);
+      if (t) {
+        let sum = 0;
+        for (const s of t.survival.teamShields) sum += s.remaining;
+        for (const s of t.survival.personalShields) sum += s.remaining;
+        return sum;
+      }
+      const a = actors.get(aid);
+      if (!a) return 0;
+      let sum = 0;
+      for (const s of a.survival.teamShields) sum += s.remaining;
+      for (const s of a.survival.personalShields) sum += s.remaining;
+      return sum;
+    },
+    getActorHp: (aid) => {
+      const t = targets.get(aid);
+      if (t) return t.survival.currentHp;
+      return actors.get(aid)?.survival.currentHp ?? 0;
+    },
+    applyBonusAttack: (causerId, targetId, attackId, skillLevel, dynFlat, dynScale) => {
+      const causer = actors.get(causerId);
+      if (!causer) return;
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClock.worldSec, causer.activeCast
+            ? localTimeToFrame(causer.activeCast.timeF64[0]!, causer.shard.fps)
+            : null, SIM_EVENT_KIND.BonusAttackApplied, causerId, {
+          attackId,
+          detail: `30035 target=${targetId} skillLv=${skillLevel}`,
+        });
+      }
+      settleAttackEvent({
+        actor: causer,
+        targetId,
+        attackId,
+        // 30035 ApplyAttack spawns an affix-origin attack (SkillID = 0, not the active cast's skillId),
+        // matching C++ and preventing self-retrigger recursion on SkillID-filtered 10001 triggers like 51001302.
+        skillId: '',
+        commandId: causer.activeCast?.commandId ?? 'affix_30035',
+        castId: causer.activeCast?.castId,
+        epoch: causer.activeCast?.epoch,
+        stateName: causer.activeCast?.stateDef.state,
+        localFrame: causer.activeCast
+          ? localTimeToFrame(causer.activeCast.timeF64[0]!, causer.shard.fps)
+          : 0,
+        skillLevelOverride: skillLevel,
+        dynamicFlatOverride: dynFlat,
+        dynamicScaleOverride: dynScale,
+        sourceKind: 'bonus_30035',
+        attackedCount: 0,
+        skillAttackCount: 0,
+      });
+    },
+    applyHeal: (causerId, targetId, amount) => {
+      if (amount <= 0) return;
+      const t = targets.get(targetId);
+      const a = !t ? actors.get(targetId) : undefined;
+      if (!t && !a) return;
+      const survival = t ? t.survival : a!.survival;
+      const missing = Math.max(0, survival.maxHp - survival.currentHp);
+      const eff = Math.min(amount, missing);
+      const ov = Math.max(0, amount - eff);
+      survival.currentHp += eff;
+      totalEffectiveHeal += eff;
+      totalOverheal += ov;
+      if (a) {
+        a.effectiveHealReceived += eff;
+        a.overhealReceived += ov;
+      }
+      affixVm.dispatchEvent(
+        { kind: 'ApplyHeal', sourceId: causerId, targetId, healValue: amount },
+        makeAffixHost(),
+      );
+      affixVm.dispatchEvent(
+        { kind: 'ReceiveHeal', sourceId: causerId, targetId, healValue: amount },
+        makeAffixHost(),
+      );
+    },
+    addShield: (_causerId, targetId, amount, isTeam) => {
+      if (amount <= 0) return;
+      const t = targets.get(targetId);
+      if (t) {
+        if (isTeam) {
+          t.survival.teamShields.push({ id: `affix_team_${seq}`, isTeamShield: true, remaining: amount, sourceKind: 'affix' });
+        } else {
+          t.survival.personalShields.push({ id: `affix_pers_${seq}`, isTeamShield: false, remaining: amount, sourceKind: 'affix' });
+        }
+        return;
+      }
+      const a = actors.get(targetId);
+      if (!a) return;
+      if (isTeam) {
+        playerTeamShields.push({ id: `affix_team_${seq}`, isTeamShield: true, remaining: amount, sourceKind: 'affix' });
+      } else {
+        a.survival.personalShields.push({ id: `affix_pers_${seq}`, isTeamShield: false, remaining: amount, sourceKind: 'affix' });
+      }
+    },
+    addEnergy: (aid, amount) => {
+      const a = actors.get(aid);
+      if (a) a.energy += amount;
+    },
+    addPermanentLiquid: (aid, amount) => {
+      const a = actors.get(aid);
+      if (a) a.permanentLiquid = Math.max(0, Math.min(a.shard.permanentLiquidMax, a.permanentLiquid + amount));
+    },
+    reduceSkillCooldown: (aid, skillOrType, amountSec) => {
+      const a = actors.get(aid);
+      if (!a || amountSec <= 0) return;
+      if (a.cooldowns.isOnCooldown(skillOrType)) a.cooldowns.reduce(skillOrType, amountSec);
+      else for (const action of a.shard.actions) {
+        if (action.primarySkillType === skillOrType || action.skillTypes?.includes(skillOrType))
+          for (const id of action.skillIds) a.cooldowns.reduce(id, amountSec);
+      }
+    },
+    modifySkillCooldownConfig: (aid, skillTypeOrId, mode, delta) => {
+      const a = actors.get(aid);
+      if (!a) return;
+      a.cooldowns.addCooldownModifier(skillTypeOrId, mode, delta);
+    },
+    applyAbnormalControl: (sourceId, targetId, controlType, durationSec) => {
+      const t = targets.get(targetId);
+      if (!t || !controlType || durationSec <= 0) return;
+      if (!t.activeControls) t.activeControls = new Map();
+      const prevRem = t.activeControls.get(controlType) ?? 0;
+      t.activeControls.set(controlType, Math.max(prevRem, durationSec));
+      if (!t.appliedControls) t.appliedControls = [];
+      t.appliedControls.push({
+        controlType,
+        startCombatMs: roundMs(simClock.combatSec),
+        durationSec,
+      });
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.AbnormalControlApplied, t.targetId, {
+          reasonCode: controlType,
+          detail: `src=${sourceId} control=${controlType} dur=${durationSec}s`,
+        });
+      }
+    },
+    applyTimeDilation: (aid, tdType, durSec) => {
+      if (durSec > 0) {
+        bus.applyActorDilation(aid, tdType as 4, durSec, 0.05);
+      }
+    },
+    onDepotModified: (aid, depotId, opType, delta, isSet) => {
+      const customizer = customizers.get(aid);
+      if (customizer?.onDepotOperation) {
+        const op = isSet ? 'Set' : delta >= 0 ? 'Regain' : 'Consume';
+        customizer.onDepotOperation(depotId, op, isSet ? delta : Math.abs(delta), opType !== 4);
+      }
+    },
+    onAffixEvent: recordEvent,
+    onAffixTrace: collectTrace
+      ? (tr) => {
+          pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.AffixTriggered, tr.ownerId, {
+            detail: `affix=${tr.affixId} atom=${tr.atomId} br=${tr.branchIndex} on=${tr.eventKind} ${tr.detail}`,
+          });
+        }
+      : undefined,
+  };
+  const makeAffixHost = (): AffixRuntimeHost => affixHost;
+  buffs.setDefaultCallbacks(buffCallbacks);
+
+  const applyExternalDepotOp = (
+    actor: ActorRuntime,
+    depotId: number,
+    op: string,
+    value: number,
+    isEnergy: boolean,
+  ): number => {
+    if (depotId === 10091002 && op === 'Consume' && isEnergy) {
+      teamResources['Depot10091002'] = Math.max(0, (teamResources['Depot10091002'] ?? 0) - value / 10);
+    }
+    const custVal = actor.customizer?.onDepotOperation?.(depotId, op, value, isEnergy);
+    if (custVal !== undefined) {
+      affixVm.notifyExternalDepotChange(
+        actor.characterId,
+        depotId,
+        isEnergy,
+        custVal,
+        makeAffixHost(),
+      );
+      return custVal;
+    }
+    const cur = affixVm.getDepotState(actor.characterId, depotId);
+    const oldVal = isEnergy ? cur.energy : cur.count;
+    let nextVal = oldVal;
+    if (op === 'Consume') nextVal = Math.max(0, oldVal - value);
+    else if (op === 'Regain' || op === 'RegainContinuous') nextVal = oldVal + value;
+    else if (op === 'Set') nextVal = Math.max(0, value);
+    else if (op === 'Reset') nextVal = 0;
+    affixVm.notifyExternalDepotChange(
+      actor.characterId,
+      depotId,
+      isEnergy,
+      nextVal,
+      makeAffixHost(),
+    );
+    return nextVal;
+  };
+
+  const spawnSummonInstance = (params: {
+    readonly actor: ActorRuntime;
+    readonly summonId: string;
+    readonly commandId: string;
+    readonly skillId: string;
+    readonly castId?: number;
+    readonly primaryTargetId: string;
+    readonly frame: number;
+    readonly subStep: number;
+    readonly worldSec: number;
+    readonly localFrame: number | null;
+    readonly damageIdOverride?: number;
+    readonly targetPolicyOverride?: TargetPolicy;
+    readonly cleaveCountOverride?: number;
+  }): ActiveSummonEntity | null => {
+    const baseDef = pack.core.summons?.[params.summonId];
+    const override = scenario.summonDefOverrides?.[params.summonId];
+    if (!baseDef && !override) return null;
+    const def: CoreSummonDef = override
+      ? {
+          id: params.summonId,
+          kind: baseDef?.kind ?? 'flyer',
+          spawnDelaySec: baseDef?.spawnDelaySec ?? 0,
+          lifeTimeSec: baseDef?.lifeTimeSec ?? 1,
+          intervalSec: baseDef?.intervalSec ?? 0,
+          maxHits: baseDef?.maxHits ?? 1,
+          maxActive: baseDef?.maxActive ?? 12,
+          replacePolicy: baseDef?.replacePolicy ?? 'replace_oldest',
+          attrMode: baseDef?.attrMode ?? 'live_owner',
+          affectedByOwnerHitStop: baseDef?.affectedByOwnerHitStop ?? false,
+          targetPolicy: baseDef?.targetPolicy ?? 'single',
+          cleaveCount: baseDef?.cleaveCount,
+          damageId: baseDef?.damageId,
+          onSpawnDamageId: baseDef?.onSpawnDamageId,
+          onSpawnDelaySec: baseDef?.onSpawnDelaySec,
+          onDespawnDamageId: baseDef?.onDespawnDamageId,
+          targetBuffId: baseDef?.targetBuffId,
+          isTraction: baseDef?.isTraction,
+          auraBuffId: baseDef?.auraBuffId,
+          ...override,
+        }
+      : baseDef!;
+
+    const ent = summonPool.spawn({
+      def,
+      ownerId: params.actor.characterId,
+      ownerAttrs: params.actor.attrs,
+      commandId: params.commandId,
+      skillId: params.skillId,
+      castId: params.castId,
+      primaryTargetId: params.primaryTargetId,
+      worldSec: params.worldSec,
+      damageIdOverride: params.damageIdOverride,
+      targetPolicyOverride: params.targetPolicyOverride,
+      cleaveCountOverride: params.cleaveCountOverride,
+      onReplaced: (evicted) => {
+        if (recordEvent()) {
+          pushEvent(params.frame, params.subStep, params.worldSec, params.localFrame, SIM_EVENT_KIND.SummonDespawn, evicted.ownerId, {
+            castId: evicted.castId,
+            skillId: evicted.skillId,
+            reasonCode: 'REPLACED',
+            detail: `inst=${evicted.instanceId} summon=${evicted.summonId} kind=${evicted.def.kind} hits=${evicted.hitsDone}`,
+          });
+        }
+      },
+    });
+    if (ent && recordEvent()) {
+      pushEvent(params.frame, params.subStep, params.worldSec, params.localFrame, SIM_EVENT_KIND.SummonSpawn, ent.ownerId, {
+        castId: ent.castId,
+        commandId: ent.commandId,
+        skillId: ent.skillId,
+        attackId: ent.damageId ?? undefined,
+        detail: `inst=${ent.instanceId} summon=${ent.summonId} kind=${ent.def.kind} life=${ent.def.lifeTimeSec}s mode=${ent.def.attrMode}`,
+      });
+    }
+    return ent;
+  };
+
+  const isActorTaskLayerEnabled = (
+    actor: ActorRuntime,
+    layerId: number | undefined,
+  ): boolean => {
+    if (layerId === undefined || layerId <= 0) return true;
+    const explicit = affixVm.getExplicitTaskLayer(actor.characterId, layerId);
+    const custOverride = actor.customizer?.isTaskLayerEnabled?.(layerId, explicit);
+    if (custOverride !== undefined) return custOverride;
+    return affixVm.isTaskLayerEnabled(actor.characterId, layerId);
+  };
+
+  const applyExternalBuff = (
+    sourceActor: ActorRuntime,
+    targetId: string,
+    buffId: number,
+    stacks: number = 1,
+    level: number = 1,
+    overrideDurationMs?: number,
+  ): boolean => {
+    if (buffId <= 0) return false;
+    reusableApplyBuffReq.targetId = targetId;
+    reusableApplyBuffReq.sourceId = sourceActor.characterId;
+    reusableApplyBuffReq.buffId = buffId;
+    reusableApplyBuffReq.level = level;
+    reusableApplyBuffReq.count = stacks;
+    reusableApplyBuffReq.overrideDurationMs = overrideDurationMs;
+    reusableApplyBuffReq.sourceAttrs = sourceActor.attrs;
+    reusableApplyBuffReq.targetAttrs = actors.get(targetId)?.attrs ?? targets.get(targetId)?.attrs ?? null;
+    reusableApplyBuffReq.combatSec = simClockF64[0]!;
+    reusableApplyBuffReq.callbacks = buffCallbacks;
+    const applied = buffs.applyBuff(reusableApplyBuffReq);
+    if (applied && affixVm.hasListeners('AcquireBuff')) {
+      affixVm.dispatchEvent(
+        { kind: 'AcquireBuff', sourceId: sourceActor.characterId, targetId, buffId },
+        makeAffixHost(),
+      );
+    }
+    return Boolean(applied);
+  };
+
+  const emitStandaloneCustomizerAttack = (
+    actor: ActorRuntime,
+    frame: number,
+    subStep: number,
+    worldSec: number,
+    attackId: number,
+    label: string,
+    targetIdOverride?: string,
+  ): void => {
+    const tid = targetIdOverride ?? enemyActorId;
+    curFrame = frame;
+    curSubStep = subStep;
+    simClock.worldSec = worldSec;
+    if (recordEvent()) {
+      pushEvent(frame, subStep, worldSec, null, SIM_EVENT_KIND.CustomizerAttack, actor.characterId, {
+        attackId,
+        detail: label,
+      });
+    }
+    const settled = settleAttackEvent({
+      actor,
+      targetId: tid,
+      attackId,
+      skillId: actor.activeCast?.skillId ?? '',
+      commandId: `customizer:${actor.characterId}:${label}`,
+      localFrame: 0,
+      sourceKind: 'customizer',
+      attackedCount: 0,
+      skillAttackCount: 0,
+    });
+    const atkDef = getAttackDef(attackId);
+    const enemyTgt = targets.get(tid);
+    if (atkDef && settled.settled && enemyTgt) {
+      applyTargetHitSideEffects(
+        actor,
+        enemyTgt,
+        atkDef,
+        settled.skillLv,
+        attackId,
+        frame,
+        subStep,
+        worldSec,
+        null,
+        settled.lastHitOverride,
+      );
+      const hitElem = atkDef.element ?? 'None';
+      if (anyHitListenerActors.length > 0) {
+        for (let oi = 0; oi < anyHitListenerActors.length; oi++) {
+          const other = anyHitListenerActors[oi]!;
+          other.customizer!.onAnyActorAttackHit!(
+            buildActorCustomizerContext(other, frame, subStep, worldSec, 0, other.activeCast),
+            actor.characterId,
+            attackId,
+            hitElem,
+          );
+        }
+      }
+    }
+  };
+
+  const forceSwitchFromActor = (
+    actor: ActorRuntime,
+    frame: number,
+    subStep: number,
+    worldSec: number,
+  ): void => {
+    if (rosterIds.length <= 1 || frontActorId !== actor.characterId) return;
+    const curIdx = rosterIds.indexOf(actor.characterId);
+    const nextId = rosterIds[(curIdx + 1) % rosterIds.length]!;
+    if (!nextId || nextId === frontActorId) return;
+    const prevId = frontActorId;
+    actor.coaxialFreeWindow = false;
+    if (actor.activeCast !== null) {
+      actor.inCoaxialOffField = true;
+    }
+    const nextActor = actors.get(nextId);
+    if (nextActor) {
+      nextActor.inCoaxialOffField = false;
+    }
+    frontActorId = nextId;
+    buffs.onCharacterSwitch(prevId, simClock.combatSec, buffCallbacks);
+    if (recordEvent()) {
+      pushEvent(frame, subStep, worldSec, null, SIM_EVENT_KIND.CharacterSwitch, frontActorId, {
+        detail: `${prevId} -> ${frontActorId} force_switch=true`,
+      });
+    }
+    affixVm.dispatchEvent(
+      { kind: 'CharacterStageChanged', sourceId: prevId, targetId: frontActorId, stageValue: 0 },
+      makeAffixHost(),
+    );
+    affixVm.dispatchEvent(
+      { kind: 'CharacterStageChanged', sourceId: prevId, targetId: frontActorId, stageValue: 1 },
+      makeAffixHost(),
+    );
+  };
+
+  interface MutableCustomizerCtx {
+    frameCounter: number;
+    readonly _f64: Float64Array;
+    readonly worldSec: number;
+    readonly subStepDt: number;
+    readonly actorId: string;
+    activeSkillId: string | null;
+    activeStateId: string | null;
+    castId: number | null;
+    trigger?: string;
+    inputReleased?: boolean;
+    isFront: boolean;
+    targetId: string;
+    readonly emitCustomizerAttack: (
+      attackId: number,
+      label: string,
+      targetIdOverride?: string,
+    ) => void;
+    readonly emitDepotEvent: (depotId: number, kind: 'count' | 'energy', newValue: number) => void;
+    readonly emitDepotEventFromF64: (
+      depotId: number,
+      isEnergy: boolean,
+      buf: Float64Array,
+      index: number,
+    ) => void;
+    readonly emitCustomizerEffect: (effectId: number, label: string) => void;
+    readonly spawnSummon: (summonId: string, damageIdOverride?: number) => void;
+    readonly applyBuff: (buffId: number, stacks?: number, overrideDurationMs?: number) => void;
+    readonly applyBuffToTarget: (
+      targetId: string,
+      buffId: number,
+      stacks?: number,
+      overrideDurationMs?: number,
+    ) => void;
+    readonly emitTriggerAffix: (triggerId: number) => void;
+    readonly forceSwitchNextAlly: () => void;
+    readonly hasAffix: (affixId: string) => boolean;
+    readonly isDepotStopRecovery: (depotId: number) => boolean;
+    readonly drainSelfHpPercent: (percent: number, minHp?: number) => number;
+    readonly addBlackboardValue: (key: string, delta: number) => number;
+    readonly hasActorTag: (tagId: number) => boolean;
+    readonly addActorTag: (tagId: number) => void;
+    readonly removeActorTag: (tagId: number) => void;
+    readonly getWatchedProperty: (propName: string, fallback: number) => number;
+    readonly requestStateTransition: (targetState: string) => boolean;
+    readonly detonateSummons: (summonId: string, minAgeSec?: number) => number;
+    readonly getTeamStamina: () => { readonly current: number; readonly max: number };
+    readonly modifyTeamStamina: (delta: number) => number;
+    readonly isTaskLayerEnabled: (layerId: number) => boolean;
+    readonly isInTransformation: () => boolean;
+    readonly setTransformationState: (active: boolean) => void;
+    readonly modifyDepot: (
+      depotId: number,
+      op: 'Consume' | 'Regain' | 'Set' | 'Reset',
+      value: number,
+      isEnergy?: boolean,
+    ) => number;
+    _subStep: number;
+    _activeCast: ActiveCast | null;
+    _useSubStepEmitAttack: boolean;
+    _hasStopRecovery: boolean;
+  }
+
+  let handleSummonDespawnFn: (
+    ent: ActiveSummonEntity,
+    reason: 'expired' | 'max_hits' | 'replaced' | 'detonated',
+    frame: number,
+    subStep: number,
+    worldSec: number,
+  ) => void = () => {};
+
+  let transitionActorStateFn: (
+    actor: ActorRuntime,
+    targetState: string,
+    frame: number,
+    subStep: number,
+    worldSec: number,
+    subDt: number,
+  ) => boolean = () => false;
+
+  const anyHitListenerActors = actorList.filter((a) => Boolean(a.customizer?.onAnyActorAttackHit));
+
+  const reusableStaminaView = { current: 0, max: maxTeamStamina };
+  const reusableCustomizerCtxByActor = new Map<string, MutableCustomizerCtx>();
+  for (let ai = 0; ai < actorList.length; ai++) {
+    const actor = actorList[ai]!;
+    const ctxF64 = new Float64Array(2); // [0]=worldSec, [1]=subStepDt
+    const ctx: MutableCustomizerCtx = {
+      frameCounter: 0,
+      _f64: ctxF64,
+      get worldSec() {
+        return ctxF64[0]!;
+      },
+      get subStepDt() {
+        return ctxF64[1]!;
+      },
+      actorId: actor.characterId,
+      activeSkillId: null,
+      activeStateId: null,
+      castId: null,
+      trigger: undefined,
+      isFront: actor.characterId === frontActorId,
+      targetId: enemyActorId,
+      _subStep: 0,
+      _activeCast: null,
+      _useSubStepEmitAttack: false,
+      _hasStopRecovery: false,
+      emitCustomizerAttack: (attackId, label, targetIdOverride) => {
+        if (ctx._useSubStepEmitAttack) {
+          hoistedSubStepEmitAttack(attackId, label);
+        } else {
+          if (ctx._activeCast && !allowsContact(ctx._activeCast, actor.shard.fps)) return;
+          emitStandaloneCustomizerAttack(
+            actor,
+            ctx.frameCounter,
+            ctx._subStep,
+            ctxF64[0]!,
+            attackId,
+            label,
+            targetIdOverride ?? ctx.targetId,
+          );
+        }
+      },
+      emitDepotEvent: (depotId, kind, newValue) => {
+        curFrame = ctx.frameCounter;
+        curSubStep = ctx._subStep;
+        simClockF64[1] = ctxF64[0]!;
+        affixVm.notifyExternalDepotChange(
+          actor.characterId,
+          depotId,
+          kind === 'energy',
+          newValue,
+          affixHost,
+        );
+      },
+      emitDepotEventFromF64: (depotId, isEnergy, buf, index) => {
+        curFrame = ctx.frameCounter;
+        curSubStep = ctx._subStep;
+        simClockF64[1] = ctxF64[0]!;
+        affixVm.notifyExternalDepotChange(
+          actor.characterId,
+          depotId,
+          isEnergy,
+          buf[index]!,
+          affixHost,
+        );
+      },
+      emitCustomizerEffect: (effectId, label) => {
+        if (recordEvent()) {
+          const ac = ctx._activeCast;
+          pushEvent(ctx.frameCounter, ctx._subStep, ctx.worldSec, ac
+              ? localTimeToFrame(ac.timeF64[0]!, actor.shard.fps)
+              : null, SIM_EVENT_KIND.CustomizerEffect, actor.characterId, {
+            castId: ac?.castId,
+            skillId: ac?.skillId,
+            detail: `ge=${effectId} ${label}`,
+          });
+        }
+      },
+      spawnSummon: (summonId, damageIdOverride) => {
+        const ac = ctx._activeCast;
+        if (ac && ac.contactPolicy !== CONTACT_POLICY.SummonOnly && !allowsContact(ac, actor.shard.fps)) return;
+        spawnSummonInstance({
+          actor,
+          summonId,
+          commandId: ac?.commandId ?? `customizer:${actor.characterId}`,
+          skillId: ac?.skillId ?? ctx.activeSkillId ?? '',
+          castId: ac?.castId,
+          primaryTargetId: ac?.targetId ?? enemyActorId,
+          frame: ctx.frameCounter,
+          subStep: ctx._subStep,
+          worldSec: ctx.worldSec,
+          localFrame: ac ? localTimeToFrame(ac.timeF64[0]!, actor.shard.fps) : null,
+          damageIdOverride,
+          targetPolicyOverride: ac?.targetPolicy,
+          cleaveCountOverride: ac?.cleaveCount,
+        });
+      },
+      applyBuff: (buffId, stacks = 1, overrideDurationMs) => {
+        curFrame = ctx.frameCounter;
+        curSubStep = ctx._subStep;
+        simClock.worldSec = ctx.worldSec;
+        applyExternalBuff(actor, actor.characterId, buffId, stacks, 1, overrideDurationMs);
+      },
+      applyBuffToTarget: (targetId, buffId, stacks = 1, overrideDurationMs) => {
+        curFrame = ctx.frameCounter;
+        curSubStep = ctx._subStep;
+        simClock.worldSec = ctx.worldSec;
+        applyExternalBuff(actor, targetId, buffId, stacks, 1, overrideDurationMs);
+      },
+      emitTriggerAffix: (triggerId) => {
+        curFrame = ctx.frameCounter;
+        curSubStep = ctx._subStep;
+        simClock.worldSec = ctx.worldSec;
+        const ac = ctx._activeCast;
+        affixVm.dispatchEvent(
+          {
+            kind: 'CustomTriggerAffix',
+            sourceId: actor.characterId,
+            targetId: ac?.targetId ?? ctx.targetId,
+            skillId: ac?.skillId ?? ctx.activeSkillId ?? '',
+            skillType: ac?.action.primarySkillType ?? '',
+            triggerId,
+          },
+          makeAffixHost(),
+        );
+      },
+      forceSwitchNextAlly: () => {
+        forceSwitchFromActor(actor, ctx.frameCounter, ctx._subStep, ctx.worldSec);
+      },
+      hasAffix: (affixId) => affixVm.hasActorAffix(actor.characterId, affixId),
+      isDepotStopRecovery: (depotId) => {
+        const ac = actor.activeCast;
+        if (!ac || !ac.stateMeta.hasStopRecoveryDepotOps) return false;
+        const dops = ac.stateDef.tier2Tasks!.depotOps!;
+        const f = Math.floor(ac.timeF64[0]! * ac.stateMeta.fps + 1e-6);
+        for (let i = 0; i < dops.length; i++) {
+          const d = dops[i]!;
+          if (d.op === 'StopRecovery' && d.depotId === depotId) {
+            const ef = d.endFrame ?? ac.stateDef.horizon;
+            if (f >= d.startFrame && f < ef) return true;
+          }
+        }
+        return false;
+      },
+      drainSelfHpPercent: (percent, minHp = 1.0) => {
+        const beforeHp = actor.survival.currentHp;
+        const drain = beforeHp * (percent / 100);
+        const nextHp = Math.max(minHp, beforeHp - drain);
+        const actualLoss = Math.max(0, beforeHp - nextHp);
+        actor.survival.currentHp = nextHp;
+        actor.actualHpLoss += actualLoss;
+        curFrame = ctx.frameCounter;
+        curSubStep = ctx._subStep;
+        simClock.worldSec = ctx.worldSec;
+        affixVm.dispatchEvent(
+          {
+            kind: 'AttributeChanged',
+            sourceId: actor.characterId,
+            targetId: actor.characterId,
+            attributeName: 'HP',
+            oldValue: beforeHp,
+            newValue: nextHp,
+          },
+          makeAffixHost(),
+        );
+        return actualLoss;
+      },
+      addBlackboardValue: (key, delta) => {
+        const prev = affixVm.getBlackboardValue(actor.characterId, key);
+        curFrame = ctx.frameCounter;
+        curSubStep = ctx._subStep;
+        simClock.worldSec = ctx.worldSec;
+        return affixVm.setBlackboardValueExternal(actor.characterId, key, prev + delta, makeAffixHost());
+      },
+      hasActorTag: (tagId) => actor.tags.has(tagId),
+      addActorTag: (tagId) => {
+        actor.tags.add(tagId);
+      },
+      removeActorTag: (tagId) => {
+        actor.tags.delete(tagId);
+      },
+      getWatchedProperty: (propName, fallback) =>
+        affixVm.getWatchedPropertyNumber(actor.characterId, propName, fallback),
+      requestStateTransition: (targetState) =>
+        transitionActorStateFn(
+          actor,
+          targetState,
+          ctx.frameCounter,
+          ctx._subStep,
+          ctx.worldSec,
+          ctx.subStepDt,
+        ),
+      detonateSummons: (summonId, minAgeSec = 0) =>
+        summonPool.detonateMatching(
+          (ent) =>
+            ent.ownerId === actor.characterId &&
+            ent.summonId === summonId &&
+            ent.ageSec + 1e-6 >= minAgeSec,
+          (ent, reason) =>
+            handleSummonDespawnFn(ent, reason, ctx.frameCounter, ctx._subStep, ctx.worldSec),
+        ),
+      getTeamStamina: () => {
+        reusableStaminaView.current = teamResources['TeamStamina'] ?? 0;
+        reusableStaminaView.max = maxTeamStamina;
+        return reusableStaminaView;
+      },
+      modifyTeamStamina: (delta) => {
+        const before = teamResources['TeamStamina'] ?? 0;
+        const after = Math.max(0, Math.min(maxTeamStamina, before + delta));
+        teamResources['TeamStamina'] = after;
+        if (Math.abs(after - before) > 1e-9) {
+          curFrame = ctx.frameCounter;
+          curSubStep = ctx._subStep;
+          simClock.worldSec = ctx.worldSec;
+          affixVm.dispatchEvent(
+            {
+              kind: 'TeamStaminaChanged',
+              sourceId: actor.characterId,
+              oldValue: before,
+              newValue: after,
+            },
+            makeAffixHost(),
+          );
+        }
+        return after;
+      },
+      isTaskLayerEnabled: (layerId) => isActorTaskLayerEnabled(actor, layerId),
+      isInTransformation: () => actor.inTransformation,
+      setTransformationState: (active) => {
+        if (actor.inTransformation === active) return;
+        actor.inTransformation = active;
+        curFrame = ctx.frameCounter;
+        curSubStep = ctx._subStep;
+        simClock.worldSec = ctx.worldSec;
+        affixVm.dispatchEvent(
+          {
+            kind: active ? 'InTransformation' : 'OutTransformation',
+            sourceId: actor.characterId,
+            targetId: actor.characterId,
+          },
+          makeAffixHost(),
+        );
+      },
+      modifyDepot: (depotId, op, value, isEnergy = false) =>
+        applyExternalDepotOp(actor, depotId, op, value, isEnergy),
+    };
+    reusableCustomizerCtxByActor.set(actor.characterId, ctx);
+    actor.customizerCtx = ctx;
+  }
+
+  const buildActorCustomizerContext = (
+    actor: ActorRuntime,
+    frame: number,
+    subStep: number,
+    worldSec: number,
+    subStepDt: number,
+    activeCast: ActiveCast | null,
+    useSubStepEmitAttack: boolean = false,
+  ): CustomizerHookContext => {
+    const ctx = actor.customizerCtx as MutableCustomizerCtx;
+    ctx.frameCounter = frame;
+    ctx._f64[0] = worldSec;
+    ctx._f64[1] = subStepDt;
+    ctx._useSubStepEmitAttack = useSubStepEmitAttack;
+    ctx.activeSkillId = activeCast?.skillId ?? null;
+    ctx.activeStateId = activeCast?.stateDef.state ?? null;
+    ctx.castId = activeCast?.castId ?? null;
+    ctx.trigger = activeCast?.trigger;
+    ctx.isFront = actor.characterId === frontActorId;
+    ctx.targetId = activeCast?.targetId ?? enemyActorId;
+    ctx._subStep = subStep;
+    ctx.inputReleased = activeCast?.released;
+    ctx._activeCast = activeCast;
+    ctx._hasStopRecovery = activeCast !== null && activeCast.stateMeta.hasStopRecoveryDepotOps;
+    return ctx;
+  };
+
+  // Apply initial buffs (if configured) and fire 10000 Once triggers at t=0
+  const runInitialTriggers = (): void => {
+    if (scenario.initialBuffs) {
+      for (const ib of scenario.initialBuffs) {
+        buffs.applyBuff({
+          targetId: ib.targetId,
+          sourceId: ib.sourceId,
+          buffId: ib.buffId,
+          level: ib.level ?? 1,
+          count: ib.stacks ?? 1,
+          overrideDurationMs: ib.overrideDurationMs,
+          defOverride: ib.defOverride,
+          sourceAttrs: actors.get(ib.sourceId)?.attrs ?? null,
+          targetAttrs: actors.get(ib.targetId)?.attrs ?? null,
+          combatSec: 0,
+          callbacks: buffCallbacks,
+        });
+      }
+    }
+    affixVm.dispatchEvent({ kind: 'Once' }, makeAffixHost());
+  };
+  // Initial triggers run inside the same guard boundary as the frame loop.
+
+  const applyTargetHitSideEffects = (
+    actor: ActorRuntime,
+    hitTarget: TargetRuntime,
+    atkDef: AttackDef,
+    skillLv: number,
+    attackId: number,
+    frame: number,
+    subStep: number,
+    worldSec: number,
+    localFrame: number | null,
+    hitOverride?: ActiveHitSnapshotOverride,
+  ): void => {
+    // Check Boss dynamic lockStun window on primary enemy (e.g. Redback Spider / Rex Superintendent)
+    const activeEnemyPoise =
+      hitTarget.targetId === enemyActorId ? enemyRunner?.getActivePoiseState() : undefined;
+    const stunLocked = Boolean(activeEnemyPoise?.isStunLocked);
+
+    // P4: Enemy dual-channel poise/stun (Stun_Hit + Stun_Ailments) & weak extension
+    const enteredWeak = hitTarget.poise.onHitFast(
+      stunLocked ? 0 : atkDef.stunHit,
+      stunLocked ? 0 : atkDef.stunAilments,
+      atkDef.stagger,
+      atkDef.weakIncreaseMs,
+      worldSec * 1000,
+    );
+    hitTarget.stunned = hitTarget.poise.stunned;
+    if (enteredWeak) {
+      if (recordEvent()) {
+        pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.EnemyWeakEnter, hitTarget.targetId, {
+          attackId,
+          detail: `stun=${hitTarget.poise.stunValue}/${hitTarget.poise.maxStun} weakMs=${hitTarget.poise.stunTimeMs}`,
+        });
+      }
+      affixVm.dispatchEvent(
+        { kind: 'ApplyStun', sourceId: actor.characterId, targetId: hitTarget.targetId },
+        makeAffixHost(),
+      );
+      affixVm.dispatchEvent(
+        { kind: 'BeStunned', sourceId: actor.characterId, targetId: hitTarget.targetId },
+        makeAffixHost(),
+      );
+      affixVm.dispatchEvent(
+        { kind: 'StunWeakSwitch', sourceId: actor.characterId, targetId: hitTarget.targetId, newValue: 1 },
+        makeAffixHost(),
+      );
+    }
+
+    // P4: Monster counterattack bar accumulation (MonsterCounterattackAudit.md 0xA319090 + 0x9AC8A24)
+    if (hitTarget.counterattack.max > 0.0001) {
+      const atk252Bp = actor.attrs.getRateBp('Counterattack_Add_Rate');
+      const def253Bp = scenario.enemy.counterattackAttr253Bp ?? 0;
+      const actualCounter = computeActualCounterattackAdd(
+        atkDef.counterAdd,
+        atk252Bp,
+        def253Bp,
+        1,
+      );
+      hitTarget.counterattack.onHitFast(actualCounter);
+    }
+
+    // M3c: Multiplayer Mixed Resonance Gauge Ledger + Weighted Snapshot + 7-Element Procs + R05 Overflow
+    if (isResonanceElement(atkDef.element) && atkDef.elementByLevel.length > 0) {
+      const eIdx = Math.min(Math.max(0, skillLv - 1), atkDef.elementByLevel.length - 1);
+      const baseElemGain = atkDef.elementByLevel[eIdx] ?? 0;
+      const atkRoute = normalizeDamageRoute(hitOverride?.routeOverride ?? atkDef.route);
+      const effBp =
+        actor.attrs.getRateBp('ATK_AbnElemAccumEfficiency') +
+        (hitOverride?.attackerBpDelta['ATK_AbnElemAccumEfficiency'] ?? 0);
+      const resSkillKeys = getSkillAttrKeys(atkDef.skillType);
+      const skillGainBonus =
+        resSkillKeys !== null && resSkillKeys.scaleAmp
+          ? (actor.attrs.getRateBp(resSkillKeys.scaleAmp) +
+              (hitOverride?.attackerBpDelta[resSkillKeys.scaleAmp] ?? 0)) /
+            10_000
+          : 0;
+      const catalystBp = hitTarget.attrs.getRateBp('DEF_Pursue_Catalyst');
+      const stunAccumRate = catalystBp > 0 ? catalystBp / 10_000 : hitTarget.stunAccumRate;
+      const gain = computeResonanceGainFast(
+        atkRoute,
+        baseElemGain,
+        effBp,
+        hitTarget.stunned,
+        stunAccumRate,
+        skillGainBonus,
+      );
+      if (gain > 0 && hitTarget.abnormalThreshold > 0) {
+        const el = atkDef.element;
+        const elemKeys = getElemAttrKeys(el);
+        const elemDmgAddBp =
+          actor.attrs.getRateBp('ATK_Damage_Add_Rate') +
+          (hitOverride?.attackerBpDelta['ATK_Damage_Add_Rate'] ?? 0) +
+          (elemKeys
+            ? actor.attrs.getRateBp(elemKeys.dmgAdd) + (hitOverride?.attackerBpDelta[elemKeys.dmgAdd] ?? 0)
+            : 0);
+        const deepenBp =
+          actor.attrs.getRateBp('ATK_Damage_Extra_Rate') +
+          (hitOverride?.attackerBpDelta['ATK_Damage_Extra_Rate'] ?? 0) +
+          (elemKeys
+            ? actor.attrs.getRateBp(elemKeys.deepen) + (hitOverride?.attackerBpDelta[elemKeys.deepen] ?? 0)
+            : 0);
+        const elemPenBp = elemKeys
+          ? actor.attrs.getRateBp(elemKeys.pen) + (hitOverride?.attackerBpDelta[elemKeys.pen] ?? 0)
+          : 0;
+        const resPenBp =
+          actor.attrs.getRateBp('ATK_ElementDamage_Spec') +
+          (hitOverride?.attackerBpDelta['ATK_ElementDamage_Spec'] ?? 0);
+        const finalAddBp =
+          actor.attrs.getRateBp('ATK_FinalDamage_Add_Rate') +
+          (hitOverride?.attackerBpDelta['ATK_FinalDamage_Add_Rate'] ?? 0);
+        const finalFlatAdd =
+          actor.attrs.getRateBp('ATK_FinalDamage_Add_Value') +
+          (hitOverride?.attackerBpDelta['ATK_FinalDamage_Add_Value'] ?? 0);
+        const snap: ResonanceContributionSnapshot = {
+          actorId: actor.characterId,
+          attackerLevel: actor.level,
+          atk:
+            actor.attrs.getCombatFloat('ATK') + (hitOverride?.attackerFlatDelta['ATK'] ?? 0),
+          dmgAddRatio: elemDmgAddBp / 10_000,
+          deepenAddRatio: deepenBp / 10_000,
+          elemPenRatio: elemPenBp / 10_000,
+          resPenRatio: resPenBp / 10_000,
+          finalDmgAddRatio: finalAddBp / 10_000,
+          finalFlatAdd,
+          resCritRateBp:
+            actor.attrs.getRateBp('ATK_Abn_CriticalChance') +
+            (hitOverride?.attackerBpDelta['ATK_Abn_CriticalChance'] ?? 0),
+          resCritAmpBp:
+            actor.attrs.getRateBp('ATK_Abn_CriticalDamage') +
+            (hitOverride?.attackerBpDelta['ATK_Abn_CriticalDamage'] ?? 0),
+        };
+        reusableInjectReq.targetId = hitTarget.targetId;
+        reusableInjectReq.element = el;
+        reusableInjectReq.gain = gain;
+        reusableInjectReq.snapshot = snap;
+        reusableInjectReq.combatSec = simClockF64[0]!;
+        reusableInjectReq.worldSec = worldSec;
+        const triggered = resonance.injectGauge(reusableInjectReq);
+        for (let pi = 0; pi < triggered.length; pi++) {
+          const item = triggered[pi]!;
+          const p = item.proc;
+          if (recordEvent()) {
+            pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.AbnormalFinalState, p.ownerId, {
+              attackId,
+              reasonCode: p.overflowPolicy,
+              detail: `proc=#${p.procId} elem=${p.element} tgt=${p.targetId} owner=${p.ownerId} trigger=${p.triggerActorId} top=${p.topContributorId} atk=${p.blended.atk.toFixed(2)} devour=${p.devouredGauge} overflow=${p.overflowCarryoverAmount}`,
+            });
+          }
+          affixVm.dispatchEvent(
+            {
+              kind: 'AbnormalEnterFinalState',
+              sourceId: p.ownerId,
+              targetId: p.targetId,
+              element: p.element,
+              damageId: attackId,
+            },
+            makeAffixHost(),
+          );
+          for (let si = 0; si < item.immediateStrikes.length; si++) {
+            settleResonanceStrike(item.immediateStrikes[si]!);
+          }
+        }
+      }
+    }
+  };
+
+  const applyHitContact = (
+    actor: ActorRuntime,
+    cast: ActiveCast,
+    frame: number,
+    subStep: number,
+    worldSec: number,
+    attackId: number,
+    ledgerKey: string,
+    detail: string,
+    sourceKind: 'direct' | 'customizer' = 'direct',
+    targetBuffId?: number,
+    causerBuffId?: number,
+  ): void => {
+    const resolvedTargets = resolveHitTargets(
+      cast.targetPolicy,
+      cast.targetId,
+      enemyTargetIds,
+      cast.cleaveCount,
+    );
+    const localFrame = localTimeToFrame(cast.timeF64[0]!, actor.shard.fps);
+    const atkDef = getAttackDef(attackId);
+    let anyHitApplied = false;
+
+    const singleTargetDirect = resolvedTargets.length === 1 && sourceKind === 'direct' && ledgerKey === '';
+    for (let ti = 0; ti < resolvedTargets.length; ti++) {
+      const targetId = resolvedTargets[ti]!;
+      if (!singleTargetDirect) {
+        if (cast.hitLedger === null) cast.hitLedger = new Set();
+        const perTargetKey = `${ledgerKey}:tgt:${targetId}`;
+        if (cast.hitLedger.has(perTargetKey)) continue;
+        cast.hitLedger.add(perTargetKey);
+      }
+      anyHitApplied = true;
+      curFrame = frame;
+      curSubStep = subStep;
+      simClockF64[1] = worldSec;
+
+      let prevAttacked: number;
+      if (targetList.length === 1 && targetId === enemyActorId) {
+        prevAttacked = cast.primaryAttackedCount;
+        cast.primaryAttackedCount = prevAttacked + 1;
+      } else {
+        if (cast.attackedCountByTarget === null) cast.attackedCountByTarget = new Map();
+        prevAttacked = cast.attackedCountByTarget.get(targetId) ?? 0;
+        cast.attackedCountByTarget.set(targetId, prevAttacked + 1);
+      }
+      const prevSkillAtk = cast.skillAttackCount;
+      cast.skillAttackCount = prevSkillAtk + 1;
+
+      if (recordEvent()) {
+        pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.HitContact, actor.characterId, {
+          castId: cast.castId,
+          epoch: cast.epoch,
+          commandId: cast.commandId,
+          skillId: cast.skillId,
+          state: cast.stateDef.state,
+          attackId,
+          detail,
+        });
+      }
+
+      const settled = settleAttackEvent({
+        actor,
+        targetId,
+        attackId,
+        skillId: cast.skillId,
+        commandId: cast.commandId,
+        castId: cast.castId,
+        epoch: cast.epoch,
+        stateName: cast.stateDef.state,
+        localFrame,
+        sourceKind,
+        attackedCount: prevAttacked + ti,
+        skillAttackCount: prevSkillAtk,
+        manualCrit: commandsById.get(cast.commandId)?.critHits?.[prevSkillAtk],
+      });
+
+      const hitTarget = targets.get(targetId);
+      if (atkDef && settled.settled && hitTarget) {
+        // One resource grant per contact, independent of the number of cleave targets.
+        if (ti === 0 && atkDef.route !== 'Heal') {
+          actor.energy += Math.max(0, atkDef.energyAmount - prevSkillAtk * atkDef.energyReduce);
+          if (atkDef.hitLiquid > 0) {
+            const rawLiq = atkDef.hitLiquid;
+            const absorbBp = actor.attrs.getRateBp('Liquid_AbsorbRate');
+            const absorbMult = absorbBp > 0 ? absorbBp / 10_000 : 1.0;
+            const frontLiq = trunc4(rawLiq * absorbMult);
+            actor.permanentLiquid = Math.min(
+              actor.shard.permanentLiquidMax,
+              actor.permanentLiquid + frontLiq,
+            );
+            // Guide §6.2: each living off-field teammate independently gains 50% of RAW hitLiquid
+            // (not scaled by Liquid_AbsorbRate and not split across teammates).
+            if (actorList.length > 1) {
+              const offFieldLiq = trunc4(rawLiq * 0.5);
+              for (let ai = 0; ai < actorList.length; ai++) {
+                const mate = actorList[ai]!;
+                if (mate === actor || mate.survival.currentHp <= 0) continue;
+                mate.permanentLiquid = Math.min(
+                  mate.shard.permanentLiquidMax,
+                  mate.permanentLiquid + offFieldLiq,
+                );
+              }
+            }
+          }
+        }
+        applyTargetHitSideEffects(
+          actor,
+          hitTarget,
+          atkDef,
+          settled.skillLv,
+          attackId,
+          frame,
+          subStep,
+          worldSec,
+          localFrame,
+          settled.lastHitOverride,
+        );
+      }
+      if (targetBuffId && targetBuffId > 0) {
+        applyExternalBuff(actor, targetId, targetBuffId, 1, settled.skillLv);
+      }
+      if (atkDef?.hitStopTarget && atkDef.hitStopTarget.durationSec > 0) {
+        const curveKeys = atkDef.hitStopTarget.curve
+          ? timeDilationCurveMap.get(atkDef.hitStopTarget.curve)
+          : undefined;
+        bus.applyActorHitStop(
+          targetId,
+          atkDef.hitStopTarget.durationSec,
+          curveKeys ?? 0.05,
+          TIME_DILATION_TYPE.PauseFrame,
+        );
+      }
+    }
+
+    if (!anyHitApplied) return;
+
+    if (causerBuffId && causerBuffId > 0) {
+      applyExternalBuff(actor, actor.characterId, causerBuffId, 1, 1);
+    }
+
+    if (atkDef?.hitStopSelf && atkDef.hitStopSelf.durationSec > 0) {
+      const curveKeys = atkDef.hitStopSelf.curve
+        ? timeDilationCurveMap.get(atkDef.hitStopSelf.curve)
+        : undefined;
+      const applied = bus.applyActorHitStop(
+        actor.characterId,
+        atkDef.hitStopSelf.durationSec,
+        curveKeys ?? 0.05,
+        TIME_DILATION_TYPE.PauseFrame,
+      );
+      if (applied) {
+        hitStopCount += 1;
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.HitStopApplied, actor.characterId, {
+            castId: cast.castId,
+            attackId,
+            hitStopMs: atkDef.hitStopSelf.durationSec * 1000,
+            detail: `self PauseFrame ${atkDef.hitStopSelf.durationSec}s (${atkDef.hitStopSelf.curve ?? 'const'})`,
+          });
+        }
+      }
+    }
+
+    const customizer = customizers.get(actor.characterId);
+    customizer?.onAttackHit?.(
+      buildActorCustomizerContext(actor, frame, subStep, worldSec, 0, cast),
+      attackId,
+    );
+    if (anyHitListenerActors.length > 0) {
+      const hitElem = atkDef?.element ?? 'None';
+      for (let oi = 0; oi < anyHitListenerActors.length; oi++) {
+        const other = anyHitListenerActors[oi]!;
+        other.customizer!.onAnyActorAttackHit!(
+          buildActorCustomizerContext(other, frame, subStep, worldSec, 0, other.activeCast),
+          actor.characterId,
+          attackId,
+          hitElem,
+        );
+      }
+    }
+  };
+
+  handleSummonDespawnFn = (ent, reason, frame, subStep, worldSec) => {
+    if (
+      (reason === 'expired' || reason === 'max_hits' || reason === 'detonated') &&
+      ent.def.onDespawnDamageId &&
+      ent.def.onDespawnDamageId > 0
+    ) {
+      const owner = actors.get(ent.ownerId);
+      const despawnAtkId = ent.def.onDespawnDamageId;
+      const atkDef = getAttackDef(despawnAtkId);
+      if (owner && atkDef) {
+        const hitTargets = resolveHitTargets(
+          ent.targetPolicyOverride ?? ent.def.targetPolicy,
+          ent.primaryTargetId,
+          enemyTargetIds,
+          ent.cleaveCountOverride ?? ent.def.cleaveCount,
+        );
+        curFrame = frame;
+        curSubStep = subStep;
+        simClock.worldSec = worldSec;
+        for (let ti = 0; ti < hitTargets.length; ti++) {
+          const tid = hitTargets[ti]!;
+          const settled = settleAttackEvent({
+            actor: owner,
+            targetId: tid,
+            attackId: despawnAtkId,
+            skillId: ent.skillId,
+            commandId: ent.commandId,
+            castId: ent.castId,
+            localFrame: 0,
+            attrsOverride: ent.snapshotAttrs ?? undefined,
+            sourceKind: 'summon',
+            attackedCount: ti,
+            skillAttackCount: ent.hitsDone,
+          });
+          const enemyTgt = targets.get(tid);
+          if (settled.settled && enemyTgt) {
+            applyTargetHitSideEffects(
+              owner,
+              enemyTgt,
+              atkDef,
+              settled.skillLv,
+              despawnAtkId,
+              frame,
+              subStep,
+              worldSec,
+              null,
+              settled.lastHitOverride,
+            );
+          }
+        }
+        // Notify owner on natural/expired despawn explosions (detonation already accounted by caller)
+        if (reason !== 'detonated') {
+          owner.customizer?.onAnyActorAttackHit?.(
+            buildActorCustomizerContext(owner, frame, subStep, worldSec, 0, owner.activeCast),
+            owner.characterId,
+            despawnAtkId,
+            atkDef.element ?? 'None',
+          );
+        }
+      }
+    }
+    if (recordEvent()) {
+      pushEvent(frame, subStep, worldSec, null, SIM_EVENT_KIND.SummonDespawn, ent.ownerId, {
+        castId: ent.castId,
+        commandId: ent.commandId,
+        skillId: ent.skillId,
+        attackId: ent.def.onDespawnDamageId,
+        reasonCode: reason.toUpperCase(),
+        detail: `inst=${ent.instanceId} summon=${ent.summonId} kind=${ent.def.kind} hits=${ent.hitsDone}`,
+      });
+    }
+  };
+
+  transitionActorStateFn = (actor, targetState, frame, subStep, worldSec, subDt) => {
+    const cast = actor.activeCast;
+    if (!cast) return false;
+    const shardIdx = getShardLookupIndex(actor.shard);
+    const nextState =
+      shardIdx.stateByActionAndName.get(cast.action.slug)?.get(targetState) ??
+      cast.action.states.find((st) => st.state === targetState);
+    if (!nextState) return false;
+    clearCastUltimateHandles(cast, actor.characterId, frame, subStep, worldSec);
+    const prevName = cast.stateDef.state;
+    cast.epoch += 1;
+    cast.stateDef = nextState;
+    cast.stateMeta = shardIdx.stateMeta.get(nextState) ?? buildStateFastMeta(nextState, actor.shard.fps);
+    cast.timeF64[0] = subDt > 0 ? subDt : 0;
+    cast.timeF64[1] = -1;
+    cast.justEnteredThisSubStep = true;
+    const nextTasks = buildStateTasks(nextState, actor.shard.fps);
+    cast.tasks = nextTasks;
+    cast.pendingTasks = nextTasks.length;
+    cast.tier2FiredMask = 0;
+    if (recordEvent()) {
+      pushEvent(frame, subStep, worldSec, localTimeToFrame(cast.timeF64[0]!, actor.shard.fps), SIM_EVENT_KIND.StateTransition, actor.characterId, {
+        castId: cast.castId,
+        epoch: cast.epoch,
+        commandId: cast.commandId,
+        skillId: cast.skillId,
+        state: nextState.state,
+        detail: `${prevName} -> ${nextState.state}`,
+      });
+    }
+    actor.customizer?.onSkillStateEnter?.(
+      buildActorCustomizerContext(actor, frame, subStep, worldSec, subDt, cast),
+      nextState.state,
+    );
+    return true;
+  };
+
+  const clearCastUltimateHandles = (
+    cast: ActiveCast,
+    actorId: string,
+    frame: number,
+    subStep: number,
+    worldSec: number,
+  ): void => {
+    if (!cast.activeUltHandles || cast.activeUltHandles.size === 0) return;
+    for (const h of cast.activeUltHandles) {
+      bus.clearUltimateSpec(h);
+      if (recordEvent()) {
+        pushEvent(frame, subStep, worldSec, localTimeToFrame(cast.timeF64[0]!, 60), SIM_EVENT_KIND.UltimateTimeStopEnd, actorId, {
+          castId: cast.castId,
+          skillId: cast.skillId,
+          detail: `handle=${h}`,
+        });
+      }
+    }
+    cast.activeUltHandles.clear();
+  };
+
+  const exitActiveCast = (
+    actor: ActorRuntime,
+    frame: number,
+    subStep: number,
+    worldSec: number,
+    reason: string,
+  ): void => {
+    const prev = actor.activeCast;
+    if (!prev) return;
+    clearCastUltimateHandles(prev, actor.characterId, frame, subStep, worldSec);
+    prev.epoch += 1;
+    const localFrame = localTimeToFrame(prev.timeF64[0]!, actor.shard.fps);
+    const customizer = customizers.get(actor.characterId);
+    customizer?.onSkillCastExit?.(
+      buildActorCustomizerContext(actor, frame, subStep, worldSec, 0, prev),
+      prev.skillId,
+    );
+    if (recordEvent()) {
+      pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.CastExit, actor.characterId, {
+        castId: prev.castId,
+        epoch: prev.epoch,
+        commandId: prev.commandId,
+        skillId: prev.skillId,
+        state: prev.stateDef.state,
+        detail: reason,
+      });
+    }
+    if (worldSec > lastActivityWorldSec) lastActivityWorldSec = worldSec;
+    actor.activeCast = null;
+    actor.inCoaxialOffField = false;
+    curFrame = frame;
+    curSubStep = subStep;
+    simClockF64[1] = worldSec;
+    if (affixVm.hasListeners('CloseSkill')) {
+      affixVm.dispatchEvent(
+        {
+          kind: 'CloseSkill',
+          sourceId: actor.characterId,
+          skillId: prev.skillId,
+          skillType: prev.action.primarySkillType,
+        },
+        makeAffixHost(),
+      );
+    }
+  };
+
+  const tryDispatchCommand = (
+    cmd: ScenarioCommand,
+    actor: ActorRuntime,
+    frame: number,
+    subStep: number,
+    worldSec: number,
+    subStepDt: number,
+  ): void => {
+    lastCommand = cmd.id;
+    dispatchedCommands.add(cmd.id);
+    const isFront = actor.characterId === frontActorId;
+    const allowOffFieldStart =
+      cmd.kind !== 'move' && Boolean(actor.customizer?.canStartSkillOffField?.(cmd.skillId));
+    const activeCastNow = actor.activeCast;
+    let active: {
+      readonly activeSkillId: string;
+      readonly activeState: CharacterActionState;
+      readonly localFrame: number;
+    } | null = null;
+    if (activeCastNow !== null) {
+      reusableGateActive.activeSkillId = activeCastNow.skillId;
+      reusableGateActive.activeState = activeCastNow.stateDef;
+      reusableGateActive.localFrame = localTimeToFrame(activeCastNow.timeF64[0]!, actor.shard.fps);
+      active = reusableGateActive;
+    }
+
+    if (cmd.kind === 'move') {
+      const moveGate = evaluateMoveCancelGate(active, isFront);
+      if (!moveGate.passed) {
+        rejectedCommands += 1;
+        setCmdOutcome(cmd.id, 'rejected', frame, roundMs(worldSec), active?.localFrame ?? null, null, moveGate.code, moveGate.detail);
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, active?.localFrame ?? null, SIM_EVENT_KIND.CommandRejected, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            reasonCode: moveGate.code ?? undefined,
+            detail: moveGate.detail,
+          });
+        }
+        return;
+      }
+      acceptedCommands += 1;
+      if (worldSec > lastActivityWorldSec) lastActivityWorldSec = worldSec;
+      if (actor.activeCast) {
+        exitActiveCast(actor, frame, subStep, worldSec, `cancelled_by_move:${cmd.id}`);
+      }
+      setCmdOutcome(cmd.id, 'accepted', frame, roundMs(worldSec), active?.localFrame ?? null, null, null, moveGate.detail);
+      if (recordEvent()) {
+        pushEvent(frame, subStep, worldSec, active?.localFrame ?? null, SIM_EVENT_KIND.MoveCancelAccepted, actor.characterId, {
+          commandId: cmd.id,
+          detail: moveGate.detail,
+        });
+      }
+      return;
+    }
+
+    if (!isFront && !allowOffFieldStart) {
+      const offFieldDetail = `actor ${actor.characterId} is off-field (front=${frontActorId}) and cannot start skill ${cmd.skillId}`;
+      rejectedCommands += 1;
+      if (!skipOutcomeRecords) {
+        setCmdOutcome(
+          cmd.id,
+          'rejected',
+          frame,
+          roundMs(worldSec),
+          active?.localFrame ?? null,
+          null,
+          GATE_REJECTION.OffFieldNotFront,
+          offFieldDetail,
+        );
+      }
+      if (recordEvent()) {
+        pushEvent(frame, subStep, worldSec, active?.localFrame ?? null, SIM_EVENT_KIND.CommandRejected, actor.characterId, {
+          commandId: cmd.id,
+          skillId: cmd.skillId,
+          reasonCode: GATE_REJECTION.OffFieldNotFront,
+          detail: offFieldDetail,
+        });
+      }
+      return;
+    }
+
+    const cmdDef = selectCommandDef(actor.shard, cmd.skillId, cmd.trigger, active?.activeState);
+    if (cmdDef) {
+      actor.customizer?.onCommandInput?.(
+        buildActorCustomizerContext(actor, frame, subStep, worldSec, subStepDt, actor.activeCast),
+        cmdDef.key,
+        cmdDef.trigger || cmd.trigger || 'Pressed',
+      );
+    }
+    if (!cmdDef) {
+      rejectedCommands += 1;
+      setCmdOutcome(cmd.id, 'rejected', frame, roundMs(worldSec), active?.localFrame ?? null, null, GATE_REJECTION.UnknownCommand, `No command definition for skill ${cmd.skillId}`);
+      if (recordEvent()) {
+        pushEvent(frame, subStep, worldSec, active?.localFrame ?? null, SIM_EVENT_KIND.CommandRejected, actor.characterId, {
+          commandId: cmd.id,
+          skillId: cmd.skillId,
+          reasonCode: GATE_REJECTION.UnknownCommand,
+          detail: `No command definition for skill ${cmd.skillId}`,
+        });
+      }
+      return;
+    }
+
+    const gate = evaluateSkillAdmissionGate({
+      command: cmdDef,
+      actorSpace: actor.space,
+      actorTags: actor.tags,
+      teamResources,
+      cooldowns: actor.cooldowns,
+      protectState: actor.protect,
+      active,
+      skipDetail: skipOutcomeRecords,
+      isFront,
+      allowOffFieldStart,
+    });
+
+    // Layer 5 Gratia Shield Attack readiness gate (sub_9C6EB68: WrapCheckValue = 1870)
+    const gateCust = actor.customizer;
+    if (
+      gate.passed &&
+      cmd.skillId === '15024002' &&
+      gateCust?.isShieldAttackReady &&
+      !gateCust.isShieldAttackReady()
+    ) {
+      rejectedCommands += 1;
+      if (!skipOutcomeRecords) {
+        setCmdOutcome(cmd.id, 'rejected', frame, roundMs(worldSec), active?.localFrame ?? null, null, 'GATE_SHIELD_DEPOT_INSUFFICIENT', `Gratia shield depot below WrapCheckValue (1870) for ${cmd.skillId}`);
+      }
+      if (recordEvent()) {
+        pushEvent(frame, subStep, worldSec, active?.localFrame ?? null, SIM_EVENT_KIND.CommandRejected, actor.characterId, {
+          commandId: cmd.id,
+          skillId: cmd.skillId,
+          reasonCode: 'GATE_SHIELD_DEPOT_INSUFFICIENT',
+          detail: `Gratia shield depot below WrapCheckValue (1870)`,
+        });
+      }
+      return;
+    }
+
+    if (!gate.passed) {
+      rejectedCommands += 1;
+      if (!skipOutcomeRecords) {
+        setCmdOutcome(cmd.id, 'rejected', frame, roundMs(worldSec), active?.localFrame ?? null, null, gate.code, gate.detail);
+      }
+      if (recordEvent()) {
+        pushEvent(frame, subStep, worldSec, active?.localFrame ?? null, SIM_EVENT_KIND.CommandRejected, actor.characterId, {
+          commandId: cmd.id,
+          skillId: cmd.skillId,
+          reasonCode: gate.code ?? undefined,
+          detail: gate.detail,
+        });
+      }
+      return;
+    }
+
+    const shardIdx = getShardLookupIndex(actor.shard);
+    const action =
+      shardIdx.actionBySlug.get(cmdDef.actionSlug) ??
+      shardIdx.actionBySkillId.get(cmd.skillId);
+    const entryState = action ? (shardIdx.entryStateBySlug.get(action.slug) ?? null) : null;
+    if (!action || !entryState) {
+      rejectedCommands += 1;
+      setCmdOutcome(cmd.id, 'rejected', frame, roundMs(worldSec), active?.localFrame ?? null, null, GATE_REJECTION.ExtraStateMismatch, `Action or entry state missing for skill ${cmd.skillId}`);
+      return;
+    }
+
+    // Command accepted! Exit previous cast (cancels all pending body tasks)
+    acceptedCommands += 1;
+    if (worldSec > lastActivityWorldSec) lastActivityWorldSec = worldSec;
+    if (actor.activeCast) {
+      exitActiveCast(actor, frame, subStep, worldSec, `cancelled_by_skill:${cmd.skillId}`);
+    }
+
+    // Consume team resource if applicable (waived when coaxial free window is active -> zero double-deduction!)
+    if (cmdDef.resType && (cmdDef.resCount ?? 0) > 0) {
+      if (actor.coaxialFreeWindow) {
+        actor.coaxialFreeWindow = false;
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            detail: `${cmdDef.resType}: waived_by_coaxial_free_window (0 deducted)`,
+          });
+        }
+      } else {
+        const before = teamResources[cmdDef.resType] ?? 0;
+        const cost = cmdDef.resCount ?? 0;
+        teamResources[cmdDef.resType] = Math.max(0, before - cost);
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            detail: `${cmdDef.resType}: ${before} -> ${teamResources[cmdDef.resType]}`,
+          });
+        }
+      }
+    } else if (actor.coaxialFreeWindow) {
+      actor.coaxialFreeWindow = false;
+    }
+
+    // Start cooldown (honoring Opcode 30018 modifiers & skipping decrement on current frame per sub_9BC0D68)
+    if ((cmdDef.cooldownSec ?? 0) > 0) {
+      const effCdSec = actor.cooldowns.resolveEffectiveCooldown(
+        cmd.skillId,
+        action.primarySkillType,
+        cmdDef.cooldownSec ?? 0,
+      );
+      if (effCdSec > 1e-6) {
+        actor.cooldowns.start(cmd.skillId, effCdSec, frame);
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.CooldownStart, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            detail: `cd=${effCdSec}s startFrame=${frame}`,
+          });
+        }
+      }
+    }
+
+    // Record ProtectDuration (sub_9AC6C44)
+    recordCastProtectWindow(actor.protect, cmd.skillId, cmdDef.protectDurationSec ?? 0);
+
+    const castId = nextCastId++;
+    castIdByCommandId.set(cmd.id, castId);
+
+    // Verified sub_8BDAC70 rule: on state transition/entry, localTime resets then immediately adds substep_dt
+    actor.castTimeF64[0] = subStepDt;
+    actor.castTimeF64[1] = -1;
+    const entryMeta =
+      shardIdx.stateMeta.get(entryState) ?? buildStateFastMeta(entryState, actor.shard.fps);
+    const entryTasks = buildStateTasks(entryState, actor.shard.fps);
+    const newCast: ActiveCast = {
+      castId,
+      commandId: cmd.id,
+      skillId: cmd.skillId,
+      trigger: cmd.trigger ?? cmdDef.trigger,
+      action,
+      contactPolicy: cmd.contactPolicy,
+      contactFrame: cmd.contactFrame,
+      holdElapsedSec: 0, released: false,
+      logicKey: cmdDef.key,
+      releaseSec: cmd.trigger === 'Released' ? 0 : (cmd.holdDurationMs ?? Infinity) / 1000,
+      targetId: cmd.targetId ?? enemyActorId,
+      targetPolicy: cmd.targetPolicy,
+      cleaveCount: cmd.cleaveCount,
+      epoch: 1,
+      stateDef: entryState,
+      stateMeta: entryMeta,
+      timeF64: actor.castTimeF64,
+      justEnteredThisSubStep: true,
+      tasks: entryTasks,
+      pendingTasks: entryTasks.length,
+      hitLedger: null,
+      primaryAttackedCount: 0,
+      attackedCountByTarget: null,
+      skillAttackCount: 0,
+      tier2FiredMask: 0,
+      tier2Fired: null,
+      tier2PerFrameAcc: null,
+      activeUltHandles: null,
+    };
+    actor.activeCast = newCast;
+
+    if (!skipOutcomeRecords) {
+      setCmdOutcome(cmd.id, 'accepted', frame, roundMs(worldSec), active?.localFrame ?? 0, castId, null, gate.detail);
+    }
+
+    if (recordEvent()) {
+      pushEvent(frame, subStep, worldSec, active?.localFrame ?? 0, SIM_EVENT_KIND.CommandAccepted, actor.characterId, {
+        castId,
+        epoch: newCast.epoch,
+        commandId: cmd.id,
+        skillId: cmd.skillId,
+        state: entryState.state,
+        detail: gate.detail,
+      });
+
+    }
+    if (recordEvent()) {
+      pushEvent(frame, subStep, worldSec, localTimeToFrame(newCast.timeF64[0]!, actor.shard.fps), SIM_EVENT_KIND.CastStart, actor.characterId, {
+        castId,
+        epoch: newCast.epoch,
+        commandId: cmd.id,
+        skillId: cmd.skillId,
+        state: entryState.state,
+      });
+    }
+
+    curFrame = frame;
+    curSubStep = subStep;
+    simClock.worldSec = worldSec;
+    affixVm.dispatchEvent(
+      {
+        kind: 'ActiveSkill',
+        sourceId: actor.characterId,
+        skillId: cmd.skillId,
+        skillType: action.primarySkillType,
+      },
+      makeAffixHost(),
+    );
+
+    const customizer = customizers.get(actor.characterId);
+    if (customizer) {
+      const startCtx = buildActorCustomizerContext(actor, frame, subStep, worldSec, subStepDt, newCast);
+      customizer.onSkillCastStart?.(startCtx, cmd.skillId);
+      customizer.onSkillStateEnter?.(startCtx, entryState.state);
+    }
+
+    // Notify off-field/ally customizers (e.g. Grimm Backstage Assist on teammate Chain Skill)
+    for (let oi = 0; oi < actorList.length; oi++) {
+      const other = actorList[oi]!;
+      if (other.characterId === actor.characterId) continue;
+      if (other.customizer?.onAllySkillCastStart && allowsContact(newCast, actor.shard.fps)) {
+        const otherCtx = buildActorCustomizerContext(
+          other,
+          frame,
+          subStep,
+          worldSec,
+          subStepDt,
+          other.activeCast,
+        );
+        other.customizer.onAllySkillCastStart(
+          otherCtx,
+          actor.characterId,
+          cmd.skillId,
+          action.primarySkillType,
+        );
+      }
+    }
+  };
+
+  const resolveEnemyHitOnFrontActor = (
+    enemyMoveTagId: number,
+    hit: {
+      readonly damageId: number | null;
+      readonly scale: number;
+      readonly flatAdd: number;
+      readonly route: string;
+      readonly breakForce: number;
+    },
+    frame: number,
+    worldSec: number,
+  ): void => {
+    const front = actors.get(frontActorId);
+    if (!front) return;
+    const cast = front.activeCast;
+    const localFrame = cast ? localTimeToFrame(cast.timeF64[0]!, front.shard.fps) : -1;
+    const poise = cast?.stateDef.poise;
+    const horizon = cast?.stateDef.horizon ?? 0;
+    const tier2 = cast?.stateDef.tier2Tasks;
+
+    // 1. Invincible frame
+    if (cast && isFrameInPoiseWindows(localFrame, poise?.invincible, horizon)) {
+      if (front.characterId === '1006' && (cast.skillId === '10066003' || cast.skillId === '10066004')) {
+        front.customizer?.onIncomingEnemyHit?.(
+          buildActorCustomizerContext(front, frame, 0, worldSec, 0, cast),
+          {
+            warningType: lastEnemyWarningType,
+            incomingDamage: 0,
+            activeSkillId: cast.skillId,
+          },
+        );
+      }
+      if (recordEvent()) {
+        pushEvent(frame, 0, worldSec, localFrame, SIM_EVENT_KIND.PlayerDefenseReaction, front.characterId, {
+          attackId: hit.damageId ?? undefined,
+          reasonCode: 'INVINCIBLE',
+          detail: `enemyMove=${enemyMoveTagId} evaded via invincible`,
+        });
+      }
+      return;
+    }
+
+    // 2. Defuse / Parry window (preDefuse / defuse -> triggers 10007 Parry & 10055 ClashWindowTriggered!)
+    if (
+      cast &&
+      (isFrameInPoiseWindows(localFrame, poise?.preDefuse, horizon) ||
+        isFrameInPoiseWindows(localFrame, poise?.defuse, horizon))
+    ) {
+      front.defuses += 1;
+      const enemyPoiseState = enemyRunner?.getActivePoiseState();
+      const canClash = Boolean(enemyPoiseState?.canClash);
+      const parryStunAdd = enemyPoiseState?.parryStunAdd ?? 0;
+      if (canClash) {
+        enemyClashParryCount += 1;
+        if (parryStunAdd > 0 && !enemyPoiseState?.isStunLocked) {
+          const pRes = primaryTarget.poise.onHit(parryStunAdd, 0, 0, 0);
+          primaryTarget.stunned = primaryTarget.poise.stunned;
+          if (pRes.enteredWeak && recordEvent()) {
+            pushEvent(frame, 0, worldSec, localFrame, SIM_EVENT_KIND.EnemyWeakEnter, primaryTarget.targetId, {
+              detail: `parry_clash_break stun=${pRes.currentStun}/${primaryTarget.poise.maxStun}`,
+            });
+          }
+        }
+      }
+      const clashCurve = pack.core.timeDilationCurves['TimeDilation_BaseClash'];
+      bus.applyActorDilation(
+        enemyActorId,
+        TIME_DILATION_TYPE.SpecifiedTargets,
+        0.15,
+        clashCurve ?? 0.05,
+      );
+      if (recordEvent()) {
+        pushEvent(frame, 0, worldSec, localFrame, SIM_EVENT_KIND.PlayerDefenseReaction, front.characterId, {
+          attackId: hit.damageId ?? undefined,
+          reasonCode: 'DEFUSE_PARRY',
+          detail: `enemyMove=${enemyMoveTagId} parried/defused clash=${canClash} parryStunAdd=${parryStunAdd}`,
+        });
+      }
+      affixVm.dispatchEvent(
+        {
+          kind: 'Parry',
+          sourceId: enemyActorId,
+          targetId: front.characterId,
+          damageId: hit.damageId ?? undefined,
+        },
+        makeAffixHost(),
+      );
+      affixVm.dispatchEvent(
+        {
+          kind: 'ClashWindowTriggered',
+          sourceId: front.characterId,
+          targetId: enemyActorId,
+          damageId: hit.damageId ?? undefined,
+        },
+        makeAffixHost(),
+      );
+      front.customizer?.onClashParry?.(
+        buildActorCustomizerContext(front, frame, 0, worldSec, 0, cast),
+      );
+      return;
+    }
+
+    // 3. Perfect Dodge window (triggers 10031 OnPerfectDodge & PerfectDodgeEnemy slow-mo!)
+    if (cast && isFrameInPoiseWindows(localFrame, poise?.perfectDodge, horizon)) {
+      front.perfectDodges += 1;
+      const pdEnemyCurve = pack.core.timeDilationCurves['PerfectDodgeEnemy'];
+      bus.applyActorDilation(
+        enemyActorId,
+        TIME_DILATION_TYPE.SpecifiedTargets,
+        0.6,
+        pdEnemyCurve ?? 0.1,
+      );
+      if (recordEvent()) {
+        pushEvent(frame, 0, worldSec, localFrame, SIM_EVENT_KIND.PlayerDefenseReaction, front.characterId, {
+          attackId: hit.damageId ?? undefined,
+          reasonCode: 'PERFECT_DODGE',
+          detail: `enemyMove=${enemyMoveTagId} perfect dodged`,
+        });
+      }
+      affixVm.dispatchEvent(
+        {
+          kind: 'OnPerfectDodge',
+          sourceId: front.characterId,
+          targetId: enemyActorId,
+          damageId: hit.damageId ?? undefined,
+        },
+        makeAffixHost(),
+      );
+      front.customizer?.onIncomingEnemyHit?.(
+        buildActorCustomizerContext(front, frame, 0, worldSec, 0, cast),
+        {
+          warningType: lastEnemyWarningType,
+          incomingDamage: 0,
+          activeSkillId: cast.skillId,
+        },
+      );
+      return;
+    }
+
+    // 4. Regular Dodge window
+    if (cast && isFrameInPoiseWindows(localFrame, poise?.dodge, horizon)) {
+      front.dodges += 1;
+      if (recordEvent()) {
+        pushEvent(frame, 0, worldSec, localFrame, SIM_EVENT_KIND.PlayerDefenseReaction, front.characterId, {
+          attackId: hit.damageId ?? undefined,
+          reasonCode: 'DODGE',
+          detail: `enemyMove=${enemyMoveTagId} dodged`,
+        });
+      }
+      front.customizer?.onIncomingEnemyHit?.(
+        buildActorCustomizerContext(front, frame, 0, worldSec, 0, cast),
+        {
+          warningType: lastEnemyWarningType,
+          incomingDamage: 0,
+          activeSkillId: cast.skillId,
+        },
+      );
+      return;
+    }
+
+    // Compute raw incoming damage from enemy attack against front actor DEF
+    const playerDef = front.attrs.getCombatFloat('DEF');
+    const preDmg = settleDamage({
+      route: normalizeDamageRoute(hit.route),
+      attackerLevel: scenario.enemy.level,
+      sourceValue: enemyAtk,
+      baseScale: hit.scale,
+      baseFlat: hit.flatAdd,
+      targetDef: playerDef,
+      critPolicy: CRIT_POLICY.ForcedNonCrit,
+    });
+    let incomingDamage = preDmg.finalDamageRaw;
+
+    // 5. Block Defense / Gratia Shield Depot (sub_9C6E744)
+    const inBlock =
+      cast !== null &&
+      (isFrameInRanges(localFrame, tier2?.preBlockDefense) ||
+        cast.skillId === '15024001' ||
+        cast.skillId === '15024203');
+    if (inBlock) {
+      front.blocks += 1;
+      const customizer = customizers.get(front.characterId);
+      if (customizer?.onBlockedIncomingDamage) {
+        const blk = customizer.onBlockedIncomingDamage(incomingDamage);
+        incomingDamage = blk.mitigatedDamage;
+        if (recordEvent()) {
+          pushEvent(frame, 0, worldSec, localFrame, SIM_EVENT_KIND.PlayerDefenseReaction, front.characterId, {
+            attackId: hit.damageId ?? undefined,
+            reasonCode: blk.shieldBroken ? 'BLOCK_SHIELD_BROKEN' : 'BLOCK_SUCCESS',
+            detail: `enemyMove=${enemyMoveTagId} depotCost=${blk.depotCost} rem=${blk.remainingDepot} mitigatedDmg=${incomingDamage.toFixed(2)}`,
+          });
+        }
+      } else {
+        incomingDamage *= 0.5;
+      }
+    }
+
+    // 6. Absorb through Team Shields (FIFO) -> Personal Shields (FIFO) -> Front Character HP
+    const shieldRes = absorbWithShields(incomingDamage, front.survival);
+    const hpLoss = Math.min(front.survival.currentHp, shieldRes.remainder);
+    front.survival.currentHp = Math.max(0, front.survival.currentHp - hpLoss);
+    front.damageTakenRaw += incomingDamage;
+    front.damageAbsorbedByShield += shieldRes.absorbed;
+    front.actualHpLoss += hpLoss;
+
+    if (recordEvent()) {
+      pushEvent(frame, 0, worldSec, cast ? localFrame : null, SIM_EVENT_KIND.PlayerDamageTaken, front.characterId, {
+        attackId: hit.damageId ?? undefined,
+        detail: `enemyMove=${enemyMoveTagId} incoming=${incomingDamage.toFixed(2)} shieldAbs=${shieldRes.absorbed.toFixed(2)} hpLoss=${hpLoss.toFixed(2)}`,
+      });
+    }
+
+    affixVm.dispatchEvent(
+      {
+        kind: 'ReceiveDamage',
+        sourceId: enemyActorId,
+        targetId: front.characterId,
+        damageId: hit.damageId ?? undefined,
+        damageValue: incomingDamage,
+      },
+      makeAffixHost(),
+    );
+    affixVm.dispatchEvent(
+      {
+        kind: 'WasHit',
+        sourceId: enemyActorId,
+        targetId: front.characterId,
+        damageId: hit.damageId ?? undefined,
+        damageValue: incomingDamage,
+      },
+      makeAffixHost(),
+    );
+    front.customizer?.onIncomingEnemyHit?.(
+      buildActorCustomizerContext(front, frame, 0, worldSec, 0, cast),
+      {
+        warningType: lastEnemyWarningType,
+        incomingDamage,
+        activeSkillId: cast?.skillId ?? null,
+      },
+    );
+  };
+
+  const enemyRunnerCallbacks: EnemyRunnerCallbacks = {
+    onCastStart(castId, move, st) {
+      enemyCastCount += 1;
+      if (recordEvent()) {
+        pushEvent(curFrame, 0, simClock.worldSec, 0, SIM_EVENT_KIND.EnemyCastStart, enemyActorId, {
+          castId,
+          skillId: String(move.skillTagId),
+          state: st.state,
+        });
+      }
+    },
+    onWarningStart(ev) {
+      enemyWarningCount += 1;
+      lastEnemyWarningType = ev.warningType;
+      if (recordEvent()) {
+        pushEvent(curFrame, 0, simClock.worldSec, ev.localFrame, SIM_EVENT_KIND.EnemyWarningStart, enemyActorId, {
+          castId: ev.castId,
+          skillId: String(ev.skillTagId),
+          detail: `${ev.warningType} F${ev.localFrame}..F${ev.endFrame ?? '?'}`,
+        });
+      }
+    },
+    onWarningEnd(ev) {
+      if (recordEvent()) {
+        pushEvent(curFrame, 0, simClock.worldSec, ev.localFrame, SIM_EVENT_KIND.EnemyWarningEnd, enemyActorId, {
+          castId: ev.castId,
+          skillId: String(ev.skillTagId),
+          detail: ev.warningType,
+        });
+      }
+    },
+    onHitContact(ev) {
+      enemyHitCount += 1;
+      if (recordEvent()) {
+        pushEvent(curFrame, 0, simClock.worldSec, ev.localFrame, SIM_EVENT_KIND.EnemyHitContact, enemyActorId, {
+          castId: ev.castId,
+          skillId: String(ev.skillTagId),
+          attackId: ev.hit.damageId ?? undefined,
+          detail: `hit[${ev.hitIndex}] F${ev.localFrame} scale=${ev.hit.scale}`,
+        });
+      }
+      resolveEnemyHitOnFrontActor(ev.skillTagId, ev.hit, curFrame, simClock.worldSec);
+    },
+    onPoiseWindowStart(ev) {
+      enemyVulnerableWindowCount += 1;
+      if (recordEvent()) {
+        pushEvent(curFrame, 0, simClock.worldSec, ev.localFrame, SIM_EVENT_KIND.EnemyPoiseWindow, enemyActorId, {
+          castId: ev.castId,
+          skillId: String(ev.skillTagId),
+          state: ev.stateName,
+          reasonCode: 'VULNERABLE_TENACITY',
+          detail: `F${ev.localFrame}..F${ev.endFrame} effTenacity=${ev.effectiveTenacity} delta=${ev.delta}`,
+        });
+      }
+    },
+    onCastEnd(castId, move, reason) {
+      lastEnemyWarningType = null;
+      if (recordEvent()) {
+        pushEvent(curFrame, 0, simClock.worldSec, null, SIM_EVENT_KIND.EnemyCastEnd, enemyActorId, {
+          castId,
+          skillId: String(move.skillTagId),
+          detail: reason,
+        });
+      }
+    },
+  };
+
+  const pendingSwitches =
+    options?.precomputedSwitches ??
+    (scenario.switchCommands
+      ? [...scenario.switchCommands].sort((a, b) => a.timeMs - b.timeMs)
+      : []);
+  let switchCursor = 0;
+
+  // Partition commands per actor directly onto ActorRuntime for zero-Map-lookup hot-loop checks
+  const cmdsByActor = options?.precomputedCmdsByActor ?? partitionScenarioCommandsByActor(scenario);
+  for (let ai = 0; ai < actorList.length; ai++) {
+    const a = actorList[ai]!;
+    const pre = cmdsByActor.get(a.characterId);
+    if (pre) {
+      a.worldCmds = pre.worldCmds;
+      a.relCmds = pre.relCmds;
+    }
+    a.worldCmdCursor = 0;
+  }
+  const enemyActorIdx = actorList.length;
+  const isActorFront = (aid: string): boolean => aid === frontActorId || !actors.has(aid);
+
+  // Hoist sub-step customizer emitAttack handler & summon tick callbacks outside the 3,600-frame loop!
+  let subStepEmitActor: ActorRuntime | null = null;
+  let subStepEmitCast: ActiveCast | null = null;
+  let subStepEmitFrame = 0;
+  let subStepEmitSubStep = 0;
+  let subStepEmitCurFrame = 0;
+  const hoistedSubStepEmitAttack = (attackId: number, label: string): void => {
+    const actor = subStepEmitActor!;
+    const cast = subStepEmitCast!;
+    const subWorldSec = simClockF64[2]!;
+    if (recordEvent()) {
+      pushEvent(subStepEmitFrame, subStepEmitSubStep, subWorldSec, subStepEmitCurFrame, SIM_EVENT_KIND.CustomizerAttack, actor.characterId, {
+        castId: cast.castId,
+        epoch: cast.epoch,
+        commandId: cast.commandId,
+        skillId: cast.skillId,
+        state: cast.stateDef.state,
+        attackId,
+        detail: label,
+      });
+    }
+    if (allowsContact(cast, actor.shard.fps)) {
+      applyHitContact(
+        actor,
+        cast,
+        subStepEmitFrame,
+        subStepEmitSubStep,
+        subWorldSec,
+        attackId,
+        `customizer:${cast.castId}:${label}`,
+        label,
+        'customizer',
+      );
+    }
+  };
+
+  // Main frame loop (zero-HeapNumber Float64Array step buffer)
+  const stepFast = createFastFrameStepBuffer(actorIds.length);
+  const stepF64 = stepFast.f64;
+  const actorIdxById = new Map<string, number>();
+  for (let i = 0; i < actorIds.length; i++) {
+    actorIdxById.set(actorIds[i]!, i);
+  }
+
+  const hoistedSummonTickCallbacks = {
+    onSpawnBurst: (ent: ActiveSummonEntity): void => {
+      const burstAtkId = ent.def.onSpawnDamageId;
+      if (!burstAtkId || burstAtkId <= 0) return;
+      const owner = actors.get(ent.ownerId);
+      const atkDef = getAttackDef(burstAtkId);
+      if (!owner || !atkDef) return;
+      const hitTargets = resolveHitTargets(
+        ent.targetPolicyOverride ?? ent.def.targetPolicy,
+        ent.primaryTargetId,
+        enemyTargetIds,
+        ent.cleaveCountOverride ?? ent.def.cleaveCount,
+      );
+      const wSecNow = stepF64[0]!;
+      if (recordEvent()) {
+        pushEvent(stepFast.frameCounter, 0, wSecNow, null, SIM_EVENT_KIND.SummonTick, ent.ownerId, {
+          castId: ent.castId,
+          commandId: ent.commandId,
+          skillId: ent.skillId,
+          attackId: burstAtkId,
+          detail: `inst=${ent.instanceId} summon=${ent.summonId} kind=${ent.def.kind} burst=spawn`,
+        });
+      }
+      for (let ti = 0; ti < hitTargets.length; ti++) {
+        const tid = hitTargets[ti]!;
+        const settled = settleAttackEvent({
+          actor: owner,
+          targetId: tid,
+          attackId: burstAtkId,
+          skillId: ent.skillId,
+          commandId: ent.commandId,
+          castId: ent.castId,
+          localFrame: 0,
+          attrsOverride: ent.snapshotAttrs ?? undefined,
+          sourceKind: 'summon',
+          attackedCount: ti,
+          skillAttackCount: 0,
+        });
+        const enemyTgt = targets.get(tid);
+        if (settled.settled && enemyTgt) {
+          applyTargetHitSideEffects(
+            owner,
+            enemyTgt,
+            atkDef,
+            settled.skillLv,
+            burstAtkId,
+            stepFast.frameCounter,
+            0,
+            wSecNow,
+            null,
+            settled.lastHitOverride,
+          );
+        }
+        if (ent.def.targetBuffId && ent.def.targetBuffId > 0) {
+          applyExternalBuff(owner, tid, ent.def.targetBuffId, 1, settled.skillLv);
+        }
+      }
+      if (hitTargets.length > 0 && anyHitListenerActors.length > 0) {
+        const hitElem = atkDef.element ?? 'None';
+        for (let oi = 0; oi < anyHitListenerActors.length; oi++) {
+          const other = anyHitListenerActors[oi]!;
+          other.customizer!.onAnyActorAttackHit!(
+            buildActorCustomizerContext(other, stepFast.frameCounter, 0, wSecNow, 0, other.activeCast),
+            owner.characterId,
+            burstAtkId,
+            hitElem,
+          );
+        }
+      }
+    },
+    onTick: (ent: ActiveSummonEntity, tickIndex: number): void => {
+      const owner = actors.get(ent.ownerId);
+      if (!owner) return;
+      const wSecNow = stepF64[0]!;
+      if (recordEvent()) {
+        pushEvent(stepFast.frameCounter, 0, wSecNow, null, SIM_EVENT_KIND.SummonTick, ent.ownerId, {
+          castId: ent.castId,
+          commandId: ent.commandId,
+          skillId: ent.skillId,
+          attackId: ent.damageId ?? undefined,
+          detail: `inst=${ent.instanceId} summon=${ent.summonId} kind=${ent.def.kind} tick=${tickIndex}`,
+        });
+      }
+      const hitTargets = resolveHitTargets(
+        ent.targetPolicyOverride ?? ent.def.targetPolicy,
+        ent.primaryTargetId,
+        enemyTargetIds,
+        ent.cleaveCountOverride ?? ent.def.cleaveCount,
+      );
+      if (ent.def.auraBuffId) {
+        buffs.applyBuff({
+          targetId: ent.ownerId,
+          sourceId: ent.ownerId,
+          buffId: ent.def.auraBuffId,
+          level: 1,
+          count: 1,
+          sourceAttrs: ent.snapshotAttrs ?? owner.attrs,
+          targetAttrs: owner.attrs,
+          combatSec: simClockF64[0]!,
+          callbacks: buffCallbacks,
+        });
+      }
+      if (ent.damageId !== null) {
+        const atkDef = getAttackDef(ent.damageId);
+        for (let ti = 0; ti < hitTargets.length; ti++) {
+          const tid = hitTargets[ti]!;
+          const settled = settleAttackEvent({
+            actor: owner,
+            targetId: tid,
+            attackId: ent.damageId,
+            skillId: ent.skillId,
+            commandId: ent.commandId,
+            castId: ent.castId,
+            localFrame: 0,
+            attrsOverride: ent.snapshotAttrs ?? undefined,
+            sourceKind: 'summon',
+            attackedCount: ti,
+            skillAttackCount: tickIndex - 1,
+          });
+          const enemyTgt = targets.get(tid);
+          if (atkDef && settled.settled && enemyTgt) {
+            applyTargetHitSideEffects(
+              owner,
+              enemyTgt,
+              atkDef,
+              settled.skillLv,
+              ent.damageId,
+              stepFast.frameCounter,
+              0,
+              wSecNow,
+              null,
+              settled.lastHitOverride,
+            );
+          }
+          if (ent.def.targetBuffId && ent.def.targetBuffId > 0) {
+            applyExternalBuff(owner, tid, ent.def.targetBuffId, 1, settled.skillLv);
+          }
+        }
+        if (atkDef && hitTargets.length > 0 && anyHitListenerActors.length > 0) {
+          const hitElem = atkDef.element ?? 'None';
+          for (let oi = 0; oi < anyHitListenerActors.length; oi++) {
+            const other = anyHitListenerActors[oi]!;
+            other.customizer!.onAnyActorAttackHit!(
+              buildActorCustomizerContext(other, stepFast.frameCounter, 0, wSecNow, 0, other.activeCast),
+              owner.characterId,
+              ent.damageId,
+              hitElem,
+            );
+          }
+        }
+      }
+      if (ent.def.isTraction) {
+        affixVm.dispatchEvent(
+          {
+            kind: 'TractionApplied',
+            sourceId: ent.ownerId,
+            targetId: hitTargets[0],
+            skillId: ent.skillId,
+            damageId: ent.damageId ?? undefined,
+          },
+          makeAffixHost(),
+        );
+      }
+    },
+    onDespawn: (ent: ActiveSummonEntity, reason: 'expired' | 'max_hits' | 'replaced' | 'detonated'): void => {
+      handleSummonDespawnFn(ent, reason, stepFast.frameCounter, 0, stepF64[0]!);
+    },
+  };
+  const stepSwitches = (): void => {
+    const wSecNow = stepF64[0]!;
+    while (
+      switchCursor < pendingSwitches.length &&
+      pendingSwitches[switchCursor]!.timeMs / 1000 <= wSecNow + 1e-7
+    ) {
+      const sw = pendingSwitches[switchCursor]!;
+      switchCursor += 1;
+      if (sw.toCharacterId !== frontActorId && actors.has(sw.toCharacterId)) {
+        const prevActor = actors.get(frontActorId)!;
+        const nextActor = actors.get(sw.toCharacterId)!;
+        const prevCast = prevActor.activeCast;
+        const prevFrame = prevCast
+          ? localTimeToFrame(prevCast.timeF64[0]!, prevActor.shard.fps)
+          : -1;
+
+        if (!sw.force && prevCast && isFrameInRanges(prevFrame, prevCast.stateDef.cancelGates?.unSwitchable)) {
+          rejectedSwitches += 1;
+          if (recordEvent()) {
+            pushEvent(stepFast.frameCounter, 0, wSecNow, prevFrame, SIM_EVENT_KIND.SwitchRejected, prevActor.characterId, {
+              reasonCode: 'SWITCH_BLOCKED_UNSWITCHABLE',
+              detail: `blocked ${prevActor.characterId} -> ${nextActor.characterId} at F${prevFrame}`,
+            });
+          }
+          continue;
+        }
+
+        // Check coaxial window on outgoing actor (ANConfigSetCoaxialWindow)
+        let coaxialTriggered = false;
+        let hasFreeWindow = false;
+        if (prevCast) {
+          const cws = prevCast.stateDef.cancelGates?.coaxialWindows;
+          if (cws) {
+            for (let ci = 0; ci < cws.length; ci++) {
+              const cw = cws[ci]!;
+              const sf = cw.startFrame ?? 0;
+              const ef = cw.endFrame ?? prevCast.stateDef.horizon;
+              if (prevFrame >= sf && prevFrame < ef) {
+                coaxialTriggered = true;
+                if (
+                  cw.type === 'FreeChainSkill' ||
+                  cw.type === 'FreeSupportSkill' ||
+                  cw.continueEnable
+                ) {
+                  hasFreeWindow = true;
+                }
+              }
+            }
+          }
+          if (coaxialTriggered) {
+            prevActor.inCoaxialOffField = true;
+            nextActor.coaxialFreeWindow = hasFreeWindow;
+            if (recordEvent()) {
+              pushEvent(stepFast.frameCounter, 0, wSecNow, prevFrame, SIM_EVENT_KIND.CoaxialTriggered, prevActor.characterId, {
+                castId: prevCast.castId,
+                skillId: prevCast.skillId,
+                detail: `${prevActor.characterId} -> ${nextActor.characterId} at F${prevFrame} freeWindow=${hasFreeWindow}`,
+              });
+            }
+          } else {
+            nextActor.coaxialFreeWindow = false;
+            exitActiveCast(
+              prevActor,
+              stepFast.frameCounter,
+              0,
+              wSecNow,
+              `cancelled_by_switch:${nextActor.characterId}`,
+            );
+          }
+        } else {
+          nextActor.coaxialFreeWindow = false;
+        }
+
+        const prevId = frontActorId;
+        prevActor.coaxialFreeWindow = false;
+        nextActor.inCoaxialOffField = false;
+        frontActorId = sw.toCharacterId;
+        acceptedSwitches += 1;
+        if (wSecNow > lastActivityWorldSec) lastActivityWorldSec = wSecNow;
+        buffs.onCharacterSwitch(prevId, simClockF64[0]!, buffCallbacks);
+        if (recordEvent()) {
+          pushEvent(stepFast.frameCounter, 0, wSecNow, null, SIM_EVENT_KIND.CharacterSwitch, frontActorId, {
+            detail: `${prevId} -> ${frontActorId} coaxial=${coaxialTriggered}`,
+          });
+        }
+        affixVm.dispatchEvent(
+          { kind: 'CharacterStageChanged', sourceId: prevId, targetId: frontActorId, stageValue: 0 },
+          makeAffixHost(),
+        );
+        affixVm.dispatchEvent(
+          { kind: 'CharacterStageChanged', sourceId: prevId, targetId: frontActorId, stageValue: 1 },
+          makeAffixHost(),
+        );
+      }
+    }
+  };
+
+  const computeNextCastWakeSec = (
+    actor: ActorRuntime,
+    cast: ActiveCast,
+    meta: StateFastMeta,
+    tF64: Float64Array,
+  ): void => {
+    const onSubStep = actor.customizerOnSubStepTick;
+    if (
+      (cast.releaseSec < Infinity && cast.stateDef.transitions !== undefined) ||
+      cast.skillId === '10092002' ||
+      meta.hasContinuousTier2 ||
+      cast.contactPolicy === CONTACT_POLICY.ExplicitFrame ||
+      (onSubStep !== null &&
+        (actor.customizerNeedsSubStepTick === null ||
+          actor.customizerNeedsSubStepTick(cast.skillId)))
+    ) {
+      tF64[1] = -1;
+      return;
+    }
+    const curTime = tF64[0]!;
+    const invStateFps = meta.invFps;
+    let nextWake = Number.POSITIVE_INFINITY;
+    if (meta.timeoutTargetStateName !== null && meta.timeoutTransSec < nextWake) {
+      nextWake = meta.timeoutTransSec;
+    }
+    if (meta.horizonSec >= 0 && meta.horizonSec < nextWake) {
+      nextWake = meta.horizonSec;
+    }
+    if (cast.pendingTasks > 0) {
+      const castTasks = cast.tasks;
+      for (let tki = 0; tki < castTasks.length; tki++) {
+        const task = castTasks[tki]!;
+        if (task.state === 2) continue;
+        if (task.taskEnableId !== undefined && task.taskEnableId > 0) {
+          tF64[1] = -1;
+          return;
+        }
+        if (task.state === 0) {
+          const w = task.startSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+          if (w < nextWake) nextWake = w;
+        } else if (task.endSec > SKILL_RUNTIME_DEFAULTS.endTimeEpsilonSec) {
+          if (task.endSec < nextWake) nextWake = task.endSec;
+        }
+      }
+    }
+    if (meta.hasAnyTier2StepWork) {
+      const t2 = cast.stateDef.tier2Tasks!;
+      if (t2.timeDilationSpecs) {
+        for (let idx = 0; idx < t2.timeDilationSpecs.length; idx++) {
+          const spec = t2.timeDilationSpecs[idx]!;
+          if (spec.taskEnableId !== undefined && spec.taskEnableId > 0) {
+            tF64[1] = -1;
+            return;
+          }
+          const sSec = spec.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+          const eSec =
+            (spec.endFrame ?? cast.stateDef.horizon) * invStateFps -
+            SKILL_RUNTIME_DEFAULTS.endTimeEpsilonSec;
+          if (curTime < sSec && sSec < nextWake) nextWake = sSec;
+          else if (curTime < eSec && eSec < nextWake) nextWake = eSec;
+        }
+      }
+      if (t2.teamResourceMods) {
+        for (let idx = 0; idx < t2.teamResourceMods.length; idx++) {
+          const bit = idx < 8 ? 1 << idx : 0;
+          if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
+          const mod = t2.teamResourceMods[idx]!;
+          if ((mod.taskEnableId !== undefined && mod.taskEnableId > 0) || bit === 0) {
+            tF64[1] = -1;
+            return;
+          }
+          const w = mod.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+          if (w > curTime && w < nextWake) nextWake = w;
+        }
+      }
+      if (t2.modifyBuffs) {
+        for (let idx = 0; idx < t2.modifyBuffs.length; idx++) {
+          const bit = idx < 8 ? 1 << (8 + idx) : 0;
+          if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
+          const mb = t2.modifyBuffs[idx]!;
+          if ((mb.taskEnableId !== undefined && mb.taskEnableId > 0) || bit === 0) {
+            tF64[1] = -1;
+            return;
+          }
+          const w = mb.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+          if (w > curTime && w < nextWake) nextWake = w;
+        }
+      }
+      if (meta.activeDepotOps !== null) {
+        const activeDops = meta.activeDepotOps;
+        for (let idx = 0; idx < activeDops.length; idx++) {
+          const bit = idx < 8 ? 1 << (16 + idx) : 0;
+          if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
+          const dop = activeDops[idx]!;
+          if ((dop.taskEnableId !== undefined && dop.taskEnableId > 0) || bit === 0) {
+            tF64[1] = -1;
+            return;
+          }
+          const w = dop.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+          if (w > curTime && w < nextWake) nextWake = w;
+        }
+      }
+      if (t2.triggerAffixes) {
+        for (let idx = 0; idx < t2.triggerAffixes.length; idx++) {
+          const bit = idx < 6 ? 1 << (24 + idx) : 0;
+          if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
+          const ta = t2.triggerAffixes[idx]!;
+          if ((ta.taskEnableId !== undefined && ta.taskEnableId > 0) || bit === 0) {
+            tF64[1] = -1;
+            return;
+          }
+          const w = ta.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+          if (w > curTime && w < nextWake) nextWake = w;
+        }
+      }
+    }
+    tF64[1] = nextWake;
+  };
+
+  const stepActiveCastSubStep = (
+    actor: ActorRuntime,
+    s: number,
+  ): void => {
+    const subWorldSec = simClockF64[2]!;
+    const subDt = simClockF64[3]!;
+    const fc = stepFast.frameCounter;
+    let chainCount = 0;
+    while (actor.activeCast && !guardAborted) {
+      const cast = actor.activeCast;
+      const tF64 = cast.timeF64;
+      let curTime = tF64[0]!;
+      if (cast.justEnteredThisSubStep) {
+        cast.justEnteredThisSubStep = false;
+      } else {
+        curTime += subDt;
+        tF64[0] = curTime;
+      }
+
+      const meta = cast.stateMeta;
+      const stateFps = meta.fps;
+      const invStateFps = meta.invFps;
+      const curFrame = Math.floor(curTime * stateFps + 1e-6);
+
+      // 2a. Evaluate ordinary attack tasks (sub_8BE117C boundaries)
+      if (cast.pendingTasks > 0) {
+        const castTasks = cast.tasks;
+        for (let tki = 0; tki < castTasks.length; tki++) {
+          const task = castTasks[tki]!;
+          if (task.state === 2) continue;
+          if (task.conditional && !task.taskEnableId) {
+            // Lisa has paired collision tasks. Use the ordinary variant only when
+            // the matching 510096 layer is disabled. Other predicates lack operands.
+            const fallback = actor.characterId === '1009' && cast.stateDef.attacks?.some(
+              t => t.taskEnableId === 510096 && t.damageId === task.damageId &&
+                t.startFrame === cast.stateDef.attacks?.[task.index]?.startFrame);
+            if (!fallback || isActorTaskLayerEnabled(actor, 510096)) continue;
+          }
+          if (
+            task.taskEnableId !== undefined &&
+            task.taskEnableId > 0 &&
+            !isActorTaskLayerEnabled(actor, task.taskEnableId)
+          ) {
+            continue;
+          }
+          let startedThisTick = false;
+          if (
+            task.state === 0 &&
+            curTime >= task.startSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec
+          ) {
+            task.state = 1;
+            startedThisTick = true;
+            if (recordEvent()) {
+              pushEvent(fc, s, subWorldSec, curFrame, SIM_EVENT_KIND.TaskStart, actor.characterId, {
+                castId: cast.castId,
+                epoch: cast.epoch,
+                commandId: cast.commandId,
+                skillId: cast.skillId,
+                state: cast.stateDef.state,
+                attackId: task.damageId ?? undefined,
+                detail: `${task.taskType}[${task.index}]`,
+              });
+            }
+          }
+
+          if (
+            task.state === 1 &&
+            !task.hitFired &&
+            task.damageId !== null &&
+            task.kind === 'direct_hit'
+          ) {
+            if (cast.contactPolicy === CONTACT_POLICY.FirstValidFrame) {
+              task.hitFired = true;
+              applyHitContact(
+                actor,
+                cast,
+                fc,
+                s,
+                subWorldSec,
+                task.damageId,
+                enemyTargetIds.length === 1 ? '' : `cast:${cast.castId}:ep:${cast.epoch}:task:${task.index}`,
+                collectTrace ? `first_valid_frame F${curFrame}` : '',
+                'direct',
+                task.targetBuffId,
+                task.causerBuffId,
+              );
+            } else if (
+              cast.contactPolicy === CONTACT_POLICY.ExplicitFrame &&
+              cast.contactFrame !== undefined &&
+              cast.epoch === 1 && curFrame === cast.contactFrame
+            ) {
+              task.hitFired = true;
+              applyHitContact(
+                actor,
+                cast,
+                fc,
+                s,
+                subWorldSec,
+                task.damageId,
+                enemyTargetIds.length === 1 ? '' : `cast:${cast.castId}:ep:${cast.epoch}:task:${task.index}`,
+                collectTrace ? `explicit_frame F${curFrame}` : '',
+                'direct',
+                task.targetBuffId,
+                task.causerBuffId,
+              );
+            }
+          } else if (
+            task.state === 1 &&
+            !task.hitFired &&
+            task.kind === 'summon_spawn' &&
+            task.summonId !== null
+          ) {
+            if (cast.contactPolicy === CONTACT_POLICY.SummonOnly || allowsContact(cast, actor.shard.fps)) {
+              task.hitFired = true;
+              spawnSummonInstance({
+                actor,
+                summonId: task.summonId,
+                commandId: cast.commandId,
+                skillId: cast.skillId,
+                castId: cast.castId,
+                primaryTargetId: cast.targetId,
+                frame: fc,
+                subStep: s,
+                worldSec: subWorldSec,
+                localFrame: curFrame,
+                damageIdOverride: task.damageId ?? undefined,
+                targetPolicyOverride: cast.targetPolicy,
+                cleaveCountOverride: cast.cleaveCount,
+              });
+            }
+          }
+
+          // Ordinary tasks do NOT end on the exact tick they start; when end reached, run final tick then end
+          if (
+            task.state === 1 &&
+            !startedThisTick &&
+            task.endSec > SKILL_RUNTIME_DEFAULTS.endTimeEpsilonSec &&
+            curTime >= task.endSec
+          ) {
+            task.state = 2;
+            cast.pendingTasks -= 1;
+            if (recordEvent()) {
+              pushEvent(fc, s, subWorldSec, curFrame, SIM_EVENT_KIND.TaskEnd, actor.characterId, {
+                castId: cast.castId,
+                epoch: cast.epoch,
+                commandId: cast.commandId,
+                skillId: cast.skillId,
+                state: cast.stateDef.state,
+                attackId: task.damageId ?? undefined,
+                detail: `${task.taskType}[${task.index}]`,
+              });
+            }
+          }
+        }
+      }
+
+      // 2a-bis. Evaluate Tier 2 skill tasks (TimeDilation_UltimateSpec, TeamResourcesModify, ModifyBuff, ConsumeDepot)
+      if (meta.hasAnyTier2StepWork) {
+        const t2 = cast.stateDef.tier2Tasks!;
+        if (t2.timeDilationSpecs) {
+          if (!cast.activeUltHandles) cast.activeUltHandles = new Set();
+          let handleCache = cast.ultHandleCache;
+          if (!handleCache) {
+            handleCache = [];
+            cast.ultHandleCache = handleCache;
+          }
+          for (let idx = 0; idx < t2.timeDilationSpecs.length; idx++) {
+            const spec = t2.timeDilationSpecs[idx]!;
+            if (
+              spec.taskEnableId !== undefined &&
+              spec.taskEnableId > 0 &&
+              !isActorTaskLayerEnabled(actor, spec.taskEnableId)
+            ) {
+              continue;
+            }
+            const cacheSlot = (cast.epoch << 4) | idx;
+            let handleId = handleCache[cacheSlot];
+            if (!handleId) {
+              handleId = `ult:${cast.castId}:${cast.epoch}:${idx}`;
+              handleCache[cacheSlot] = handleId;
+            }
+            const sSec = spec.startFrame * invStateFps;
+            const eSec = (spec.endFrame ?? cast.stateDef.horizon) * invStateFps;
+            if (
+              curTime >= sSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec &&
+              curTime < eSec - SKILL_RUNTIME_DEFAULTS.endTimeEpsilonSec
+            ) {
+              const wasActive = cast.activeUltHandles.has(handleId);
+              if (!wasActive || Boolean(spec.curve)) {
+                let factor = 0.0; // sub_A0E4B2C: null DilationCurve => 0.0 full time stop!
+                if (spec.curve) {
+                  const keys = timeDilationCurveMap.get(spec.curve);
+                  if (keys && keys.length > 0) {
+                    const span = eSec - sSec;
+                    const u = span > 1e-9 ? Math.max(0, Math.min(1, (curTime - sSec) / span)) : 1.0;
+                    factor = evalTimeDilationCurve(keys, u);
+                  }
+                }
+                if (!wasActive) cast.activeUltHandles.add(handleId);
+                bus.setUltimateSpec(handleId, actor.characterId, factor);
+                if (!wasActive && recordEvent()) {
+                  pushEvent(fc, s, subWorldSec, curFrame, SIM_EVENT_KIND.UltimateTimeStopStart, actor.characterId, {
+                    castId: cast.castId,
+                    skillId: cast.skillId,
+                    detail: `curve=${spec.curve ?? 'null(0.0)'} factor=${factor.toFixed(4)}`,
+                  });
+                }
+              }
+            } else if (cast.activeUltHandles.has(handleId)) {
+              cast.activeUltHandles.delete(handleId);
+              bus.clearUltimateSpec(handleId);
+              if (recordEvent()) {
+                pushEvent(fc, s, subWorldSec, curFrame, SIM_EVENT_KIND.UltimateTimeStopEnd, actor.characterId, {
+                  castId: cast.castId,
+                  skillId: cast.skillId,
+                  detail: `handle=${handleId}`,
+                });
+              }
+            }
+          }
+        }
+
+        if (t2.teamResourceMods) {
+          for (let idx = 0; idx < t2.teamResourceMods.length; idx++) {
+            const mod = t2.teamResourceMods[idx]!;
+            if (mod.mode === 'instant') {
+              const bit = idx < 8 ? 1 << idx : 0;
+              if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
+              const key = (1 << 20) | (cast.epoch << 8) | idx;
+              if (bit === 0 && cast.tier2Fired !== null && cast.tier2Fired.has(key)) continue;
+              if (
+                mod.taskEnableId !== undefined &&
+                mod.taskEnableId > 0 &&
+                !isActorTaskLayerEnabled(actor, mod.taskEnableId)
+              ) {
+                continue;
+              }
+              const sSec = mod.startFrame * invStateFps;
+              if (curTime >= sSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec) {
+                if (bit !== 0) {
+                  cast.tier2FiredMask |= bit;
+                } else {
+                  if (!cast.tier2Fired) cast.tier2Fired = new Set();
+                  cast.tier2Fired.add(key);
+                }
+                if (actor.inCoaxialOffField && mod.value < 0) continue;
+                const before = teamResources[mod.resource] ?? 0;
+                const after = Math.max(0, Math.min(maxTeamStamina, before + mod.value));
+                teamResources[mod.resource] = after;
+                if (recordEvent()) {
+                  pushEvent(fc, s, subWorldSec, curFrame, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
+                    castId: cast.castId,
+                    skillId: cast.skillId,
+                    detail: `tier2_instant ${mod.resource}: ${before.toFixed(2)} -> ${after.toFixed(2)}`,
+                  });
+                }
+                if (affixVm.hasListeners('TeamStaminaChanged')) {
+                  affixVm.dispatchEvent(
+                    {
+                      kind: 'TeamStaminaChanged',
+                      sourceId: actor.characterId,
+                      oldValue: before,
+                      newValue: after,
+                    },
+                    makeAffixHost(),
+                  );
+                }
+              }
+            } else {
+              if (
+                mod.taskEnableId !== undefined &&
+                mod.taskEnableId > 0 &&
+                !isActorTaskLayerEnabled(actor, mod.taskEnableId)
+              ) {
+                continue;
+              }
+              const sSec = mod.startFrame * invStateFps;
+              const eSec = (mod.endFrame ?? cast.stateDef.horizon) * invStateFps;
+              if (
+                chainCount === 0 &&
+                curTime >= sSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec &&
+                curTime <= eSec + 1e-6 &&
+                subDt > 0
+              ) {
+                if (actor.inCoaxialOffField && mod.value < 0) continue;
+                const key = (1 << 20) | (cast.epoch << 8) | idx;
+                if (!cast.tier2PerFrameAcc) cast.tier2PerFrameAcc = new Map();
+                const span = Math.max(invStateFps, eSec - sSec);
+                const totalTarget = Math.abs(mod.value);
+                const already = cast.tier2PerFrameAcc.get(key) ?? 0;
+                const stepMag = Math.min(totalTarget - already, (totalTarget * subDt) / span);
+                if (stepMag > 1e-9) {
+                  cast.tier2PerFrameAcc.set(key, already + stepMag);
+                  const signedDelta = mod.value < 0 ? -stepMag : stepMag;
+                  const before = teamResources[mod.resource] ?? 0;
+                  const after = Math.max(0, Math.min(maxTeamStamina, before + signedDelta));
+                  teamResources[mod.resource] = after;
+                }
+              }
+            }
+          }
+        }
+
+        if (t2.modifyBuffs) {
+          for (let idx = 0; idx < t2.modifyBuffs.length; idx++) {
+            const bit = idx < 8 ? 1 << (8 + idx) : 0;
+            if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
+            const key = (2 << 20) | (cast.epoch << 8) | idx;
+            if (bit === 0 && cast.tier2Fired !== null && cast.tier2Fired.has(key)) continue;
+            const mb = t2.modifyBuffs[idx]!;
+            if (
+              mb.taskEnableId !== undefined &&
+              mb.taskEnableId > 0 &&
+              !isActorTaskLayerEnabled(actor, mb.taskEnableId)
+            ) {
+              continue;
+            }
+            const sSec = mb.startFrame * invStateFps;
+            if (curTime >= sSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec) {
+              if (bit !== 0) {
+                cast.tier2FiredMask |= bit;
+              } else {
+                if (!cast.tier2Fired) cast.tier2Fired = new Set();
+                cast.tier2Fired.add(key);
+              }
+              const buffLv = resolveSkillLevelByType(
+                actor.skillLevels,
+                cast.action.primarySkillType || 'SelfSkill',
+              );
+              if (mb.targetType === 'AllTeam') {
+                for (let ri = 0; ri < rosterIds.length; ri++) {
+                  applyExternalBuff(actor, rosterIds[ri]!, mb.buffId, 1, buffLv);
+                }
+              } else {
+                const tid =
+                  mb.targetType === 'ForegroundCharacter'
+                    ? frontActorId
+                    : mb.targetType === 'Target'
+                      ? cast.targetId
+                      : actor.characterId;
+                applyExternalBuff(actor, tid, mb.buffId, 1, buffLv);
+              }
+            }
+          }
+        }
+
+        if (meta.activeDepotOps !== null) {
+          const activeDops = meta.activeDepotOps;
+          for (let idx = 0; idx < activeDops.length; idx++) {
+            const dop = activeDops[idx]!;
+            const isContinuous = dop.op === 'RegainContinuous' || dop.op === 'ConsumeContinuous';
+            const bit = !isContinuous && idx < 8 ? 1 << (16 + idx) : 0;
+            if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
+            const key = (3 << 20) | (cast.epoch << 8) | idx;
+            if (!isContinuous && bit === 0 && cast.tier2Fired !== null && cast.tier2Fired.has(key)) continue;
+            if (
+              dop.taskEnableId !== undefined &&
+              dop.taskEnableId > 0 &&
+              !isActorTaskLayerEnabled(actor, dop.taskEnableId)
+            ) {
+              continue;
+            }
+            const sSec = dop.startFrame * invStateFps;
+            if (isContinuous) {
+              const eSec = (dop.endFrame ?? cast.stateDef.horizon) * invStateFps;
+              if (
+                chainCount === 0 &&
+                curTime >= sSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec &&
+                curTime <= eSec + 1e-6 &&
+                subDt > 0
+              ) {
+                const stepVal = dop.value * subDt;
+                if (stepVal > 1e-9) {
+                  applyExternalDepotOp(actor, dop.depotId, dop.op, stepVal, dop.isEnergy);
+                }
+              }
+            } else if (curTime >= sSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec) {
+              if (bit !== 0) {
+                cast.tier2FiredMask |= bit;
+              } else {
+                if (!cast.tier2Fired) cast.tier2Fired = new Set();
+                cast.tier2Fired.add(key);
+              }
+              applyExternalDepotOp(actor, dop.depotId, dop.op, dop.value, dop.isEnergy);
+            }
+          }
+        }
+
+        if (t2.triggerAffixes) {
+          for (let idx = 0; idx < t2.triggerAffixes.length; idx++) {
+            const bit = idx < 6 ? 1 << (24 + idx) : 0;
+            if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
+            const key = (4 << 20) | (cast.epoch << 8) | idx;
+            if (bit === 0 && cast.tier2Fired !== null && cast.tier2Fired.has(key)) continue;
+            const ta = t2.triggerAffixes[idx]!;
+            if (
+              ta.taskEnableId !== undefined &&
+              ta.taskEnableId > 0 &&
+              !isActorTaskLayerEnabled(actor, ta.taskEnableId)
+            ) {
+              continue;
+            }
+            const sSec = ta.startFrame * invStateFps;
+            if (curTime >= sSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec) {
+              if (bit !== 0) {
+                cast.tier2FiredMask |= bit;
+              } else {
+                if (!cast.tier2Fired) cast.tier2Fired = new Set();
+                cast.tier2Fired.add(key);
+              }
+              curSubStep = s;
+              simClockF64[1] = subWorldSec;
+              if (affixVm.hasListeners('CustomTriggerAffix')) {
+                affixVm.dispatchEvent(
+                  {
+                    kind: 'CustomTriggerAffix',
+                    sourceId: actor.characterId,
+                    targetId: cast.targetId,
+                    skillId: cast.skillId,
+                    skillType: cast.action.primarySkillType,
+                    triggerId: ta.triggerId,
+                  },
+                  makeAffixHost(),
+                );
+              }
+            }
+          }
+        }
+      }
+
+      // 2b. Layer 5 Character Customizer sub-step tick
+      const customizer = actor.customizer;
+      const epochBeforeCustomizer = cast.epoch;
+      const onSubStep = actor.customizerOnSubStepTick;
+      if (
+        onSubStep !== null &&
+        (actor.customizerNeedsSubStepTick === null || actor.customizerNeedsSubStepTick(cast.skillId))
+      ) {
+        subStepEmitActor = actor;
+        subStepEmitCast = cast;
+        subStepEmitFrame = fc;
+        subStepEmitSubStep = s;
+        subStepEmitCurFrame = curFrame;
+        const cCtx = actor.customizerCtx as MutableCustomizerCtx;
+        cCtx.frameCounter = fc;
+        cCtx._f64[0] = subWorldSec;
+        cCtx._f64[1] = subDt;
+        cCtx._useSubStepEmitAttack = true;
+        cCtx.activeSkillId = cast.skillId;
+        cCtx.activeStateId = cast.stateDef.state;
+        cCtx.castId = cast.castId;
+        cCtx.trigger = cast.trigger;
+        cCtx.inputReleased = cast.released;
+        cCtx.isFront = actor.characterId === frontActorId;
+        cCtx.targetId = cast.targetId;
+        cCtx._subStep = s;
+        cCtx._activeCast = cast;
+        onSubStep(cCtx);
+        cCtx._useSubStepEmitAttack = false;
+        cCtx._subStep = 0;
+      }
+      if (cast.epoch !== epochBeforeCustomizer) {
+        chainCount += 1;
+        if (chainCount > SKILL_RUNTIME_DEFAULTS.maxChainedTransitionsPerSubStep) {
+          guardAborted = true;
+          break;
+        }
+        continue;
+      }
+
+      // Only evaluate branches with known operands. Input release is cached on
+      // the original command key. A missing magazine source is not an empty depot.
+      let transition = curTime >= meta.timeoutTransSec ? meta.timeoutTargetStateName : null;
+      if (cast.stateDef.transitions && (cast.skillId === '10092002' || cast.releaseSec < Infinity)) {
+        for (const t of cast.stateDef.transitions) {
+          const op = t.operands;
+          if (!op || t.conditional || curFrame < (t.startFrame ?? 0) ||
+              curFrame >= (t.endFrame ?? meta.horizonFrames)) continue;
+          const release = t.taskType === 'CachedSkillCommandCheck' && op.trigger === 'Released' &&
+            op.logicKey === cast.logicKey && cast.released;
+          const insufficient = t.taskType === 'DepotCheck' && op.depotId === 10091002 &&
+            op.mode === 'EMagazine' && op.comparison === 'LessThan' && !op.cost &&
+            op.magazineCount !== undefined && (teamResources['Depot10091002'] ?? 0) < op.magazineCount;
+          if (release || insufficient) {
+            transition = t.targetState;
+            break;
+          }
+        }
+      }
+      if (transition !== null) {
+        const shardIdx = getShardLookupIndex(actor.shard);
+        const nextState = shardIdx.stateByActionAndName
+          .get(cast.action.slug)
+          ?.get(transition);
+        if (nextState) {
+          chainCount += 1;
+          if (chainCount > SKILL_RUNTIME_DEFAULTS.maxChainedTransitionsPerSubStep) {
+            if (recordEvent()) {
+              pushEvent(fc, s, subWorldSec, curFrame, SIM_EVENT_KIND.GuardTriggered, actor.characterId, {
+                castId: cast.castId,
+                reasonCode: 'MAX_CHAINED_TRANSITIONS_EXCEEDED',
+              });
+            }
+            guardAborted = true;
+            break;
+          }
+          clearCastUltimateHandles(cast, actor.characterId, fc, s, subWorldSec);
+          const prevName = cast.stateDef.state;
+          cast.epoch += 1;
+          cast.stateDef = nextState;
+          cast.stateMeta =
+            shardIdx.stateMeta.get(nextState) ?? buildStateFastMeta(nextState, actor.shard.fps);
+          tF64[0] = subDt;
+          tF64[1] = -1;
+          cast.justEnteredThisSubStep = true;
+          const nextTasks = buildStateTasks(nextState, actor.shard.fps);
+          cast.tasks = nextTasks;
+          cast.pendingTasks = nextTasks.length;
+          cast.tier2FiredMask = 0;
+          if (recordEvent()) {
+            pushEvent(fc, s, subWorldSec, localTimeToFrame(tF64[0]!, actor.shard.fps), SIM_EVENT_KIND.StateTransition, actor.characterId, {
+              castId: cast.castId,
+              epoch: cast.epoch,
+              commandId: cast.commandId,
+              skillId: cast.skillId,
+              state: nextState.state,
+              detail: `${prevName} -> ${nextState.state}`,
+            });
+          }
+          customizer?.onSkillStateEnter?.(
+            buildActorCustomizerContext(
+              actor,
+              fc,
+              s,
+              subWorldSec,
+              subDt,
+              cast,
+            ),
+            nextState.state,
+          );
+          continue;
+        }
+      }
+
+      // 2d. State natural horizon timeout -> exit cast
+      if (meta.horizonSec >= 0 && curTime >= meta.horizonSec) {
+        exitActiveCast(actor, fc, s, subWorldSec, collectTrace ? `timeout_F${meta.horizonFrames}` : '');
+        break;
+      }
+
+      // 2e. Compute exact next-event wake time for O(1) lossless substep skipping
+      computeNextCastWakeSec(actor, cast, meta, tF64);
+      break;
+    }
+  };
+
+  const totalFrames = Math.max(1, Math.ceil((scenario.durationMs * bus.fps) / 1000 - 1e-9));
+  const numPendingSwitches = pendingSwitches.length;
+  const numActors = actorList.length;
+  const numTargets = targetList.length;
+  const actorCumTime = new Float64Array(numActors);
+  const actorNextCmdSec = new Float64Array(numActors);
+  for (let ai = 0; ai < numActors; ai++) {
+    const wList = actorList[ai]!.worldCmds;
+    actorNextCmdSec[ai] =
+      wList.length > 0 && wList[0]!.anchor.type === 'world'
+        ? wList[0]!.anchor.timeMs * 0.001
+        : Number.POSITIVE_INFINITY;
+  }
+  const executeMainFrameLoop = (): void => {
+    const loopFrames = totalFrames;
+    const loopBus = bus;
+    const loopActorIds = actorIds;
+    const loopStep = stepFast;
+    const loopStepF64 = stepF64;
+    const loopDtF64 = stepFast.actorDtF64;
+    const loopClockF64 = simClockF64;
+    const loopAffixVm = affixVm;
+    const loopAffixHost = affixHost;
+    const loopBuffs = buffs;
+    const loopBuffCbs = buffCallbacks;
+    const loopIsFront = isActorFront;
+    const loopSwitches = pendingSwitches;
+    const loopNumSwitches = numPendingSwitches;
+    const loopTargets = targetList;
+    const loopNumTargets = numTargets;
+    const loopResonance = resonance;
+    const loopEnemyRunner = enemyRunner;
+    const loopEnemyIdx = enemyActorIdx;
+    const loopActors = actorList;
+    const loopNumActors = numActors;
+    const loopCumTime = actorCumTime;
+    const loopNextCmdSec = actorNextCmdSec;
+    const loopDispatched = dispatchedCommands;
+    const loopSummons = summonPool;
+    const loopSummonCbs = hoistedSummonTickCallbacks;
+    const loopActorIdxById = actorIdxById;
+    const loopStaminaRegen = staminaRegenPerSec;
+    const loopMaxStamina = maxTeamStamina;
+    const loopSubStepThresh = SKILL_RUNTIME_DEFAULTS.subStepThresholdSec;
+
+    for (let f = 0; f < loopFrames && !guardAborted; f++) {
+      loopBus.stepFrameFast(loopActorIds, loopStep);
+      const wSec = loopStepF64[0]!;
+      const wDt = loopStepF64[1]!;
+      const cDt = loopStepF64[2]!;
+      const fc = loopStep.frameCounter;
+      const cSec = loopClockF64[0]! + cDt;
+      loopClockF64[0] = cSec;
+      curFrame = fc;
+      curSubStep = 0;
+      loopClockF64[1] = wSec;
+      frameEvents = 0;
+      loopAffixVm.beginFrame();
+
+      if (switchCursor < loopNumSwitches && loopSwitches[switchCursor]!.timeMs * 0.001 <= wSec + 1e-7) {
+        stepSwitches();
+      }
+
+      if (cDt > 0) {
+        if (
+          loopBuffs.tickableCount > 0 &&
+          (loopBuffs.frontOnlyCount > 0 || cSec >= loopBuffs.nextEventCombatSec - 1e-5)
+        ) {
+          loopBuffs.tickFromF64(loopClockF64, loopStepF64, loopIsFront, loopBuffCbs);
+        }
+
+        // Clock 1: Multi-Target Weak countdown & Controls
+        for (let ti = 0; ti < loopNumTargets; ti++) {
+          const tgt = loopTargets[ti]!;
+          if (tgt.poise.stunned) {
+            const weakTick = tgt.poise.tickClock1(cDt);
+            tgt.stunned = tgt.poise.stunned;
+            if (weakTick.exitedWeak) {
+              if (recordEvent()) {
+                pushEvent(fc, 0, wSec, null, SIM_EVENT_KIND.EnemyWeakExit, tgt.targetId, {
+                  detail: 'weak_expired_clock1',
+                });
+              }
+              loopAffixVm.dispatchEvent(
+                { kind: 'StunWeakSwitch', targetId: tgt.targetId, newValue: 0 },
+                loopAffixHost,
+              );
+            }
+          }
+          if (tgt.activeControls !== null && tgt.activeControls.size > 0) {
+            for (const [ctrlKey, remSec] of tgt.activeControls.entries()) {
+              const nextRem = remSec - cDt;
+              if (nextRem <= 1e-7) {
+                tgt.activeControls.delete(ctrlKey);
+              } else {
+                tgt.activeControls.set(ctrlKey, nextRem);
+              }
+            }
+          }
+        }
+      }
+
+      const uniformDt = loopStep.uniformWorldDt;
+      for (let ti = 0; ti < loopNumTargets; ti++) {
+        const tgt = loopTargets[ti]!;
+        const tgtDt = uniformDt ? wDt : loopDtF64[loopNumActors + ti]!;
+        tgt.poise.tickRecovery(tgtDt);
+        if (tgt.counterattack.needsTick()) tgt.counterattack.tickFast(tgtDt);
+      }
+
+      if (loopAffixVm.hasActiveTimers()) {
+        loopAffixVm.tickTimers(loopAffixHost);
+      }
+
+      if (cDt > 0 && loopResonance.hasPendingWork()) {
+        loopResonance.tickClock1(cSec, settleResonanceStrike);
+      }
+
+      if (loopEnemyRunner !== null) {
+        const enemyDt = uniformDt ? wDt : loopDtF64[loopEnemyIdx]!;
+        loopEnemyRunner.tick(
+          enemyDt,
+          wSec,
+          primaryTarget.poise.stunned,
+          primaryTarget.counterattack,
+          enemyRunnerCallbacks,
+        );
+      }
+
+      const teamStaminaFull = (teamResources['TeamStamina'] ?? 0) >= loopMaxStamina - 1e-6;
+      // Snapshot cross-actor anchors before any actor advances in this tick.
+      if (crossParents.size) for (const [owner, clock] of crossParents) {
+        const cast = owner.activeCast;
+        clock.id = cast?.castId ?? -1;
+        clock.frame = cast ? localTimeToFrame(cast.timeF64[0]!, owner.shard.fps) : 0;
+      }
+      for (let ai = 0; ai < loopNumActors; ai++) {
+        const actor = loopActors[ai]!;
+        const actorDt = uniformDt ? wDt : loopDtF64[ai]!;
+        loopCumTime[ai] = loopCumTime[ai]! + actorDt;
+
+        if (actorDt > 0) {
+          if (actor.cooldowns.hasActive()) {
+            actor.cooldowns.tickFromF64(uniformDt ? loopStepF64 : loopDtF64, uniformDt ? 1 : ai, fc);
+          }
+          if (actor.protect.lastSkillId !== null) {
+            const p = actor.protect;
+            const pF64 = p._f64;
+            const nextEl = pF64[0]! + actorDt;
+            pF64[0] = nextEl;
+            if (nextEl > pF64[1]! + 1e-7) {
+              p.lastSkillId = null;
+              p.durationSec = 0;
+              p.elapsedSec = 0;
+              pF64[0] = 0;
+              pF64[1] = 0;
+            }
+          }
+        }
+        const onTickFast = actor.customizerOnFrameTickFast;
+        const onTick = actor.customizerOnFrameTick;
+        if (
+          (onTickFast !== null || onTick !== null) &&
+          (actorDt > 0 || !actor.customizerNeedsPositiveDt) &&
+          (actor.customizerHasFrameTickWork === null ||
+            actor.customizerHasFrameTickWork(teamStaminaFull))
+        ) {
+          const cCtx = actor.customizerCtx as MutableCustomizerCtx;
+          const ac = actor.activeCast;
+          cCtx.frameCounter = fc;
+          cCtx._f64[0] = wSec;
+          cCtx._f64[1] = actorDt;
+          cCtx.isFront = actor.characterId === frontActorId;
+          if (ac !== null || cCtx._activeCast !== null) {
+            cCtx.activeSkillId = ac !== null ? ac.skillId : null;
+            cCtx.activeStateId = ac !== null ? ac.stateDef.state : null;
+            cCtx.castId = ac !== null ? ac.castId : null;
+            cCtx.trigger = ac !== null ? ac.trigger : undefined;
+            cCtx.targetId = ac !== null ? ac.targetId : enemyActorId;
+            cCtx._activeCast = ac;
+            cCtx._hasStopRecovery = ac !== null && ac.stateMeta.hasStopRecoveryDepotOps;
+          }
+          if (onTickFast !== null) {
+            onTickFast(cCtx);
+          } else {
+            onTick!(cCtx, actorDt);
+          }
+        }
+
+        const wList = actor.worldCmds;
+        const rList = actor.relCmds;
+        const nextCmdSec = loopNextCmdSec[ai]!;
+        const worldDueThisFrame =
+          nextCmdSec <= wSec + 1e-7 || (f === 0 && nextCmdSec === 0);
+        const hasRel = rList.length > 0;
+        const curCast = actor.activeCast;
+        if (
+          !worldDueThisFrame &&
+          !hasRel &&
+          (curCast === null || (actorDt <= 0 && !curCast.justEnteredThisSubStep))
+        ) {
+          continue;
+        }
+        let subCount = 1;
+        // R02 experiment affects only the skill state clock, never cooldowns or world time.
+        const speed = scenario.applyAttackSpeed ? Math.max(0.01, 1 + actor.attrs.getRateBp('AttackSpeedRatio') / 10000) : 1;
+        let subDt = actorDt > 0 ? actorDt * speed : 0;
+        if (subDt > loopSubStepThresh) {
+          const subPlan = computeSkillSubSteps(subDt, loopBus.maxSubSteps);
+          subCount = subPlan.count;
+          subDt = subPlan.subStepDt;
+        }
+        const frameStartWorldSec = subCount > 1 || worldDueThisFrame ? wSec - wDt : 0;
+        for (let s = 0; s < subCount && !guardAborted; s++) {
+          const subWorldSec =
+            subCount === 1
+              ? wSec
+              : frameStartWorldSec + (wDt * (s + 1)) / subCount;
+
+          if (collectTrace) sampleWindows(actor, roundMs(subWorldSec));
+          if (worldDueThisFrame && actor.worldCmdCursor < wList.length) {
+            const subStartSec = frameStartWorldSec + (wDt * s) / subCount + 1e-7;
+            while (actor.worldCmdCursor < wList.length) {
+              const targetSec = loopNextCmdSec[ai]!;
+              if (targetSec <= subStartSec || (f === 0 && s === 0 && targetSec === 0)) {
+                const cmd = wList[actor.worldCmdCursor]!;
+                const nextIdx = actor.worldCmdCursor + 1;
+                actor.worldCmdCursor = nextIdx;
+                loopNextCmdSec[ai] =
+                  nextIdx < wList.length && wList[nextIdx]!.anchor.type === 'world'
+                    ? wList[nextIdx]!.anchor.timeMs * 0.001
+                    : Number.POSITIVE_INFINITY;
+                if (!loopDispatched.has(cmd.id)) {
+                  tryDispatchCommand(cmd, actor, fc, s, subWorldSec, subDt);
+                }
+              } else {
+                break;
+              }
+            }
+          }
+          if (hasRel) {
+            for (let ri = 0; ri < rList.length; ri++) {
+              const cmd = rList[ri]!;
+              if (loopDispatched.has(cmd.id) || cmd.anchor.type !== 'relative') continue;
+              const parentOutcome = commandOutcomes[cmd.anchor.afterCmdId];
+              if (!parentOutcome) continue;
+              if (parentOutcome.status !== 'accepted') {
+                loopDispatched.add(cmd.id);
+                skippedCommands += 1;
+                setCmdOutcome(cmd.id, 'skipped_parent_failed', fc, roundMs(subWorldSec), null, null, 'PARENT_COMMAND_FAILED', `parent '${cmd.anchor.afterCmdId}' ended with status=${parentOutcome.status}`);
+                if (recordEvent()) {
+                  pushEvent(fc, s, subWorldSec, null, SIM_EVENT_KIND.CommandSkippedParentFailed, actor.characterId, {
+                    commandId: cmd.id,
+                    skillId: cmd.skillId,
+                    reasonCode: 'PARENT_COMMAND_FAILED',
+                    detail: `parent '${cmd.anchor.afterCmdId}' failed`,
+                  });
+                }
+                continue;
+              }
+              const parentCastId = castIdByCommandId.get(cmd.anchor.afterCmdId);
+              const parent = parentActors.get(cmd.anchor.afterCmdId);
+              const clock = parent && parent !== actor ? crossParents.get(parent) : undefined;
+              if (clock ? clock.id === parentCastId && clock.frame >= cmd.anchor.localFrame :
+                  parent?.activeCast && parent.activeCast.castId === parentCastId &&
+                  localTimeToFrame(parent.activeCast.timeF64[0]!, parent.shard.fps) >= cmd.anchor.localFrame) {
+                tryDispatchCommand(cmd, actor, fc, s, subWorldSec, subDt);
+              }
+            }
+          }
+
+          const acStep = actor.activeCast;
+          if (acStep !== null) {
+            if (!acStep.released && acStep.releaseSec !== Infinity) {
+              acStep.holdElapsedSec += subDt;
+              if (acStep.holdElapsedSec + 1e-7 >= acStep.releaseSec) {
+                acStep.released = true;
+                acStep.timeF64[1] = -1;
+                if (recordEvent()) {
+                  pushEvent(fc, s, subWorldSec, localTimeToFrame(acStep.timeF64[0]!, actor.shard.fps),
+                    SIM_EVENT_KIND.InputReleased, actor.characterId, {
+                      castId: acStep.castId, commandId: acStep.commandId, skillId: acStep.skillId,
+                    });
+                }
+              }
+            }
+            const tF64 = acStep.timeF64;
+            if (!acStep.justEnteredThisSubStep && tF64[1]! > 0) {
+              const nextTime = tF64[0]! + subDt;
+              if (nextTime < tF64[1]! - 1e-7) {
+                tF64[0] = nextTime;
+                continue;
+              }
+            }
+            loopClockF64[2] = subWorldSec;
+            loopClockF64[3] = subDt;
+            stepActiveCastSubStep(actor, s);
+          }
+        }
+      }
+
+      if (loopSummons.hasActive()) {
+        curFrame = fc;
+        curSubStep = 0;
+        loopClockF64[1] = wSec;
+        loopSummons.tickFromF64(
+          loopStepF64,
+          loopSummonCbs,
+          uniformDt ? null : loopDtF64,
+          uniformDt ? null : loopActorIdxById,
+        );
+      }
+
+      if (collectTrace) sampleState(Math.min(scenario.durationMs, roundMs(wSec)));
+      if (cDt > 0 && loopStaminaRegen > 0 && (teamResources['TeamStamina'] ?? 0) < loopMaxStamina) {
+        const frontA = actors.get(frontActorId);
+        const frontCast = frontA?.activeCast;
+        const frontFrame = frontCast
+          ? localTimeToFrame(frontCast.timeF64[0]!, frontA!.shard.fps)
+          : -1;
+        const staminaForbidden =
+          frontCast !== null &&
+          frontCast !== undefined &&
+          isFrameInRanges(frontFrame, frontCast.stateDef.tier2Tasks?.forbidStamina);
+        if (!staminaForbidden) {
+          teamResources['TeamStamina'] = Math.min(
+            loopMaxStamina,
+            (teamResources['TeamStamina'] ?? 0) + loopStaminaRegen * cDt,
+          );
+        }
+      }
+    }
+  };
+  const runMcBatchLoop = (batch: NonNullable<RunSimulationOptions['mcBatch']>): void => {
+    const emptyTargetAttrsTemplate = new AttributeGraph();
+    const resInitTargets = targetList.map((t) => ({
+      targetId: t.targetId,
+      threshold: t.abnormalThreshold,
+    }));
+    const actorInitAttrs = actorList.map(
+      (a) => options?.precomputedAttrs?.get(a.characterId) ?? a.attrs.clone(),
+    );
+    const actorInitMaxHp = actorList.map((a) => a.lastMaxHp);
+    const targetInitStunned = targetList.map((_t, ti) =>
+      ti === 0 ? Boolean(scenario.enemy.stunned) : Boolean(scenario.extraTargets?.[ti - 1]?.stunned),
+    );
+    const initTeamResEntries = Object.entries(scenario.initialTeamResources ?? {});
+
+    const hasExtraTeamResKeys =
+      Object.keys(teamResources).length > 1 || initTeamResEntries.length > 0;
+    for (let bi = batch.startIndex; bi < batch.endIndex; bi++) {
+      if (bi > batch.startIndex) {
+        rng.reseed(batch.seeds[bi]!);
+        resonanceRng.reseed(BigInt(batch.seeds[bi]!) ^ 0x524553n);
+        affixRng.reseed(BigInt(batch.seeds[bi]!) ^ 0x414646n);
+        for (let ai = 0; ai < numActors; ai++) {
+          actorList[ai]!.customizer?.reset?.();
+        }
+        bus.reset();
+        bus.registerPlayerActorIds(actorIds);
+        if (hasExtraTeamResKeys) {
+          for (const k in teamResources) {
+            if (k !== 'TeamStamina') delete teamResources[k];
+          }
+        }
+        teamResources['TeamStamina'] = 100;
+        for (let ri = 0; ri < initTeamResEntries.length; ri++) {
+          const pair = initTeamResEntries[ri]!;
+          teamResources[pair[0]] = pair[1];
+        }
+        playerTeamShields.length = 0;
+
+        for (let ai = 0; ai < numActors; ai++) {
+          const a = actorList[ai]!;
+          const member = scenario.roster[ai]!;
+          const initHp = actorInitMaxHp[ai]!;
+          a.attrs.copyFrom(actorInitAttrs[ai]!);
+          a.tags.clear();
+          if (member.initialTags) {
+            for (let tgi = 0; tgi < member.initialTags.length; tgi++) {
+              a.tags.add(member.initialTags[tgi]!);
+            }
+          }
+          a.cooldowns.reset();
+          a.protect.lastSkillId = null;
+          a.protect.elapsedSec = 0;
+          a.protect.durationSec = 0;
+          a.protect._f64[0] = 0;
+          a.protect._f64[1] = 0;
+          a.survival.maxHp = initHp;
+          a.survival.currentHp = initHp;
+          a.survival.personalShields.length = 0;
+          a.activeCast = null;
+          a.inCoaxialOffField = false;
+          a.coaxialFreeWindow = false;
+          a.lastMaxHp = initHp;
+          a.cumulativeActorTimeSec = 0;
+          a.energy = 0;
+          a.permanentLiquid = 0;
+          a.inTransformation = false;
+          a.damageTakenRaw = 0;
+          a.damageAbsorbedByShield = 0;
+          a.actualHpLoss = 0;
+          a.effectiveHealReceived = 0;
+          a.overhealReceived = 0;
+          a.perfectDodges = 0;
+          a.defuses = 0;
+          a.dodges = 0;
+          a.blocks = 0;
+          a.worldCmdCursor = 0;
+          a.castTimeF64[0] = 0;
+          a.castTimeF64[1] = -1;
+          actorCumTime[ai] = 0;
+          const wl = a.worldCmds;
+          actorNextCmdSec[ai] =
+            wl.length > 0 && wl[0]!.anchor.type === 'world'
+              ? wl[0]!.anchor.timeMs * 0.001
+              : Number.POSITIVE_INFINITY;
+          const cCtx = a.customizerCtx as MutableCustomizerCtx;
+          cCtx.activeSkillId = null;
+          cCtx.activeStateId = null;
+          cCtx.castId = null;
+          cCtx.trigger = undefined;
+          cCtx.targetId = enemyActorId;
+          cCtx._activeCast = null;
+          cCtx._useSubStepEmitAttack = false;
+          cCtx._hasStopRecovery = false;
+          a.customizer?.initFromActor?.(initHp);
+        }
+
+        for (let ti = 0; ti < numTargets; ti++) {
+          const t = targetList[ti]!;
+          const stInit = targetInitStunned[ti]!;
+          t.attrs.copyFrom(emptyTargetAttrsTemplate);
+          t.stunned = stInit;
+          t.survival.currentHp = t.survival.maxHp;
+          t.survival.teamShields.length = 0;
+          t.survival.personalShields.length = 0;
+          if (ti === 0) {
+            if ((scenario.enemy.initialTeamShield ?? 0) > 0) {
+              t.survival.teamShields.push({
+                id: 'init_team',
+                isTeamShield: true,
+                remaining: scenario.enemy.initialTeamShield!,
+              });
+            }
+            if ((scenario.enemy.initialPersonalShield ?? 0) > 0) {
+              t.survival.personalShields.push({
+                id: 'init_personal',
+                isTeamShield: false,
+                remaining: scenario.enemy.initialPersonalShield!,
+              });
+            }
+          }
+          t.poise.reset(stInit);
+          t.counterattack.reset();
+          t.activeControls = null;
+          t.appliedControls = null;
+          t.damageTakenRaw = 0;
+          t.popupDamageTaken = 0;
+          t.hitsTaken = 0;
+        }
+
+        resonance.reset(resInitTargets);
+        summonPool.reset();
+        frontActorId = rosterIds[0] ?? '';
+        enemyRunner?.reset();
+        buffs.resetRunState();
+        for (let ai = 0; ai < numActors; ai++) {
+          const a = actorList[ai]!;
+          buffs.bindActorAttributes(a.characterId, a.attrs);
+        }
+        for (let ti = 0; ti < numTargets; ti++) {
+          const t = targetList[ti]!;
+          buffs.bindActorAttributes(t.targetId, t.attrs);
+        }
+        affixVm.resetRunState();
+
+        simClockF64[0] = 0;
+        simClockF64[1] = 0;
+        simClockF64[2] = 0;
+        simClockF64[3] = 0;
+        hitOverrideDepth = 0;
+        curFrame = 0;
+        curSubStep = 0;
+        acceptedCommands = 0;
+        rejectedCommands = 0;
+        skippedCommands = 0;
+        unreachedCommands = 0;
+        acceptedSwitches = 0;
+        rejectedSwitches = 0;
+        lastActivityWorldSec = 0;
+        totalHits = 0;
+        critHits = 0;
+        nonCritHits = 0;
+        totalDamageRaw = 0;
+        totalPopupDamage = 0;
+        totalActualHpLoss = 0;
+        totalShieldAbsorbed = 0;
+        totalEffectiveHeal = 0;
+        totalOverheal = 0;
+        hitStopCount = 0;
+        enemyCastCount = 0;
+        enemyWarningCount = 0;
+        enemyHitCount = 0;
+        enemyVulnerableWindowCount = 0;
+        enemyClashParryCount = 0;
+        lastEnemyWarningType = null;
+        runEvents = frameEvents = 0;
+        lastCommand = '';
+        guardAborted = false;
+        seq = 0;
+        nextCastId = 1;
+        switchCursor = 0;
+        subStepEmitActor = null;
+        subStepEmitCast = null;
+        dispatchedCommands.clear();
+        castIdByCommandId.clear();
+        if (!skipOutcomeRecords) {
+          for (const k in commandOutcomes) delete commandOutcomes[k];
+        }
+        runInitialTriggers();
+      }
+
+      executeMainFrameLoop();
+      if (guardAborted || affixVm.isGuardAborted() || runtimeIssues.length)
+        throw new Error(`Incomplete MC sample ${bi} at frame ${curFrame}: ${runtimeIssues[0]?.message ?? affixVm.getIssues()[0]?.message ?? 'transition guard'}`);
+      if (batch.firstBreakMs) batch.firstBreakMs[bi] = primaryTarget.poise.getSnapshot().firstWeakWorldMs ?? NaN;
+      batch.damages[bi] = totalPopupDamage;
+      batch.dpsValues[bi] = totalPopupDamage / Math.max(1e-6, bus.worldSec);
+    }
+  };
+  try {
+    runInitialTriggers();
+    if (collectTrace) sampleState(0);
+    if (mcBatch && mcBatch.startIndex < mcBatch.endIndex) runMcBatchLoop(mcBatch);
+    else executeMainFrameLoop();
+  } catch (error) {
+    if (error !== limitReached) throw error;
+    if (mcBatch) throw new Error('Incomplete MC sample: ' + runtimeIssues.at(-1)?.message);
+  }
+  guardAborted ||= affixVm.isGuardAborted() || runtimeIssues.length > 0;
+  if (guardAborted && !runtimeIssues.length && !affixVm.isGuardAborted())
+    runtimeIssues.push({severity:'error',code:'GUARD_TRANSITIONS',message:`Frame ${curFrame}, command ${lastCommand}`});
+  for (let ai = 0; ai < numActors; ai++) {
+    actorList[ai]!.cumulativeActorTimeSec = actorCumTime[ai]!;
+  }
+
+  // Mark any commands never triggered within durationMs
+  if (!minimalMetricsOnly) {
+    for (const cmd of scenario.commands) {
+      if (!commandOutcomes[cmd.id]) {
+        unreachedCommands += 1;
+        setCmdOutcome(cmd.id, 'unreached', null, null, null, null, 'UNREACHED_WITHIN_DURATION', `Command did not trigger before durationMs=${scenario.durationMs}`);
+      }
+    }
+  }
+
+  const firstActor = scenario.roster[0] ? actors.get(scenario.roster[0].characterId) : undefined;
+  const totalActorTimeLostMs = firstActor
+    ? Math.max(0, roundMs(bus.worldSec - firstActor.cumulativeActorTimeSec))
+    : 0;
+
+  const durationSec = Math.max(1e-6, bus.worldSec);
+  const fidelityIssues: ValidationIssue[] = [];
+  if (collectTrace) {
+    const seen = new Set<string>();
+    for (const cmd of scenario.commands) {
+      if (seen.has(cmd.skillId)) continue;
+      seen.add(cmd.skillId);
+      const action = pack.chars[cmd.characterId]?.actions.find(a => a.skillIds.includes(cmd.skillId));
+      const uncertain = new Set<string>();
+      for (const state of action?.states ?? []) {
+        for (const t of state.transitions ?? []) {
+          if (t.taskType === 'SkillStateTimeOut' && !t.conditional) continue;
+          if (!t.conditional && t.taskType === 'CachedSkillCommandCheck' && t.operands?.trigger === 'Released' &&
+              t.operands.logicKey === pack.chars[cmd.characterId]?.commands.find(c => c.skillId === cmd.skillId)?.key) continue;
+          if (cmd.skillId === '10092002' && t.taskType === 'DepotCheck' && t.operands?.depotId === 10091002) continue;
+          uncertain.add(t.taskType);
+        }
+        if (state.attacks?.some(t => t.conditional && !t.taskEnableId))
+          uncertain.add(cmd.characterId === '1009' ? '510096 fallback (estimated)' : 'conditional hit skipped');
+      }
+      if (uncertain.size) fidelityIssues.push({ severity: 'warning', code: 'PARTIAL_SKILL_MODEL',
+        path: `scenario.commands.${cmd.id}`, message: `${cmd.skillId} · ${[...uncertain].join(', ')}` });
+    }
+  }
+  const allIssues =
+    affixVm.getIssues().length > 0
+      ? [...report.issues, ...affixVm.getIssues()]
+      : report.issues;
+
+  const playerSurvival: Record<string, PlayerSurvivalSummary> = {};
+  const customizerSnapshots: Record<string, Readonly<Record<string, unknown>>> = {};
+  const permanentLiquidByActor: Record<string, number> = {};
+  if (collectTrace) {
+    for (const a of actorList) {
+      permanentLiquidByActor[a.characterId] = Math.round(a.permanentLiquid * 10000) / 10000;
+      let persShield = 0;
+      for (const sh of a.survival.personalShields) persShield += sh.remaining;
+      playerSurvival[a.characterId] = {
+        characterId: a.characterId,
+        maxHp: a.survival.maxHp,
+        currentHp: r3(a.survival.currentHp),
+        personalShieldRemaining: r3(persShield),
+        damageTakenRaw: r3(a.damageTakenRaw),
+        damageAbsorbedByShield: r3(a.damageAbsorbedByShield),
+        actualHpLoss: r3(a.actualHpLoss),
+        effectiveHealReceived: r3(a.effectiveHealReceived),
+        overhealReceived: r3(a.overhealReceived),
+        perfectDodges: a.perfectDodges,
+        defuses: a.defuses,
+        dodges: a.dodges,
+        blocks: a.blocks,
+      };
+      const cust = a.customizer;
+      if (cust?.syncBeforeSnapshot) {
+        cust.syncBeforeSnapshot(
+          buildActorCustomizerContext(a, bus.frameCounter, 0, bus.worldSec, 0, a.activeCast),
+        );
+      }
+      const snap = cust?.getSnapshot?.();
+      if (snap) customizerSnapshots[a.characterId] = snap;
+    }
+  }
+  let teamShieldRemaining = 0;
+  for (const sh of playerTeamShields) teamShieldRemaining += sh.remaining;
+
+  const targetSummaries: TargetSlotSummary[] = collectTrace
+    ? targetList.map((t) => {
+        const activeCtrls: Record<string, number> = {};
+        if (t.activeControls) {
+          for (const [k, v] of t.activeControls.entries()) {
+            activeCtrls[k] = r3(v);
+          }
+        }
+        return {
+          targetId: t.targetId,
+          label: t.label,
+          maxHp: t.survival.maxHp,
+          currentHp: r3(t.survival.currentHp),
+          damageTakenRaw: r3(t.damageTakenRaw),
+          popupDamageTaken: t.popupDamageTaken,
+          hitsTaken: t.hitsTaken,
+          poise: t.poise.getSnapshot(),
+          activeControls: activeCtrls,
+          appliedControls: t.appliedControls ?? [],
+        };
+      })
+    : [];
+
+  return {
+    status: guardAborted ? 'guard_aborted' : 'ok',
+    packHash: pack.manifest.packHash,
+    clockMode: scenario.clockMode,
+    fps: scenario.fps,
+    fingerprint: collectTrace ? computeTraceFingerprint(events) : '0000000000000000',
+    issues: [...allIssues, ...runtimeIssues, ...fidelityIssues],
+    actorPanels,
+    metrics: {
+      totalFrames: bus.frameCounter,
+      finalWorldMs: roundMs(bus.worldSec),
+      finalCombatMs: roundMs(simClock.combatSec),
+      totalEvents: runEvents,
+      acceptedCommands,
+      rejectedCommands,
+      totalHits,
+      critHits,
+      nonCritHits,
+      totalDamageRaw,
+      totalPopupDamage,
+      totalActualHpLoss,
+      totalShieldAbsorbed,
+      dps: totalPopupDamage / durationSec,
+      hitStopCount,
+      totalActorTimeLostToHitStopMs: totalActorTimeLostMs,
+      acceptedSwitches,
+      rejectedSwitches,
+      lastActivityWorldMs: roundMs(lastActivityWorldSec),
+      totalEffectiveHeal: r3(totalEffectiveHeal),
+      totalOverheal: r3(totalOverheal),
+      skippedCommands,
+      unreachedCommands,
+    },
+    commandOutcomes,
+    hasCritTriggers: affixVm.hasListeners('Immediate_CritHit') || affixVm.hasListeners('CritHit') ||
+      affixVm.hasListeners('AbnCriticalHit'),
+    stateSamples,
+    cancelWindows,
+    damageLedger,
+    buffCoverage: collectTrace ? buffs.buildCoverageReport(simClock.combatSec) : [],
+    blackboards: collectTrace ? affixVm.getBlackboardSnapshot() : {},
+    enemyState: {
+      enemyId: scenario.enemy.enemyId,
+      scenarioKey: scenario.enemy.scenarioKey,
+      attackIntervalSec: enemyScenarioDef?.attackIntervalSec ?? 1.5,
+      poise: minimalMetricsOnly
+        ? {
+            maxStun: 0,
+            currentStun: 0,
+            isWeak: false,
+            weakRemainingMs: 0,
+            weakEnterCount: 0,
+            weakExtendedTotalMs: 0,
+            currentStagger: 0,
+          }
+        : primaryTarget.poise.getSnapshot(),
+      counterattack: minimalMetricsOnly
+        ? {
+            max: 0,
+            currentValue: 0,
+            blackboardIsFull: false,
+            timeSinceLastHitSec: 0,
+            timeSinceLastCounterSec: 0,
+            currentMultiplier: 1,
+            canAddValue: true,
+            recoveryPaused: false,
+          }
+        : primaryTarget.counterattack.getSnapshot(),
+      enemyCastCount,
+      warningCount: enemyWarningCount,
+      enemyHitCount,
+      vulnerableWindowCount: enemyVulnerableWindowCount,
+      clashParryCount: enemyClashParryCount,
+      activeTenacity: minimalMetricsOnly
+        ? scenario.enemy.tenacityOverride ?? enemyShard.baseTenacity
+        : enemyRunner?.getActivePoiseState().effectiveTenacity ??
+          scenario.enemy.tenacityOverride ??
+          enemyShard.baseTenacity,
+    },
+    resonance: minimalMetricsOnly
+      ? {
+          overflowPolicy: scenario.resonanceOverflowPolicy ?? RESONANCE_OVERFLOW_POLICY.TriggerOwner,
+          runtimePendingTag: '[Runtime-Pending]',
+          totalProcs: 0,
+          totalStrikes: 0,
+          totalResonanceCrits: 0,
+          totalResonanceRawDamage: 0,
+          totalResonancePopupDamage: 0,
+          procsByElement: {},
+          procsByOwner: {},
+          procs: [],
+          remainingGauges: [],
+        }
+      : resonance.buildSummary(),
+    targetSummaries,
+    summonStats: summonPool.getStats(),
+    playerSurvival,
+    teamShieldRemaining: r3(teamShieldRemaining),
+    customizerSnapshots,
+    energyByActor: Object.fromEntries(actorList.map(a => [a.characterId, a.energy])),
+    permanentLiquidByActor,
+    finalTeamResources: minimalMetricsOnly ? teamResources : { ...teamResources },
+    events,
+  };
+}
+
+/**
+ * Builds reusable precomputed engine objects (AttributeGraphs, BuffCatalog,
+ * AffixVm, DualClockBus, SummonPool, ResonanceLedger, CustomizerRegistry,
+ * AttackDef cache) once per worker/batch — shared across single-thread MC,
+ * parallel MC chunks, and Beam Search candidate batch evaluation.
+ */
+export function buildPrecomputedSimOptions(
+  scenario: CombatScenario,
+  pack: LoadedCombatPack,
+  includeScenarioCommands: boolean = false,
+): RunSimulationOptions {
+  const customizerParamsByChar: Record<string, Readonly<Record<string, unknown>>> = {};
+  for (const [cid, shard] of Object.entries(pack.chars)) {
+    customizerParamsByChar[cid] = shard.customizerParams;
+  }
+  const customizers = createDefaultCustomizerRegistry(customizerParamsByChar);
+
+  const precomputedAttrs = new Map<string, AttributeGraph>();
+  const reusableWorkingAttrs = new Map<string, AttributeGraph>();
+  for (const member of scenario.roster) {
+    const shard = pack.chars[member.characterId]!;
+    const motiveDef = member.motive
+      ? pack.core.motives[String(member.motive.motiveId)]
+      : undefined;
+    const built = buildCharacterAttributeGraph({
+      baseStats: shard.baseStats,
+      level: member.level,
+      breakLevel: member.breakLevel ?? 6,
+      bounds: pack.core.attributes,
+            charGrowthTable: pack.core.characterLevelGrowth,
+      motive:
+        member.motive && motiveDef
+          ? {
+              def: motiveDef,
+              level: member.motive.level,
+              breakLevel: member.motive.breakLevel,
+              refineLevel: member.motive.refineLevel,
+              motiveGrowthTable: pack.core.motiveLevelGrowth,
+            }
+          : undefined,
+      equipment: member.equipment,
+      coreEquipment: pack.core.equipment,
+      extraPctOutBp: member.extraPctOutBp,
+      extraFlatOut: member.extraFlatOut,
+      extraRatesBp: member.extraRatesBp,
+      panelOverrides: member.panelOverrides,
+    });
+    precomputedAttrs.set(member.characterId, built);
+    reusableWorkingAttrs.set(member.characterId, built.clone());
+  }
+
+  const precomputedBuffCatalog = createBuffDefCatalog(pack.core.buffs);
+  const precomputedBuffSystem = new SPBuffSystem(precomputedBuffCatalog, {
+    collectCoverage: false,
+  });
+  const precomputedBus = new DualClockBus({
+    mode: scenario.clockMode,
+    fps: scenario.fps,
+    maxSubSteps: SKILL_RUNTIME_DEFAULTS.maxSubSteps,
+  });
+  const precomputedSummonPool = new SummonPoolManager();
+  const precomputedResonance = new ResonanceLedgerManager(
+    scenario.resonanceOverflowPolicy ?? RESONANCE_OVERFLOW_POLICY.TriggerOwner,
+  );
+  const precomputedAffixVm = new AffixVm(pack.affixIr);
+  for (const member of scenario.roster) {
+    const shard = pack.chars[member.characterId]!;
+    const axIds = resolveRosterAffixIds(member, shard, pack, scenario.reactor);
+    for (const axId of axIds) {
+      precomputedAffixVm.registerActorAffix(member.characterId, axId);
+    }
+  }
+
+  const precomputedAttackDefCache = new Map<number, AttackDef>();
+
+  return {
+    customizers,
+    collectTrace: false,
+    skipValidation: true,
+    precomputedAttrs,
+    reusableWorkingAttrs,
+    precomputedBuffCatalog,
+    precomputedBuffSystem,
+    precomputedBus,
+    precomputedSummonPool,
+    precomputedResonance,
+    precomputedAffixVm,
+    precomputedAttackDefCache,
+    ...(includeScenarioCommands
+      ? {
+          precomputedSwitches: scenario.switchCommands
+            ? [...scenario.switchCommands].sort((a, b) => a.timeMs - b.timeMs)
+            : [],
+          precomputedCmdsByActor: partitionScenarioCommandsByActor(scenario),
+        }
+      : {}),
+  };
+}
+
+/**
+ * Trace-less lightweight SplitMix64 Monte Carlo runner (default 1,000 iterations).
+ */
+export function runMonteCarloSimulation(
+  scenario: CombatScenario,
+  pack: LoadedCombatPack,
+  iterations: number = 1000,
+): MonteCarloSummary {
+  const n = Math.max(1, Math.trunc(iterations));
+  const t0 = Date.now();
+  const report = validateScenario(scenario, pack);
+  if (!report.ok) {
+    return {
+      iterations: 0,
+      seedBase: scenario.seed,
+      elapsedMs: Date.now() - t0,
+      meanDamage: 0,
+      medianDamage: 0,
+      p5Damage: 0,
+      p95Damage: 0,
+      minDamage: 0,
+      maxDamage: 0,
+      meanDps: 0,
+      medianDps: 0,
+      p5Dps: 0,
+      p95Dps: 0,
+    };
+  }
+
+  const baseOpts = buildPrecomputedSimOptions(scenario, pack, true);
+  const seedGen = new SplitMix64(scenario.seed);
+  const seeds = new Uint32Array(n);
+  for (let i = 0; i < n; i++) {
+    seeds[i] = seedGen.nextUint32();
+  }
+  const firstBreakMs = new Float64Array(n).fill(NaN);
+  const damages = new Float64Array(n);
+  const dpsList = new Float64Array(n);
+
+  runSimulation(scenario, pack, {
+    ...baseOpts,
+    minimalMetricsOnly: true,
+    critPolicyOverride: CRIT_POLICY.Roll,
+    mcBatch: {
+      seeds,
+      startIndex: 0,
+      endIndex: n,
+      damages,
+      firstBreakMs,
+      dpsValues: dpsList,
+    },
+  });
+
+  let sumDmg = 0;
+  let sumDps = 0;
+  for (let i = 0; i < n; i++) {
+    sumDmg += damages[i]!;
+    sumDps += dpsList[i]!;
+  }
+
+  damages.sort();
+  dpsList.sort();
+  const elapsedMs = Date.now() - t0;
+
+  const pct = (sorted: Float64Array, p: number): number => {
+    if (sorted.length === 0) return 0;
+    const idx = Math.min(sorted.length - 1, Math.max(0, Math.floor((sorted.length - 1) * p)));
+    return sorted[idx]!;
+  };
+
+  return {
+    iterations: n,
+    seedBase: scenario.seed,
+    elapsedMs,
+    meanDamage: sumDmg / n,
+    firstBreak: summarizeBreaks(firstBreakMs),
+    medianDamage: pct(damages, 0.5),
+    p5Damage: pct(damages, 0.05),
+    p95Damage: pct(damages, 0.95),
+    minDamage: damages[0] ?? 0,
+    maxDamage: damages[n - 1] ?? 0,
+    meanDps: sumDps / n,
+    medianDps: pct(dpsList, 0.5),
+    p5Dps: pct(dpsList, 0.05),
+    p95Dps: pct(dpsList, 0.95),
+  };
+}

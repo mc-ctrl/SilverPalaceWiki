@@ -1,0 +1,717 @@
+/**
+ * Silver Palace Combat Simulator — URL Hash Share Codec & JSON Draft Validator (P5)
+ *
+ * Pure zero-DOM erasable TS (works identically in Node 24 & Browser/Worker).
+ * Pipeline: CompactScenario -> UTF-8 -> CompressionStream('deflate-raw') -> base64url -> `#s=<payload>`.
+ * Enforces strict compressed & decompressed size ceilings and safe JSON parsing.
+ */
+
+import { CLOCK_MODE } from './clocks.ts';
+import {
+  CONTACT_POLICY,
+  RNG_MODE,
+  validateScenarioStructure,
+  type CombatScenario,
+  type RosterLoadout,
+  type ValidationIssue,
+} from './contracts.ts';
+import type {
+  CharacterEquipmentLoadout,
+  MainEquipmentLoadout,
+  SubEquipmentSlotLoadout,
+} from './attributes.ts';
+
+export const SHARE_HASH_PREFIX = 's=';
+export const SHARE_CODEC_VERSION = 1;
+export const MAX_SHARE_ENCODED_CHARS = 48_000;
+export const MAX_SHARE_DECOMPRESSED_BYTES = 262_144;
+
+const B64URL_ALPHABET =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+const B64URL_LOOKUP = (() => {
+  const table = new Int16Array(128).fill(-1);
+  for (let i = 0; i < B64URL_ALPHABET.length; i++) {
+    table[B64URL_ALPHABET.charCodeAt(i)] = i;
+  }
+  return table;
+})();
+
+export function encodeBase64Url(bytes: Uint8Array): string {
+  let out = '';
+  const len = bytes.length;
+  for (let i = 0; i < len; i += 3) {
+    const b0 = bytes[i]!;
+    const has1 = i + 1 < len;
+    const has2 = i + 2 < len;
+    const b1 = has1 ? bytes[i + 1]! : 0;
+    const b2 = has2 ? bytes[i + 2]! : 0;
+    const triplet = (b0 << 16) | (b1 << 8) | b2;
+    out += B64URL_ALPHABET[(triplet >>> 18) & 63]!;
+    out += B64URL_ALPHABET[(triplet >>> 12) & 63]!;
+    if (has1) out += B64URL_ALPHABET[(triplet >>> 6) & 63]!;
+    if (has2) out += B64URL_ALPHABET[triplet & 63]!;
+  }
+  return out;
+}
+
+export function decodeBase64Url(str: string): Uint8Array | null {
+  const clean = str.trim();
+  if (clean.length === 0 || clean.length % 4 === 1) return null;
+  const outLen = Math.floor((clean.length * 3) / 4);
+  const out = new Uint8Array(outLen);
+  let outPos = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const c0 = clean.charCodeAt(i);
+    const c1 = clean.charCodeAt(i + 1);
+    const has2 = i + 2 < clean.length;
+    const has3 = i + 3 < clean.length;
+    const c2 = has2 ? clean.charCodeAt(i + 2) : 0;
+    const c3 = has3 ? clean.charCodeAt(i + 3) : 0;
+    if (c0 >= 128 || c1 >= 128 || (has2 && c2 >= 128) || (has3 && c3 >= 128)) {
+      return null;
+    }
+    const v0 = B64URL_LOOKUP[c0]!;
+    const v1 = B64URL_LOOKUP[c1]!;
+    const v2 = has2 ? B64URL_LOOKUP[c2]! : 0;
+    const v3 = has3 ? B64URL_LOOKUP[c3]! : 0;
+    if (v0 < 0 || v1 < 0 || (has2 && v2 < 0) || (has3 && v3 < 0)) {
+      return null;
+    }
+    const triplet = (v0 << 18) | (v1 << 12) | (v2 << 6) | v3;
+    out[outPos++] = (triplet >>> 16) & 0xff;
+    if (has2) out[outPos++] = (triplet >>> 8) & 0xff;
+    if (has3) out[outPos++] = triplet & 0xff;
+  }
+  return out;
+}
+
+function encodeUtf8(text: string): Uint8Array {
+  const g = globalThis as unknown as {
+    TextEncoder?: new () => { encode(s: string): Uint8Array };
+  };
+  if (typeof g.TextEncoder === 'function') {
+    return new g.TextEncoder().encode(text);
+  }
+  const bytes: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    let cp = text.charCodeAt(i);
+    if (cp >= 0xd800 && cp <= 0xdbff && i + 1 < text.length) {
+      const lo = text.charCodeAt(++i);
+      cp = 0x10000 + (((cp - 0xd800) << 10) | (lo - 0xdc00));
+    }
+    if (cp < 0x80) bytes.push(cp);
+    else if (cp < 0x800) bytes.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+    else if (cp < 0x10000) {
+      bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    } else {
+      bytes.push(
+        0xf0 | (cp >> 18),
+        0x80 | ((cp >> 12) & 0x3f),
+        0x80 | ((cp >> 6) & 0x3f),
+        0x80 | (cp & 0x3f),
+      );
+    }
+  }
+  return new Uint8Array(bytes);
+}
+
+function decodeUtf8(bytes: Uint8Array): string {
+  const g = globalThis as unknown as {
+    TextDecoder?: new (label?: string, opts?: { fatal?: boolean }) => {
+      decode(b: Uint8Array): string;
+    };
+  };
+  if (typeof g.TextDecoder === 'function') {
+    return new g.TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  }
+  let out = '';
+  for (let i = 0; i < bytes.length; ) {
+    const b0 = bytes[i++]!;
+    if (b0 < 0x80) out += String.fromCharCode(b0);
+    else if ((b0 & 0xe0) === 0xc0) {
+      const b1 = bytes[i++]!;
+      out += String.fromCharCode(((b0 & 0x1f) << 6) | (b1 & 0x3f));
+    } else if ((b0 & 0xf0) === 0xe0) {
+      const b1 = bytes[i++]!;
+      const b2 = bytes[i++]!;
+      out += String.fromCharCode(((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f));
+    } else {
+      const b1 = bytes[i++]!;
+      const b2 = bytes[i++]!;
+      const b3 = bytes[i++]!;
+      const cp =
+        (((b0 & 0x07) << 18) | ((b1 & 0x3f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f)) -
+        0x10000;
+      out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));
+    }
+  }
+  return out;
+}
+
+interface MinimalTransformStream {
+  readonly readable: {
+    getReader(): {
+      read(): Promise<{ done: boolean; value?: Uint8Array }>;
+      cancel?: () => Promise<void>;
+    };
+  };
+  readonly writable: {
+    getWriter(): {
+      write(chunk: Uint8Array): Promise<void>;
+      close(): Promise<void>;
+    };
+  };
+}
+
+async function runWebCompression(
+  input: Uint8Array,
+  mode: 'compress' | 'decompress',
+  maxOutputBytes: number,
+): Promise<Uint8Array> {
+  const g = globalThis as unknown as {
+    CompressionStream?: new (format: string) => MinimalTransformStream;
+    DecompressionStream?: new (format: string) => MinimalTransformStream;
+  };
+  const Ctor = mode === 'compress' ? g.CompressionStream : g.DecompressionStream;
+  if (typeof Ctor !== 'function') {
+    throw new Error(`Web Streams ${mode} ('deflate-raw') unavailable in this runtime`);
+  }
+  const stream = new Ctor('deflate-raw');
+  const writer = stream.writable.getWriter();
+  const reader = stream.readable.getReader();
+  const writePromise = writer
+    .write(input)
+    .then(() => writer.close())
+    .catch((err) => err as Error);
+
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value && value.byteLength > 0) {
+        total += value.byteLength;
+        if (total > maxOutputBytes) {
+          await reader.cancel?.();
+          throw new Error(`Payload exceeds maximum size limit (${maxOutputBytes} bytes)`);
+        }
+        chunks.push(value);
+      }
+    }
+  } catch (err) {
+    await reader.cancel?.().catch(() => {});
+    await writePromise;
+    throw err;
+  }
+  const writeErr = await writePromise;
+  if (writeErr instanceof Error) throw writeErr;
+
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const ch of chunks) {
+    out.set(ch, offset);
+    offset += ch.byteLength;
+  }
+  return out;
+}
+
+interface CompactEquipmentWire {
+  /** [equipId, refineLevels?, enchants?([enchantId, level][])] */
+  readonly m?: readonly unknown[];
+  /** Uniform 4-slot 4-piece shorthand: [suitId, level, rarity, refineLevel] */
+  readonly u?: readonly [number, number, number, number];
+  /** Individual sub slots: [slot, suitId, level, rarity, refineLevel, overrides?([type, val][])][] */
+  readonly s?: readonly (readonly unknown[])[];
+  /** Custom sub-stats: [type, value][] */
+  readonly cs?: readonly (readonly [string, number])[];
+}
+
+function compactEquipment(eq: CharacterEquipmentLoadout): CompactEquipmentWire {
+  const out: Record<string, unknown> = {};
+  if (eq.main) {
+    const mTuple: unknown[] = [eq.main.equipId];
+    const hasRef = Boolean(eq.main.refineLevels && eq.main.refineLevels.some((v) => v !== 0));
+    const hasEnch = Boolean(eq.main.enchants && eq.main.enchants.length > 0);
+    if (hasRef || hasEnch) {
+      mTuple.push(eq.main.refineLevels ?? []);
+    }
+    if (hasEnch) {
+      mTuple.push(eq.main.enchants!.map((e) => [e.enchantId, e.level]));
+    }
+    out.m = mTuple;
+  }
+  if (eq.subs && eq.subs.length > 0) {
+    const subs = eq.subs;
+    const isUniform4pc =
+      subs.length === 4 &&
+      subs[0]!.slot === 1 &&
+      subs[1]!.slot === 2 &&
+      subs[2]!.slot === 3 &&
+      subs[3]!.slot === 4 &&
+      subs.every(
+        (sl) =>
+          sl.suitId === subs[0]!.suitId &&
+          sl.level === subs[0]!.level &&
+          sl.rarity === subs[0]!.rarity &&
+          (sl.refineLevel ?? 0) === (subs[0]!.refineLevel ?? 0) &&
+          !sl.subAttrOverride,
+      );
+    if (isUniform4pc) {
+      const f = subs[0]!;
+      out.u = [f.suitId, f.level, f.rarity, f.refineLevel ?? 0];
+    } else {
+      out.s = subs.map((sl) => {
+        const row: unknown[] = [sl.slot, sl.suitId, sl.level, sl.rarity, sl.refineLevel ?? 0];
+        if (sl.subAttrOverride) {
+          row.push(
+            sl.subAttrOverride.refineId !== undefined
+              ? [sl.subAttrOverride.type, sl.subAttrOverride.baseValue, sl.subAttrOverride.refineId]
+              : [sl.subAttrOverride.type, sl.subAttrOverride.baseValue],
+          );
+        }
+        return row;
+      });
+    }
+  }
+  if (eq.customSubStats && eq.customSubStats.length > 0) {
+    out.cs = eq.customSubStats.map((st) => [st.type, st.value]);
+  }
+  return out as CompactEquipmentWire;
+}
+
+function hydrateEquipment(raw: unknown): CharacterEquipmentLoadout | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  // Full uncompressed CharacterEquipmentLoadout passthrough
+  if ('main' in o || 'subs' in o || 'customSubStats' in o) {
+    return raw as CharacterEquipmentLoadout;
+  }
+  let main: MainEquipmentLoadout | undefined;
+  if (Array.isArray(o.m) && typeof o.m[0] === 'number') {
+    const refArr = Array.isArray(o.m[1]) ? (o.m[1] as number[]) : undefined;
+    const enchArr = Array.isArray(o.m[2])
+      ? (o.m[2] as readonly unknown[])
+          .filter((item): item is [number, number] => Array.isArray(item) && item.length >= 2)
+          .map(([enchantId, level]) => ({ enchantId: Number(enchantId), level: Number(level) }))
+      : undefined;
+    main = {
+      equipId: Number(o.m[0]),
+      ...(refArr && refArr.length > 0 ? { refineLevels: refArr } : {}),
+      ...(enchArr && enchArr.length > 0 ? { enchants: enchArr } : {}),
+    };
+  }
+  let subs: SubEquipmentSlotLoadout[] | undefined;
+  if (Array.isArray(o.u) && o.u.length >= 4) {
+    const [suitId, level, rarity, refineLevel] = o.u as [number, number, number, number];
+    subs = ([1, 2, 3, 4] as const).map((slot) => ({
+      slot,
+      suitId: Number(suitId),
+      level: Number(level),
+      rarity: Number(rarity),
+      refineLevel: Number(refineLevel),
+    }));
+  } else if (Array.isArray(o.s)) {
+    subs = [];
+    for (const row of o.s) {
+      if (!Array.isArray(row) || row.length < 4) continue;
+      const slotNum = Number(row[0]);
+      if (slotNum !== 1 && slotNum !== 2 && slotNum !== 3 && slotNum !== 4) continue;
+      const rawOv = row[5];
+      const subAttrOverride =
+        Array.isArray(rawOv) && rawOv.length >= 2 && typeof rawOv[0] === 'string'
+          ? {
+              type: rawOv[0],
+              baseValue: Number(rawOv[1]),
+              ...(typeof rawOv[2] === 'number' ? { refineId: rawOv[2] } : {}),
+            }
+          : undefined;
+      subs.push({
+        slot: slotNum,
+        suitId: Number(row[1]),
+        level: Number(row[2]),
+        rarity: Number(row[3]),
+        refineLevel: typeof row[4] === 'number' ? row[4] : 0,
+        ...(subAttrOverride ? { subAttrOverride } : {}),
+      });
+    }
+  }
+  const customSubStats = Array.isArray(o.cs)
+    ? (o.cs as readonly unknown[])
+        .filter((it): it is [string, number] => Array.isArray(it) && it.length >= 2)
+        .map(([type, value]) => ({ type: String(type), value: Number(value) }))
+    : undefined;
+  if (!main && (!subs || subs.length === 0) && (!customSubStats || customSubStats.length === 0)) {
+    return undefined;
+  }
+  return {
+    ...(main ? { main } : {}),
+    ...(subs && subs.length > 0 ? { subs } : {}),
+    ...(customSubStats && customSubStats.length > 0 ? { customSubStats } : {}),
+  };
+}
+
+function compactRosterMember(member: RosterLoadout): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...member };
+  if (member.equipment) {
+    delete out.equipment;
+    const ceq = compactEquipment(member.equipment);
+    if (Object.keys(ceq).length > 0) out.eq = ceq;
+  }
+  return out;
+}
+
+function hydrateRosterMember(raw: unknown): RosterLoadout | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if ('eq' in obj && !('equipment' in obj)) {
+    const rest = { ...obj };
+    const eq = hydrateEquipment(rest.eq);
+    delete rest.eq;
+    return {
+      ...(rest as unknown as RosterLoadout),
+      ...(eq ? { equipment: eq } : {}),
+    };
+  }
+  return raw as RosterLoadout;
+}
+
+interface CompactShareEnvelope {
+  readonly v: number;
+  readonly sv: string;
+  readonly ph: string;
+  readonly cm?: CombatScenario['clockMode'];
+  readonly fps?: CombatScenario['fps'];
+  readonly rm?: CombatScenario['rngMode'];
+  readonly asr?: boolean;
+  readonly cp?: CombatScenario['critPolicy'];
+  readonly seed?: number;
+  readonly dur: number;
+  readonly exp?: boolean;
+  readonly itr?: CombatScenario['initialTeamResources'];
+  readonly sr?: number;
+  readonly ms?: number;
+  readonly r: readonly Record<string, unknown>[];
+  readonly e: CombatScenario['enemy'];
+  readonly ro?: CombatScenario['resonanceOverflowPolicy'];
+  readonly rx?: { readonly on: 0 | 1; readonly eq: Readonly<Record<string, readonly number[]>> };
+  readonly es?: CombatScenario['enemyScript'];
+  readonly et?: CombatScenario['extraTargets'];
+  readonly so?: CombatScenario['summonDefOverrides'];
+  readonly ib?: CombatScenario['initialBuffs'];
+  readonly sw?: CombatScenario['switchCommands'];
+  readonly c: CombatScenario['commands'];
+}
+
+function compactScenario(scenario: CombatScenario): CompactShareEnvelope {
+  const env: Record<string, unknown> = {
+    v: SHARE_CODEC_VERSION,
+    sv: scenario.schemaVersion,
+    ph: scenario.packHash,
+    dur: scenario.durationMs,
+    r: scenario.roster.map(compactRosterMember),
+    e: scenario.enemy,
+    c: scenario.commands,
+  };
+  if (scenario.clockMode !== CLOCK_MODE.EngineTick) env.cm = scenario.clockMode;
+  if (scenario.fps !== 60) env.fps = scenario.fps;
+  if (scenario.applyAttackSpeed !== undefined) env.asr = scenario.applyAttackSpeed;
+  if (scenario.rngMode !== RNG_MODE.Deterministic) env.rm = scenario.rngMode;
+  if (scenario.critPolicy) env.cp = scenario.critPolicy;
+  if (scenario.seed !== 20261229) env.seed = scenario.seed;
+  if (scenario.allowExperimentalCharacters) env.exp = true;
+  if (scenario.initialTeamResources && Object.keys(scenario.initialTeamResources).length > 0) {
+    env.itr = scenario.initialTeamResources;
+  }
+  if (scenario.staminaRegenPerSec) env.sr = scenario.staminaRegenPerSec;
+  if (scenario.maxTeamStamina && scenario.maxTeamStamina !== 100) env.ms = scenario.maxTeamStamina;
+  if (scenario.resonanceOverflowPolicy && scenario.resonanceOverflowPolicy !== 'trigger_owner') {
+    env.ro = scenario.resonanceOverflowPolicy;
+  }
+  if (scenario.reactor && (scenario.reactor.enabled || Object.keys(scenario.reactor.equippedByCharacter).length > 0)) {
+    env.rx = {
+      on: scenario.reactor.enabled ? 1 : 0,
+      eq: scenario.reactor.equippedByCharacter,
+    };
+  }
+  if (scenario.enemyScript && scenario.enemyScript.length > 0) env.es = scenario.enemyScript;
+  if (scenario.extraTargets && scenario.extraTargets.length > 0) env.et = scenario.extraTargets;
+  if (scenario.summonDefOverrides && Object.keys(scenario.summonDefOverrides).length > 0) {
+    env.so = scenario.summonDefOverrides;
+  }
+  if (scenario.initialBuffs && scenario.initialBuffs.length > 0) env.ib = scenario.initialBuffs;
+  if (scenario.switchCommands && scenario.switchCommands.length > 0) env.sw = scenario.switchCommands;
+  return env as unknown as CompactShareEnvelope;
+}
+
+function hasUnsafeKeys(obj: unknown, depth = 0): boolean {
+  if (depth > 16 || obj === null || typeof obj !== 'object') return false;
+  if (Array.isArray(obj)) {
+    return obj.some((item) => hasUnsafeKeys(item, depth + 1));
+  }
+  for (const key of Object.keys(obj as Record<string, unknown>)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') return true;
+    if (hasUnsafeKeys((obj as Record<string, unknown>)[key], depth + 1)) return true;
+  }
+  return false;
+}
+
+function hydrateEnvelope(raw: unknown): {
+  readonly scenario: CombatScenario | null;
+  readonly issues: readonly ValidationIssue[];
+} {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {
+      scenario: null,
+      issues: [{ severity: 'error', code: 'INVALID_TYPE', message: 'Root payload must be a JSON object', path: 'scenario' }],
+    };
+  }
+  if (hasUnsafeKeys(raw)) {
+    return {
+      scenario: null,
+      issues: [{ severity: 'error', code: 'UNSAFE_KEYS', message: 'Payload contains forbidden prototype keys', path: 'scenario' }],
+    };
+  }
+  const o = raw as Record<string, unknown>;
+
+  // Branch A: Compact share envelope (`v: 1`)
+  let candidate: unknown;
+  if (o.v === SHARE_CODEC_VERSION && !('schemaVersion' in o)) {
+    if (typeof o.sv !== 'string' || typeof o.ph !== 'string') {
+      return {
+        scenario: null,
+        issues: [{ severity: 'error', code: 'MISSING_FIELD', message: 'Compact envelope missing sv/ph', path: 'scenario' }],
+      };
+    }
+    if (!Array.isArray(o.r) || !o.e || typeof o.e !== 'object' || Array.isArray(o.e) || !Array.isArray(o.c)) {
+      return {
+        scenario: null,
+        issues: [{ severity: 'error', code: 'MISSING_FIELD', message: 'Compact envelope missing r/e/c', path: 'scenario' }],
+      };
+    }
+    const hydratedRoster: RosterLoadout[] = [];
+    for (let i = 0; i < o.r.length; i++) {
+      const m = hydrateRosterMember(o.r[i]);
+      if (!m) {
+        return {
+          scenario: null,
+          issues: [{ severity: 'error', code: 'INVALID_TYPE', message: `Invalid roster entry at index ${i}`, path: `scenario.roster[${i}]` }],
+        };
+      }
+      hydratedRoster.push(m);
+    }
+    const hydratedCommands: unknown[] = [];
+    for (let i = 0; i < o.c.length; i++) {
+      const item = o.c[i];
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        hydratedCommands.push(item);
+      } else {
+        const rec = item as Record<string, unknown>;
+        hydratedCommands.push({
+          ...rec,
+          contactPolicy: rec.contactPolicy ?? CONTACT_POLICY.FirstValidFrame,
+        });
+      }
+    }
+    candidate = {
+      schemaVersion: o.sv,
+      packHash: o.ph,
+      clockMode: o.cm ?? CLOCK_MODE.EngineTick,
+      fps: o.fps ?? 60,
+      ...(o.asr !== undefined ? { applyAttackSpeed: o.asr } : {}),
+      rngMode: o.rm ?? RNG_MODE.Deterministic,
+      ...(o.cp !== undefined ? { critPolicy: o.cp } : {}),
+      seed: o.seed ?? 20261229,
+      durationMs: o.dur,
+      ...(o.exp ? { allowExperimentalCharacters: true } : {}),
+      ...(o.itr !== undefined ? { initialTeamResources: o.itr } : {}),
+      ...(o.sr !== undefined ? { staminaRegenPerSec: o.sr } : {}),
+      ...(o.ms !== undefined ? { maxTeamStamina: o.ms } : {}),
+      roster: hydratedRoster,
+      enemy: o.e,
+      ...(o.ro !== undefined ? { resonanceOverflowPolicy: o.ro } : {}),
+      ...(o.rx && typeof o.rx === 'object' && !Array.isArray(o.rx)
+        ? {
+            reactor: {
+              enabled: Boolean((o.rx as { on?: number }).on),
+              equippedByCharacter: (o.rx as { eq?: Record<string, number[]> }).eq ?? {},
+            },
+          }
+        : {}),
+      ...(o.es !== undefined ? { enemyScript: o.es } : {}),
+      ...(o.et !== undefined ? { extraTargets: o.et } : {}),
+      ...(o.so && typeof o.so === 'object' && !Array.isArray(o.so)
+        ? { summonDefOverrides: o.so }
+        : {}),
+      ...(o.ib !== undefined ? { initialBuffs: o.ib } : {}),
+      ...(o.sw !== undefined ? { switchCommands: o.sw } : {}),
+      commands: hydratedCommands,
+    };
+  } else {
+    // Branch B: Full CombatScenario JSON — MUST pass full structural validation!
+    candidate = raw;
+  }
+
+  const report = validateScenarioStructure(candidate);
+  if (!report.ok) {
+    return { scenario: null, issues: report.issues };
+  }
+  return { scenario: candidate as CombatScenario, issues: report.issues };
+}
+
+/**
+ * Encodes a CombatScenario into a `#s=<base64url(deflate-raw(json))>` URL hash fragment.
+ */
+export async function encodeScenarioToShareHash(scenario: CombatScenario): Promise<string> {
+  const compact = compactScenario(scenario);
+  const utf8 = encodeUtf8(JSON.stringify(compact));
+  if (utf8.byteLength > MAX_SHARE_DECOMPRESSED_BYTES) {
+    throw new Error(`Scenario JSON exceeds ${MAX_SHARE_DECOMPRESSED_BYTES} byte share cap`);
+  }
+  const deflated = await runWebCompression(utf8, 'compress', MAX_SHARE_DECOMPRESSED_BYTES);
+  const b64 = encodeBase64Url(deflated);
+  if (b64.length > MAX_SHARE_ENCODED_CHARS) {
+    throw new Error(`Compressed share payload exceeds ${MAX_SHARE_ENCODED_CHARS} chars`);
+  }
+  return `#${SHARE_HASH_PREFIX}${b64}`;
+}
+
+export type ShareDecodeResult =
+  | {
+      readonly ok: true;
+      readonly scenario: CombatScenario;
+      readonly packHashMismatch: boolean;
+      readonly originalPackHash: string;
+    }
+  | {
+      readonly ok: false;
+      readonly errorCode:
+        | 'EMPTY_HASH'
+        | 'PAYLOAD_TOO_LARGE'
+        | 'INVALID_BASE64'
+        | 'DECOMPRESS_FAILED'
+        | 'INVALID_JSON'
+        | 'INVALID_SCHEMA';
+      readonly message: string;
+      readonly issues?: readonly ValidationIssue[];
+    };
+
+/**
+ * Safely decodes a `#s=...` hash (or raw base64url payload) into a validated CombatScenario.
+ * Never mutates prototypes or executes dynamic code.
+ */
+export async function decodeScenarioFromShareHash(
+  rawHash: string,
+  expectedPackHash?: string,
+): Promise<ShareDecodeResult> {
+  const trimmed = rawHash.trim().replace(/^#/, '');
+  if (!trimmed) {
+    return { ok: false, errorCode: 'EMPTY_HASH', message: 'Empty share hash' };
+  }
+  let payload = trimmed;
+  if (trimmed.startsWith(SHARE_HASH_PREFIX)) {
+    payload = trimmed.slice(SHARE_HASH_PREFIX.length);
+  } else {
+    // Allow `#foo=1&s=...`
+    const parts = trimmed.split('&');
+    const found = parts.find((part) => part.startsWith(SHARE_HASH_PREFIX));
+    if (found) payload = found.slice(SHARE_HASH_PREFIX.length);
+  }
+  if (!payload) {
+    return { ok: false, errorCode: 'EMPTY_HASH', message: 'Missing s= share payload' };
+  }
+  if (payload.length > MAX_SHARE_ENCODED_CHARS) {
+    return {
+      ok: false,
+      errorCode: 'PAYLOAD_TOO_LARGE',
+      message: `Share link exceeds ${MAX_SHARE_ENCODED_CHARS} character limit`,
+    };
+  }
+  const bytes = decodeBase64Url(payload);
+  if (!bytes) {
+    return {
+      ok: false,
+      errorCode: 'INVALID_BASE64',
+      message: 'Malformed base64url share payload',
+    };
+  }
+
+  let inflated: Uint8Array;
+  try {
+    inflated = await runWebCompression(bytes, 'decompress', MAX_SHARE_DECOMPRESSED_BYTES);
+  } catch (err) {
+    return {
+      ok: false,
+      errorCode: 'DECOMPRESS_FAILED',
+      message: err instanceof Error ? err.message : 'Failed to decompress share payload',
+    };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(decodeUtf8(inflated));
+  } catch {
+    return {
+      ok: false,
+      errorCode: 'INVALID_JSON',
+      message: 'Decompressed payload is not valid UTF-8 JSON',
+    };
+  }
+
+  const hydrated = hydrateEnvelope(parsed);
+  if (!hydrated.scenario) {
+    const first = hydrated.issues[0];
+    return {
+      ok: false,
+      errorCode: 'INVALID_SCHEMA',
+      message: first
+        ? `${first.path ? `${first.path}: ` : ''}${first.message}`
+        : 'Share payload does not match CombatScenario schema',
+      issues: hydrated.issues,
+    };
+  }
+  const scenario = hydrated.scenario;
+
+  const originalPackHash = scenario.packHash;
+  const packHashMismatch = Boolean(expectedPackHash && originalPackHash !== expectedPackHash);
+  return { ok: true, scenario, packHashMismatch, originalPackHash };
+}
+
+/**
+ * Safely parses an imported JSON string into a structurally validated CombatScenario.
+ */
+export function parseScenarioJson(
+  rawJson: string,
+  expectedPackHash?: string,
+): ShareDecodeResult {
+  if (rawJson.length > MAX_SHARE_DECOMPRESSED_BYTES) {
+    return {
+      ok: false,
+      errorCode: 'PAYLOAD_TOO_LARGE',
+      message: `JSON exceeds ${MAX_SHARE_DECOMPRESSED_BYTES} byte limit`,
+    };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return { ok: false, errorCode: 'INVALID_JSON', message: 'Invalid JSON syntax' };
+  }
+  const hydrated = hydrateEnvelope(parsed);
+  if (!hydrated.scenario) {
+    const first = hydrated.issues[0];
+    return {
+      ok: false,
+      errorCode: 'INVALID_SCHEMA',
+      message: first
+        ? `${first.path ? `${first.path}: ` : ''}${first.message}`
+        : 'JSON does not match CombatScenario structure',
+      issues: hydrated.issues,
+    };
+  }
+  const scenario = hydrated.scenario;
+  const originalPackHash = scenario.packHash;
+  const packHashMismatch = Boolean(expectedPackHash && originalPackHash !== expectedPackHash);
+  return { ok: true, scenario, packHashMismatch, originalPackHash };
+}
