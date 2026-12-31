@@ -1880,6 +1880,10 @@ export class AffixVm {
         return mk(ev.dotDamageId ?? 0);
       case 'Dot_Heal_AttackInfoBGID':
         return mk(ev.dotHealId ?? 0);
+      case 'AbnElementType':
+      case 'ElementType':
+      case 'BloodDamageType':
+        return strVal(ev.element ?? '');
       case 'BlackboardKey':
         return strVal(ev.blackboardKey ?? '');
       case 'AttributeName':
@@ -2276,8 +2280,11 @@ export class AffixVm {
         return ONE_VAL;
       }
       case 10045: {
-        // AffixTimerReached
+        // AffixTimerReached[key?, ...] — scopes to owner and named key or parent affixId
         if (ev.kind !== 'AffixTimerReached') return ZERO_VAL;
+        if (ev.sourceId && ev.sourceId !== atom.ownerId) return ZERO_VAL;
+        const wantKey = asStr(args[0]) || atom.affixId;
+        if (ev.timerKey && ev.timerKey !== wantKey) return ZERO_VAL;
         return ONE_VAL;
       }
       case 10047: {
@@ -2399,8 +2406,8 @@ export class AffixVm {
         return aid !== host.getFrontActorId() ? ONE_VAL : ZERO_VAL;
       }
       case 20010: {
-        // GetAffixTimerRemaining(key?)
-        const key = asStr(args[0]) || atom.atomId;
+        // GetAffixTimerRemaining(key?) — unnamed timers are shared across sibling atoms of the same affix
+        const key = asStr(args[0]) || atom.affixId;
         const ent = this.namedTimers.get(`${atom.ownerId}:${key}`);
         if (!ent) return ZERO_VAL;
         return mk(Math.max(0, (ent.endCombatSec - host.combatSec) * 1000));
@@ -2575,8 +2582,8 @@ export class AffixVm {
         return ok ? ONE_VAL : ZERO_VAL;
       }
       case 30008: {
-        // SetAffixTimer(keyOrMs, durationMs?)
-        let key = atom.atomId;
+        // SetAffixTimer(keyOrMs, durationMs?) — unnamed timers scope to atom.affixId so sibling atoms read them via 20010[]
+        let key = atom.affixId;
         let durationMs = 0;
         if (args.length >= 2 && args[0]!.kind === 'str') {
           key = asStr(args[0]!);

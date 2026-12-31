@@ -97,6 +97,8 @@ export interface SimCharacterCatalogEntry {
   readonly avatar: string | null;
   readonly elementId: number | null;
   readonly rarity: number | null;
+  readonly permanentLiquidMax: number;
+  readonly ultimateCostLiquid: number;
   readonly fidelity: FidelityTier;
   readonly whitelisted: boolean;
   readonly skills: readonly SimSkillOption[];
@@ -1215,6 +1217,8 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
       avatar: toWebpIcon(wikiChar?.avatar),
       elementId: shard.elementId,
       rarity: shard.rarity,
+      permanentLiquidMax: shard.permanentLiquidMax,
+      ultimateCostLiquid: shard.ultimateCostLiquid ?? shard.permanentLiquidMax,
       fidelity,
       whitelisted,
       skills,

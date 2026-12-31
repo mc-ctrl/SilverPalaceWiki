@@ -26,6 +26,7 @@ import {
   buildCharacterAttributeGraph,
   collectActiveConstellationPermanentAttrs,
   deriveEnemyGrowthStats,
+  normalizeAttributeModifier,
   resolveEquipmentLoadout,
   type ConstellationPermanentAttrEntry,
 } from './attributes.ts';
@@ -46,10 +47,17 @@ import {
   evalTimeDilationCurve,
 } from './clocks.ts';
 import {
+  BLACK_IRON_TICK_ROUTE_POLICY,
   CONTACT_POLICY,
+  REACTOR_MODE,
+  RESONANCE_SCALE_ROUNDING,
+  RESOURCE_POLICY,
+  RESOURCE_SEQUENCE_SCOPE,
   RNG_MODE,
   validateScenario,
+  type AttackDataAnomaly,
   type AttackDef,
+  type BlackIronTickRoutePolicy,
   type CharacterActionDef,
   type CharacterActionState,
   type CharacterCombatShard,
@@ -57,6 +65,10 @@ import {
   type CombatScenario,
   type LoadedCombatPack,
   type PoiseWindowItem,
+  type ReactorMode,
+  type ResonanceScaleRounding,
+  type ResourcePolicy,
+  type ResourceSequenceScope,
   type ScenarioCommand,
   type ValidationIssue,
 } from './contracts.ts';
@@ -100,11 +112,19 @@ import {
   type EnemyRunnerCallbacks,
 } from './enemy.ts';
 import {
+  DEFAULT_PERSONAL_CHAIN_COST,
+  DEFAULT_SHARED_CHAIN_COST,
+  DEFAULT_SHARED_REACTOR_INITIAL,
   GATE_REJECTION,
+  REACTOR_MAX_ENERGY,
   SkillCooldownManager,
+  TEAM_SWITCH_COOLDOWN_MS,
+  checkInclusiveResourceGate,
   createProtectWindowState,
+  deductReactorElementsProportionally,
   evaluateMoveCancelGate,
   evaluateSkillAdmissionGate,
+  getReactorTier,
   isFrameInRanges,
   recordCastProtectWindow,
   type ProtectWindowState,
@@ -159,8 +179,11 @@ export const SIM_EVENT_KIND = {
   EnemyHitContact: 'ENEMY_HIT_CONTACT',
   EnemyCastEnd: 'ENEMY_CAST_END',
   EnemyWeakEnter: 'ENEMY_WEAK_ENTER',
+  EnemyWeakPhaseChange: 'ENEMY_WEAK_PHASE_CHANGE',
   EnemyWeakExit: 'ENEMY_WEAK_EXIT',
+  EnemyStaggerNode: 'ENEMY_STAGGER_NODE',
   EnemyPoiseWindow: 'ENEMY_POISE_WINDOW',
+  TargetDied: 'TARGET_DIED',
   SummonSpawn: 'SUMMON_SPAWN',
   SummonTick: 'SUMMON_TICK',
   SummonDespawn: 'SUMMON_DESPAWN',
@@ -328,7 +351,7 @@ export interface EnemyStateSummary {
   readonly activeTenacity: number;
 }
 
-export type EnemyStatSource = 'override' | 'growth' | 'dummy' | 'shard';
+export type EnemyStatSource = 'override' | 'growth' | 'dummy' | 'shard' | 'fallback_estimate';
 
 export interface EnemyEffectiveStatsSummary {
   readonly statMode: 'dummy' | 'level_growth';
@@ -357,6 +380,97 @@ export interface EnemyEffectiveStatsSummary {
   readonly breakDefLossInitial: number;
   readonly breakDefLossFinal: number;
   readonly stunAccumRateFinal: number;
+  /** C02: Active fallback estimation reasons by field name when prototype lacks a base stat row. */
+  readonly fallbackReasons?: Readonly<Record<string, string>>;
+}
+
+export interface ResourceLedgerEntry {
+  readonly frame: number;
+  readonly worldMs: number;
+  readonly sequenceKey: string;
+  readonly source:
+    | 'direct_hit'
+    | 'customizer_hit'
+    | 'summon_hit'
+    | 'bonus_30035_hit'
+    | 'skill_recover_node'
+    | 'kill_drop'
+    | 'parry_bleed'
+    | 'affix_direct'
+    | 'cast_deduct';
+  readonly pool: 'reactor_personal' | 'reactor_shared' | 'permanent_liquid';
+  readonly actorId: string;
+  readonly recipientId: string;
+  readonly targetId?: string;
+  readonly skillId?: string;
+  readonly attackId?: number;
+  readonly seqHitIndex: number;
+  readonly rawAmount: number;
+  readonly decayAmount: number;
+  readonly multiplier: number;
+  readonly appliedAmount: number;
+  readonly overflowAmount: number;
+  readonly balanceAfter: number;
+}
+
+export type AttackSeriesLookupStatus =
+  | 'exact'
+  | 'single_constant'
+  | 'legitimate_zero'
+  | 'corrupt_negative'
+  | 'non_finite'
+  | 'missing_level_clamped'
+  | 'out_of_bounds';
+
+export interface AttackSeriesLookupResult {
+  readonly value: number;
+  readonly status: AttackSeriesLookupStatus;
+  readonly indexUsed: number | null;
+}
+
+/**
+ * B05: Strict per-level vector lookup distinguishing legitimate zero, single-value constants,
+ * compile-time or runtime corrupt negative/non-finite sentinels, missing high levels, and out-of-bounds levels.
+ */
+export function resolveAttackLevelSeriesValue(
+  series: readonly number[] | undefined,
+  skillLv: number,
+  field: 'scaleByLevel' | 'flatByLevel' | 'elementByLevel',
+  anomalies?: readonly AttackDataAnomaly[],
+): AttackSeriesLookupResult {
+  if (anomalies && anomalies.length > 0) {
+    for (let i = 0; i < anomalies.length; i++) {
+      const a = anomalies[i]!;
+      if (a.field === field) {
+        return { value: 0, status: a.kind, indexUsed: null };
+      }
+    }
+  }
+  if (series && series.length > 0) {
+    for (let i = 0; i < series.length; i++) {
+      const v = series[i]!;
+      if (!Number.isFinite(v)) {
+        return { value: 0, status: 'non_finite', indexUsed: null };
+      }
+      if (v < 0) {
+        return { value: 0, status: 'corrupt_negative', indexUsed: null };
+      }
+    }
+  }
+  if (!series || series.length === 0) {
+    return { value: 0, status: 'legitimate_zero', indexUsed: null };
+  }
+  if (!Number.isFinite(skillLv) || !Number.isInteger(skillLv) || skillLv < 1) {
+    return { value: 0, status: 'out_of_bounds', indexUsed: null };
+  }
+  if (series.length === 1) {
+    return { value: series[0]!, status: 'single_constant', indexUsed: 0 };
+  }
+  if (skillLv > series.length) {
+    const lastIdx = series.length - 1;
+    return { value: series[lastIdx]!, status: 'missing_level_clamped', indexUsed: lastIdx };
+  }
+  return { value: series[skillLv - 1]!, status: 'exact', indexUsed: skillLv - 1 };
 }
 
 export interface TargetSlotSummary {
@@ -364,6 +478,8 @@ export interface TargetSlotSummary {
   readonly label: string;
   readonly maxHp: number;
   readonly currentHp: number;
+  readonly isDead?: boolean;
+  readonly deathWorldMs?: number | null;
   readonly damageTakenRaw: number;
   readonly popupDamageTaken: number;
   readonly hitsTaken: number;
@@ -404,6 +520,13 @@ export interface SimRunResult {
   readonly customizerSnapshots: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly energyByActor?: Readonly<Record<string, number>>;
   readonly permanentLiquidByActor?: Readonly<Record<string, number>>;
+  readonly resourceLedger?: readonly ResourceLedgerEntry[];
+  readonly resourcePolicy?: ResourcePolicy;
+  readonly resourceSequenceScope?: ResourceSequenceScope;
+  readonly reactorMode?: ReactorMode;
+  readonly sharedReactorEnergy?: number;
+  readonly sharedReactorTier?: 1 | 2 | 3;
+  readonly sharedReactorElements?: Readonly<Record<string, number>>;
   readonly finalTeamResources: Readonly<Record<string, number>>;
   readonly events: readonly SimEvent[];
 }
@@ -537,7 +660,8 @@ interface ActorRuntime {
   readonly survival: TargetSurvivalState;
   activeCast: ActiveCast | null;
   inCoaxialOffField: boolean;
-  coaxialFreeWindow: boolean;
+  coaxialFreeStamina: boolean;
+  coaxialFreeChain: boolean;
   lastMaxHp: number;
   cumulativeActorTimeSec: number;
   energy: number;
@@ -578,6 +702,11 @@ interface TargetRuntime {
   stunned: boolean;
   breakDefLoss: number;
   readonly survival: TargetSurvivalState;
+  isDead: boolean;
+  deathWorldMs: number | null;
+  readonly deathBleedValue: number;
+  readonly bleedTypeCoeff: number;
+  readonly stunSubRateBpOverride: number;
   readonly poise: EnemyPoiseWeakTracker;
   readonly counterattack: MonsterCounterattackTracker;
   readonly abnormalThreshold: number;
@@ -847,6 +976,7 @@ interface ShardLookupIndex {
   readonly entryStateBySlug: Map<string, CharacterActionState | null>;
   readonly stateByActionAndName: Map<string, Map<string, CharacterActionState>>;
   readonly stateMeta: WeakMap<CharacterActionState, StateFastMeta>;
+  readonly siblingSkillIdsByCdDepot: Map<number, string[]>;
 }
 
 const SHARD_LOOKUP_CACHE = new WeakMap<CharacterCombatShard, ShardLookupIndex>();
@@ -949,6 +1079,7 @@ function getShardLookupIndex(shard: CharacterCombatShard): ShardLookupIndex {
   let idx = SHARD_LOOKUP_CACHE.get(shard);
   if (idx) return idx;
   const commandsBySkillId = new Map<string, CharacterCommandDef[]>();
+  const siblingSkillIdsByCdDepot = new Map<number, string[]>();
   for (let i = 0; i < shard.commands.length; i++) {
     const c = shard.commands[i]!;
     let list = commandsBySkillId.get(c.skillId);
@@ -957,6 +1088,17 @@ function getShardLookupIndex(shard: CharacterCombatShard): ShardLookupIndex {
       commandsBySkillId.set(c.skillId, list);
     }
     list.push(c);
+    if (
+      c.cdDepotId !== undefined &&
+      (c.cdSource === 'depot_ultimate_99' || c.cdSource === 'depot_skill_cd')
+    ) {
+      let sibs = siblingSkillIdsByCdDepot.get(c.cdDepotId);
+      if (!sibs) {
+        sibs = [];
+        siblingSkillIdsByCdDepot.set(c.cdDepotId, sibs);
+      }
+      if (!sibs.includes(c.skillId)) sibs.push(c.skillId);
+    }
   }
   const actionBySlug = new Map<string, CharacterActionDef>();
   const actionBySkillId = new Map<string, CharacterActionDef>();
@@ -990,6 +1132,7 @@ function getShardLookupIndex(shard: CharacterCombatShard): ShardLookupIndex {
     entryStateBySlug,
     stateByActionAndName,
     stateMeta,
+    siblingSkillIdsByCdDepot,
   };
   SHARD_LOOKUP_CACHE.set(shard, idx);
   return idx;
@@ -1138,7 +1281,7 @@ export function diffSimulationRuns(left: SimRunResult, right: SimRunResult): Tra
   };
 
   const findFirstSummaryDiff = () => {
-    for (const key of ['playerSurvival', 'targetSummaries', 'teamShieldRemaining', 'energyByActor', 'permanentLiquidByActor', 'finalTeamResources'] as const) {
+    for (const key of ['playerSurvival', 'targetSummaries', 'teamShieldRemaining', 'energyByActor', 'permanentLiquidByActor', 'sharedReactorEnergy', 'finalTeamResources'] as const) {
       if (JSON.stringify(left[key]) !== JSON.stringify(right[key])) {
         return { field: key, reason: `summary.${key} differs` };
       }
@@ -1571,6 +1714,38 @@ function resolveSourceAttrValue(
 }
 
 /**
+ * A03: Dispatches enemy incoming attack source attribute by attacker/target and `sourceAttr`.
+ * Ensures percentage True Damage (e.g. 70101 3391 3% / 3392 5% Target_MAXHP) reads front
+ * actor max HP rather than hardcoded enemy ATK.
+ */
+function resolveEnemyIncomingSourceValue(
+  sourceAttr: string | undefined,
+  enemyAtk: number,
+  enemyMaxHp: number,
+  enemyDef: number,
+  targetActor: ActorRuntime,
+): number {
+  switch (sourceAttr) {
+    case 'Target_MAXHP':
+      return targetActor.survival.maxHp;
+    case 'Target_ATK':
+      return targetActor.attrs.getCombatFloat('ATK');
+    case 'Target_DEF':
+      return targetActor.attrs.getCombatFloat('DEF');
+    case 'Causer_MAXHP':
+    case 'Owner_MAXHP':
+      return enemyMaxHp;
+    case 'Causer_DEF':
+    case 'Owner_DEF':
+      return enemyDef;
+    case 'Causer_ATK':
+    case 'Owner_ATK':
+    default:
+      return enemyAtk;
+  }
+}
+
+/**
  * Execute a deterministic combat simulation run (P1 actions/clocks + P2 attributes/damage/survival).
  */
 export function runSimulation(
@@ -1626,10 +1801,25 @@ export function runSimulation(
           maxStun: 0,
           currentStun: 0,
           isWeak: false,
+          poisePhase: 'normal',
           weakRemainingMs: 0,
+          stunTimeMs: 0,
+          staticWeakenDurationMs: 0,
+          chainStaticWeaken: false,
+          enableWeakExtension: false,
+          weakExtensionBudgetMs: 1000,
+          weakExtensionUsedMs: 0,
+          weakExtendBlockedByCapCount: 0,
+          weakExtendBlockedByBudgetCount: 0,
           weakEnterCount: 0,
           weakExtendedTotalMs: 0,
           currentStagger: 0,
+          staggerTriggerCount: 0,
+          nextStaggerNodeIndex: 1,
+          triggeredStaggerNodes: 0,
+          deferredStaggerTriggers: 0,
+          pendingStaggerNodeCount: 0,
+          stunChannelMode: 'both',
         },
         counterattack: {
           max: 0,
@@ -1650,6 +1840,9 @@ export function runSimulation(
       },
       resonance: {
         overflowPolicy: scenario?.resonanceOverflowPolicy ?? RESONANCE_OVERFLOW_POLICY.TriggerOwner,
+        blackIronTickRoutePolicy:
+          scenario?.blackIronTickRoutePolicy ?? BLACK_IRON_TICK_ROUTE_POLICY.TableDefault,
+        scaleRounding: scenario?.resonanceScaleRounding ?? RESONANCE_SCALE_ROUNDING.Round4,
         runtimePendingTag: '[Runtime-Pending]',
         totalProcs: 0,
         totalStrikes: 0,
@@ -1735,6 +1928,13 @@ export function runSimulation(
   const attackDefCache = options?.precomputedAttackDefCache ?? new Map<number, AttackDef>();
   const timeDilationCurveMap = getCoreTimeDilationCurveMap(pack.core);
   const runtimeIssues: ValidationIssue[] = [];
+  const diagnosticWarnings: ValidationIssue[] = [];
+  const seenDiagnosticKeys = new Set<string>();
+  const pushDiagnosticWarning = (key: string, code: string, message: string, path?: string): void => {
+    if (seenDiagnosticKeys.has(key)) return;
+    seenDiagnosticKeys.add(key);
+    diagnosticWarnings.push({ severity: 'warning', code, message, path });
+  };
   const getAttackDef = (attackId: number, origin?: string): AttackDef | undefined => {
     const cached = attackDefCache.get(attackId);
     if (cached) return cached;
@@ -1767,6 +1967,7 @@ export function runSimulation(
       weakIncreaseMs: raw.weakIncreaseMs ?? 0,
       validHitSec: raw.validHitSec ?? 0,
       counterAdd: raw.counterAdd ?? 0,
+      dataAnomalies: raw.dataAnomalies,
       hitStopSelf: raw.hitStopSelf,
       hitStopTarget: raw.hitStopTarget,
     };
@@ -1886,6 +2087,14 @@ export function runSimulation(
       };
     }
     const actorCustomizer = customizers.get(member.characterId);
+    const initEnergy = Math.min(
+      REACTOR_MAX_ENERGY,
+      Math.max(0, member.initialReactorEnergy ?? 0),
+    );
+    const initPermLiquid = Math.min(
+      shard.permanentLiquidMax,
+      Math.max(0, member.initialPermanentLiquid ?? 0),
+    );
     const actorRuntime: ActorRuntime = {
       characterId: member.characterId,
       level: member.level,
@@ -1906,11 +2115,12 @@ export function runSimulation(
       },
       activeCast: null,
       inCoaxialOffField: false,
-      coaxialFreeWindow: false,
+      coaxialFreeStamina: false,
+      coaxialFreeChain: false,
       lastMaxHp: initMaxHp,
       cumulativeActorTimeSec: 0,
-      energy: 0,
-      permanentLiquid: 0,
+      energy: initEnergy,
+      permanentLiquid: initPermLiquid,
       inTransformation: false,
       damageTakenRaw: 0,
       damageAbsorbedByShield: 0,
@@ -1953,6 +2163,7 @@ export function runSimulation(
       ? deriveEnemyGrowthStats(enemyShard.baseStats, enemyGrowthTable, scenario.enemy.level)
       : null;
 
+  const enemyFallbackFields = enemyShard.fallbackFields;
   const enemyMaxHp = scenario.enemy.maxHp ?? (derivedEnemyGrowth ? derivedEnemyGrowth.hp : 1_000_000);
   const enemyMaxHpSource: EnemyStatSource =
     scenario.enemy.maxHp !== undefined ? 'override' : derivedEnemyGrowth ? 'growth' : 'dummy';
@@ -1961,7 +2172,13 @@ export function runSimulation(
     scenario.enemy.defenseOverride ??
     (derivedEnemyGrowth ? derivedEnemyGrowth.def : baseDefense * (1 + 0.05 * scenario.enemy.level));
   const enemyDefSource: EnemyStatSource =
-    scenario.enemy.defenseOverride !== undefined ? 'override' : derivedEnemyGrowth ? 'growth' : 'dummy';
+    scenario.enemy.defenseOverride !== undefined
+      ? 'override'
+      : derivedEnemyGrowth
+        ? 'growth'
+        : enemyFallbackFields?.['defense']
+          ? 'fallback_estimate'
+          : 'dummy';
   const enemyElemRes = scenario.enemy.elementResOverride;
   const resistance = (t: TargetRuntime, element: string) =>
     t.elementRes ?? (enemyShard.elementResistancesBp?.[element] ?? 0) / 10000;
@@ -1975,7 +2192,13 @@ export function runSimulation(
       ? derivedEnemyGrowth.atk
       : (enemyShard.baseStats['ATK'] ?? 33) * (1 + 0.05 * scenario.enemy.level));
   const enemyAtkSource: EnemyStatSource =
-    scenario.enemy.atkOverride !== undefined ? 'override' : derivedEnemyGrowth ? 'growth' : 'dummy';
+    scenario.enemy.atkOverride !== undefined
+      ? 'override'
+      : derivedEnemyGrowth
+        ? 'growth'
+        : enemyFallbackFields?.['atk']
+          ? 'fallback_estimate'
+          : 'dummy';
 
   const primaryStunCfg =
     scenario.enemy.maxStunOverride !== undefined || scenario.enemy.stunTimeMsOverride !== undefined
@@ -1988,8 +2211,19 @@ export function runSimulation(
           staggerMax: enemyShard.stunConfig?.staggerMax ?? 999999999,
           staggerRecoveryDelaySec: enemyShard.stunConfig?.staggerRecoveryDelaySec ?? 5,
           staggerRecoveryRatePerSec: enemyShard.stunConfig?.staggerRecoveryRatePerSec ?? 2000,
+          staggerTriggerCount: enemyShard.stunConfig?.staggerTriggerCount ?? 0,
+          stunChannelMode: enemyShard.stunConfig?.stunChannelMode,
         }
       : enemyShard.stunConfig;
+
+  const primaryPoiseOpts = {
+    enableWeakExtension: Boolean(scenario.enemy.enableWeakExtension),
+    weakExtensionBudgetMs: scenario.enemy.weakExtensionBudgetMs ?? 1000,
+    chainStaticWeaken: Boolean(scenario.enemy.chainStaticWeaken),
+    staticWeakenDurationMsOverride: scenario.enemy.staticWeakenDurationMsOverride,
+    stunChannelMode: scenario.enemy.stunChannelMode,
+    staggerTriggerCountOverride: scenario.enemy.staggerTriggerCountOverride,
+  };
 
   const targets = new Map<string, TargetRuntime>();
   const defaultAbnormalThreshold =
@@ -2001,7 +2235,11 @@ export function runSimulation(
       : 1.0;
   const primaryInitialBreakDefLoss = scenario.enemy.breakDefLoss ?? 1.0;
   const primaryInitialStunAccumRate = scenario.enemy.breakDefLoss ?? defaultStunAccumRate;
+  const defaultDeathBleed = enemyShard.deathBleedValue ?? 10;
   const primaryTargetAttrs = new AttributeGraph();
+  primaryTargetAttrs.addBaseFloat('DEF', enemyDef);
+  primaryTargetAttrs.addBaseFloat('MAXHP', enemyMaxHp);
+  primaryTargetAttrs.addBaseFloat('ATK', enemyAtk);
   const primaryTarget: TargetRuntime = {
     targetId: enemyActorId,
     label: 'Target 1',
@@ -2027,7 +2265,12 @@ export function runSimulation(
           ? [{ id: 'init_personal', isTeamShield: false, remaining: scenario.enemy.initialPersonalShield! }]
           : [],
     },
-    poise: new EnemyPoiseWeakTracker(primaryStunCfg, Boolean(scenario.enemy.stunned)),
+    isDead: false,
+    deathWorldMs: null,
+    deathBleedValue: defaultDeathBleed,
+    bleedTypeCoeff: Math.max(1, scenario.enemy.bleedTypeCoeff ?? 1),
+    stunSubRateBpOverride: scenario.enemy.stunSubRateBpOverride ?? 0,
+    poise: new EnemyPoiseWeakTracker(primaryStunCfg, Boolean(scenario.enemy.stunned), primaryPoiseOpts),
     counterattack: new MonsterCounterattackTracker(enemyShard.counterattackConfig),
     abnormalThreshold: defaultAbnormalThreshold,
     activeControls: null,
@@ -2058,8 +2301,20 @@ export function runSimulation(
               staggerMax: baseStunCfg?.staggerMax ?? 100,
               staggerRecoveryDelaySec: baseStunCfg?.staggerRecoveryDelaySec ?? 3,
               staggerRecoveryRatePerSec: baseStunCfg?.staggerRecoveryRatePerSec ?? 10,
+              staggerTriggerCount: baseStunCfg?.staggerTriggerCount ?? 0,
+              stunChannelMode: baseStunCfg?.stunChannelMode,
             }
           : baseStunCfg;
+      const slotPoiseOpts = {
+        enableWeakExtension: et.enableWeakExtension ?? primaryPoiseOpts.enableWeakExtension,
+        weakExtensionBudgetMs: et.weakExtensionBudgetMs ?? primaryPoiseOpts.weakExtensionBudgetMs,
+        chainStaticWeaken: et.chainStaticWeaken ?? primaryPoiseOpts.chainStaticWeaken,
+        staticWeakenDurationMsOverride:
+          et.staticWeakenDurationMsOverride ?? primaryPoiseOpts.staticWeakenDurationMsOverride,
+        stunChannelMode: et.stunChannelMode ?? primaryPoiseOpts.stunChannelMode,
+        staggerTriggerCountOverride:
+          et.staggerTriggerCountOverride ?? primaryPoiseOpts.staggerTriggerCountOverride,
+      };
       const slotDef =
         et.defenseOverride ??
         (slotGrowth
@@ -2069,11 +2324,15 @@ export function runSimulation(
             : enemyDef);
       const slotInitBreakDefLoss = et.breakDefLoss ?? 1.0;
       const slotInitStunAccumRate = et.breakDefLoss ?? defaultStunAccumRate;
+      const slotAttrs = new AttributeGraph();
+      slotAttrs.addBaseFloat('DEF', slotDef);
+      slotAttrs.addBaseFloat('MAXHP', mhp);
+      slotAttrs.addBaseFloat('ATK', enemyAtk);
       targets.set(et.targetId, {
         targetId: et.targetId,
         label: et.label ?? `Target ${ti + 2}`,
         level: slotLevel,
-        attrs: new AttributeGraph(),
+        attrs: slotAttrs,
         defense: slotDef,
         elementRes: et.elementResOverride ?? enemyElemRes,
         resonanceRes: et.resonanceResOverride ?? enemyResonanceRes,
@@ -2084,11 +2343,16 @@ export function runSimulation(
         survival: {
           maxHp: mhp,
           currentHp: mhp,
-          lockOneHp: false,
+          lockOneHp: Boolean(et.lockOneHp),
           teamShields: [],
           personalShields: [],
         },
-        poise: new EnemyPoiseWeakTracker(slotStunCfg, Boolean(et.stunned)),
+        isDead: false,
+        deathWorldMs: null,
+        deathBleedValue: defaultDeathBleed,
+        bleedTypeCoeff: Math.max(1, et.bleedTypeCoeff ?? scenario.enemy.bleedTypeCoeff ?? 1),
+        stunSubRateBpOverride: et.stunSubRateBpOverride ?? scenario.enemy.stunSubRateBpOverride ?? 0,
+        poise: new EnemyPoiseWeakTracker(slotStunCfg, Boolean(et.stunned), slotPoiseOpts),
         counterattack: new MonsterCounterattackTracker(enemyShard.counterattackConfig),
         abnormalThreshold: et.abnormalThreshold ?? defaultAbnormalThreshold,
         activeControls: null,
@@ -2104,9 +2368,18 @@ export function runSimulation(
   const enemyTargetIds = targetList.map((t) => t.targetId);
   const overflowPolicy =
     scenario.resonanceOverflowPolicy ?? RESONANCE_OVERFLOW_POLICY.TriggerOwner;
+  const blackIronTickRoutePolicy: BlackIronTickRoutePolicy =
+    scenario.blackIronTickRoutePolicy ?? BLACK_IRON_TICK_ROUTE_POLICY.TableDefault;
+  const resonanceScaleRounding: ResonanceScaleRounding =
+    scenario.resonanceScaleRounding ?? RESONANCE_SCALE_ROUNDING.Round4;
   const resonance = options?.precomputedResonance
     ? options.precomputedResonance
-    : new ResonanceLedgerManager(overflowPolicy);
+    : new ResonanceLedgerManager(overflowPolicy, {
+        elements: pack.core.resonance?.elements,
+        attacks: pack.core.attacks,
+        blackIronTickRoutePolicy,
+        scaleRounding: resonanceScaleRounding,
+      });
   resonance.reset(
     targetList.map((t) => ({ targetId: t.targetId, threshold: t.abnormalThreshold })),
   );
@@ -2159,8 +2432,56 @@ export function runSimulation(
     }
   }
 
+  const resourcePolicy: ResourcePolicy = scenario.resourcePolicy ?? RESOURCE_POLICY.Strict;
+  const resourceSequenceScope: ResourceSequenceScope =
+    scenario.resourceSequenceScope ?? RESOURCE_SEQUENCE_SCOPE.PerTask;
+  const reactorMode: ReactorMode = scenario.reactorMode ?? REACTOR_MODE.Personal;
+  const initSharedReactorElements: Record<string, number> = {};
+  let initSharedReactorEnergy = 0;
+  if (reactorMode === REACTOR_MODE.SharedHilbert) {
+    const rawElems = scenario.initialSharedReactorElements;
+    if (rawElems && Object.keys(rawElems).length > 0) {
+      let elemSum = 0;
+      for (const [k, v] of Object.entries(rawElems)) {
+        if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+          initSharedReactorElements[k] = v;
+          elemSum += v;
+        }
+      }
+      const targetTotal = Math.min(
+        REACTOR_MAX_ENERGY,
+        Math.max(0, scenario.initialSharedReactorEnergy ?? elemSum),
+      );
+      if (elemSum > 1e-9 && Math.abs(elemSum - targetTotal) > 1e-6) {
+        const scale = targetTotal / elemSum;
+        for (const k of Object.keys(initSharedReactorElements)) {
+          initSharedReactorElements[k] = Math.round(initSharedReactorElements[k]! * scale * 1e8) / 1e8;
+        }
+      }
+      initSharedReactorEnergy = targetTotal;
+    } else {
+      initSharedReactorEnergy = Math.min(
+        REACTOR_MAX_ENERGY,
+        Math.max(0, scenario.initialSharedReactorEnergy ?? DEFAULT_SHARED_REACTOR_INITIAL),
+      );
+      if (initSharedReactorEnergy > 0) {
+        initSharedReactorElements['Neutral'] = initSharedReactorEnergy;
+      }
+    }
+  }
+  let sharedReactorEnergy = initSharedReactorEnergy;
+  let sharedReactorElements: Record<string, number> = { ...initSharedReactorElements };
+  const switchCdTotalSec = Math.max(0, (pack.core.switchCooldownMs ?? TEAM_SWITCH_COOLDOWN_MS) / 1000);
+  let switchCdActive = false;
+  let switchCdElapsedSec = 0;
+
   const events: SimEvent[] = [];
   const damageLedger: DamageLedgerEntry[] = [];
+  const resourceLedger: ResourceLedgerEntry[] = [];
+  const hitSeqCounts = new Map<string, number>();
+  const activeBonusKeys = new Set<string>();
+  let bonusAttackDepth = 0;
+  const staggerNodesScratch: number[] = [];
   const commandOutcomes: Record<string, CommandOutcome> = {};
   const dispatchedCommands = new Set<string>();
   const stateSamples: NonNullable<SimRunResult['stateSamples']>[number][] = [];
@@ -2169,7 +2490,12 @@ export function runSimulation(
     for (const sh of playerTeamShields) teamShield += sh.remaining;
     for (const actor of actorList) {
       for (const sh of actor.survival.personalShields) personalShield += sh.remaining;
-      energy += actor.energy;
+      if (reactorMode !== REACTOR_MODE.SharedHilbert) {
+        energy += actor.energy;
+      }
+    }
+    if (reactorMode === REACTOR_MODE.SharedHilbert) {
+      energy = sharedReactorEnergy;
     }
     const stun = primaryTarget.poise.stunValue;
     const last = stateSamples.at(-1);
@@ -2227,9 +2553,257 @@ export function runSimulation(
   }
   const reusableBreakdown = createMutableDamageBreakdown();
   const reusableDotBreakdown = createMutableDamageBreakdown();
+  const isTargetAlive = (t: TargetRuntime): boolean =>
+    t.survival.lockOneHp || (!t.isDead && t.survival.currentHp > 1e-6);
+
+  const resolveLivingHitTargets = (
+    policy: TargetPolicy | undefined,
+    primaryTargetId: string,
+    cleaveCount?: number,
+  ): readonly string[] => {
+    const rawIds = resolveHitTargets(policy, primaryTargetId, enemyTargetIds, cleaveCount);
+    if (rawIds.length === 1) {
+      const only = targets.get(rawIds[0]!);
+      return only && isTargetAlive(only) ? rawIds : [];
+    }
+    const living: string[] = [];
+    for (let i = 0; i < rawIds.length; i++) {
+      const tid = rawIds[i]!;
+      const t = targets.get(tid);
+      if (t && isTargetAlive(t)) living.push(tid);
+    }
+    return living;
+  };
+
+  const creditReactorEnergy = (
+    actor: ActorRuntime | undefined,
+    rawAmount: number,
+    elemKey: string,
+    meta: {
+      readonly frame: number;
+      readonly worldSec: number;
+      readonly sequenceKey: string;
+      readonly source: ResourceLedgerEntry['source'];
+      readonly targetId?: string;
+      readonly skillId?: string;
+      readonly attackId?: number;
+      readonly seqHitIndex: number;
+      readonly decayAmount?: number;
+      readonly multiplier?: number;
+    },
+  ): number => {
+    if (!Number.isFinite(rawAmount) || rawAmount <= 1e-9) return 0;
+    const isShared = reactorMode === REACTOR_MODE.SharedHilbert;
+    if (!isShared && !actor) return 0;
+    const before = isShared ? sharedReactorEnergy : actor!.energy;
+    const room = Math.max(0, REACTOR_MAX_ENERGY - before);
+    const applied = Math.min(room, rawAmount);
+    const overflow = Math.max(0, rawAmount - applied);
+    const after = Math.min(REACTOR_MAX_ENERGY, Math.round((before + applied) * 1e8) / 1e8);
+    if (isShared) {
+      sharedReactorEnergy = after;
+      if (applied > 0) {
+        const k = elemKey && elemKey !== 'None' ? elemKey : 'Neutral';
+        sharedReactorElements[k] = Math.round(((sharedReactorElements[k] ?? 0) + applied) * 1e8) / 1e8;
+      }
+    } else {
+      actor!.energy = after;
+    }
+    if (collectTrace) {
+      resourceLedger.push({
+        frame: meta.frame,
+        worldMs: roundMs(meta.worldSec),
+        sequenceKey: meta.sequenceKey,
+        source: meta.source,
+        pool: isShared ? 'reactor_shared' : 'reactor_personal',
+        actorId: actor?.characterId ?? frontActorId,
+        recipientId: isShared ? 'team:shared_reactor' : actor!.characterId,
+        targetId: meta.targetId,
+        skillId: meta.skillId,
+        attackId: meta.attackId,
+        seqHitIndex: meta.seqHitIndex,
+        rawAmount: Math.round(rawAmount * 1e6) / 1e6,
+        decayAmount: Math.round((meta.decayAmount ?? 0) * 1e6) / 1e6,
+        multiplier: Math.round((meta.multiplier ?? 1) * 1e6) / 1e6,
+        appliedAmount: Math.round(applied * 1e6) / 1e6,
+        overflowAmount: Math.round(overflow * 1e6) / 1e6,
+        balanceAfter: after,
+      });
+    }
+    return applied;
+  };
+
+  const creditPermanentLiquid = (
+    recipient: ActorRuntime,
+    rawBeforeMult: number,
+    multiplier: number,
+    meta: {
+      readonly frame: number;
+      readonly worldSec: number;
+      readonly sequenceKey: string;
+      readonly source: ResourceLedgerEntry['source'];
+      readonly actorId: string;
+      readonly targetId?: string;
+      readonly skillId?: string;
+      readonly attackId?: number;
+      readonly seqHitIndex: number;
+      readonly decayAmount?: number;
+    },
+  ): number => {
+    if (recipient.survival.currentHp <= 0 || rawBeforeMult <= 1e-9 || multiplier <= 0) return 0;
+    const scaled = trunc4(rawBeforeMult * multiplier);
+    if (scaled <= 1e-9) return 0;
+    const cap = recipient.shard.permanentLiquidMax;
+    const before = recipient.permanentLiquid;
+    const room = Math.max(0, cap - before);
+    const applied = Math.min(room, scaled);
+    const overflow = Math.max(0, scaled - applied);
+    const after = Math.min(cap, Math.round((before + applied) * 10_000) / 10_000);
+    recipient.permanentLiquid = after;
+    if (collectTrace) {
+      resourceLedger.push({
+        frame: meta.frame,
+        worldMs: roundMs(meta.worldSec),
+        sequenceKey: meta.sequenceKey,
+        source: meta.source,
+        pool: 'permanent_liquid',
+        actorId: meta.actorId,
+        recipientId: recipient.characterId,
+        targetId: meta.targetId,
+        skillId: meta.skillId,
+        attackId: meta.attackId,
+        seqHitIndex: meta.seqHitIndex,
+        rawAmount: Math.round(rawBeforeMult * 1e6) / 1e6,
+        decayAmount: Math.round((meta.decayAmount ?? 0) * 1e6) / 1e6,
+        multiplier: Math.round(multiplier * 1e6) / 1e6,
+        appliedAmount: Math.round(applied * 1e6) / 1e6,
+        overflowAmount: Math.round(overflow * 1e6) / 1e6,
+        balanceAfter: after,
+      });
+    }
+    return applied;
+  };
+
+  /**
+   * B02: Unified hit resource grant across direct, customizer, summon, and bonus_30035 hits.
+   * Applies identical same-sequence decay D = seqHitIndex * energyReduce to BOTH bleed energy (§6.3)
+   * and permanent liquid (§6.2), credits owner + independent 50% living off-field teammates,
+   * respects caps/overflow, and logs every transaction when collectTrace is enabled.
+   */
+  const grantHitResources = (params: {
+    readonly actor: ActorRuntime;
+    readonly hitTarget: TargetRuntime;
+    readonly atkDef: AttackDef;
+    readonly sequenceKey: string;
+    readonly source: 'direct_hit' | 'customizer_hit' | 'summon_hit' | 'bonus_30035_hit';
+    readonly frame: number;
+    readonly worldSec: number;
+    readonly skillId?: string;
+    readonly attackId: number;
+  }): void => {
+    const { actor, hitTarget, atkDef, sequenceKey, source, frame, worldSec, skillId, attackId } = params;
+    if (atkDef.route === 'Heal') return;
+    if (atkDef.energyAmount <= 0 && atkDef.hitLiquid <= 0) return;
+
+    const seqHitIndex = hitSeqCounts.get(sequenceKey) ?? 0;
+    hitSeqCounts.set(sequenceKey, seqHitIndex + 1);
+    const decay = seqHitIndex > 0 && atkDef.energyReduce > 0 ? seqHitIndex * atkDef.energyReduce : 0;
+
+    // 1. Bleed energy -> Reactor pool (§6.3)
+    if (atkDef.energyAmount > 0) {
+      const targetCoeff = Math.max(1, hitTarget.bleedTypeCoeff);
+      const srcBleedBp = actor.attrs.getRateBp('ATK_Bleed_Add_Rate');
+      const tgtBleedBp = hitTarget.attrs.getRateBp('DEF_Bleed_Add_Rate');
+      const bleedBonusMult = Math.max(0, 1 + (srcBleedBp + tgtBleedBp) / 10_000);
+      const step1 = trunc4(atkDef.energyAmount * targetCoeff);
+      const step2 = trunc4(step1 * bleedBonusMult);
+      const netBleed = Math.max(0, step2 - decay);
+      if (netBleed > 1e-9) {
+        const elemKey = atkDef.element && atkDef.element !== 'None' ? atkDef.element : 'Neutral';
+        creditReactorEnergy(actor, netBleed, elemKey, {
+          frame,
+          worldSec,
+          sequenceKey,
+          source,
+          targetId: hitTarget.targetId,
+          skillId,
+          attackId,
+          seqHitIndex,
+          decayAmount: decay,
+          multiplier: targetCoeff * bleedBonusMult,
+        });
+      }
+    }
+
+    // 2. Permanent liquid -> Owner + independent 50% per living off-field teammate (§6.2)
+    if (atkDef.hitLiquid > 0) {
+      const rawLiq = Math.max(0, atkDef.hitLiquid - decay);
+      if (rawLiq > 1e-9) {
+        const absorbBp = actor.attrs.getRateBp('Liquid_AbsorbRate');
+        const absorbMult = absorbBp > 0 ? absorbBp / 10_000 : 1.0;
+        creditPermanentLiquid(actor, rawLiq, absorbMult, {
+          frame,
+          worldSec,
+          sequenceKey,
+          source,
+          actorId: actor.characterId,
+          targetId: hitTarget.targetId,
+          skillId,
+          attackId,
+          seqHitIndex,
+          decayAmount: decay,
+        });
+        if (actorList.length > 1) {
+          for (let ai = 0; ai < actorList.length; ai++) {
+            const mate = actorList[ai]!;
+            if (mate === actor || mate.survival.currentHp <= 0) continue;
+            creditPermanentLiquid(mate, rawLiq, 0.5, {
+              frame,
+              worldSec,
+              sequenceKey,
+              source,
+              actorId: actor.characterId,
+              targetId: hitTarget.targetId,
+              skillId,
+              attackId,
+              seqHitIndex,
+              decayAmount: decay,
+            });
+          }
+        }
+      }
+    }
+  };
+
   function notifyKill(t: TargetRuntime, before: number, sourceId: string): void {
-    if (before > 0 && t.survival.currentHp <= 0 && affixVm.hasListeners('KillMonster')) {
-      affixVm.dispatchEvent({ kind: 'KillMonster', sourceId, targetId: t.targetId }, affixHost);
+    if (before > 0 && t.survival.currentHp <= 0 && !t.survival.lockOneHp && !t.isDead) {
+      t.isDead = true;
+      t.deathWorldMs = roundMs(simClockF64[1]!);
+      resonance.markTargetDead(t.targetId);
+      if (recordEvent()) {
+        pushEvent(curFrame, curSubStep, simClockF64[1]!, null, SIM_EVENT_KIND.TargetDied, t.targetId, {
+          detail: `killedBy=${sourceId} deathBleed=${t.deathBleedValue}`,
+        });
+      }
+      if (t.deathBleedValue > 0) {
+        const killer = actors.get(sourceId) ?? actors.get(frontActorId);
+        const elemKey = elementIdToBloodType(killer?.shard.elementId)
+          ? ({ 1: 'Silver', 2: 'BlackIron', 3: 'Fire', 4: 'Ice', 5: 'Thunder', 6: 'Gravity', 7: 'Radiation' }[
+              elementIdToBloodType(killer?.shard.elementId)
+            ] ?? 'Neutral')
+          : 'Neutral';
+        creditReactorEnergy(killer, t.deathBleedValue, elemKey, {
+          frame: curFrame,
+          worldSec: simClockF64[1]!,
+          sequenceKey: `kill:${t.targetId}`,
+          source: 'kill_drop',
+          targetId: t.targetId,
+          seqHitIndex: 0,
+        });
+      }
+      if (affixVm.hasListeners('KillMonster')) {
+        affixVm.dispatchEvent({ kind: 'KillMonster', sourceId, targetId: t.targetId }, affixHost);
+      }
     }
   }
 
@@ -2659,11 +3233,60 @@ export function runSimulation(
     };
   };
 
+  const isSupportedEnemyTargetModAttr = (rawAttr: string): boolean => {
+    const norm = normalizeAttributeModifier(rawAttr, 'in');
+    if (
+      norm.kind !== 'rateBp' &&
+      (norm.baseAttr === 'DEF' || norm.baseAttr === 'MAXHP' || norm.baseAttr === 'ATK')
+    ) {
+      return true;
+    }
+    const base = norm.baseAttr;
+    if (
+      base === 'DEF_Damage_Sub_Rate' ||
+      base === 'DEF_Damage_Less_Rate' ||
+      base === 'DEF_FinalDamage_Sub_Rate' ||
+      base === 'DEF_FinalDamage_Sub_Value' ||
+      base === 'DEF_ElementDamage_Res' ||
+      base === 'DEF_Stun_Sub_Rate' ||
+      base === 'DEF_Stagger_Add_Rate' ||
+      base === 'DEF_Bleed_Add_Rate' ||
+      base === 'DEF_Pursue_Catalyst'
+    ) {
+      return true;
+    }
+    return /^DEF_(Fire|Ice|Thunder|Gravity|Radiation|Silver|BlackIron|BaseAttack|ChargeAttack|FocusAttack|SelfSkill|Ultimate|ChainSkill|Execute)(Damage_Sub_Rate|Damage_Less_Rate|_Res|Damage_Res)$/.test(
+      base,
+    );
+  };
+
   const buffCallbacks: BuffLifecycleCallbacks = {
     onBuffAcquired(inst, refreshed) {
       syncActorMaxHpChange(inst.targetId);
       if (inst.def.shieldId > 0) {
         applyBuffShieldIfPresent(inst);
+      }
+      if (!minimalMetricsOnly && targets.has(inst.targetId)) {
+        const relied = inst.def.reliedOn;
+        if (relied.length > 0 && !relied.some((rid) => buffs.getBuffStacks(inst.targetId, rid) > 0)) {
+          pushDiagnosticWarning(
+            `relied:${inst.targetId}:${inst.buffId}`,
+            'BUFF_PREREQUISITE_UNMET',
+            `Target ${inst.targetId} acquired buff ${inst.buffId} without active prerequisite [${relied.join(',')}]`,
+            `enemy.${inst.targetId}.buff.${inst.buffId}`,
+          );
+        }
+        for (let mi = 0; mi < inst.def.modifiers.length; mi++) {
+          const mod = inst.def.modifiers[mi]!;
+          if (!isSupportedEnemyTargetModAttr(mod.attr)) {
+            pushDiagnosticWarning(
+              `unsupmod:${inst.targetId}:${inst.buffId}:${mod.attr}`,
+              'TARGET_BUFF_MODIFIER_UNSUPPORTED',
+              `Target ${inst.targetId} buff ${inst.buffId} modifier ${mod.attr} does not affect enemy damage-taken settlement`,
+              `enemy.${inst.targetId}.buff.${inst.buffId}`,
+            );
+          }
+        }
       }
       if (recordEvent()) {
         pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.BuffAcquired, inst.targetId, {
@@ -2735,7 +3358,9 @@ export function runSimulation(
         const srcActor = actors.get(inst.sourceId);
         const targetEnemy = targets.get(inst.targetId);
         const targetPlayer = !targetEnemy ? actors.get(inst.targetId) : undefined;
-        if (atkDef && srcActor && (targetEnemy || targetPlayer)) {
+        if (targetEnemy && !isTargetAlive(targetEnemy)) {
+          // B04: Dead finite-HP targets do not receive subsequent DoT ticks
+        } else if (atkDef && srcActor && (targetEnemy || targetPlayer)) {
           const targetSurvival = targetPlayer ? targetPlayer.survival : targetEnemy!.survival;
           const targetAttrs = targetPlayer ? targetPlayer.attrs : targetEnemy!.attrs;
           const resolvedTargetId = targetPlayer ? targetPlayer.characterId : targetEnemy!.targetId;
@@ -2812,7 +3437,7 @@ export function runSimulation(
           reusableDotDmgInput.stacks = inst.stacks;
           reusableDotDmgInput.targetDef = targetPlayer
             ? targetPlayer.attrs.getCombatFloat('DEF')
-            : targetEnemy!.defense;
+            : Math.max(0, targetEnemy!.attrs.getCombatFloat('DEF'));
           reusableDotDmgInput.ignoreDefRatio = readDotSrcBp('ATK_IgnoreTargetDefence') / 10_000;
           reusableDotDmgInput.dmgAdd = dotDmgAdd;
           reusableDotDmgInput.targetDmgRed = dotTargetDmgRed;
@@ -2994,7 +3619,7 @@ export function runSimulation(
     for (let ti = 0; ti < destTargetIds.length; ti++) {
       const tid = destTargetIds[ti]!;
       const tgt = targets.get(tid);
-      if (!tgt) continue;
+      if (!tgt || !isTargetAlive(tgt)) continue;
       const elemKeys = getElemAttrKeys(strike.element);
       const tgtElemRes =
         resistance(tgt, strike.element) +
@@ -3016,7 +3641,7 @@ export function runSimulation(
       reusableResDmgInput.attackerLevel = strike.blended.attackerLevel;
       reusableResDmgInput.sourceValue = strike.blended.atk;
       reusableResDmgInput.baseScale = strike.baseScale;
-      reusableResDmgInput.targetDef = tgt.defense;
+      reusableResDmgInput.targetDef = Math.max(0, tgt.attrs.getCombatFloat('DEF'));
       reusableResDmgInput.dmgAdd = strike.blended.dmgAddRatio;
       reusableResDmgInput.targetDmgRed = tgtElemDmgRed;
       reusableResDmgInput.deepenAdd = strike.blended.deepenAddRatio;
@@ -3094,14 +3719,16 @@ export function runSimulation(
         );
       }
 
-      // Thunder Overload triggers on positive ResonanceInstant too (recursion-guarded via isOverload)
-      const overloadStrike = resonance.consumeThunderOverloadOnDamage(
-        tgt.targetId,
-        strike.route,
-        resRaw,
-        simClockF64[0]!,
-        Boolean(strike.isOverload),
-      );
+      // Thunder Overload triggers on positive ResonanceInstant too (recursion-guarded via isOverload, living targets only)
+      const overloadStrike = isTargetAlive(tgt)
+        ? resonance.consumeThunderOverloadOnDamage(
+            tgt.targetId,
+            strike.route,
+            resRaw,
+            simClockF64[0]!,
+            Boolean(strike.isOverload),
+          )
+        : null;
       if (overloadStrike) {
         settleResonanceStrike(overloadStrike);
       }
@@ -3135,6 +3762,10 @@ export function runSimulation(
     const targetEnemy = targets.get(targetId);
     const targetPlayer = !targetEnemy ? actors.get(targetId) : undefined;
     if (!targetEnemy && !targetPlayer) {
+      return { skillLv: 1, settled: false };
+    }
+    // B04: Finite-HP dead targets stop receiving subsequent attacks
+    if (targetEnemy && !isTargetAlive(targetEnemy)) {
       return { skillLv: 1, settled: false };
     }
 
@@ -3451,7 +4082,10 @@ export function runSimulation(
     reusableDmgInput.scaleAdd = scaleAdd;
     reusableDmgInput.extraFlat = extraFlat;
     reusableDmgInput.pursuitLevelCoeff = pursuitCoeff;
-    reusableDmgInput.targetDef = tgt.defense;
+    reusableDmgInput.targetDef = Math.max(
+      0,
+      tgt.attrs.getCombatFloat('DEF') + (tgtBpDelta?.['DEF'] ?? 0),
+    );
     reusableDmgInput.ignoreDefRatio = ignoreDefRatio;
     reusableDmgInput.elemPen = elemPen;
     reusableDmgInput.targetElemRes = targetElemRes;
@@ -3636,14 +4270,16 @@ export function runSimulation(
       guardAborted = true;
     }
 
-    // Thunder Overload reactive strike on positive hit damage (M3c)
-    const overloadStrike = resonance.consumeThunderOverloadOnDamage(
-      tgt.targetId,
-      route,
-      finalDmgRaw,
-      simClockF64[0]!,
-      false,
-    );
+    // Thunder Overload reactive strike on positive hit damage (M3c, living targets only)
+    const overloadStrike = isTargetAlive(tgt)
+      ? resonance.consumeThunderOverloadOnDamage(
+          tgt.targetId,
+          route,
+          finalDmgRaw,
+          simClockF64[0]!,
+          false,
+        )
+      : null;
     if (overloadStrike) {
       settleResonanceStrike(overloadStrike);
     }
@@ -3718,35 +4354,83 @@ export function runSimulation(
     applyBonusAttack: (causerId, targetId, attackId, skillLevel, dynFlat, dynScale) => {
       const causer = actors.get(causerId);
       if (!causer) return;
-      if (recordEvent()) {
-        pushEvent(curFrame, curSubStep, simClock.worldSec, causer.activeCast
-            ? localTimeToFrame(causer.activeCast.timeF64[0]!, causer.shard.fps)
-            : null, SIM_EVENT_KIND.BonusAttackApplied, causerId, {
-          attackId,
-          detail: `30035 target=${targetId} skillLv=${skillLevel}`,
-        });
-      }
-      settleAttackEvent({
-        actor: causer,
-        targetId,
-        attackId,
-        // 30035 ApplyAttack spawns an affix-origin attack (SkillID = 0, not the active cast's skillId),
-        // matching C++ and preventing self-retrigger recursion on SkillID-filtered 10001 triggers like 51001302.
-        skillId: '',
-        commandId: causer.activeCast?.commandId ?? 'affix_30035',
-        castId: causer.activeCast?.castId,
-        epoch: causer.activeCast?.epoch,
-        stateName: causer.activeCast?.stateDef.state,
-        localFrame: causer.activeCast
+      const enemyTgt = targets.get(targetId);
+      if (enemyTgt && !isTargetAlive(enemyTgt)) return;
+      // B03 recursion guard: prevent self-retriggering the same (causer, target, attackId) or exceeding max depth
+      const bonusKey = `${causerId}:${targetId}:${attackId}`;
+      if (bonusAttackDepth >= 4 || activeBonusKeys.has(bonusKey)) return;
+      bonusAttackDepth += 1;
+      activeBonusKeys.add(bonusKey);
+      try {
+        const bonusLocalFrame = causer.activeCast
           ? localTimeToFrame(causer.activeCast.timeF64[0]!, causer.shard.fps)
-          : 0,
-        skillLevelOverride: skillLevel,
-        dynamicFlatOverride: dynFlat,
-        dynamicScaleOverride: dynScale,
-        sourceKind: 'bonus_30035',
-        attackedCount: 0,
-        skillAttackCount: 0,
-      });
+          : 0;
+        if (recordEvent()) {
+          pushEvent(
+            curFrame,
+            curSubStep,
+            simClock.worldSec,
+            causer.activeCast ? bonusLocalFrame : null,
+            SIM_EVENT_KIND.BonusAttackApplied,
+            causerId,
+            {
+              attackId,
+              detail: `30035 target=${targetId} skillLv=${skillLevel}`,
+            },
+          );
+        }
+        const settled = settleAttackEvent({
+          actor: causer,
+          targetId,
+          attackId,
+          // 30035 ApplyAttack spawns an affix-origin attack (SkillID = 0, not the active cast's skillId),
+          // matching C++ and preventing self-retrigger recursion on SkillID-filtered 10001 triggers like 51001302.
+          skillId: '',
+          commandId: causer.activeCast?.commandId ?? 'affix_30035',
+          castId: causer.activeCast?.castId,
+          epoch: causer.activeCast?.epoch,
+          stateName: causer.activeCast?.stateDef.state,
+          localFrame: bonusLocalFrame,
+          skillLevelOverride: skillLevel,
+          dynamicFlatOverride: dynFlat,
+          dynamicScaleOverride: dynScale,
+          sourceKind: 'bonus_30035',
+          attackedCount: 0,
+          skillAttackCount: 0,
+        });
+        const atkDef = getAttackDef(attackId);
+        if (atkDef && settled.settled && enemyTgt && atkDef.route !== 'Heal') {
+          grantHitResources({
+            actor: causer,
+            hitTarget: enemyTgt,
+            atkDef,
+            sequenceKey: `bonus:${causerId}:${attackId}:${curFrame}:${curSubStep}:${seq}`,
+            source: 'bonus_30035_hit',
+            frame: curFrame,
+            worldSec: simClockF64[1]!,
+            skillId: causer.activeCast?.skillId ?? '',
+            attackId,
+          });
+          if (isTargetAlive(enemyTgt)) {
+            applyTargetHitSideEffects(
+              causer,
+              enemyTgt,
+              atkDef,
+              settled.skillLv,
+              attackId,
+              curFrame,
+              curSubStep,
+              simClockF64[1]!,
+              causer.activeCast ? bonusLocalFrame : null,
+              settled.lastHitOverride,
+              causer.activeCast?.skillId ?? 'affix_30035',
+            );
+          }
+        }
+      } finally {
+        activeBonusKeys.delete(bonusKey);
+        bonusAttackDepth -= 1;
+      }
     },
     applyHeal: (causerId, targetId, amount) => {
       if (amount <= 0) return;
@@ -3794,11 +4478,46 @@ export function runSimulation(
     },
     addEnergy: (aid, amount) => {
       const a = actors.get(aid);
-      if (a) a.energy += amount;
+      if (amount > 0) {
+        const elemKey = elementIdToBloodType(a?.shard.elementId)
+          ? ({ 1: 'Silver', 2: 'BlackIron', 3: 'Fire', 4: 'Ice', 5: 'Thunder', 6: 'Gravity', 7: 'Radiation' }[
+              elementIdToBloodType(a?.shard.elementId)
+            ] ?? 'Neutral')
+          : 'Neutral';
+        creditReactorEnergy(a, amount, elemKey, {
+          frame: curFrame,
+          worldSec: simClockF64[1]!,
+          sequenceKey: `affix:energy:${aid}:${curFrame}:${seq}`,
+          source: 'affix_direct',
+          seqHitIndex: 0,
+        });
+        return;
+      }
+      if (amount < 0) {
+        if (reactorMode === REACTOR_MODE.SharedHilbert) {
+          const deduct = Math.min(sharedReactorEnergy, -amount);
+          deductReactorElementsProportionally(sharedReactorElements, sharedReactorEnergy, deduct);
+          sharedReactorEnergy = Math.max(0, sharedReactorEnergy - deduct);
+          return;
+        }
+        if (a) a.energy = Math.max(0, Math.min(REACTOR_MAX_ENERGY, a.energy + amount));
+      }
     },
     addPermanentLiquid: (aid, amount) => {
       const a = actors.get(aid);
-      if (a) a.permanentLiquid = Math.max(0, Math.min(a.shard.permanentLiquidMax, a.permanentLiquid + amount));
+      if (!a) return;
+      if (amount > 0) {
+        creditPermanentLiquid(a, amount, 1.0, {
+          frame: curFrame,
+          worldSec: simClockF64[1]!,
+          sequenceKey: `affix:liquid:${aid}:${curFrame}:${seq}`,
+          source: 'affix_direct',
+          actorId: aid,
+          seqHitIndex: 0,
+        });
+      } else if (amount < 0) {
+        a.permanentLiquid = Math.max(0, Math.min(a.shard.permanentLiquidMax, a.permanentLiquid + amount));
+      }
     },
     reduceSkillCooldown: (aid, skillOrType, amountSec) => {
       const a = actors.get(aid);
@@ -4023,6 +4742,8 @@ export function runSimulation(
     targetIdOverride?: string,
   ): void => {
     const tid = targetIdOverride ?? enemyActorId;
+    const enemyTgt = targets.get(tid);
+    if (enemyTgt && !isTargetAlive(enemyTgt)) return;
     curFrame = frame;
     curSubStep = subStep;
     simClock.worldSec = worldSec;
@@ -4044,20 +4765,33 @@ export function runSimulation(
       skillAttackCount: 0,
     });
     const atkDef = getAttackDef(attackId);
-    const enemyTgt = targets.get(tid);
     if (atkDef && settled.settled && enemyTgt) {
-      applyTargetHitSideEffects(
+      grantHitResources({
         actor,
-        enemyTgt,
+        hitTarget: enemyTgt,
         atkDef,
-        settled.skillLv,
-        attackId,
+        sequenceKey: `customizer:${actor.characterId}:${label}:${attackId}:${frame}:${subStep}`,
+        source: 'customizer_hit',
         frame,
-        subStep,
         worldSec,
-        null,
-        settled.lastHitOverride,
-      );
+        skillId: actor.activeCast?.skillId ?? '',
+        attackId,
+      });
+      if (isTargetAlive(enemyTgt)) {
+        applyTargetHitSideEffects(
+          actor,
+          enemyTgt,
+          atkDef,
+          settled.skillLv,
+          attackId,
+          frame,
+          subStep,
+          worldSec,
+          null,
+          settled.lastHitOverride,
+          actor.activeCast?.skillId ?? label,
+        );
+      }
       const hitElem = atkDef.element ?? 'None';
       if (anyHitListenerActors.length > 0) {
         for (let oi = 0; oi < anyHitListenerActors.length; oi++) {
@@ -4084,19 +4818,22 @@ export function runSimulation(
     const nextId = rosterIds[(curIdx + 1) % rosterIds.length]!;
     if (!nextId || nextId === frontActorId) return;
     const prevId = frontActorId;
-    actor.coaxialFreeWindow = false;
+    actor.coaxialFreeStamina = false;
+    actor.coaxialFreeChain = false;
     if (actor.activeCast !== null) {
       actor.inCoaxialOffField = true;
     }
     const nextActor = actors.get(nextId);
     if (nextActor) {
       nextActor.inCoaxialOffField = false;
+      nextActor.coaxialFreeStamina = false;
+      nextActor.coaxialFreeChain = false;
     }
     frontActorId = nextId;
     buffs.onCharacterSwitch(prevId, simClock.combatSec, buffCallbacks);
     if (recordEvent()) {
       pushEvent(frame, subStep, worldSec, null, SIM_EVENT_KIND.CharacterSwitch, frontActorId, {
-        detail: `${prevId} -> ${frontActorId} force_switch=true`,
+        detail: `${prevId} -> ${frontActorId} force_switch=true cd_exempt=customizer_force_switch`,
       });
     }
     affixVm.dispatchEvent(
@@ -4490,6 +5227,99 @@ export function runSimulation(
   };
   // Initial triggers run inside the same guard boundary as the frame loop.
 
+  /**
+   * B07/B08: Single unified poise/stun/stagger/weak commit helper shared across regular hits,
+   * summons, customizer hits, 30035 bonus attacks, AND clash/parry reactions.
+   * Always records worldMs for firstWeakWorldMs, emits stagger nodes (immediate or deferred),
+   * and fires all 3 weak-enter affix events (ApplyStun / BeStunned / StunWeakSwitch).
+   */
+  const commitEnemyPoiseHit = (params: {
+    readonly actor: ActorRuntime;
+    readonly hitTarget: TargetRuntime;
+    readonly baseStunHit: number;
+    readonly baseStunAilments: number;
+    readonly parryStunAdd: number;
+    readonly baseStagger: number;
+    readonly weakIncreaseMs: number;
+    readonly frame: number;
+    readonly subStep: number;
+    readonly worldSec: number;
+    readonly localFrame: number | null;
+    readonly attackId?: number;
+    readonly hitOverride?: ActiveHitSnapshotOverride;
+    readonly reasonPrefix?: string;
+  }): boolean => {
+    const { actor, hitTarget, frame, subStep, worldSec, localFrame, attackId, hitOverride } = params;
+    if (!isTargetAlive(hitTarget)) return false;
+
+    const activeEnemyPoise =
+      hitTarget.targetId === enemyActorId ? enemyRunner?.getActivePoiseState() : undefined;
+    const stunLocked = Boolean(activeEnemyPoise?.isStunLocked);
+    const isSuperArmored = Boolean(
+      activeEnemyPoise?.hasSuperArmor || activeEnemyPoise?.hasSuperArmorNormal,
+    );
+
+    const attackerStunAddBp =
+      actor.attrs.getRateBp('ATK_Stun_Add_Rate') +
+      (hitOverride?.attackerBpDelta['ATK_Stun_Add_Rate'] ?? 0);
+    const defenderStunSubBp =
+      hitTarget.attrs.getRateBp('DEF_Stun_Sub_Rate') + hitTarget.stunSubRateBpOverride;
+    const attackerStaggerAddBp =
+      actor.attrs.getRateBp('ATK_Stagger_Add_Rate') +
+      (hitOverride?.attackerBpDelta['ATK_Stagger_Add_Rate'] ?? 0);
+    const defenderStaggerAmpBp = hitTarget.attrs.getRateBp('DEF_Stagger_Add_Rate');
+
+    staggerNodesScratch.length = 0;
+    const enteredWeak = hitTarget.poise.onHitFast(
+      stunLocked ? 0 : params.baseStunHit,
+      stunLocked ? 0 : params.baseStunAilments,
+      params.baseStagger,
+      params.weakIncreaseMs,
+      worldSec * 1000,
+      isSuperArmored,
+      stunLocked ? 0 : params.parryStunAdd,
+      attackerStunAddBp,
+      defenderStunSubBp,
+      attackerStaggerAddBp,
+      defenderStaggerAmpBp,
+      staggerNodesScratch,
+    );
+    hitTarget.stunned = hitTarget.poise.stunned;
+
+    if (staggerNodesScratch.length > 0 && recordEvent()) {
+      for (let ni = 0; ni < staggerNodesScratch.length; ni++) {
+        const nodeIdx = staggerNodesScratch[ni]!;
+        pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.EnemyStaggerNode, hitTarget.targetId, {
+          attackId,
+          detail: `node=${nodeIdx}/${hitTarget.poise.staggerTriggerCount} stun=${hitTarget.poise.stunValue.toFixed(2)}/${hitTarget.poise.maxStun} deferred=false`,
+        });
+      }
+    }
+
+    if (enteredWeak) {
+      if (recordEvent()) {
+        const prefix = params.reasonPrefix ? `${params.reasonPrefix} ` : '';
+        pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.EnemyWeakEnter, hitTarget.targetId, {
+          attackId,
+          detail: `${prefix}stun=${hitTarget.poise.stunValue}/${hitTarget.poise.maxStun} weakMs=${hitTarget.poise.stunTimeMs} phase=${hitTarget.poise.phase}`,
+        });
+      }
+      affixVm.dispatchEvent(
+        { kind: 'ApplyStun', sourceId: actor.characterId, targetId: hitTarget.targetId },
+        makeAffixHost(),
+      );
+      affixVm.dispatchEvent(
+        { kind: 'BeStunned', sourceId: actor.characterId, targetId: hitTarget.targetId },
+        makeAffixHost(),
+      );
+      affixVm.dispatchEvent(
+        { kind: 'StunWeakSwitch', sourceId: actor.characterId, targetId: hitTarget.targetId, newValue: 1 },
+        makeAffixHost(),
+      );
+    }
+    return enteredWeak;
+  };
+
   const applyTargetHitSideEffects = (
     actor: ActorRuntime,
     hitTarget: TargetRuntime,
@@ -4501,7 +5331,11 @@ export function runSimulation(
     worldSec: number,
     localFrame: number | null,
     hitOverride?: ActiveHitSnapshotOverride,
+    skillIdForDiag?: string,
   ): void => {
+    // B04: Do not apply poise/stun/break/resonance to a target killed on this hit or already dead
+    if (!isTargetAlive(hitTarget)) return;
+
     // Capture pre-hit target stun & break multipliers so breaking hits settle with pre-hit state (§4.5)
     const preHitStunned = hitTarget.stunned;
     const preHitCatalystBp = hitTarget.attrs.getRateBp('DEF_Pursue_Catalyst');
@@ -4509,20 +5343,22 @@ export function runSimulation(
       preHitCatalystBp > 0 ? preHitCatalystBp / 10_000 : hitTarget.stunAccumRate;
     const atkRoute = normalizeDamageRoute(hitOverride?.routeOverride ?? atkDef.route);
 
-    // Check Boss dynamic lockStun window on primary enemy (e.g. Redback Spider / Rex Superintendent)
-    const activeEnemyPoise =
-      hitTarget.targetId === enemyActorId ? enemyRunner?.getActivePoiseState() : undefined;
-    const stunLocked = Boolean(activeEnemyPoise?.isStunLocked);
-
-    // P4: Enemy dual-channel poise/stun (Stun_Hit + Stun_Ailments) & weak extension
-    const enteredWeak = hitTarget.poise.onHitFast(
-      stunLocked ? 0 : atkDef.stunHit,
-      stunLocked ? 0 : atkDef.stunAilments,
-      atkDef.stagger,
-      atkDef.weakIncreaseMs,
-      worldSec * 1000,
-    );
-    hitTarget.stunned = hitTarget.poise.stunned;
+    // P4 + B07 + B08: Unified enemy poise/stun, equal-division stagger nodes & weak entry
+    commitEnemyPoiseHit({
+      actor,
+      hitTarget,
+      baseStunHit: atkDef.stunHit,
+      baseStunAilments: atkDef.stunAilments,
+      parryStunAdd: 0,
+      baseStagger: atkDef.stagger,
+      weakIncreaseMs: atkDef.weakIncreaseMs,
+      frame,
+      subStep,
+      worldSec,
+      localFrame,
+      attackId,
+      hitOverride,
+    });
 
     // B03 (§4.5): Dynamic Break Exploit progression — Normal attacks with purseRate > 0 advance
     // both per-target breakDefLoss and stunAccumRate from 1.00 up to 1.50 (reset only on EnemyWeakExit).
@@ -4548,27 +5384,6 @@ export function runSimulation(
       }
     }
 
-    if (enteredWeak) {
-      if (recordEvent()) {
-        pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.EnemyWeakEnter, hitTarget.targetId, {
-          attackId,
-          detail: `stun=${hitTarget.poise.stunValue}/${hitTarget.poise.maxStun} weakMs=${hitTarget.poise.stunTimeMs}`,
-        });
-      }
-      affixVm.dispatchEvent(
-        { kind: 'ApplyStun', sourceId: actor.characterId, targetId: hitTarget.targetId },
-        makeAffixHost(),
-      );
-      affixVm.dispatchEvent(
-        { kind: 'BeStunned', sourceId: actor.characterId, targetId: hitTarget.targetId },
-        makeAffixHost(),
-      );
-      affixVm.dispatchEvent(
-        { kind: 'StunWeakSwitch', sourceId: actor.characterId, targetId: hitTarget.targetId, newValue: 1 },
-        makeAffixHost(),
-      );
-    }
-
     // P4: Monster counterattack bar accumulation (MonsterCounterattackAudit.md 0xA319090 + 0x9AC8A24)
     if (hitTarget.counterattack.max > 0.0001) {
       const atk252Bp = actor.attrs.getRateBp('Counterattack_Add_Rate');
@@ -4582,10 +5397,31 @@ export function runSimulation(
       hitTarget.counterattack.onHitFast(actualCounter);
     }
 
-    // M3c: Multiplayer Mixed Resonance Gauge Ledger + Weighted Snapshot + 7-Element Procs + R05 Overflow
-    if (isResonanceElement(atkDef.element) && atkDef.elementByLevel.length > 0) {
-      const eIdx = Math.min(Math.max(0, skillLv - 1), atkDef.elementByLevel.length - 1);
-      const baseElemGain = atkDef.elementByLevel[eIdx] ?? 0;
+    // M3c + B05: Multiplayer Mixed Resonance Gauge Ledger + Anomaly Diagnostics
+    if (isResonanceElement(atkDef.element)) {
+      const elemLookup = resolveAttackLevelSeriesValue(
+        atkDef.elementByLevel,
+        skillLv,
+        'elementByLevel',
+        atkDef.dataAnomalies,
+      );
+      if (elemLookup.status === 'corrupt_negative' || elemLookup.status === 'non_finite') {
+        pushDiagnosticWarning(
+          `elem_anom:${actor.characterId}:${skillIdForDiag ?? ''}:${attackId}`,
+          'ATTACK_ELEMENT_DATA_ANOMALY',
+          `Character ${actor.characterId} skill ${skillIdForDiag || 'unknown'} attack ${attackId} has corrupt/missing BloodDamageElement (${elemLookup.status}); resonance injection kept at 0 without fabricating fallback values`,
+          `core.attacks.${attackId}.elementByLevel`,
+        );
+      } else if (elemLookup.status === 'out_of_bounds' || elemLookup.status === 'missing_level_clamped') {
+        pushDiagnosticWarning(
+          `elem_oob:${actor.characterId}:${attackId}:${skillLv}`,
+          'ATTACK_LEVEL_SERIES_BOUNDS',
+          `Character ${actor.characterId} attack ${attackId} skillLv=${skillLv} triggered BloodDamageElement lookup status=${elemLookup.status}`,
+          `core.attacks.${attackId}.elementByLevel`,
+        );
+      }
+      const baseElemGain = elemLookup.value;
+      if (baseElemGain > 0) {
       const effBp =
         actor.attrs.getRateBp('ATK_AbnElemAccumEfficiency') +
         (hitOverride?.attackerBpDelta['ATK_AbnElemAccumEfficiency'] ?? 0);
@@ -4681,6 +5517,7 @@ export function runSimulation(
           }
         }
       }
+      }
     }
   };
 
@@ -4697,15 +5534,19 @@ export function runSimulation(
     targetBuffId?: number,
     causerBuffId?: number,
   ): void => {
-    const resolvedTargets = resolveHitTargets(
+    const resolvedTargets = resolveLivingHitTargets(
       cast.targetPolicy,
       cast.targetId,
-      enemyTargetIds,
       cast.cleaveCount,
     );
+    if (resolvedTargets.length === 0) return;
     const localFrame = localTimeToFrame(cast.timeF64[0]!, actor.shard.fps);
     const atkDef = getAttackDef(attackId);
     let anyHitApplied = false;
+    const hitSeqKey =
+      resourceSequenceScope === RESOURCE_SEQUENCE_SCOPE.PerCast
+        ? `cast:${cast.castId}`
+        : `cast:${cast.castId}:${ledgerKey || `atk:${attackId}`}`;
 
     const singleTargetDirect = resolvedTargets.length === 1 && sourceKind === 'direct' && ledgerKey === '';
     for (let ti = 0; ti < resolvedTargets.length; ti++) {
@@ -4763,45 +5604,33 @@ export function runSimulation(
 
       const hitTarget = targets.get(targetId);
       if (atkDef && settled.settled && hitTarget) {
-        // One resource grant per contact, independent of the number of cleave targets.
-        if (ti === 0 && atkDef.route !== 'Heal') {
-          actor.energy += Math.max(0, atkDef.energyAmount - prevSkillAtk * atkDef.energyReduce);
-          if (atkDef.hitLiquid > 0) {
-            const rawLiq = atkDef.hitLiquid;
-            const absorbBp = actor.attrs.getRateBp('Liquid_AbsorbRate');
-            const absorbMult = absorbBp > 0 ? absorbBp / 10_000 : 1.0;
-            const frontLiq = trunc4(rawLiq * absorbMult);
-            actor.permanentLiquid = Math.min(
-              actor.shard.permanentLiquidMax,
-              actor.permanentLiquid + frontLiq,
-            );
-            // Guide §6.2: each living off-field teammate independently gains 50% of RAW hitLiquid
-            // (not scaled by Liquid_AbsorbRate and not split across teammates).
-            if (actorList.length > 1) {
-              const offFieldLiq = trunc4(rawLiq * 0.5);
-              for (let ai = 0; ai < actorList.length; ai++) {
-                const mate = actorList[ai]!;
-                if (mate === actor || mate.survival.currentHp <= 0) continue;
-                mate.permanentLiquid = Math.min(
-                  mate.shard.permanentLiquidMax,
-                  mate.permanentLiquid + offFieldLiq,
-                );
-              }
-            }
-          }
-        }
-        applyTargetHitSideEffects(
+        // B02: Unified same-sequence resource settlement (both bleed energy & permanent liquid share hitSeqKey)
+        grantHitResources({
           actor,
           hitTarget,
           atkDef,
-          settled.skillLv,
-          attackId,
+          sequenceKey: hitSeqKey,
+          source: sourceKind === 'customizer' ? 'customizer_hit' : 'direct_hit',
           frame,
-          subStep,
           worldSec,
-          localFrame,
-          settled.lastHitOverride,
-        );
+          skillId: cast.skillId,
+          attackId,
+        });
+        if (isTargetAlive(hitTarget)) {
+          applyTargetHitSideEffects(
+            actor,
+            hitTarget,
+            atkDef,
+            settled.skillLv,
+            attackId,
+            frame,
+            subStep,
+            worldSec,
+            localFrame,
+            settled.lastHitOverride,
+            cast.skillId,
+          );
+        }
       }
       if (targetBuffId && targetBuffId > 0) {
         applyExternalBuff(actor, targetId, targetBuffId, 1, settled.skillLv);
@@ -4877,15 +5706,15 @@ export function runSimulation(
       const despawnAtkId = ent.def.onDespawnDamageId;
       const atkDef = getAttackDef(despawnAtkId);
       if (owner && atkDef) {
-        const hitTargets = resolveHitTargets(
+        const hitTargets = resolveLivingHitTargets(
           ent.targetPolicyOverride ?? ent.def.targetPolicy,
           ent.primaryTargetId,
-          enemyTargetIds,
           ent.cleaveCountOverride ?? ent.def.cleaveCount,
         );
         curFrame = frame;
         curSubStep = subStep;
         simClock.worldSec = worldSec;
+        const despawnSeqKey = `summon:${ent.instanceId}:despawn:${despawnAtkId}`;
         for (let ti = 0; ti < hitTargets.length; ti++) {
           const tid = hitTargets[ti]!;
           const settled = settleAttackEvent({
@@ -4903,18 +5732,32 @@ export function runSimulation(
           });
           const enemyTgt = targets.get(tid);
           if (settled.settled && enemyTgt) {
-            applyTargetHitSideEffects(
-              owner,
-              enemyTgt,
+            grantHitResources({
+              actor: owner,
+              hitTarget: enemyTgt,
               atkDef,
-              settled.skillLv,
-              despawnAtkId,
+              sequenceKey: despawnSeqKey,
+              source: 'summon_hit',
               frame,
-              subStep,
               worldSec,
-              null,
-              settled.lastHitOverride,
-            );
+              skillId: ent.skillId,
+              attackId: despawnAtkId,
+            });
+            if (isTargetAlive(enemyTgt)) {
+              applyTargetHitSideEffects(
+                owner,
+                enemyTgt,
+                atkDef,
+                settled.skillLv,
+                despawnAtkId,
+                frame,
+                subStep,
+                worldSec,
+                null,
+                settled.lastHitOverride,
+                ent.skillId,
+              );
+            }
           }
         }
         // Notify owner on natural/expired despawn explosions (detonation already accounted by caller)
@@ -5211,6 +6054,89 @@ export function runSimulation(
       return;
     }
 
+    // A02: Ultimate PermanentLiquid & Derived-Finisher payability gate (inclusive >=, never strict >)
+    const isUltimateAction = action.primarySkillType === 'SkillType_Ultimate';
+    const isDerivedFinisher = isUltimateAction && action.ultimateCostExempt === 'derived_finisher';
+    const ultCost = isUltimateAction && !isDerivedFinisher
+      ? (actor.shard.ultimateCostLiquid ?? actor.shard.permanentLiquidMax)
+      : 0;
+    if (isDerivedFinisher && resourcePolicy !== RESOURCE_POLICY.FreeSandbox && !actor.inTransformation) {
+      rejectedCommands += 1;
+      const dDetail = `derived finisher ${cmd.skillId} requires active transformation state (0 deducted)`;
+      if (!skipOutcomeRecords) {
+        setCmdOutcome(cmd.id, 'rejected', frame, roundMs(worldSec), active?.localFrame ?? null, null, GATE_REJECTION.DerivedStateRequired, dDetail);
+      }
+      if (recordEvent()) {
+        pushEvent(frame, subStep, worldSec, active?.localFrame ?? null, SIM_EVENT_KIND.CommandRejected, actor.characterId, {
+          commandId: cmd.id,
+          skillId: cmd.skillId,
+          reasonCode: GATE_REJECTION.DerivedStateRequired,
+          detail: dDetail,
+        });
+      }
+      return;
+    }
+    if (ultCost > 0 && resourcePolicy !== RESOURCE_POLICY.FreeSandbox) {
+      const ultGate = checkInclusiveResourceGate(
+        'PermanentLiquid',
+        ultCost,
+        actor.permanentLiquid,
+        GATE_REJECTION.UltimateLiquidInsufficient,
+      );
+      if (!ultGate.passed) {
+        rejectedCommands += 1;
+        const uDetail = `PermanentLiquid before=${actor.permanentLiquid.toFixed(4)} cost=${ultCost} source=weapon_depot (short by ${(ultCost - actor.permanentLiquid).toFixed(4)})`;
+        if (!skipOutcomeRecords) {
+          setCmdOutcome(cmd.id, 'rejected', frame, roundMs(worldSec), active?.localFrame ?? null, null, ultGate.code, uDetail);
+        }
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, active?.localFrame ?? null, SIM_EVENT_KIND.CommandRejected, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            reasonCode: ultGate.code ?? undefined,
+            detail: uDetail,
+          });
+        }
+        return;
+      }
+    }
+
+    // A02: ChainSkill Reactor Energy gate (personal 100 vs Hilbert shared 50; inclusive >=; waived ONLY by FreeChain/FreeSupport or free_sandbox)
+    const isChainAction = action.primarySkillType === 'SkillType_ChainSkill';
+    const isSharedReactor = reactorMode === REACTOR_MODE.SharedHilbert;
+    const chainCost = isChainAction
+      ? (isSharedReactor
+          ? (actor.shard.chainCostShared ?? DEFAULT_SHARED_CHAIN_COST)
+          : (actor.shard.chainCostPersonal ?? DEFAULT_PERSONAL_CHAIN_COST))
+      : 0;
+    const chainCostSource = isSharedReactor ? 'hilbert_shared_reactor' : 'personal_reactor';
+    const chainWaivedByCoaxial = isChainAction && actor.coaxialFreeChain;
+    if (chainCost > 0 && !chainWaivedByCoaxial && resourcePolicy !== RESOURCE_POLICY.FreeSandbox) {
+      const poolBal = isSharedReactor ? sharedReactorEnergy : actor.energy;
+      const chainGate = checkInclusiveResourceGate(
+        isSharedReactor ? 'SharedReactorEnergy' : 'PersonalReactorEnergy',
+        chainCost,
+        poolBal,
+        GATE_REJECTION.ReactorEnergyInsufficient,
+      );
+      if (!chainGate.passed) {
+        rejectedCommands += 1;
+        const cDetail = `ReactorEnergy(${reactorMode}) before=${poolBal.toFixed(4)} cost=${chainCost} source=${chainCostSource} (short by ${(chainCost - poolBal).toFixed(4)})`;
+        if (!skipOutcomeRecords) {
+          setCmdOutcome(cmd.id, 'rejected', frame, roundMs(worldSec), active?.localFrame ?? null, null, chainGate.code, cDetail);
+        }
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, active?.localFrame ?? null, SIM_EVENT_KIND.CommandRejected, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            reasonCode: chainGate.code ?? undefined,
+            detail: cDetail,
+          });
+        }
+        return;
+      }
+    }
+
     // Command accepted! Exit previous cast (cancels all pending body tasks)
     acceptedCommands += 1;
     if (worldSec > lastActivityWorldSec) lastActivityWorldSec = worldSec;
@@ -5218,10 +6144,14 @@ export function runSimulation(
       exitActiveCast(actor, frame, subStep, worldSec, `cancelled_by_skill:${cmd.skillId}`);
     }
 
-    // Consume team resource if applicable (waived when coaxial free window is active -> zero double-deduction!)
+    // Consume team resource if applicable (TeamStamina activation check waived ONLY by coaxial continueEnable)
+    const hadFreeStamina = actor.coaxialFreeStamina;
+    const hadFreeChain = actor.coaxialFreeChain;
+    actor.coaxialFreeStamina = false;
+    actor.coaxialFreeChain = false;
+
     if (cmdDef.resType && (cmdDef.resCount ?? 0) > 0) {
-      if (actor.coaxialFreeWindow) {
-        actor.coaxialFreeWindow = false;
+      if (cmdDef.resType === 'TeamStamina' && hadFreeStamina) {
         if (recordEvent()) {
           pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
             commandId: cmd.id,
@@ -5241,24 +6171,149 @@ export function runSimulation(
           });
         }
       }
-    } else if (actor.coaxialFreeWindow) {
-      actor.coaxialFreeWindow = false;
     }
 
-    // Start cooldown (honoring Opcode 30018 modifiers & skipping decrement on current frame per sub_9BC0D68)
-    if ((cmdDef.cooldownSec ?? 0) > 0) {
+    // Deduct Ultimate PermanentLiquid on cast admission (never waived by coaxial windows)
+    if (isUltimateAction) {
+      const before = actor.permanentLiquid;
+      if (isDerivedFinisher) {
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            detail: `PermanentLiquid: ${before.toFixed(4)} -> ${before.toFixed(4)} (cost=0 exempt=derived_finisher)`,
+          });
+        }
+      } else if (resourcePolicy === RESOURCE_POLICY.FreeSandbox) {
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            detail: `PermanentLiquid: ${before.toFixed(4)} -> ${before.toFixed(4)} (cost=${ultCost} source=weapon_depot exempt=free_sandbox)`,
+          });
+        }
+      } else if (ultCost > 0) {
+        const after = Math.max(0, Math.round((before - ultCost) * 10_000) / 10_000);
+        actor.permanentLiquid = after;
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            detail: `PermanentLiquid: ${before.toFixed(4)} -> ${after.toFixed(4)} (cost=${ultCost} source=weapon_depot)`,
+          });
+        }
+      }
+    }
+
+    // Deduct ChainSkill Reactor Energy on cast admission (waived ONLY by FreeChainSkill/FreeSupportSkill or free_sandbox)
+    if (isChainAction && chainCost > 0) {
+      const before = isSharedReactor ? sharedReactorEnergy : actor.energy;
+      if (hadFreeChain) {
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            detail: `ReactorEnergy(${reactorMode}): ${before.toFixed(4)} -> ${before.toFixed(4)} (cost=${chainCost} source=${chainCostSource} exempt=coaxial_free_chain)`,
+          });
+        }
+      } else if (resourcePolicy === RESOURCE_POLICY.FreeSandbox) {
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            detail: `ReactorEnergy(${reactorMode}): ${before.toFixed(4)} -> ${before.toFixed(4)} (cost=${chainCost} source=${chainCostSource} exempt=free_sandbox)`,
+          });
+        }
+      } else {
+        const beforeTier = getReactorTier(before);
+        const after = Math.max(0, Math.round((before - chainCost) * 10_000) / 10_000);
+        const afterTier = getReactorTier(after);
+        if (isSharedReactor) {
+          deductReactorElementsProportionally(sharedReactorElements, before, chainCost);
+          sharedReactorEnergy = after;
+        } else {
+          actor.energy = after;
+        }
+        if (recordEvent()) {
+          pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
+            commandId: cmd.id,
+            skillId: cmd.skillId,
+            detail: `ReactorEnergy(${reactorMode}): ${before.toFixed(4)} -> ${after.toFixed(4)} (cost=${chainCost} source=${chainCostSource} tier=${beforeTier}->${afterTier})`,
+          });
+        }
+      }
+    }
+
+    // B02: Fixed skill energy recovery node (DT_SkillData_Hero.SkillRecoverEnergyID -> skillrecoverenergy)
+    if (cmdDef.recoverEnergy) {
+      const rec = cmdDef.recoverEnergy;
+      const elemKey = elementIdToBloodType(actor.shard.elementId)
+        ? ({ 1: 'Silver', 2: 'BlackIron', 3: 'Fire', 4: 'Ice', 5: 'Thunder', 6: 'Gravity', 7: 'Radiation' }[
+            elementIdToBloodType(actor.shard.elementId)
+          ] ?? 'Neutral')
+        : 'Neutral';
+      const reactorGain =
+        (rec.reactorFlat ?? 0) + ((rec.reactorRateBp ?? 0) / 10_000) * REACTOR_MAX_ENERGY;
+      if (reactorGain > 0) {
+        creditReactorEnergy(actor, reactorGain, elemKey, {
+          frame,
+          worldSec,
+          sequenceKey: `recover:${cmd.id}:${rec.id}`,
+          source: 'skill_recover_node',
+          skillId: cmd.skillId,
+          seqHitIndex: 0,
+        });
+      }
+      const liqGain =
+        (rec.permanentLiquidFlat ?? 0) +
+        ((rec.permanentLiquidRateBp ?? 0) / 10_000) * actor.shard.permanentLiquidMax;
+      if (liqGain > 0) {
+        creditPermanentLiquid(actor, liqGain, 1.0, {
+          frame,
+          worldSec,
+          sequenceKey: `recover:${cmd.id}:${rec.id}:liq`,
+          source: 'skill_recover_node',
+          actorId: actor.characterId,
+          skillId: cmd.skillId,
+          seqHitIndex: 0,
+        });
+      }
+    } else if (cmdDef.recoverEnergyMissingId) {
+      pushDiagnosticWarning(
+        `rec_missing:${actor.characterId}:${cmd.skillId}:${cmdDef.recoverEnergyMissingId}`,
+        'SKILL_RECOVER_ENERGY_MISSING',
+        `Character ${actor.characterId} skill ${cmd.skillId} references SkillRecoverEnergyID=${cmdDef.recoverEnergyMissingId} which has no definition in skillrecoverenergy`,
+        `chars.${actor.characterId}.commands.${cmd.skillId}.recoverEnergyMissingId`,
+      );
+    }
+
+    // B01: Start cooldown (Depot 99 / dedicated skill CD depot / generic / Opcode 30018 modifiers, skipping start frame per sub_9BC0D68)
+    const baseCdSec = cmdDef.cooldownSec ?? 0;
+    if (baseCdSec > 0 || actor.cooldowns.hasCooldownModifier(cmd.skillId, action.primarySkillType)) {
       const effCdSec = actor.cooldowns.resolveEffectiveCooldown(
         cmd.skillId,
         action.primarySkillType,
-        cmdDef.cooldownSec ?? 0,
+        baseCdSec,
       );
       if (effCdSec > 1e-6) {
         actor.cooldowns.start(cmd.skillId, effCdSec, frame);
+        if (
+          cmdDef.cdDepotId !== undefined &&
+          (cmdDef.cdSource === 'depot_ultimate_99' || cmdDef.cdSource === 'depot_skill_cd')
+        ) {
+          const sibs = shardIdx.siblingSkillIdsByCdDepot.get(cmdDef.cdDepotId);
+          if (sibs) {
+            for (let si = 0; si < sibs.length; si++) {
+              const sibId = sibs[si]!;
+              if (sibId !== cmd.skillId) actor.cooldowns.start(sibId, effCdSec, frame);
+            }
+          }
+        }
         if (recordEvent()) {
           pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.CooldownStart, actor.characterId, {
             commandId: cmd.id,
             skillId: cmd.skillId,
-            detail: `cd=${effCdSec}s startFrame=${frame}`,
+            detail: `cd=${effCdSec}s source=${cmdDef.cdSource ?? 'generic'} depot=${cmdDef.cdDepotId ?? 'none'} startFrame=${frame}`,
           });
         }
       }
@@ -5383,7 +6438,10 @@ export function runSimulation(
       readonly scale: number;
       readonly flatAdd: number;
       readonly route: string;
+      readonly sourceAttr?: string;
       readonly breakForce: number;
+      readonly parryStunAdd?: number;
+      readonly parryBleedAdd?: number;
     },
     frame: number,
     worldSec: number,
@@ -5427,18 +6485,50 @@ export function runSimulation(
       front.defuses += 1;
       const enemyPoiseState = enemyRunner?.getActivePoiseState();
       const canClash = Boolean(enemyPoiseState?.canClash);
-      const parryStunAdd = enemyPoiseState?.parryStunAdd ?? 0;
+      // B08: Per-hit Stun_Add_Value_Parry & Bleed_Add_Value_Parry (fallback to move summary only on synthetic damageId=null hits)
+      const parryStunAdd =
+        hit.parryStunAdd !== undefined
+          ? hit.parryStunAdd
+          : (hit.damageId === null ? (enemyPoiseState?.parryStunAdd ?? 0) : 0);
+      const parryBleedAdd =
+        hit.parryBleedAdd !== undefined
+          ? hit.parryBleedAdd
+          : (hit.damageId === null ? (enemyPoiseState?.parryBleedAdd ?? 0) : 0);
       if (canClash) {
         enemyClashParryCount += 1;
-        if (parryStunAdd > 0 && !enemyPoiseState?.isStunLocked) {
-          const pRes = primaryTarget.poise.onHit(parryStunAdd, 0, 0, 0);
-          primaryTarget.stunned = primaryTarget.poise.stunned;
-          if (pRes.enteredWeak && recordEvent()) {
-            pushEvent(frame, 0, worldSec, localFrame, SIM_EVENT_KIND.EnemyWeakEnter, primaryTarget.targetId, {
-              detail: `parry_clash_break stun=${pRes.currentStun}/${primaryTarget.poise.maxStun}`,
-            });
-          }
+        if (parryStunAdd > 0 && isTargetAlive(primaryTarget)) {
+          commitEnemyPoiseHit({
+            actor: front,
+            hitTarget: primaryTarget,
+            baseStunHit: 0,
+            baseStunAilments: 0,
+            parryStunAdd,
+            baseStagger: 0,
+            weakIncreaseMs: 0,
+            frame,
+            subStep: 0,
+            worldSec,
+            localFrame,
+            attackId: hit.damageId ?? undefined,
+            reasonPrefix: 'parry_clash_break',
+          });
         }
+      }
+      if (parryBleedAdd > 0) {
+        const frontElem = elementIdToBloodType(front.shard.elementId)
+          ? ({ 1: 'Silver', 2: 'BlackIron', 3: 'Fire', 4: 'Ice', 5: 'Thunder', 6: 'Gravity', 7: 'Radiation' }[
+              elementIdToBloodType(front.shard.elementId)
+            ] ?? 'Neutral')
+          : 'Neutral';
+        creditReactorEnergy(front, parryBleedAdd, frontElem, {
+          frame,
+          worldSec,
+          sequenceKey: `parry:${enemyMoveTagId}:${hit.damageId ?? 0}:${frame}`,
+          source: 'parry_bleed',
+          targetId: enemyActorId,
+          attackId: hit.damageId ?? undefined,
+          seqHitIndex: 0,
+        });
       }
       const clashCurve = pack.core.timeDilationCurves['TimeDilation_BaseClash'];
       bus.applyActorDilation(
@@ -5451,7 +6541,7 @@ export function runSimulation(
         pushEvent(frame, 0, worldSec, localFrame, SIM_EVENT_KIND.PlayerDefenseReaction, front.characterId, {
           attackId: hit.damageId ?? undefined,
           reasonCode: 'DEFUSE_PARRY',
-          detail: `enemyMove=${enemyMoveTagId} parried/defused clash=${canClash} parryStunAdd=${parryStunAdd}`,
+          detail: `enemyMove=${enemyMoveTagId} parried/defused clash=${canClash} parryStunAdd=${parryStunAdd} parryBleedAdd=${parryBleedAdd}`,
         });
       }
       affixVm.dispatchEvent(
@@ -5536,12 +6626,20 @@ export function runSimulation(
       return;
     }
 
-    // Compute raw incoming damage from enemy attack against front actor DEF
+    // A03: Compute raw incoming damage dispatching sourceValue by (attacker, target, hit.sourceAttr)
     const playerDef = front.attrs.getCombatFloat('DEF');
+    const incomingSourceAttr = hit.sourceAttr ?? 'Causer_ATK';
+    const incomingSourceVal = resolveEnemyIncomingSourceValue(
+      incomingSourceAttr,
+      enemyAtk,
+      enemyMaxHp,
+      enemyDef,
+      front,
+    );
     const preDmg = settleDamage({
       route: normalizeDamageRoute(hit.route),
       attackerLevel: scenario.enemy.level,
-      sourceValue: enemyAtk,
+      sourceValue: incomingSourceVal,
       baseScale: hit.scale,
       baseFlat: hit.flatAdd,
       targetDef: playerDef,
@@ -5584,7 +6682,7 @@ export function runSimulation(
     if (recordEvent()) {
       pushEvent(frame, 0, worldSec, cast ? localFrame : null, SIM_EVENT_KIND.PlayerDamageTaken, front.characterId, {
         attackId: hit.damageId ?? undefined,
-        detail: `enemyMove=${enemyMoveTagId} incoming=${incomingDamage.toFixed(2)} shieldAbs=${shieldRes.absorbed.toFixed(2)} hpLoss=${hpLoss.toFixed(2)}`,
+        detail: `enemyMove=${enemyMoveTagId} incoming=${incomingDamage.toFixed(2)} shieldAbs=${shieldRes.absorbed.toFixed(2)} hpLoss=${hpLoss.toFixed(2)} src=${incomingSourceAttr}`,
       });
     }
 
@@ -5757,13 +6855,14 @@ export function runSimulation(
       const owner = actors.get(ent.ownerId);
       const atkDef = getAttackDef(burstAtkId);
       if (!owner || !atkDef) return;
-      const hitTargets = resolveHitTargets(
+      const hitTargets = resolveLivingHitTargets(
         ent.targetPolicyOverride ?? ent.def.targetPolicy,
         ent.primaryTargetId,
-        enemyTargetIds,
         ent.cleaveCountOverride ?? ent.def.cleaveCount,
       );
+      if (hitTargets.length === 0) return;
       const wSecNow = stepF64[0]!;
+      const spawnSeqKey = `summon:${ent.instanceId}:spawn:${burstAtkId}`;
       if (recordEvent()) {
         pushEvent(stepFast.frameCounter, 0, wSecNow, null, SIM_EVENT_KIND.SummonTick, ent.ownerId, {
           castId: ent.castId,
@@ -5790,20 +6889,34 @@ export function runSimulation(
         });
         const enemyTgt = targets.get(tid);
         if (settled.settled && enemyTgt) {
-          applyTargetHitSideEffects(
-            owner,
-            enemyTgt,
+          grantHitResources({
+            actor: owner,
+            hitTarget: enemyTgt,
             atkDef,
-            settled.skillLv,
-            burstAtkId,
-            stepFast.frameCounter,
-            0,
-            wSecNow,
-            null,
-            settled.lastHitOverride,
-          );
+            sequenceKey: spawnSeqKey,
+            source: 'summon_hit',
+            frame: stepFast.frameCounter,
+            worldSec: wSecNow,
+            skillId: ent.skillId,
+            attackId: burstAtkId,
+          });
+          if (isTargetAlive(enemyTgt)) {
+            applyTargetHitSideEffects(
+              owner,
+              enemyTgt,
+              atkDef,
+              settled.skillLv,
+              burstAtkId,
+              stepFast.frameCounter,
+              0,
+              wSecNow,
+              null,
+              settled.lastHitOverride,
+              ent.skillId,
+            );
+          }
         }
-        if (ent.def.targetBuffId && ent.def.targetBuffId > 0) {
+        if (ent.def.targetBuffId && ent.def.targetBuffId > 0 && enemyTgt && isTargetAlive(enemyTgt)) {
           applyExternalBuff(owner, tid, ent.def.targetBuffId, 1, settled.skillLv);
         }
       }
@@ -5824,19 +6937,9 @@ export function runSimulation(
       const owner = actors.get(ent.ownerId);
       if (!owner) return;
       const wSecNow = stepF64[0]!;
-      if (recordEvent()) {
-        pushEvent(stepFast.frameCounter, 0, wSecNow, null, SIM_EVENT_KIND.SummonTick, ent.ownerId, {
-          castId: ent.castId,
-          commandId: ent.commandId,
-          skillId: ent.skillId,
-          attackId: ent.damageId ?? undefined,
-          detail: `inst=${ent.instanceId} summon=${ent.summonId} kind=${ent.def.kind} tick=${tickIndex}`,
-        });
-      }
-      const hitTargets = resolveHitTargets(
+      const hitTargets = resolveLivingHitTargets(
         ent.targetPolicyOverride ?? ent.def.targetPolicy,
         ent.primaryTargetId,
-        enemyTargetIds,
         ent.cleaveCountOverride ?? ent.def.cleaveCount,
       );
       if (ent.def.auraBuffId) {
@@ -5852,8 +6955,19 @@ export function runSimulation(
           callbacks: buffCallbacks,
         });
       }
+      if (hitTargets.length === 0) return;
+      if (recordEvent()) {
+        pushEvent(stepFast.frameCounter, 0, wSecNow, null, SIM_EVENT_KIND.SummonTick, ent.ownerId, {
+          castId: ent.castId,
+          commandId: ent.commandId,
+          skillId: ent.skillId,
+          attackId: ent.damageId ?? undefined,
+          detail: `inst=${ent.instanceId} summon=${ent.summonId} kind=${ent.def.kind} tick=${tickIndex}`,
+        });
+      }
       if (ent.damageId !== null) {
         const atkDef = getAttackDef(ent.damageId);
+        const tickSeqKey = `summon:${ent.instanceId}:tick:${ent.damageId}`;
         for (let ti = 0; ti < hitTargets.length; ti++) {
           const tid = hitTargets[ti]!;
           const settled = settleAttackEvent({
@@ -5871,20 +6985,34 @@ export function runSimulation(
           });
           const enemyTgt = targets.get(tid);
           if (atkDef && settled.settled && enemyTgt) {
-            applyTargetHitSideEffects(
-              owner,
-              enemyTgt,
+            grantHitResources({
+              actor: owner,
+              hitTarget: enemyTgt,
               atkDef,
-              settled.skillLv,
-              ent.damageId,
-              stepFast.frameCounter,
-              0,
-              wSecNow,
-              null,
-              settled.lastHitOverride,
-            );
+              sequenceKey: tickSeqKey,
+              source: 'summon_hit',
+              frame: stepFast.frameCounter,
+              worldSec: wSecNow,
+              skillId: ent.skillId,
+              attackId: ent.damageId,
+            });
+            if (isTargetAlive(enemyTgt)) {
+              applyTargetHitSideEffects(
+                owner,
+                enemyTgt,
+                atkDef,
+                settled.skillLv,
+                ent.damageId,
+                stepFast.frameCounter,
+                0,
+                wSecNow,
+                null,
+                settled.lastHitOverride,
+                ent.skillId,
+              );
+            }
           }
-          if (ent.def.targetBuffId && ent.def.targetBuffId > 0) {
+          if (ent.def.targetBuffId && ent.def.targetBuffId > 0 && enemyTgt && isTargetAlive(enemyTgt)) {
             applyExternalBuff(owner, tid, ent.def.targetBuffId, 1, settled.skillLv);
           }
         }
@@ -5901,7 +7029,7 @@ export function runSimulation(
           }
         }
       }
-      if (ent.def.isTraction) {
+      if (ent.def.isTraction && hitTargets.length > 0) {
         affixVm.dispatchEvent(
           {
             kind: 'TractionApplied',
@@ -5934,6 +7062,24 @@ export function runSimulation(
           ? localTimeToFrame(prevCast.timeF64[0]!, prevActor.shard.fps)
           : -1;
 
+        // A01: Team 400ms switch cooldown gate (s_CSM_RoleManager_CharacterOperator L698/741).
+        // Checked strictly BEFORE unSwitchable, coaxial, cast exit, buff/resource/affix events;
+        // rejection NEVER refreshes the cooldown timer.
+        if (!sw.force && switchCdActive) {
+          rejectedSwitches += 1;
+          const remMs = Math.max(
+            0,
+            Math.round((switchCdTotalSec - switchCdElapsedSec) * 1_000_000) / 1000,
+          );
+          if (recordEvent()) {
+            pushEvent(stepFast.frameCounter, 0, wSecNow, prevCast ? prevFrame : null, SIM_EVENT_KIND.SwitchRejected, prevActor.characterId, {
+              reasonCode: GATE_REJECTION.SwitchCooldownActive,
+              detail: `blocked ${prevActor.characterId} -> ${nextActor.characterId} cooldown remainingMs=${remMs} clock=raw_world_dt`,
+            });
+          }
+          continue;
+        }
+
         if (!sw.force && prevCast && isFrameInRanges(prevFrame, prevCast.stateDef.cancelGates?.unSwitchable)) {
           rejectedSwitches += 1;
           if (recordEvent()) {
@@ -5945,9 +7091,10 @@ export function runSimulation(
           continue;
         }
 
-        // Check coaxial window on outgoing actor (ANConfigSetCoaxialWindow)
+        // Check coaxial window on outgoing actor (ANConfigSetCoaxialWindow) — scoped by resource type (A02)
         let coaxialTriggered = false;
-        let hasFreeWindow = false;
+        let hasFreeStaminaWindow = false;
+        let hasFreeChainWindow = false;
         if (prevCast) {
           const cws = prevCast.stateDef.cancelGates?.coaxialWindows;
           if (cws) {
@@ -5957,28 +7104,29 @@ export function runSimulation(
               const ef = cw.endFrame ?? prevCast.stateDef.horizon;
               if (prevFrame >= sf && prevFrame < ef) {
                 coaxialTriggered = true;
-                if (
-                  cw.type === 'FreeChainSkill' ||
-                  cw.type === 'FreeSupportSkill' ||
-                  cw.continueEnable
-                ) {
-                  hasFreeWindow = true;
+                if (cw.continueEnable) {
+                  hasFreeStaminaWindow = true;
+                }
+                if (cw.type === 'FreeChainSkill' || cw.type === 'FreeSupportSkill') {
+                  hasFreeChainWindow = true;
                 }
               }
             }
           }
           if (coaxialTriggered) {
             prevActor.inCoaxialOffField = true;
-            nextActor.coaxialFreeWindow = hasFreeWindow;
+            nextActor.coaxialFreeStamina = hasFreeStaminaWindow;
+            nextActor.coaxialFreeChain = hasFreeChainWindow;
             if (recordEvent()) {
               pushEvent(stepFast.frameCounter, 0, wSecNow, prevFrame, SIM_EVENT_KIND.CoaxialTriggered, prevActor.characterId, {
                 castId: prevCast.castId,
                 skillId: prevCast.skillId,
-                detail: `${prevActor.characterId} -> ${nextActor.characterId} at F${prevFrame} freeWindow=${hasFreeWindow}`,
+                detail: `${prevActor.characterId} -> ${nextActor.characterId} at F${prevFrame} freeStamina=${hasFreeStaminaWindow} freeChain=${hasFreeChainWindow}`,
               });
             }
           } else {
-            nextActor.coaxialFreeWindow = false;
+            nextActor.coaxialFreeStamina = false;
+            nextActor.coaxialFreeChain = false;
             exitActiveCast(
               prevActor,
               stepFast.frameCounter,
@@ -5988,19 +7136,28 @@ export function runSimulation(
             );
           }
         } else {
-          nextActor.coaxialFreeWindow = false;
+          nextActor.coaxialFreeStamina = false;
+          nextActor.coaxialFreeChain = false;
         }
 
         const prevId = frontActorId;
-        prevActor.coaxialFreeWindow = false;
+        prevActor.coaxialFreeStamina = false;
+        prevActor.coaxialFreeChain = false;
         nextActor.inCoaxialOffField = false;
         frontActorId = sw.toCharacterId;
         acceptedSwitches += 1;
+        // A01: Shared switch CD starts ONLY after a successful normal (non-forced) switch.
+        if (!sw.force && switchCdTotalSec > 0) {
+          switchCdActive = true;
+          switchCdElapsedSec = 0;
+        }
         if (wSecNow > lastActivityWorldSec) lastActivityWorldSec = wSecNow;
         buffs.onCharacterSwitch(prevId, simClockF64[0]!, buffCallbacks);
         if (recordEvent()) {
           pushEvent(stepFast.frameCounter, 0, wSecNow, null, SIM_EVENT_KIND.CharacterSwitch, frontActorId, {
-            detail: `${prevId} -> ${frontActorId} coaxial=${coaxialTriggered}`,
+            detail: sw.force
+              ? `${prevId} -> ${frontActorId} coaxial=${coaxialTriggered} exemption=force_switch`
+              : `${prevId} -> ${frontActorId} coaxial=${coaxialTriggered} cdStartMs=${Math.round(switchCdTotalSec * 1000)} clock=raw_world_dt`,
           });
         }
         affixVm.dispatchEvent(
@@ -6762,6 +7919,15 @@ export function runSimulation(
       frameEvents = 0;
       loopAffixVm.beginFrame();
 
+      // A01: Advance shared team switch CD on raw world dt (before global/local dilation, matching OnCoreTickFast rawDeltaTime)
+      if (switchCdActive) {
+        switchCdElapsedSec += wDt;
+        if (switchCdTotalSec - switchCdElapsedSec <= 1e-7) {
+          switchCdActive = false;
+          switchCdElapsedSec = 0;
+        }
+      }
+
       if (switchCursor < loopNumSwitches && loopSwitches[switchCursor]!.timeMs * 0.001 <= wSec + 1e-7) {
         stepSwitches();
       }
@@ -6774,13 +7940,20 @@ export function runSimulation(
           loopBuffs.tickFromF64(loopClockF64, loopStepF64, loopIsFront, loopBuffCbs);
         }
 
-        // Clock 1: Multi-Target Weak countdown & Controls
+        // Clock 1: Multi-Target Weak countdown (Stun -> optional StaticWeaken -> Exit) & Controls
         for (let ti = 0; ti < loopNumTargets; ti++) {
           const tgt = loopTargets[ti]!;
+          if (!isTargetAlive(tgt)) continue;
           if (tgt.poise.stunned) {
             const weakTick = tgt.poise.tickClock1(cDt);
             tgt.stunned = tgt.poise.stunned;
-            if (weakTick.exitedWeak) {
+            if (weakTick.phaseChangedTo === 'static_weak') {
+              if (recordEvent()) {
+                pushEvent(fc, 0, wSec, null, SIM_EVENT_KIND.EnemyWeakPhaseChange, tgt.targetId, {
+                  detail: `stun -> static_weak durMs=${tgt.poise.staticWeakenDurationMs}`,
+                });
+              }
+            } else if (weakTick.exitedWeak) {
               tgt.breakDefLoss = 1.0;
               tgt.stunAccumRate = 1.0;
               if (recordEvent()) {
@@ -6810,9 +7983,25 @@ export function runSimulation(
       const uniformDt = loopStep.uniformWorldDt;
       for (let ti = 0; ti < loopNumTargets; ti++) {
         const tgt = loopTargets[ti]!;
+        if (!isTargetAlive(tgt)) continue;
         const tgtDt = uniformDt ? wDt : loopDtF64[loopNumActors + ti]!;
         tgt.poise.tickRecovery(tgtDt);
         if (tgt.counterattack.needsTick()) tgt.counterattack.tickFast(tgtDt);
+        if (tgt.poise.hasPendingStaggerNodes) {
+          const activePoise =
+            tgt.targetId === enemyActorId ? loopEnemyRunner?.getActivePoiseState() : undefined;
+          const isSA = Boolean(activePoise?.hasSuperArmor || activePoise?.hasSuperArmorNormal);
+          staggerNodesScratch.length = 0;
+          const flushed = tgt.poise.flushDeferredStaggerNodes(isSA, staggerNodesScratch);
+          if (flushed > 0 && recordEvent()) {
+            for (let ni = 0; ni < staggerNodesScratch.length; ni++) {
+              const nodeIdx = staggerNodesScratch[ni]!;
+              pushEvent(fc, 0, wSec, null, SIM_EVENT_KIND.EnemyStaggerNode, tgt.targetId, {
+                detail: `node=${nodeIdx}/${tgt.poise.staggerTriggerCount} stun=${tgt.poise.stunValue.toFixed(2)}/${tgt.poise.maxStun} deferred=true`,
+              });
+            }
+          }
+        }
       }
 
       if (loopAffixVm.hasActiveTimers()) {
@@ -6823,7 +8012,7 @@ export function runSimulation(
         loopResonance.tickClock1(cSec, settleResonanceStrike);
       }
 
-      if (loopEnemyRunner !== null) {
+      if (loopEnemyRunner !== null && isTargetAlive(primaryTarget)) {
         const enemyDt = uniformDt ? wDt : loopDtF64[loopEnemyIdx]!;
         loopEnemyRunner.tick(
           enemyDt,
@@ -7048,6 +8237,8 @@ export function runSimulation(
       (a) => options?.precomputedAttrs?.get(a.characterId) ?? a.attrs.clone(),
     );
     const actorInitMaxHp = actorList.map((a) => a.lastMaxHp);
+    const actorInitEnergy = actorList.map((a) => a.energy);
+    const actorInitPermLiquid = actorList.map((a) => a.permanentLiquid);
     const targetInitStunned = targetList.map((_t, ti) =>
       ti === 0 ? Boolean(scenario.enemy.stunned) : Boolean(scenario.extraTargets?.[ti - 1]?.stunned),
     );
@@ -7107,11 +8298,12 @@ export function runSimulation(
           a.survival.personalShields.length = 0;
           a.activeCast = null;
           a.inCoaxialOffField = false;
-          a.coaxialFreeWindow = false;
+          a.coaxialFreeStamina = false;
+          a.coaxialFreeChain = false;
           a.lastMaxHp = initHp;
           a.cumulativeActorTimeSec = 0;
-          a.energy = 0;
-          a.permanentLiquid = 0;
+          a.energy = actorInitEnergy[ai]!;
+          a.permanentLiquid = actorInitPermLiquid[ai]!;
           a.inTransformation = false;
           a.damageTakenRaw = 0;
           a.damageAbsorbedByShield = 0;
@@ -7147,10 +8339,15 @@ export function runSimulation(
           const t = targetList[ti]!;
           const stInit = targetInitStunned[ti]!;
           t.attrs.copyFrom(emptyTargetAttrsTemplate);
+          t.attrs.addBaseFloat('DEF', t.defense);
+          t.attrs.addBaseFloat('MAXHP', t.survival.maxHp);
+          t.attrs.addBaseFloat('ATK', enemyAtk);
           t.stunned = stInit;
           t.breakDefLoss = targetInitBreakDefLoss[ti]!;
           t.stunAccumRate = targetInitStunAccumRate[ti]!;
           t.survival.currentHp = t.survival.maxHp;
+          t.isDead = false;
+          t.deathWorldMs = null;
           t.survival.teamShields.length = 0;
           t.survival.personalShields.length = 0;
           if (ti === 0) {
@@ -7229,6 +8426,13 @@ export function runSimulation(
         seq = 0;
         nextCastId = 1;
         switchCursor = 0;
+        switchCdActive = false;
+        switchCdElapsedSec = 0;
+        sharedReactorEnergy = initSharedReactorEnergy;
+        sharedReactorElements = { ...initSharedReactorElements };
+        hitSeqCounts.clear();
+        activeBonusKeys.clear();
+        bonusAttackDepth = 0;
         subStepEmitActor = null;
         subStepEmitCast = null;
         dispatchedCommands.clear();
@@ -7357,6 +8561,8 @@ export function runSimulation(
           label: t.label,
           maxHp: t.survival.maxHp,
           currentHp: r3(t.survival.currentHp),
+          isDead: t.isDead,
+          deathWorldMs: t.deathWorldMs,
           damageTakenRaw: r3(t.damageTakenRaw),
           popupDamageTaken: t.popupDamageTaken,
           hitsTaken: t.hitsTaken,
@@ -7377,12 +8583,77 @@ export function runSimulation(
           string,
           { readonly value: number; readonly source: EnemyStatSource; readonly shardDefault: number }
         > = {};
+        const fallbackReasons: Record<string, string> = {};
+        if (enemyAtkSource === 'fallback_estimate' && enemyFallbackFields?.['atk']) {
+          fallbackReasons['atk'] = enemyFallbackFields['atk'];
+        }
+        if (enemyDefSource === 'fallback_estimate' && enemyFallbackFields?.['defense']) {
+          fallbackReasons['defense'] = enemyFallbackFields['defense'];
+        }
+        const elemFallbackReason = enemyFallbackFields?.['elementResistances'];
         for (const el of elems) {
           const shardDef = (enemyShard.elementResistancesBp?.[el] ?? 0) / 10_000;
-          elementResistances[el] =
-            scenario.enemy.elementResOverride !== undefined
-              ? { value: scenario.enemy.elementResOverride, source: 'override', shardDefault: shardDef }
-              : { value: shardDef, source: 'shard', shardDefault: shardDef };
+          if (scenario.enemy.elementResOverride !== undefined) {
+            elementResistances[el] = { value: scenario.enemy.elementResOverride, source: 'override', shardDefault: shardDef };
+          } else if (elemFallbackReason) {
+            elementResistances[el] = { value: shardDef, source: 'fallback_estimate', shardDefault: shardDef };
+            fallbackReasons['elementResistances'] = elemFallbackReason;
+          } else {
+            elementResistances[el] = { value: shardDef, source: 'shard', shardDefault: shardDef };
+          }
+        }
+        const resonanceResSource: EnemyStatSource =
+          scenario.enemy.resonanceResOverride !== undefined
+            ? 'override'
+            : enemyFallbackFields?.['resonanceRes']
+              ? 'fallback_estimate'
+              : 'shard';
+        if (resonanceResSource === 'fallback_estimate' && enemyFallbackFields?.['resonanceRes']) {
+          fallbackReasons['resonanceRes'] = enemyFallbackFields['resonanceRes'];
+        }
+        const normalDmgRedSource: EnemyStatSource =
+          scenario.enemy.normalDmgRedOverride !== undefined ? 'override' : 'shard';
+        const abnormalThresholdSource: EnemyStatSource =
+          scenario.enemy.abnormalThreshold !== undefined
+            ? 'override'
+            : enemyFallbackFields?.['abnormalThreshold']
+              ? 'fallback_estimate'
+              : enemyShard.resonanceThreshold !== undefined
+                ? 'shard'
+                : 'dummy';
+        if (abnormalThresholdSource === 'fallback_estimate' && enemyFallbackFields?.['abnormalThreshold']) {
+          fallbackReasons['abnormalThreshold'] = enemyFallbackFields['abnormalThreshold'];
+        }
+        const maxStunSource: EnemyStatSource =
+          scenario.enemy.maxStunOverride !== undefined
+            ? 'override'
+            : enemyFallbackFields?.['maxStun']
+              ? 'fallback_estimate'
+              : enemyShard.stunConfig?.maxStun !== undefined
+                ? 'shard'
+                : 'dummy';
+        if (maxStunSource === 'fallback_estimate' && enemyFallbackFields?.['maxStun']) {
+          fallbackReasons['maxStun'] = enemyFallbackFields['maxStun'];
+        }
+        const stunTimeMsSource: EnemyStatSource =
+          scenario.enemy.stunTimeMsOverride !== undefined
+            ? 'override'
+            : enemyFallbackFields?.['stunTimeMs']
+              ? 'fallback_estimate'
+              : enemyShard.stunConfig?.stunTimeMs !== undefined
+                ? 'shard'
+                : 'dummy';
+        if (stunTimeMsSource === 'fallback_estimate' && enemyFallbackFields?.['stunTimeMs']) {
+          fallbackReasons['stunTimeMs'] = enemyFallbackFields['stunTimeMs'];
+        }
+        const fbKeys = Object.keys(fallbackReasons);
+        if (fbKeys.length > 0) {
+          pushDiagnosticWarning(
+            `enemy_fb:${enemyShard.enemyId}`,
+            'ENEMY_STAT_FALLBACK_ESTIMATE',
+            `Enemy ${enemyShard.enemyId} lacks a prototype base stat table; using Elite fallback estimates for [${fbKeys.join(', ')}]`,
+            `scenario.enemy.${enemyShard.enemyId}`,
+          );
         }
         return {
           statMode: enemyStatMode,
@@ -7396,34 +8667,20 @@ export function runSimulation(
           defenseSource: enemyDefSource,
           elementResistances,
           resonanceRes: enemyResonanceRes,
-          resonanceResSource: scenario.enemy.resonanceResOverride !== undefined ? 'override' : 'shard',
+          resonanceResSource,
           resonanceResDefault: enemyResonanceResDefault,
           normalDmgRed: enemyNormalDmgRed,
-          normalDmgRedSource: scenario.enemy.normalDmgRedOverride !== undefined ? 'override' : 'shard',
+          normalDmgRedSource,
           abnormalThreshold: defaultAbnormalThreshold,
-          abnormalThresholdSource:
-            scenario.enemy.abnormalThreshold !== undefined
-              ? 'override'
-              : enemyShard.resonanceThreshold !== undefined
-                ? 'shard'
-                : 'dummy',
+          abnormalThresholdSource,
           maxStun: primaryStunCfg?.maxStun ?? 5000,
-          maxStunSource:
-            scenario.enemy.maxStunOverride !== undefined
-              ? 'override'
-              : enemyShard.stunConfig?.maxStun !== undefined
-                ? 'shard'
-                : 'dummy',
+          maxStunSource,
           stunTimeMs: primaryStunCfg?.stunTimeMs ?? 5000,
-          stunTimeMsSource:
-            scenario.enemy.stunTimeMsOverride !== undefined
-              ? 'override'
-              : enemyShard.stunConfig?.stunTimeMs !== undefined
-                ? 'shard'
-                : 'dummy',
+          stunTimeMsSource,
           breakDefLossInitial: primaryInitialBreakDefLoss,
           breakDefLossFinal: primaryTarget.breakDefLoss,
           stunAccumRateFinal: primaryTarget.stunAccumRate,
+          ...(fbKeys.length > 0 ? { fallbackReasons } : {}),
         };
       })();
 
@@ -7433,7 +8690,7 @@ export function runSimulation(
     clockMode: scenario.clockMode,
     fps: scenario.fps,
     fingerprint: collectTrace ? computeTraceFingerprint(events) : '0000000000000000',
-    issues: [...allIssues, ...runtimeIssues, ...fidelityIssues],
+    issues: [...allIssues, ...runtimeIssues, ...diagnosticWarnings, ...fidelityIssues],
     actorPanels,
     metrics: {
       totalFrames: bus.frameCounter,
@@ -7477,10 +8734,25 @@ export function runSimulation(
             maxStun: 0,
             currentStun: 0,
             isWeak: false,
+            poisePhase: 'normal',
             weakRemainingMs: 0,
+            stunTimeMs: 0,
+            staticWeakenDurationMs: 0,
+            chainStaticWeaken: false,
+            enableWeakExtension: false,
+            weakExtensionBudgetMs: 1000,
+            weakExtensionUsedMs: 0,
+            weakExtendBlockedByCapCount: 0,
+            weakExtendBlockedByBudgetCount: 0,
             weakEnterCount: 0,
             weakExtendedTotalMs: 0,
             currentStagger: 0,
+            staggerTriggerCount: 0,
+            nextStaggerNodeIndex: 1,
+            triggeredStaggerNodes: 0,
+            deferredStaggerTriggers: 0,
+            pendingStaggerNodeCount: 0,
+            stunChannelMode: 'both',
           }
         : primaryTarget.poise.getSnapshot(),
       counterattack: minimalMetricsOnly
@@ -7510,6 +8782,8 @@ export function runSimulation(
     resonance: minimalMetricsOnly
       ? {
           overflowPolicy: scenario.resonanceOverflowPolicy ?? RESONANCE_OVERFLOW_POLICY.TriggerOwner,
+          blackIronTickRoutePolicy,
+          scaleRounding: resonanceScaleRounding,
           runtimePendingTag: '[Runtime-Pending]',
           totalProcs: 0,
           totalStrikes: 0,
@@ -7527,8 +8801,19 @@ export function runSimulation(
     playerSurvival,
     teamShieldRemaining: r3(teamShieldRemaining),
     customizerSnapshots,
-    energyByActor: Object.fromEntries(actorList.map(a => [a.characterId, a.energy])),
+    energyByActor: Object.fromEntries(actorList.map((a) => [a.characterId, Math.round(a.energy * 1e8) / 1e8])),
     permanentLiquidByActor,
+    ...(collectTrace ? { resourceLedger } : {}),
+    resourcePolicy,
+    resourceSequenceScope,
+    reactorMode,
+    ...(reactorMode === REACTOR_MODE.SharedHilbert
+      ? {
+          sharedReactorEnergy: Math.round(sharedReactorEnergy * 10_000) / 10_000,
+          sharedReactorTier: getReactorTier(sharedReactorEnergy),
+          sharedReactorElements: { ...sharedReactorElements },
+        }
+      : {}),
     finalTeamResources: minimalMetricsOnly ? teamResources : { ...teamResources },
     events,
   };
@@ -7601,6 +8886,13 @@ export function buildPrecomputedSimOptions(
   const precomputedSummonPool = new SummonPoolManager();
   const precomputedResonance = new ResonanceLedgerManager(
     scenario.resonanceOverflowPolicy ?? RESONANCE_OVERFLOW_POLICY.TriggerOwner,
+    {
+      elements: pack.core.resonance?.elements,
+      attacks: pack.core.attacks,
+      blackIronTickRoutePolicy:
+        scenario.blackIronTickRoutePolicy ?? BLACK_IRON_TICK_ROUTE_POLICY.TableDefault,
+      scaleRounding: scenario.resonanceScaleRounding ?? RESONANCE_SCALE_ROUNDING.Round4,
+    },
   );
   const precomputedAffixVm = new AffixVm(pack.affixIr);
   for (const member of scenario.roster) {

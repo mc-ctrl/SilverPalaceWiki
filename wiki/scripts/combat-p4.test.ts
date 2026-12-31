@@ -198,6 +198,7 @@ test('P4 Dual-Clock & ETimeDilationType (0..11): normalized curves, priority sha
         skillLevels: { basic: 1, skill: 1, ult: 1 },
         panelOverrides: { MAXHP: 20_000, ATK: 1664.3586 },
         disableDefaultAffixes: true,
+        initialPermanentLiquid: 100,
       },
     ],
     enemy: { enemyId: '30001', scenarioKey: 'default', level: 80, defenseOverride: 1000 },
@@ -415,10 +416,12 @@ test('P4 Dual-Char Coaxial Synergy (1502 Gratia + 1001 Munin): C0 vs C1 Team Shi
   );
 
   // 3. unSwitchable gate blocks switch during Gratia Ultimate (15023001, unSwitchable [0, 210))
+  const unSwBase = buildCoaxial(0);
   const unSwRun = runSimulation(
     {
-      ...buildCoaxial(0),
+      ...unSwBase,
       durationMs: 1500,
+      roster: unSwBase.roster.map((m) => (m.characterId === '1502' ? { ...m, initialPermanentLiquid: 100 } : m)),
       enemyScript: [],
       switchCommands: [{ timeMs: 500, toCharacterId: '1001' }],
       commands: [
@@ -780,19 +783,33 @@ test('P4 Counterattack Bar (MonsterCounterattackAudit.md): first-decay-frame dua
   assert.equal(ca2.getSnapshot().currentValue, 0);
 
   // 4. Enemy Poise & Weak (Clock 1 SPSpecialAction_Weak 0x9C06F38):
-  // Dual-channel stun (Stun_Hit + Stun_Ailments), weak entry (5000ms), weakIncreaseMs extension, Clock 1 ticks!
+  // Conservative default disables unverified weak extension (`enableWeakExtension: false`) and drains currentStun continuously.
   const poise = new EnemyPoiseWeakTracker(PACK.enemies['30001']!.stunConfig);
   const h1 = poise.onHit(700, 650, 10, 0); // 1350 == maxStun -> enters Weak (5000ms)!
   assert.equal(h1.enteredWeak, true);
   assert.equal(poise.stunned, true);
-  const ext = poise.onHit(13, 13, 0, 366); // Munin 1568 weakIncreaseMs = 366ms -> 5366ms!
-  assert.equal(ext.weakExtendedMs, 366);
-  assert.equal(poise.getSnapshot().weakRemainingMs, 5366);
-  // Ticking 5.0s on Clock 1 leaves 366ms; ticking 0.4s more exits Weak!
-  assert.equal(poise.tickClock1(5.0).exitedWeak, false);
-  assert.equal(poise.stunned, true);
-  assert.equal(poise.tickClock1(0.4).exitedWeak, true);
+  const extDefault = poise.onHit(13, 13, 0, 366);
+  assert.equal(extDefault.weakExtendedMs, 0);
+  assert.equal(poise.getSnapshot().weakRemainingMs, 5000);
+  assert.equal(poise.tickClock1(4.9).exitedWeak, false);
+  assert.equal(poise.tickClock1(0.2).exitedWeak, true);
   assert.equal(poise.stunned, false);
+
+  // Opt-in comparison switch (`enableWeakExtension: true`): blocked at full gauge (room M - 1 - S = 0), extends after partial decay within budget!
+  const poiseExt = new EnemyPoiseWeakTracker(PACK.enemies['30001']!.stunConfig, false, {
+    enableWeakExtension: true,
+    weakExtensionBudgetMs: 1000,
+  });
+  assert.equal(poiseExt.onHit(700, 650, 10, 0).enteredWeak, true);
+  assert.equal(poiseExt.onHit(13, 13, 0, 366).weakExtendedMs, 0, 'Blocked at full gauge by M - 1 - S cap');
+  poiseExt.tickClock1(1.0); // drains 270 stun (remaining 4000ms, currentStun=1080, room=269)
+  const ext = poiseExt.onHit(13, 13, 0, 366); // Munin 1568 weakIncreaseMs = 366ms -> 4366ms!
+  assert.equal(ext.weakExtendedMs, 366);
+  assert.equal(poiseExt.getSnapshot().weakRemainingMs, 4366);
+  assert.equal(poiseExt.tickClock1(4.0).exitedWeak, false);
+  assert.equal(poiseExt.stunned, true);
+  assert.equal(poiseExt.tickClock1(0.4).exitedWeak, true);
+  assert.equal(poiseExt.stunned, false);
 });
 
 test('P4 Standalone Enemy Release Rule Evaluator (sub_A25C790 / sub_A25C548)', () => {

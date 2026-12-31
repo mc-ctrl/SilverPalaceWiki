@@ -663,6 +663,9 @@ export interface CandidateSkillOption {
   /** Or explicit world step offsets in ms if not relative. */
   readonly candidateWorldGapMs?: readonly number[];
   /** Optional metadata extracted from shards for smart cancel/switch placement. */
+  readonly cmdIndex?: number;
+  readonly cmdIndices?: readonly number[];
+  readonly cancelPairStartByCmdIndex?: Readonly<Record<number, number>>;
   readonly earliestCancelFrame?: number;
   readonly horizonFrames?: number;
   readonly coaxialFrame?: number | null;
@@ -699,6 +702,7 @@ function extractStateTimingHints(state: CharacterActionState | undefined): {
   readonly horizonFrames: number;
   readonly coaxialFrame: number | null;
   readonly unSwitchableEndFrame: number | null;
+  readonly cancelPairStartByCmdIndex: Readonly<Record<number, number>>;
 } {
   if (!state) {
     return {
@@ -706,13 +710,29 @@ function extractStateTimingHints(state: CharacterActionState | undefined): {
       horizonFrames: 40,
       coaxialFrame: null,
       unSwitchableEndFrame: null,
+      cancelPairStartByCmdIndex: {},
     };
   }
   const horizon = Math.max(8, Math.round(state.horizon || 40));
   let earliest = Number.POSITIVE_INFINITY;
   const pairs = state.cancelPairs ?? [];
+  const cancelPairStartByCmdIndex: Record<number, number> = {};
   for (let i = 0; i < pairs.length; i++) {
-    const [, preFlag, ranges] = pairs[i]!;
+    const [targetCmdIdx, preFlag, ranges] = pairs[i]!;
+    if (ranges.length > 0) {
+      let minStart = Number.POSITIVE_INFINITY;
+      for (let r = 0; r < ranges.length; r++) {
+        const sf = ranges[r]![0];
+        if (sf < minStart) minStart = sf;
+      }
+      if (Number.isFinite(minStart)) {
+        const rounded = Math.round(minStart);
+        const existing = cancelPairStartByCmdIndex[targetCmdIdx];
+        if (existing === undefined || rounded < existing) {
+          cancelPairStartByCmdIndex[targetCmdIdx] = rounded;
+        }
+      }
+    }
     if (preFlag === 1 && ranges.length > 0) {
       const sf = ranges[0]![0];
       if (sf >= 4 && sf < earliest) earliest = sf;
@@ -764,6 +784,7 @@ function extractStateTimingHints(state: CharacterActionState | undefined): {
     horizonFrames: horizon,
     coaxialFrame,
     unSwitchableEndFrame,
+    cancelPairStartByCmdIndex,
   };
 }
 
@@ -796,6 +817,16 @@ export function extractOptimizerSkillPalette(
     }
 
     const memberTags = new Set<number>(member.initialTags ?? []);
+    const cmdIndicesBySkill = new Map<string, number[]>();
+    for (let ci = 0; ci < shard.commands.length; ci++) {
+      const c = shard.commands[ci]!;
+      let list = cmdIndicesBySkill.get(c.skillId);
+      if (!list) {
+        list = [];
+        cmdIndicesBySkill.set(c.skillId, list);
+      }
+      if (!list.includes(c.cmdIndex)) list.push(c.cmdIndex);
+    }
     const seen = new Set<string>();
     const charItems: OptimizerSkillMetadata[] = [];
 
@@ -868,6 +899,9 @@ export function extractOptimizerSkillPalette(
         defaultSelected,
         cooldownSec: cmd.cooldownSec ?? 0,
         resCount: cmd.resCount ?? 0,
+        cmdIndex: cmd.cmdIndex,
+        cmdIndices: cmdIndicesBySkill.get(cmd.skillId) ?? [cmd.cmdIndex],
+        cancelPairStartByCmdIndex: hints.cancelPairStartByCmdIndex,
         earliestCancelFrame: hints.earliestCancelFrame,
         horizonFrames: hints.horizonFrames,
         coaxialFrame: hints.coaxialFrame,
@@ -886,8 +920,9 @@ export function extractOptimizerSkillPalette(
       if (it.primarySkillType === 'Ultimate') return 5;
       if (it.primarySkillType === 'ChainSkill') return 6;
       if (/focus|strafe|chargeshoot|heavy/i.test(it.actionSlug)) return 7;
-      if (it.primarySkillType === 'BasicAttack') return 8;
-      return 9;
+      if (!it.preSkills || it.preSkills.length === 0) return 8;
+      if (it.primarySkillType === 'BasicAttack') return 9;
+      return 10;
     };
 
     charItems.sort((a, b) => priorityRank(a) - priorityRank(b) || a.skillId.localeCompare(b.skillId));
@@ -942,9 +977,9 @@ export interface BeamSearchOptions {
   readonly afterCommandId?: string | null;
   /** Allow inserting legal `switchCommands` to swap characters during search (default `false`). */
   readonly allowSwitching?: boolean;
-  /** Minimum cooldown (ms) before switching back to the same character (default 1000 ms). */
+  /** Search heuristic preference (ms) before switching back to the same character (default 1000 ms; NOT an engine rule). */
   readonly minSwitchCooldownMs?: number;
-  /** Minimum gap (ms) between any two switches (default 400 ms). */
+  /** Minimum gap (ms) between any two normal switches — mirrors engine 400 ms team switch CD (ChangeRoleCDTime). */
   readonly minGlobalSwitchGapMs?: number;
   /** Reject penalty per rejected command or rejected switch (default 1e9). */
   readonly rejectPenalty?: number;
@@ -1492,31 +1527,73 @@ export async function optimizeRotationBeamSearch(
             }
           }
         } else {
-          let relFrames: readonly number[];
-          if (opt.candidateRelativeFrames && opt.candidateRelativeFrames.length > 0) {
-            relFrames = opt.candidateRelativeFrames;
-          } else if (prevMeta?.earliestCancelFrame) {
-            const e1 = prevMeta.earliestCancelFrame;
-            const e2 =
-              prevMeta.horizonFrames && prevMeta.horizonFrames > e1 + 8
-                ? Math.min(prevMeta.horizonFrames, e1 + 12)
-                : null;
-            relFrames = e2 !== null && e2 !== e1 ? [e1, e2] : [e1];
-          } else {
-            relFrames = [22, 34];
+          const optMeta = metaByKey.get(`${opt.characterId}:${opt.skillId}`);
+          const prevPairs = prevMeta?.cancelPairStartByCmdIndex;
+          const hasPairMap = Boolean(prevPairs && Object.keys(prevPairs).length > 0);
+          const optCmdIndices =
+            opt.cmdIndices ??
+            optMeta?.cmdIndices ??
+            (opt.cmdIndex !== undefined
+              ? [opt.cmdIndex]
+              : optMeta?.cmdIndex !== undefined
+                ? [optMeta.cmdIndex]
+                : undefined);
+          const explicitRel = opt.candidateRelativeFrames && opt.candidateRelativeFrames.length > 0;
+          let pairStartFrame: number | undefined;
+          if (hasPairMap && optCmdIndices) {
+            for (let ci = 0; ci < optCmdIndices.length; ci++) {
+              const sf = prevPairs![optCmdIndices[ci]!];
+              if (sf !== undefined && (pairStartFrame === undefined || sf < pairStartFrame)) {
+                pairStartFrame = sf;
+              }
+            }
           }
 
-          for (let rf = 0; rf < relFrames.length; rf++) {
-            const f = relFrames[rf]!;
-            const estMs = Math.round(parent.estWorldMs + f * (1000 / 60));
-            if (estMs >= baseScenario.durationMs) continue;
-            if (prevCmd.characterId === opt.characterId) {
-              anchors.push({
-                anchor: { type: 'relative', afterCmdId: prevCmd.id, localFrame: f },
-                estMs,
-              });
+          if (!explicitRel && prevCmd.characterId === opt.characterId && hasPairMap && optCmdIndices && pairStartFrame === undefined) {
+            // Skill cannot cancel `prevCmd` mid-animation; propose a single post-cast idle world anchor
+            // right after `prevCmd` naturally completes (accounting for typical HitStop).
+            const horizonFrames = prevMeta?.horizonFrames ?? 40;
+            const postCastMs = Math.max(
+              Math.round(parent.estWorldMs + (horizonFrames + 12) * frameMs),
+              Math.round((parent.candidate.lastActivityWorldMs || 0) + frameMs),
+            );
+            if (postCastMs < baseScenario.durationMs) {
+              anchors.push({ anchor: { type: 'world', timeMs: postCastMs }, estMs: postCastMs });
+            }
+          } else {
+            let relFrames: readonly number[];
+            if (explicitRel) {
+              relFrames = opt.candidateRelativeFrames!;
+            } else if (pairStartFrame !== undefined) {
+              const e1 = Math.max(1, pairStartFrame);
+              const e2 =
+                prevMeta?.horizonFrames && prevMeta.horizonFrames > e1 + 8
+                  ? Math.min(prevMeta.horizonFrames - 1, e1 + 12)
+                  : null;
+              relFrames = e2 !== null && e2 !== e1 ? [e1, e2] : [e1];
+            } else if (prevMeta?.earliestCancelFrame) {
+              const e1 = prevMeta.earliestCancelFrame;
+              const e2 =
+                prevMeta.horizonFrames && prevMeta.horizonFrames > e1 + 8
+                  ? Math.min(prevMeta.horizonFrames, e1 + 12)
+                  : null;
+              relFrames = e2 !== null && e2 !== e1 ? [e1, e2] : [e1];
             } else {
-              anchors.push({ anchor: { type: 'world', timeMs: estMs }, estMs });
+              relFrames = [22, 34];
+            }
+
+            for (let rf = 0; rf < relFrames.length; rf++) {
+              const f = relFrames[rf]!;
+              const estMs = Math.round(parent.estWorldMs + f * (1000 / 60));
+              if (estMs >= baseScenario.durationMs) continue;
+              if (prevCmd.characterId === opt.characterId) {
+                anchors.push({
+                  anchor: { type: 'relative', afterCmdId: prevCmd.id, localFrame: f },
+                  estMs,
+                });
+              } else {
+                anchors.push({ anchor: { type: 'world', timeMs: estMs }, estMs });
+              }
             }
           }
         }

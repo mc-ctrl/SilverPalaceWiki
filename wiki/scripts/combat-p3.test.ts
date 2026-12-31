@@ -48,6 +48,7 @@ function makeBaseMuninC3Scenario(
         skillLevels: { basic: 1, skill: 5, chain: 1 },
         panelOverrides: { ATK: 2000 },
         initialTags: [1000],
+        initialReactorEnergy: 100,
       },
     ],
     enemy: {

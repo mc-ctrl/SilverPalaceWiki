@@ -198,6 +198,19 @@ export interface CombatSimStrings {
   attrCritRate: string;
   attrCritDmg: string;
   initialTagsLabel: string;
+  resourceRulesHeading: string;
+  resourcePolicyLabel: string;
+  resourcePolicyStrict: string;
+  resourcePolicySandbox: string;
+  reactorModeLabel: string;
+  reactorModePersonal: string;
+  reactorModeShared: string;
+  sharedReactorInitLabel: string;
+  initialUltLiquidLabel: string;
+  initialReactorEnergyLabel: string;
+  resourceFillFullBtn: string;
+  resourceZeroBtn: string;
+  sharedReactorReadoutFmt: string;
 
   // Enemy Panel
   enemyHeading: string;
@@ -211,6 +224,8 @@ export interface CombatSimStrings {
   enemySrcGrowth: string;
   enemySrcDummy: string;
   enemySrcShard: string;
+  enemySrcFallback: string;
+  enemyFallbackNoteFmt: string;
   enemyRetainedOverridesFmt: string;
   enemyClearOverridesBtn: string;
   enemyBreakExploitStatusFmt: string;
@@ -752,6 +767,19 @@ const ZH_STRINGS: CombatSimStrings = {
   attrCritRate: '暴击率 (%)',
   attrCritDmg: '暴击伤害 (%)',
   initialTagsLabel: '初始姿态标签',
+  resourceRulesHeading: '开场资源与扣费模式',
+  resourcePolicyLabel: '扣费模式',
+  resourcePolicyStrict: '严格实战 / 训练场（默认开场 0）',
+  resourcePolicySandbox: '自由演算（豁免绝技/奇袭扣费）',
+  reactorModeLabel: '反应釜模式',
+  reactorModePersonal: '常规个人釜（100 费）',
+  reactorModeShared: '希尔伯特旅馆共享釜（50 费）',
+  sharedReactorInitLabel: '开场共享釜能量',
+  initialUltLiquidLabel: '开场绝技进度',
+  initialReactorEnergyLabel: '开场个人釜',
+  resourceFillFullBtn: '满槽',
+  resourceZeroBtn: '清零',
+  sharedReactorReadoutFmt: '共享釜 {val}/100（{tier} 档）',
 
   enemyHeading: '目标靶桩池与敌方招式',
   enemySelectLabel: '选择靶桩 / 敌人',
@@ -764,6 +792,8 @@ const ZH_STRINGS: CombatSimStrings = {
   enemySrcGrowth: '资料成长',
   enemySrcDummy: '木桩默认',
   enemySrcShard: '资料默认',
+  enemySrcFallback: '缺表估算',
+  enemyFallbackNoteFmt: '该敌方原型缺少独立基础属性表，标有“缺表估算”的字段（{fields}）采用精英默认回退值，可通过上方输入框覆盖。',
   enemyRetainedOverridesFmt: '当前保留了 {count} 项手动覆盖：{items}',
   enemyClearOverridesBtn: '清空全部敌方覆盖',
   enemyBreakExploitStatusFmt: '防御损耗 {defLoss}% · 谐振速率 {accumRate}%（常规直伤推进，退出虚弱重置）',
@@ -1117,7 +1147,12 @@ const ZH_STRINGS: CombatSimStrings = {
     GATE_PROTECT_WINDOW: '处于前序施放保护窗内',
     GATE_INSUFFICIENT_RESOURCE: '团队资源不足（正消耗需严格大于阈值）',
     GATE_COOLDOWN_NOT_READY: '技能冷却尚未就绪',
+    GATE_COOLDOWN_ACTIVE: '技能冷却中，尚未就绪',
     SWITCH_BLOCKED_UNSWITCHABLE: '处于禁切人窗口（unSwitchable）',
+    SWITCH_COOLDOWN_ACTIVE: '全队切人冷却中（普通切人共享 400 ms）',
+    GATE_ULTIMATE_LIQUID_INSUFFICIENT: '绝技准备进度不足，无法施放绝技',
+    GATE_REACTOR_ENERGY_INSUFFICIENT: '反应釜能量不足，无法施放奇袭技',
+    GATE_DERIVED_STATE_REQUIRED: '需处于对应变身/派生状态后方可施放',
     GATE_OFF_FIELD_NOT_FRONT: '目标角色当前位于后台（非前台角色），未切人前无法新开招式',
     PARENT_COMMAND_FAILED: '前序相对锚点指令未通过，后续连段跳过',
     UNREACHED_WITHIN_DURATION: '在模拟总时长内未到达触发条件',
@@ -1311,6 +1346,19 @@ const EN_STRINGS: CombatSimStrings = {
   attrCritRate: 'Crit Rate (%)',
   attrCritDmg: 'Crit DMG (%)',
   initialTagsLabel: 'Initial State Tags',
+  resourceRulesHeading: 'Starting Resources & Cost Rules',
+  resourcePolicyLabel: 'Cost Policy',
+  resourcePolicyStrict: 'Strict / Training Ground (Start 0)',
+  resourcePolicySandbox: 'Free Sandbox (Waive Ult/Chain Cost)',
+  reactorModeLabel: 'Reactor Mode',
+  reactorModePersonal: 'Personal Reactor (100 cost)',
+  reactorModeShared: 'Hilbert Hotel Shared (50 cost)',
+  sharedReactorInitLabel: 'Start Shared Reactor',
+  initialUltLiquidLabel: 'Start Ult Charge',
+  initialReactorEnergyLabel: 'Start Personal Reactor',
+  resourceFillFullBtn: 'Full',
+  resourceZeroBtn: 'Zero',
+  sharedReactorReadoutFmt: 'Shared Reactor {val}/100 (Tier {tier})',
 
   enemyHeading: 'Boss Target Pool & Enemy Script',
   enemySelectLabel: 'Target Enemy / Dummy',
@@ -1323,6 +1371,8 @@ const EN_STRINGS: CombatSimStrings = {
   enemySrcGrowth: 'Level Growth',
   enemySrcDummy: 'Dummy Default',
   enemySrcShard: 'Data Default',
+  enemySrcFallback: 'Fallback Est.',
+  enemyFallbackNoteFmt: 'This enemy archetype lacks a prototype base stat table; fields marked Fallback Est. ({fields}) use Elite fallback estimates and can be overridden above.',
   enemyRetainedOverridesFmt: '{count} manual override(s) retained: {items}',
   enemyClearOverridesBtn: 'Clear All Enemy Overrides',
   enemyBreakExploitStatusFmt: 'Break DEF Loss {defLoss}% · Resonance Rate {accumRate}% (advances on Normal hits, resets on Weak Exit)',
@@ -1676,7 +1726,12 @@ const EN_STRINGS: CombatSimStrings = {
     GATE_PROTECT_WINDOW: 'Blocked by active cast protection window',
     GATE_INSUFFICIENT_RESOURCE: 'Insufficient team resource (positive cost requires strictly greater)',
     GATE_COOLDOWN_NOT_READY: 'Skill cooldown not ready',
+    GATE_COOLDOWN_ACTIVE: 'Skill is on cooldown',
     SWITCH_BLOCKED_UNSWITCHABLE: 'Character switch blocked by unSwitchable window',
+    SWITCH_COOLDOWN_ACTIVE: 'Team character-switch cooldown active (400 ms shared)',
+    GATE_ULTIMATE_LIQUID_INSUFFICIENT: 'Insufficient ultimate charge to cast Ultimate',
+    GATE_REACTOR_ENERGY_INSUFFICIENT: 'Insufficient reactor energy to cast Chain Skill',
+    GATE_DERIVED_STATE_REQUIRED: 'Requires active transformation / derived state',
     GATE_OFF_FIELD_NOT_FRONT: 'Character is off-field (not front actor) and cannot start a new command without switching',
     PARENT_COMMAND_FAILED: 'Skipped because parent relative-anchor command did not execute',
     UNREACHED_WITHIN_DURATION: 'Did not trigger within scenario duration',

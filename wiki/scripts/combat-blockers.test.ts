@@ -427,6 +427,7 @@ test('B03 Front-field gate: no simultaneous off-field cast, rejected switch bloc
   const afterRejSw: CombatScenario = {
     ...baseDuo,
     durationMs: 2500,
+    roster: baseDuo.roster.map((m) => (m.characterId === '1502' ? { ...m, initialPermanentLiquid: 100 } : m)),
     enemy: { ...baseDuo.enemy, enableAutoAttacks: false },
     enemyScript: [],
     switchCommands: [{ timeMs: 500, toCharacterId: '1001' }],

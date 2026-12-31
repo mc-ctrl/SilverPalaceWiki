@@ -10,6 +10,7 @@ import {
   COMBAT_PRESET_LIST,
   CONTACT_POLICY,
   CRIT_POLICY,
+  RESOURCE_POLICY,
   RNG_MODE,
   SIM_EVENT_KIND,
   buildPresetScenario,
@@ -99,6 +100,7 @@ test('M4a New Affix Opcodes: 10022 (Morgane 41720 -> Team 150705) & 10037 (Tinsl
         constellation: 0,
         skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
         panelOverrides: { ATK: 2400 },
+        initialPermanentLiquid: 100,
       },
       {
         characterId: '1001',
@@ -636,6 +638,7 @@ test('M4a Presets DSL Round-Trip Parity, Aliases & Exit Gates (17 Chars, < 3.5 M
 
   const benchScenario = makeScenario({
     durationMs: 60_000,
+    resourcePolicy: RESOURCE_POLICY.FreeSandbox,
     roster: [
       { characterId: '1005', level: 80, breakLevel: 6, constellation: 2, skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 }, panelOverrides: { ATK: 2200 } },
       { characterId: '1011', level: 80, breakLevel: 6, constellation: 1, skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 }, panelOverrides: { ATK: 2300 }, initialTags: [101101, 10111041] },

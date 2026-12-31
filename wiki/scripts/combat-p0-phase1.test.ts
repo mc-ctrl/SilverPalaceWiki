@@ -248,6 +248,7 @@ test('P0-4: Dynamic DEF_*_Res debuff in direct attacks & Liquid_AbsorbRate front
         constellation: 5,
         skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
         panelOverrides: { ATK: 2000 },
+        initialPermanentLiquid: 100,
       },
     ],
     enemy: {

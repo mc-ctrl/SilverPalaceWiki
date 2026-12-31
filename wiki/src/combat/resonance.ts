@@ -15,7 +15,7 @@
  *   and Thunder Overload reactive procs on Clock 1.
  */
 
-import { DAMAGE_ROUTE, roundHalfUp4, trunc4, type DamageRoute } from './damage.ts';
+import { DAMAGE_ROUTE, normalizeDamageRoute, roundHalfUp4, trunc4, type DamageRoute } from './damage.ts';
 
 export const RESONANCE_ELEMENTS = [
   'Fire',
@@ -116,6 +116,10 @@ export interface ResonanceTargetGaugeState {
 
 export interface ResonanceLedgerSummary {
   readonly overflowPolicy: ResonanceOverflowPolicy;
+  /** B06: [Runtime-Pending] BlackIron 4570 tick route calibration policy. */
+  readonly blackIronTickRoutePolicy: 'table_default' | 'dot_override';
+  /** B06: Uniform 7-element resonance scale precision policy. */
+  readonly scaleRounding: 'round4' | 'raw';
   readonly runtimePendingTag: '[Runtime-Pending]';
   readonly totalProcs: number;
   readonly totalStrikes: number;
@@ -126,6 +130,24 @@ export interface ResonanceLedgerSummary {
   readonly procsByOwner: Readonly<Record<string, number>>;
   readonly procs: readonly ResonanceProcRecord[];
   readonly remainingGauges: readonly ResonanceTargetGaugeState[];
+}
+
+export interface ResonanceAttackBinding {
+  readonly route?: string;
+  readonly scaleByLevel?: readonly number[];
+}
+
+export interface ResonanceElementBinding {
+  readonly attackIds: readonly number[];
+  readonly devourPerDmgPct: number;
+  readonly devourPerRangePct: number;
+}
+
+export interface ResonanceLedgerConfig {
+  readonly elements?: Readonly<Record<string, ResonanceElementBinding>>;
+  readonly attacks?: Readonly<Record<string, ResonanceAttackBinding>>;
+  readonly blackIronTickRoutePolicy?: 'table_default' | 'dot_override';
+  readonly scaleRounding?: 'round4' | 'raw';
 }
 
 export interface ScheduledResonanceStrike {
@@ -165,9 +187,29 @@ interface ThunderOverloadState {
 interface TargetChannelBucket {
   readonly targetId: string;
   readonly threshold: number;
+  alive: boolean;
   readonly channels: Map<ResonanceElement, ElementGaugeChannel>;
   overload: ThunderOverloadState | null;
 }
+
+/**
+ * Fallback table-faithful bindings matching elementstateinfo.json + damageinfo.json
+ * when ResonanceLedgerManager is instantiated standalone without a loaded pack.
+ * When a pack is provided, core.resonance.elements and core.attacks are the single source of truth.
+ */
+const DEFAULT_RESONANCE_ATTACKS: Readonly<Record<number, { readonly scale: number; readonly route: DamageRoute }>> = {
+  4542: { scale: 3.9, route: DAMAGE_ROUTE.ResonanceInstant },
+  4551: { scale: 0.9753, route: DAMAGE_ROUTE.ResonanceInstant },
+  4554: { scale: 0.46816, route: DAMAGE_ROUTE.ResonanceInstant },
+  4566: { scale: 0.936315, route: DAMAGE_ROUTE.ResonanceInstant },
+  4561: { scale: 1.87263, route: DAMAGE_ROUTE.ResonanceInstant },
+  4564: { scale: 1.4044725, route: DAMAGE_ROUTE.ResonanceInstant },
+  4559: { scale: 0.936315, route: DAMAGE_ROUTE.ResonanceInstant },
+  4556: { scale: 1.560525, route: DAMAGE_ROUTE.ResonanceInstant },
+  4557: { scale: 1.560525, route: DAMAGE_ROUTE.ResonanceInstant },
+  4570: { scale: 0.62421, route: DAMAGE_ROUTE.ResonanceInstant },
+  4571: { scale: 4.36947, route: DAMAGE_ROUTE.ResonanceInstant },
+};
 
 const DEVOUR_ELEMENTS: ReadonlySet<ResonanceElement> = new Set([
   'Gravity',
@@ -346,6 +388,10 @@ export interface ResonanceProcCallbackContext {
 
 export class ResonanceLedgerManager {
   private readonly overflowPolicy: ResonanceOverflowPolicy;
+  private readonly elementBindings?: Readonly<Record<string, ResonanceElementBinding>>;
+  private readonly attackBindings?: Readonly<Record<string, ResonanceAttackBinding>>;
+  private readonly blackIronTickRoutePolicy: 'table_default' | 'dot_override';
+  private readonly scaleRounding: 'round4' | 'raw';
   private readonly buckets = new Map<string, TargetChannelBucket>();
   private readonly bucketList: TargetChannelBucket[] = [];
   private readonly scheduled: ScheduledResonanceStrike[] = [];
@@ -360,12 +406,63 @@ export class ResonanceLedgerManager {
   private totalResonanceRawDamage = 0;
   private totalResonancePopupDamage = 0;
 
-  constructor(overflowPolicy: ResonanceOverflowPolicy = RESONANCE_OVERFLOW_POLICY.TriggerOwner) {
+  constructor(
+    overflowPolicy: ResonanceOverflowPolicy = RESONANCE_OVERFLOW_POLICY.TriggerOwner,
+    config?: ResonanceLedgerConfig,
+  ) {
     this.overflowPolicy = overflowPolicy;
+    this.elementBindings = config?.elements;
+    this.attackBindings = config?.attacks;
+    this.blackIronTickRoutePolicy = config?.blackIronTickRoutePolicy ?? 'table_default';
+    this.scaleRounding = config?.scaleRounding ?? 'round4';
   }
 
   getOverflowPolicy(): ResonanceOverflowPolicy {
     return this.overflowPolicy;
+  }
+
+  getBlackIronTickRoutePolicy(): 'table_default' | 'dot_override' {
+    return this.blackIronTickRoutePolicy;
+  }
+
+  getScaleRounding(): 'round4' | 'raw' {
+    return this.scaleRounding;
+  }
+
+  private resolveBoundAttackId(element: ResonanceElement, index: number, fallbackId: number): number {
+    const ids = this.elementBindings?.[element]?.attackIds;
+    if (ids && index >= 0 && index < ids.length && typeof ids[index] === 'number' && ids[index]! > 0) {
+      return ids[index]!;
+    }
+    return fallbackId;
+  }
+
+  private resolveAttackSpec(
+    attackId: number,
+    isBlackIronTick: boolean = false,
+  ): { readonly baseScale: number; readonly route: DamageRoute } {
+    const bound = this.attackBindings?.[String(attackId)];
+    const fallback = DEFAULT_RESONANCE_ATTACKS[attackId];
+    const baseScale =
+      bound?.scaleByLevel && bound.scaleByLevel.length > 0
+        ? bound.scaleByLevel[0]!
+        : (fallback?.scale ?? 0);
+    let route: DamageRoute = bound?.route
+      ? normalizeDamageRoute(bound.route)
+      : (fallback?.route ?? DAMAGE_ROUTE.ResonanceInstant);
+    if (isBlackIronTick && this.blackIronTickRoutePolicy === 'dot_override') {
+      route = DAMAGE_ROUTE.ResonanceDot;
+    }
+    return { baseScale, route };
+  }
+
+  private formatScale(rawScale: number): number {
+    return this.scaleRounding === 'raw' ? rawScale : roundHalfUp4(rawScale);
+  }
+
+  private resolveDevourPerDmgPct(element: ResonanceElement): number {
+    const v = this.elementBindings?.[element]?.devourPerDmgPct;
+    return typeof v === 'number' && v > 0 ? v : 200;
   }
 
   registerTarget(targetId: string, threshold: number): void {
@@ -373,6 +470,7 @@ export class ResonanceLedgerManager {
     const bucket: TargetChannelBucket = {
       targetId,
       threshold: Math.max(1, threshold),
+      alive: true,
       channels: new Map(),
       overload: null,
     };
@@ -383,6 +481,35 @@ export class ResonanceLedgerManager {
       else this.bucketList.push(bucket);
     } else {
       this.bucketList.push(bucket);
+    }
+  }
+
+  /**
+   * B04: Exclude a dead finite-HP target from future gauge injection, cross-target devour (§3.4),
+   * Thunder Overload reactions, and pending primary-only scheduled resonance strikes.
+   */
+  markTargetDead(targetId: string): void {
+    const bucket = this.buckets.get(targetId);
+    if (!bucket || !bucket.alive) return;
+    bucket.alive = false;
+    bucket.channels.clear();
+    if (bucket.overload !== null) {
+      bucket.overload = null;
+      this.activeOverloadCount = Math.max(0, this.activeOverloadCount - 1);
+    }
+    if (this.scheduled.length > 0) {
+      let writeIdx = 0;
+      let nextMin = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < this.scheduled.length; i++) {
+        const s = this.scheduled[i]!;
+        if (s.targetMode === 'primary' && s.primaryTargetId === targetId) {
+          continue;
+        }
+        this.scheduled[writeIdx++] = s;
+        if (s.fireAtCombatSec < nextMin) nextMin = s.fireAtCombatSec;
+      }
+      this.scheduled.length = writeIdx;
+      this.nextScheduledCombatSec = nextMin;
     }
   }
 
@@ -442,7 +569,7 @@ export class ResonanceLedgerManager {
   }): readonly ResonanceProcCallbackContext[] {
     if (params.gain <= 0) return EMPTY_RESONANCE_PROCS;
     const bucket = this.buckets.get(params.targetId);
-    if (!bucket || bucket.threshold <= 0) return EMPTY_RESONANCE_PROCS;
+    if (!bucket || !bucket.alive || bucket.threshold <= 0) return EMPTY_RESONANCE_PROCS;
 
     const ch = this.getOrCreateChannel(bucket, params.element);
     ch.entries.push({ amount: params.gain, snapshot: params.snapshot });
@@ -506,11 +633,11 @@ export class ResonanceLedgerManager {
           ? ch.entries[0]!.snapshot.actorId
           : null;
 
-      // Cross-target gauge devour for Gravity (暗星), Radiation (衰变), Silver (净化)
+      // Cross-target gauge devour for Gravity (暗星), Radiation (衰变), Silver (净化) — strictly living enemies (§3.4)
       let devouredGauge = 0;
       if (DEVOUR_ELEMENTS.has(params.element)) {
         for (const other of this.buckets.values()) {
-          if (other.targetId === bucket.targetId) continue;
+          if (other.targetId === bucket.targetId || !other.alive) continue;
           const otherCh = other.channels.get(params.element);
           if (otherCh && otherCh.total > 0) {
             devouredGauge += otherCh.total;
@@ -519,7 +646,8 @@ export class ResonanceLedgerManager {
           }
         }
       }
-      const devourScaleAdd = devouredGauge > 0 ? devouredGauge / 20_000 : 0;
+      const devourPerPct = this.resolveDevourPerDmgPct(params.element);
+      const devourScaleAdd = devouredGauge > 0 ? devouredGauge / (devourPerPct * 100) : 0;
 
       const blended = buildBlendedSnapshot(consumedSlices, bucket.threshold);
       const procId = this.nextProcId++;
@@ -578,37 +706,44 @@ export class ResonanceLedgerManager {
 
     switch (proc.element) {
       case 'Fire': {
-        // 极温: Immediate primary burst 390% (4542) + same-frame splash 97.53% (4551) to other targets
+        // 极温: Immediate primary burst (4542) + same-frame splash (4551) to other living targets
+        const burstId = this.resolveBoundAttackId('Fire', 0, 4542);
+        const splashId = this.resolveBoundAttackId('Fire', 1, 4551);
+        const burstSpec = this.resolveAttackSpec(burstId);
+        const splashSpec = this.resolveAttackSpec(splashId);
         immediate.push({
           ...baseCommon,
           targetMode: 'primary',
-          attackId: 4542,
-          route: DAMAGE_ROUTE.ResonanceInstant,
-          baseScale: 3.9,
+          attackId: burstId,
+          route: burstSpec.route,
+          baseScale: this.formatScale(burstSpec.baseScale),
           fireAtCombatSec: combatSec,
-          label: 'fire_burst_4542',
+          label: `fire_burst_${burstId}`,
         });
         immediate.push({
           ...baseCommon,
           targetMode: 'other_targets',
-          attackId: 4551,
-          route: DAMAGE_ROUTE.ResonanceInstant,
-          baseScale: 0.9753,
+          attackId: splashId,
+          route: splashSpec.route,
+          baseScale: this.formatScale(splashSpec.baseScale),
           fireAtCombatSec: combatSec,
-          label: 'fire_splash_4551',
+          label: `fire_splash_${splashId}`,
         });
         break;
       }
       case 'Ice': {
-        // 零度: 5 strikes of 46.816% (4554) at +0.5, 0.8, 1.1, 1.4, 1.7s
+        // 零度: 5 strikes (4554) at +0.5, 0.8, 1.1, 1.4, 1.7s
+        const iceId = this.resolveBoundAttackId('Ice', 0, 4554);
+        const iceSpec = this.resolveAttackSpec(iceId);
+        const scale = this.formatScale(iceSpec.baseScale);
         const delays = [0.5, 0.8, 1.1, 1.4, 1.7];
         for (let i = 0; i < delays.length; i++) {
           this.pushScheduled({
             ...baseCommon,
             targetMode: 'primary',
-            attackId: 4554,
-            route: DAMAGE_ROUTE.ResonanceInstant,
-            baseScale: 0.46816,
+            attackId: iceId,
+            route: iceSpec.route,
+            baseScale: scale,
             fireAtCombatSec: combatSec + delays[i]!,
             label: `ice_tick_${i + 1}`,
           });
@@ -616,7 +751,7 @@ export class ResonanceLedgerManager {
         break;
       }
       case 'Thunder': {
-        // 超导: Overload state up to 10s, up to 5 reactive strikes (4566, 93.6315%) on positive damage
+        // 超导: Overload state up to 10s, up to 5 reactive strikes (4566) on positive damage
         if (bucket.overload === null) this.activeOverloadCount += 1;
         bucket.overload = {
           procId: proc.procId,
@@ -629,46 +764,54 @@ export class ResonanceLedgerManager {
         break;
       }
       case 'Gravity': {
-        // 暗星: 3 AoE pulses at +0.20s (4561 187.263%), +0.35s & +0.85s (4564 140.44725%) + devour
+        // 暗星: 3 AoE pulses at +0.20s (4561), +0.35s & +0.85s (4564) + devour
+        const p1Id = this.resolveBoundAttackId('Gravity', 0, 4561);
+        const p2Id = this.resolveBoundAttackId('Gravity', 1, 4564);
+        const p1Spec = this.resolveAttackSpec(p1Id);
+        const p2Spec = this.resolveAttackSpec(p2Id);
+        const s1 = this.formatScale(p1Spec.baseScale + devourScaleAdd);
+        const s2 = this.formatScale(p2Spec.baseScale + devourScaleAdd);
         this.pushScheduled({
           ...baseCommon,
           targetMode: 'all_targets',
-          attackId: 4561,
-          route: DAMAGE_ROUTE.ResonanceInstant,
-          baseScale: roundHalfUp4(1.87263 + devourScaleAdd),
+          attackId: p1Id,
+          route: p1Spec.route,
+          baseScale: s1,
           fireAtCombatSec: combatSec + 0.2,
           label: 'gravity_pulse_1',
         });
         this.pushScheduled({
           ...baseCommon,
           targetMode: 'all_targets',
-          attackId: 4564,
-          route: DAMAGE_ROUTE.ResonanceInstant,
-          baseScale: roundHalfUp4(1.4044725 + devourScaleAdd),
+          attackId: p2Id,
+          route: p2Spec.route,
+          baseScale: s2,
           fireAtCombatSec: combatSec + 0.35,
           label: 'gravity_pulse_2',
         });
         this.pushScheduled({
           ...baseCommon,
           targetMode: 'all_targets',
-          attackId: 4564,
-          route: DAMAGE_ROUTE.ResonanceInstant,
-          baseScale: roundHalfUp4(1.4044725 + devourScaleAdd),
+          attackId: p2Id,
+          route: p2Spec.route,
+          baseScale: s2,
           fireAtCombatSec: combatSec + 0.85,
           label: 'gravity_pulse_3',
         });
         break;
       }
       case 'Radiation': {
-        // 衰变: 5 AoE pulses at +0.40, 0.65, 0.90, 1.15, 1.40s (4559, 93.6315% + devour)
+        // 衰变: 5 AoE pulses at +0.40, 0.65, 0.90, 1.15, 1.40s (4559 + devour)
+        const radId = this.resolveBoundAttackId('Radiation', 0, 4559);
+        const radSpec = this.resolveAttackSpec(radId);
         const delays = [0.4, 0.65, 0.9, 1.15, 1.4];
-        const scale = roundHalfUp4(0.936315 + devourScaleAdd);
+        const scale = this.formatScale(radSpec.baseScale + devourScaleAdd);
         for (let i = 0; i < delays.length; i++) {
           this.pushScheduled({
             ...baseCommon,
             targetMode: 'all_targets',
-            attackId: 4559,
-            route: DAMAGE_ROUTE.ResonanceInstant,
+            attackId: radId,
+            route: radSpec.route,
             baseScale: scale,
             fireAtCombatSec: combatSec + delays[i]!,
             label: `radiation_tick_${i + 1}`,
@@ -677,51 +820,61 @@ export class ResonanceLedgerManager {
         break;
       }
       case 'Silver': {
-        // 净化: 2 AoE shocks at +0.10s (4556) and +1.10s (4557), 156.0525% + devour
-        const scale = roundHalfUp4(1.560525 + devourScaleAdd);
+        // 净化: 2 AoE shocks at +0.10s (4556) and +1.10s (4557) + devour
+        const s1Id = this.resolveBoundAttackId('Silver', 0, 4556);
+        const s2Id = this.resolveBoundAttackId('Silver', 1, 4557);
+        const s1Spec = this.resolveAttackSpec(s1Id);
+        const s2Spec = this.resolveAttackSpec(s2Id);
         this.pushScheduled({
           ...baseCommon,
           targetMode: 'all_targets',
-          attackId: 4556,
-          route: DAMAGE_ROUTE.ResonanceInstant,
-          baseScale: scale,
+          attackId: s1Id,
+          route: s1Spec.route,
+          baseScale: this.formatScale(s1Spec.baseScale + devourScaleAdd),
           fireAtCombatSec: combatSec + 0.1,
           label: 'silver_shock_1',
         });
         this.pushScheduled({
           ...baseCommon,
           targetMode: 'all_targets',
-          attackId: 4557,
-          route: DAMAGE_ROUTE.ResonanceInstant,
-          baseScale: scale,
+          attackId: s2Id,
+          route: s2Spec.route,
+          baseScale: this.formatScale(s2Spec.baseScale + devourScaleAdd),
           fireAtCombatSec: combatSec + 1.1,
           label: 'silver_shock_2',
         });
         break;
       }
       case 'BlackIron': {
-        // 解离: 3 DoT ticks (AbnElement_Dot, resRes BEFORE shield) at +0.2, 0.6, 1.0s (4570, 62.421%)
-        // + final instant burst (AbnElement_Damage, resRes AFTER shield) at +1.0s (4571, 436.947%)
-        const dotDelays = [0.2, 0.6, 1.0];
-        for (let i = 0; i < dotDelays.length; i++) {
+        // 解离: 3 periodic ticks at +0.2, 0.6, 1.0s (4570) + final detonation at +1.0s (4571).
+        // Route for 4570 follows core.attacks['4570'].route (AbnElement_Damage) by default
+        // ('table_default'), or explicitly switches to ResonanceDot under 'dot_override' (B06).
+        const tickId = this.resolveBoundAttackId('BlackIron', 0, 4570);
+        const detId = this.resolveBoundAttackId('BlackIron', 1, 4571);
+        const tickSpec = this.resolveAttackSpec(tickId, true);
+        const detSpec = this.resolveAttackSpec(detId, false);
+        const tickScale = this.formatScale(tickSpec.baseScale);
+        const detScale = this.formatScale(detSpec.baseScale);
+        const tickDelays = [0.2, 0.6, 1.0];
+        for (let i = 0; i < tickDelays.length; i++) {
           this.pushScheduled({
             ...baseCommon,
             targetMode: 'primary',
-            attackId: 4570,
-            route: DAMAGE_ROUTE.ResonanceDot,
-            baseScale: 0.62421,
-            fireAtCombatSec: combatSec + dotDelays[i]!,
+            attackId: tickId,
+            route: tickSpec.route,
+            baseScale: tickScale,
+            fireAtCombatSec: combatSec + tickDelays[i]!,
             label: `blackiron_dot_${i + 1}`,
           });
         }
         this.pushScheduled({
           ...baseCommon,
           targetMode: 'primary',
-          attackId: 4571,
-          route: DAMAGE_ROUTE.ResonanceInstant,
-          baseScale: 4.36947,
+          attackId: detId,
+          route: detSpec.route,
+          baseScale: detScale,
           fireAtCombatSec: combatSec + 1.0,
-          label: 'blackiron_detonate_4571',
+          label: `blackiron_detonate_${detId}`,
         });
         break;
       }
@@ -795,27 +948,29 @@ export class ResonanceLedgerManager {
     }
     const bucket = this.buckets.get(targetId);
     const ov = bucket?.overload;
-    if (!ov) return null;
+    if (!bucket || !bucket.alive || !ov) return null;
     if (combatSec >= ov.expireAtCombatSec - 1e-7 || ov.remainingProcs <= 0) {
-      bucket!.overload = null;
+      bucket.overload = null;
       this.activeOverloadCount -= 1;
       return null;
     }
     ov.remainingProcs -= 1;
     const procIdx = 5 - ov.remainingProcs;
     if (ov.remainingProcs <= 0) {
-      bucket!.overload = null;
+      bucket.overload = null;
       this.activeOverloadCount -= 1;
     }
+    const thunderId = this.resolveBoundAttackId('Thunder', 0, 4566);
+    const thunderSpec = this.resolveAttackSpec(thunderId);
     return {
       procId: ov.procId,
       primaryTargetId: targetId,
       targetMode: 'primary',
       element: 'Thunder',
       ownerId: ov.ownerId,
-      attackId: 4566,
-      route: DAMAGE_ROUTE.ResonanceInstant,
-      baseScale: 0.936315,
+      attackId: thunderId,
+      route: thunderSpec.route,
+      baseScale: this.formatScale(thunderSpec.baseScale),
       fireAtCombatSec: combatSec,
       blended: ov.blended,
       label: `thunder_overload_${procIdx}`,
@@ -886,6 +1041,8 @@ export class ResonanceLedgerManager {
 
     return {
       overflowPolicy: this.overflowPolicy,
+      blackIronTickRoutePolicy: this.blackIronTickRoutePolicy,
+      scaleRounding: this.scaleRounding,
       runtimePendingTag: '[Runtime-Pending]',
       totalProcs: this.procs.length,
       totalStrikes: this.totalStrikes,

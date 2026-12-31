@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { CLOCK_MODE } from '../src/combat/clocks.ts';
 import {
   CONTACT_POLICY,
+  RESOURCE_POLICY,
   RNG_MODE,
   type CharacterCombatShard,
   type CombatScenario,
@@ -48,7 +49,7 @@ const PROJECT_ROOT = path.resolve(WIKI_DIR, '..');
 const COMBAT_DIR = path.join(PROJECT_ROOT, 'WikiOutput', 'combat');
 
 const EXPECTED_COMBAT_PACK_HASH =
-  '931eae1a96695b05aed992376e6846cd24263dc1ec42c03e1d31cc564d6af9c9';
+  '1a64072d10039a8b99e3835d1b539aa77b93824bdc464c75a88890c4dfed47e2';
 
 function loadJson<T>(filePath: string): T {
   return JSON.parse(readFileSync(filePath, 'utf-8')) as T;
@@ -75,36 +76,36 @@ const GOLDEN_33_PRESETS: Readonly<Record<string, { readonly fp: string; readonly
   'munin-na1-na2-f22': { fp: '8be7b09172c56830', popup: 200, hits: 4 },
   'munin-na1-na2-f21-reject': { fp: '9ae3b3e970af5c1c', popup: 54, hits: 1 },
   'munin-synth-1568': { fp: '455788b81cf8a14b', popup: 166, hits: 1 },
-  'munin-c3-510013': { fp: 'b85375338f5c38a9', popup: 58310, hits: 24 },
-  'munin-strafe-10014002': { fp: 'fcca01b2908de005', popup: 6166, hits: 12 },
-  'gratia-munin-30001': { fp: '2e1822ca2199a5f9', popup: 827, hits: 4 },
+  'munin-c3-510013': { fp: '54504daecc87f275', popup: 58310, hits: 24 }, // Fourth-review P1 B08: enemy 30001 equal-division stagger nodes
+  'munin-strafe-10014002': { fp: 'f4ab113064679c12', popup: 6166, hits: 12 }, // Fourth-review P1 B08: enemy 30001 stagger nodes
+  'gratia-munin-30001': { fp: '99e4b682e2a509f2', popup: 827, hits: 4 }, // Fourth-review P1 B01/B08: Gratia E Depot 999 CD + stagger node
   'gratia-c4-parry-30001': { fp: '7ff8efdcff2bb7cf', popup: 279, hits: 1 },
   'enemy-30001-counter': { fp: '68da3b61b713e9dc', popup: 0, hits: 0 },
-  'm3a-full-squad-4char': { fp: '93d976fc9b1cf5ec', popup: 3740, hits: 14 }, // P0 fix: ATK_NonBreakDamage (Lorin 100601 & Firtho) active
-  'm3a-hugin-strafe': { fp: '6b216a3c710fd88a', popup: 42843, hits: 20 },
-  'm3a-firtho-bleed': { fp: '5483e60fafea4403', popup: 1851, hits: 1 },
+  'm3a-full-squad-4char': { fp: '448bca150ebac756', popup: 3740, hits: 14 }, // Fourth-review P1 B01/B08: Gratia/Lorin E CDs + stagger nodes
+  'm3a-hugin-strafe': { fp: '5f97afa78a532481', popup: 42843, hits: 20 }, // Fourth-review P1 B08: stagger nodes
+  'm3a-firtho-bleed': { fp: '4168d069c5d51b6f', popup: 1851, hits: 1 }, // Fourth-review P1 B08: stagger node
   'm3a-lorin-strafe-dodge': { fp: '72fe4ed55173cdbe', popup: 0, hits: 0 },
   'm3a-gucia-depot-transfer': { fp: '372131307de16bff', popup: 23, hits: 1 },
-  'm3a-kaboom-focus': { fp: '7550caf3194800f1', popup: 2540, hits: 16 },
+  'm3a-kaboom-focus': { fp: 'b13ce17df8cf0735', popup: 2540, hits: 16 }, // Fourth-review P1 B08: stagger nodes
   'm3b-alf-shotgun': { fp: 'ded7b07e71990b35', popup: 336, hits: 7 },
-  'm3b-argos-enhanced-e': { fp: '923dd29ae64e5f3c', popup: 274, hits: 17 },
-  'm3b-bentham-enforcers': { fp: '28fb3cae27aeb7b8', popup: 5285, hits: 114 },
-  'm3b-skink-darts': { fp: '0648509b9e7c20ad', popup: 592, hits: 9 },
-  'm3b-susan-traction': { fp: 'f80d395339560469', popup: 275, hits: 3 },
-  'm3b-rex-hounds': { fp: '6d18b6b19f5b8770', popup: 2289, hits: 16 },
-  'm3b-multitarget-aoe': { fp: '43ac72351a4c0282', popup: 3547, hits: 106 },
+  'm3b-argos-enhanced-e': { fp: '04a8a2d83d924357', popup: 274, hits: 17 }, // Fourth-review P1 B01/B08: Ult Depot 99 CD + stagger node
+  'm3b-bentham-enforcers': { fp: '475abd2cdcc43ece', popup: 5285, hits: 114 }, // Fourth-review P1 B01/B08: Ult Depot 99 CD + stagger nodes
+  'm3b-skink-darts': { fp: 'dc6752ba7c459c70', popup: 592, hits: 9 }, // Fourth-review P1 B08: stagger nodes
+  'm3b-susan-traction': { fp: 'ca26b16a2731017f', popup: 275, hits: 3 }, // Fourth-review P1 B01/B08: Ult Depot 99 CD + stagger node
+  'm3b-rex-hounds': { fp: '664e26f6805be11c', popup: 2289, hits: 16 }, // Fourth-review P1 B01/B08: Ult Depot 99 CD + stagger node
+  'm3b-multitarget-aoe': { fp: '4b4a65c4941b2e29', popup: 3547, hits: 106 }, // Fourth-review P1 B01/B08: Ult Depot 99 CD + stagger nodes
   'm3c-mixed-resonance-r05': { fp: 'e6f12a1ce8114220', popup: 289240, hits: 66 }, // P0 fix: exact sub_9AE6838 2-step fixed-point blend
-  'm3c-boss-rex-clash': { fp: 'e72dacd7b288c77a', popup: 369, hits: 1 },
+  'm3c-boss-rex-clash': { fp: '09fdb743774f955b', popup: 369, hits: 1 }, // Fourth-review P1 B08: Rex move 7100103 (per-hit 3686 parryStunAdd=0.5, parryBleedAdd=0.5)
   'm3c-boss-scorpion-poise': { fp: 'a43b506941103082', popup: 660, hits: 3 },
-  'm3c-reactor-synergy': { fp: '615553d922174b86', popup: 3869, hits: 9 },
-  'm4a-grimm-1005': { fp: '8fc9095732ea0752', popup: 18441, hits: 19 },
+  'm3c-reactor-synergy': { fp: '7804cd258eb453ee', popup: 3869, hits: 9 }, // Fourth-review P0 A02: explicit initialReactorEnergy=100
+  'm4a-grimm-1005': { fp: 'df82810feb0248e0', popup: 18441, hits: 19 }, // Fourth-review P0 A02: explicit initialPermanentLiquid=100
   'm4a-cordelia-1011': { fp: '307b525508afc158', popup: 3289, hits: 24 },
-  'm4a-morgane-1507': { fp: 'f252fc947c88e680', popup: 3632, hits: 60 },
-  'm4a-tinsley-1509': { fp: 'df4662f61b752c4f', popup: 51594, hits: 18 }, // P0 fix: ATK_NonBreakDamage (51509701) active
-  'm4b-feys-1014': { fp: '78939d2669901a37', popup: 2585, hits: 31 },
-  'm4b-redrose-1504': { fp: '7a67adcc55c3599a', popup: 36361, hits: 35 }, // P0 fix + P1 B01 fix: C6-only Affix 99 gated off at C5
-  'm4c-ashley-1501': { fp: '184d4cfa07c8fe59', popup: 73754, hits: 34 }, // P0 fix: C6 +55% ATK_IgnoreTargetDefence (1501601) active
-  'm4c-cynthia-1505': { fp: '5e0791e904d2e22a', popup: 31526, hits: 31 }, // Third-review P0 A02 fix: C2 +30% Liquid_AbsorbRate & C4 +30% Ult DMG active
+  'm4a-morgane-1507': { fp: '53d389b96cc2f051', popup: 3632, hits: 60 }, // Fourth-review P1 B01: Ult Depot 99 CD
+  'm4a-tinsley-1509': { fp: 'e8024cc4284368bc', popup: 51594, hits: 18 }, // Fourth-review P1 B01/B02: Ult Depot 99 CD + SKILL_RECOVER_ENERGY_MISSING warning
+  'm4b-feys-1014': { fp: '38455728a0553333', popup: 2585, hits: 31 }, // Fourth-review P1 B01: Ult Depot 99 CD
+  'm4b-redrose-1504': { fp: 'b9408aeb2fc364da', popup: 36361, hits: 35 }, // Fourth-review P1 B01: Ult Depot 99 CD
+  'm4c-ashley-1501': { fp: '54a4066245eeceed', popup: 73754, hits: 34 }, // Fourth-review P1 B01: Ult Depot 99 CD
+  'm4c-cynthia-1505': { fp: '4ba6a759bd0cb15c', popup: 29888, hits: 31 }, // Fourth-review P1 B01/B03: Ult Depot 99 CD + bonus 918/916 Silver gauge early proc #1
 };
 
 function buildStress60sScenario(): CombatScenario {
@@ -142,6 +143,7 @@ function buildStress60sScenario(): CombatScenario {
     critPolicy: CRIT_POLICY.ForcedNonCrit,
     seed: 20261230,
     durationMs: 60_000,
+    resourcePolicy: RESOURCE_POLICY.FreeSandbox,
     roster: [
       { characterId: '1501', level: 80, breakLevel: 6, constellation: 6, skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 }, panelOverrides: { ATK: 2500 }, initialTags: [1000] },
       { characterId: '1505', level: 80, breakLevel: 6, constellation: 6, skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 }, panelOverrides: { ATK: 2500 }, initialTags: [1000] },
@@ -215,24 +217,24 @@ test('M5a Bit-Identity Gate: all 33 presets + 60s 4-char stress trace & MC-200 m
 
   const stress = buildStress60sScenario();
   const sRes = runSimulation(stress, PACK);
-  assert.equal(sRes.fingerprint, '4fadd7ae60a0820c');
-  // P0 fixes active: Ashley C6 +55% Ignore DEF, Red Rose Ignore DEF, Feys -10% Gravity RES
-  assert.equal(sRes.metrics.totalPopupDamage, 105653);
-  assert.equal(sRes.metrics.totalDamageRaw, 105588.14564067185);
-  assert.equal(sRes.metrics.totalHits, 111);
-  assert.equal(sRes.metrics.totalEvents, 1658);
+  assert.equal(sRes.fingerprint, 'c05573d9204dbd0b');
+  // Fourth-review P1: B01 real 18s Ult CD unlocks Ashley follow-up skills + B03 Cynthia 918/916 Silver gauge -> 8 resonance procs
+  assert.equal(sRes.metrics.totalPopupDamage, 303349);
+  assert.equal(sRes.metrics.totalDamageRaw, 303292.76745552395);
+  assert.equal(sRes.metrics.totalHits, 145);
+  assert.equal(sRes.metrics.totalEvents, 1414);
 
   const mc200 = runMonteCarloSimulation(
     { ...stress, rngMode: RNG_MODE.MonteCarlo1000, critPolicy: CRIT_POLICY.Roll },
     PACK,
     200,
   );
-  assert.equal(mc200.meanDamage, 115943.24);
-  assert.equal(mc200.medianDamage, 115202);
-  assert.equal(mc200.p5Damage, 110569);
-  assert.equal(mc200.p95Damage, 121998);
-  assert.equal(mc200.minDamage, 109349);
-  assert.equal(mc200.maxDamage, 153572);
+  assert.equal(mc200.meanDamage, 335903.77);
+  assert.equal(mc200.medianDamage, 333305);
+  assert.equal(mc200.p5Damage, 319965);
+  assert.equal(mc200.p95Damage, 364168);
+  assert.equal(mc200.minDamage, 312548);
+  assert.equal(mc200.maxDamage, 415582);
 });
 
 test('M5a Performance & Heap Allocation Gates: < 2.5 MB/run all-GC heap, Trace P95 < 30 ms, MC < 5.5 ms/run', async () => {

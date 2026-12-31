@@ -216,7 +216,7 @@ with sync_playwright() as pw:
 
     # A02: Constellation permanent attributes (Cynthia C2/C4 & Rex C2/C6)
     t("preset-select").select_option("m4c-cynthia-1505")
-    expect(dmg).to_have_text("31,526")
+    expect(dmg).to_have_text("29,888")
     t("drawer-tab-roster").click()
     expect(t("constellation-perm-1505")).to_contain_text("C2")
     expect(t("constellation-perm-1505")).to_contain_text("C4")
@@ -584,6 +584,27 @@ with sync_playwright() as pw:
     expect(t("canvas-selected-bar-summary")).to_be_visible()
     assert "DMG 1" not in t("canvas-frame-readout").inner_text()
     print("Third-review C05 zero-damage DMG 0 & outside-canvas readout ok")
+
+    # Fourth-review P0 A02 live UI: strict vs free_sandbox, initial ult liquid toggle & Hilbert shared reactor mode
+    t("preset-select").select_option("m4c-ashley-1501")
+    expect(dmg).to_have_text("73,754")
+    t("drawer-tab-roster").click()
+    expect(t("init-ult-liquid-1501")).to_have_value("120")
+    expect(t("init-reactor-energy-1501")).to_have_value("0")
+    t("fill-ult-liquid-1501").click()
+    expect(t("init-ult-liquid-1501")).to_have_value("0")
+    expect(dmg).not_to_have_text("73,754")
+    expect(t("resource-rules-panel")).to_be_visible()
+    t("resource-policy-select").select_option("free_sandbox")
+    expect(dmg).to_have_text("73,754")
+    t("resource-policy-select").select_option("strict")
+    expect(dmg).not_to_have_text("73,754")
+    t("reactor-mode-select").select_option("shared_hilbert")
+    expect(t("shared-reactor-init-input")).to_be_visible()
+    t("reactor-mode-select").select_option("personal")
+    expect(t("shared-reactor-init-input")).to_have_count(0)
+    print("Fourth-review P0 A02 resource rules UI ok")
+
     page.evaluate("localStorage.clear()")
     assert not errors, errors
     for mode in ["wrong-id", "stale", "404"]:

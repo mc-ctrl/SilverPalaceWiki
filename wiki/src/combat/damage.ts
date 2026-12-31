@@ -1038,32 +1038,40 @@ export function settleDamage(input: DamageInput): DamageBreakdown {
   return settleDamageInto(input, createMutableDamageBreakdown());
 }
 
-/** Convenience helper matching core.json route strings to canonical DamageRoute. */
+export const KNOWN_DAMAGE_ROUTE_ALIASES: Readonly<Record<string, DamageRoute>> = Object.freeze({
+  Normal: DAMAGE_ROUTE.Normal,
+  Normal_Damage: DAMAGE_ROUTE.Normal,
+  Pursuit: DAMAGE_ROUTE.Pursuit,
+  Pursue: DAMAGE_ROUTE.Pursuit,
+  Pursue_Damage: DAMAGE_ROUTE.Pursuit,
+  Dot: DAMAGE_ROUTE.NormalDot,
+  NormalDot: DAMAGE_ROUTE.NormalDot,
+  Dot_Damage: DAMAGE_ROUTE.NormalDot,
+  Truth_Damage: DAMAGE_ROUTE.TrueDamage,
+  TrueDamage: DAMAGE_ROUTE.TrueDamage,
+  AbnElement_Damage: DAMAGE_ROUTE.ResonanceInstant,
+  ResonanceInstant: DAMAGE_ROUTE.ResonanceInstant,
+  AbnElement_Dot: DAMAGE_ROUTE.ResonanceDot,
+  AbnElement_Dot_Damage: DAMAGE_ROUTE.ResonanceDot,
+  ResonanceDot: DAMAGE_ROUTE.ResonanceDot,
+  Heal: DAMAGE_ROUTE.Heal,
+  Heal_Damage: DAMAGE_ROUTE.Heal,
+});
+
+export function isKnownDamageRoute(rawRoute: string): boolean {
+  return Object.prototype.hasOwnProperty.call(KNOWN_DAMAGE_ROUTE_ALIASES, rawRoute);
+}
+
+/**
+ * Strictly maps core.json / raw DamageCalType route strings to canonical DamageRoute.
+ * C03: Rejects unknown routes explicitly (never silently falls back to Normal).
+ */
 export function normalizeDamageRoute(rawRoute: string): DamageRoute {
-  switch (rawRoute) {
-    case 'Pursuit':
-    case 'Pursue':
-    case 'Pursue_Damage':
-      return DAMAGE_ROUTE.Pursuit;
-    case 'Dot':
-    case 'NormalDot':
-    case 'Dot_Damage':
-      return DAMAGE_ROUTE.NormalDot;
-    case 'Truth_Damage':
-    case 'TrueDamage':
-      return DAMAGE_ROUTE.TrueDamage;
-    case 'AbnElement_Damage':
-    case 'ResonanceInstant':
-      return DAMAGE_ROUTE.ResonanceInstant;
-    case 'AbnElement_Dot':
-    case 'ResonanceDot':
-      return DAMAGE_ROUTE.ResonanceDot;
-    case 'Heal':
-    case 'Heal_Damage':
-      return DAMAGE_ROUTE.Heal;
-    default:
-      return DAMAGE_ROUTE.Normal;
+  const mapped = KNOWN_DAMAGE_ROUTE_ALIASES[rawRoute];
+  if (mapped === undefined) {
+    throw new RangeError(`Unknown damage route: "${String(rawRoute)}"`);
   }
+  return mapped;
 }
 
 export function scaleFixedByFactor(fixedVal: number, bpFactor: number): number {

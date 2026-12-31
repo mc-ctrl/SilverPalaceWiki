@@ -612,6 +612,87 @@ export function ConfigDrawer({ store, catalog }: Props) {
               <p class="csim-callout csim-callout--warn">{s.experimentalWarning}</p>
             )}
 
+            {/* A02: Training Ground (strict) vs Free Sandbox & Personal vs Hilbert Shared Reactor */}
+            <div class="csim-subcard csim-stack csim-stack--tight" data-testid="resource-rules-panel">
+              <span class="csim-section-label">{s.resourceRulesHeading}</span>
+              <div class="csim-field-grid csim-field-grid--2">
+                <label class="csim-field">
+                  <span>{s.resourcePolicyLabel}</span>
+                  <select
+                    data-testid="resource-policy-select"
+                    value={sc.resourcePolicy ?? 'strict'}
+                    onChange={(e) => {
+                      const val = (e.target as HTMLSelectElement).value as 'strict' | 'free_sandbox';
+                      store.updateScenario((prev) => ({
+                        ...prev,
+                        resourcePolicy: val === 'strict' ? undefined : val,
+                      }));
+                    }}
+                  >
+                    <option value="strict">{s.resourcePolicyStrict}</option>
+                    <option value="free_sandbox">{s.resourcePolicySandbox}</option>
+                  </select>
+                </label>
+                <label class="csim-field">
+                  <span>{s.reactorModeLabel}</span>
+                  <select
+                    data-testid="reactor-mode-select"
+                    value={sc.reactorMode ?? 'personal'}
+                    onChange={(e) => {
+                      const val = (e.target as HTMLSelectElement).value as 'personal' | 'shared_hilbert';
+                      store.updateScenario((prev) => ({
+                        ...prev,
+                        reactorMode: val === 'personal' ? undefined : val,
+                        initialSharedReactorEnergy:
+                          val === 'shared_hilbert' ? (prev.initialSharedReactorEnergy ?? 50) : undefined,
+                      }));
+                    }}
+                  >
+                    <option value="personal">{s.reactorModePersonal}</option>
+                    <option value="shared_hilbert">{s.reactorModeShared}</option>
+                  </select>
+                </label>
+              </div>
+              {sc.reactorMode === 'shared_hilbert' && (
+                <div class="csim-row-between">
+                  <label class="csim-field csim-field--grow">
+                    <span>{s.sharedReactorInitLabel} (0–100)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="1"
+                      data-testid="shared-reactor-init-input"
+                      value={sc.initialSharedReactorEnergy ?? 50}
+                      onInput={(e) => {
+                        const n = Math.max(0, Math.min(100, Number((e.target as HTMLInputElement).value) || 0));
+                        store.updateScenario((prev) => ({
+                          ...prev,
+                          initialSharedReactorEnergy: n,
+                        }));
+                      }}
+                    />
+                  </label>
+                  <div class="csim-row-gap">
+                    <button
+                      type="button"
+                      class="csim-btn csim-btn--ghost csim-btn--xs"
+                      onClick={() => store.updateScenario((prev) => ({ ...prev, initialSharedReactorEnergy: 50 }))}
+                    >
+                      50
+                    </button>
+                    <button
+                      type="button"
+                      class="csim-btn csim-btn--ghost csim-btn--xs"
+                      onClick={() => store.updateScenario((prev) => ({ ...prev, initialSharedReactorEnergy: 100 }))}
+                    >
+                      {s.resourceFillFullBtn}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {availableToAdd.length > 0 && sc.roster.length < 4 && (
               <div class="csim-add-char-row">
                 <select
@@ -2706,6 +2787,88 @@ export function ConfigDrawer({ store, catalog }: Props) {
                         />
                       </label>
                     </div>
+                    <div class="csim-field-grid csim-field-grid--2">
+                      <label class="csim-field">
+                        <span>
+                          {s.initialUltLiquidLabel} (0–{entry?.permanentLiquidMax ?? 100})
+                        </span>
+                        <div class="csim-row-gap">
+                          <input
+                            type="number"
+                            min={0}
+                            max={entry?.permanentLiquidMax ?? 120}
+                            step="1"
+                            data-testid={`init-ult-liquid-${member.characterId}`}
+                            value={member.initialPermanentLiquid ?? 0}
+                            onInput={(e) => {
+                              const cap = entry?.permanentLiquidMax ?? 120;
+                              const raw = Number((e.target as HTMLInputElement).value);
+                              const v = Number.isFinite(raw) ? Math.max(0, Math.min(cap, raw)) : 0;
+                              updateRosterMember(idx, (m) => ({
+                                ...m,
+                                initialPermanentLiquid: v > 0 ? v : undefined,
+                              }));
+                            }}
+                          />
+                          <button
+                            type="button"
+                            class="csim-btn csim-btn--ghost csim-btn--xs"
+                            data-testid={`fill-ult-liquid-${member.characterId}`}
+                            onClick={() => {
+                              const cap = entry?.permanentLiquidMax ?? 100;
+                              const next = (member.initialPermanentLiquid ?? 0) >= cap ? undefined : cap;
+                              updateRosterMember(idx, (m) => ({
+                                ...m,
+                                initialPermanentLiquid: next,
+                              }));
+                            }}
+                          >
+                            {(member.initialPermanentLiquid ?? 0) >= (entry?.permanentLiquidMax ?? 100)
+                              ? s.resourceZeroBtn
+                              : s.resourceFillFullBtn}
+                          </button>
+                        </div>
+                      </label>
+                      {sc.reactorMode !== 'shared_hilbert' && (
+                        <label class="csim-field">
+                          <span>{s.initialReactorEnergyLabel} (0–100)</span>
+                          <div class="csim-row-gap">
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              step="1"
+                              data-testid={`init-reactor-energy-${member.characterId}`}
+                              value={member.initialReactorEnergy ?? 0}
+                              onInput={(e) => {
+                                const raw = Number((e.target as HTMLInputElement).value);
+                                const v = Number.isFinite(raw) ? Math.max(0, Math.min(100, raw)) : 0;
+                                updateRosterMember(idx, (m) => ({
+                                  ...m,
+                                  initialReactorEnergy: v > 0 ? v : undefined,
+                                }));
+                              }}
+                            />
+                            <button
+                              type="button"
+                              class="csim-btn csim-btn--ghost csim-btn--xs"
+                              data-testid={`fill-reactor-energy-${member.characterId}`}
+                              onClick={() => {
+                                const next = (member.initialReactorEnergy ?? 0) >= 100 ? undefined : 100;
+                                updateRosterMember(idx, (m) => ({
+                                  ...m,
+                                  initialReactorEnergy: next,
+                                }));
+                              }}
+                            >
+                              {(member.initialReactorEnergy ?? 0) >= 100
+                                ? s.resourceZeroBtn
+                                : s.resourceFillFullBtn}
+                            </button>
+                          </div>
+                        </label>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -3182,14 +3345,18 @@ export function ConfigDrawer({ store, catalog }: Props) {
 
             {(() => {
               const eff = res?.enemyEffectiveStats;
-              const srcLabel = (src: 'override' | 'growth' | 'dummy' | 'shard'): string =>
+              const srcLabel = (
+                src: 'override' | 'growth' | 'dummy' | 'shard' | 'fallback_estimate',
+              ): string =>
                 src === 'override'
                   ? s.enemySrcOverride
                   : src === 'growth'
                     ? s.enemySrcGrowth
                     : src === 'dummy'
                       ? s.enemySrcDummy
-                      : s.enemySrcShard;
+                      : src === 'fallback_estimate'
+                        ? s.enemySrcFallback
+                        : s.enemySrcShard;
               const activeOverrideLabels: string[] = [];
               if (sc.enemy.maxHp !== undefined) activeOverrideLabels.push(s.enemyMaxHpLabel.split('（')[0]!);
               if (sc.enemy.atkOverride !== undefined) activeOverrideLabels.push(s.enemyAtkLabel);
@@ -3281,6 +3448,14 @@ export function ConfigDrawer({ store, catalog }: Props) {
                           .replace('{defLoss}', (eff.breakDefLossFinal * 100).toFixed(2))
                           .replace('{accumRate}', (eff.stunAccumRateFinal * 100).toFixed(2))}
                       </p>
+                      {eff.fallbackReasons && Object.keys(eff.fallbackReasons).length > 0 && (
+                        <p class="csim-subtext csim-warn-text" data-testid="enemy-fallback-note">
+                          {s.enemyFallbackNoteFmt.replace(
+                            '{fields}',
+                            Object.keys(eff.fallbackReasons).join(', '),
+                          )}
+                        </p>
+                      )}
                       <div
                         class="csim-res-blended-chips csim-enemy-res-strip"
                         data-testid="enemy-effective-res-strip"

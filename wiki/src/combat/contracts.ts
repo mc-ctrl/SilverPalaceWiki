@@ -49,6 +49,14 @@ export interface BaselineCounts {
   readonly enemyMoves: number;
 }
 
+export interface UnresolvedAttackAuditEntry {
+  readonly attackId: number;
+  readonly characterId: string;
+  readonly hasPositiveScale: boolean;
+  readonly hasPositiveFlat: boolean;
+  readonly hasPositiveElement: boolean;
+}
+
 export interface CombatManifest {
   readonly schemaVersion: string;
   readonly gameBuild: string;
@@ -70,6 +78,11 @@ export interface CombatManifest {
     readonly unknownOpcodes: readonly number[];
     readonly missingAtomRefs: readonly string[];
     readonly missingDamageRefs: readonly number[];
+    readonly anomalousAttacks?: readonly number[];
+    readonly unresolvedAttacks?: readonly UnresolvedAttackAuditEntry[];
+    readonly zeroVectorElidedCount?: Readonly<Record<string, number>>;
+    readonly routeCounts?: Readonly<Record<string, number>>;
+    readonly enemyFallbackShards?: Readonly<Record<string, readonly string[]>>;
     readonly compiledCharCount: number;
     readonly compiledEnemyCount: number;
     readonly totalShardBytes: number;
@@ -92,6 +105,11 @@ export interface HitStopConfig {
   readonly curve: string | null;
 }
 
+export interface AttackDataAnomaly {
+  readonly field: 'scaleByLevel' | 'flatByLevel' | 'elementByLevel';
+  readonly kind: 'corrupt_negative' | 'non_finite';
+}
+
 export interface AttackDef {
   readonly id: number;
   readonly route: string;
@@ -112,6 +130,7 @@ export interface AttackDef {
   readonly weakIncreaseMs: number;
   readonly validHitSec: number;
   readonly counterAdd: number;
+  readonly dataAnomalies?: readonly AttackDataAnomaly[];
   readonly hitStopSelf?: HitStopConfig;
   readonly hitStopTarget?: HitStopConfig;
 }
@@ -189,6 +208,8 @@ export interface CombatCore {
   readonly schemaVersion: string;
   readonly rulesVersion: string;
   readonly fps: number;
+  /** Team character-switch shared cooldown in ms (SMC_Common_RoleManager.ChangeRoleCDTime = 0.4s -> 400 ms). */
+  readonly switchCooldownMs?: number;
   readonly hitTypePriority: Readonly<Record<string, number>>;
   readonly attributes: Readonly<Record<string, AttributeDef>>;
   readonly characterLevelGrowth: readonly CharacterLevelGrowthRow[];
@@ -379,6 +400,23 @@ export interface CharacterActionState {
   readonly tier2Tasks?: Tier2StateTasks;
 }
 
+export type SkillCooldownSource =
+  | 'depot_ultimate_99'
+  | 'depot_skill_cd'
+  | 'depot_multi_charge'
+  | 'depot_resource_gauge'
+  | 'protect_window'
+  | 'team_resource'
+  | 'generic';
+
+export interface SkillRecoverEnergyDef {
+  readonly id: number;
+  readonly reactorFlat?: number;
+  readonly reactorRateBp?: number;
+  readonly permanentLiquidFlat?: number;
+  readonly permanentLiquidRateBp?: number;
+}
+
 export interface CharacterCommandDef {
   readonly cmdIndex: number;
   readonly skillId: string;
@@ -397,6 +435,14 @@ export interface CharacterCommandDef {
   readonly preSkills?: readonly string[];
   readonly cooldownSec?: number;
   readonly cdCapacity?: number;
+  /** B01: Audited cooldown/gating source classification (active weapon AmmoDepot, protect window, team resource, etc.). */
+  readonly cdSource?: SkillCooldownSource;
+  /** B01: Weapon AmmoDepot ID backing this skill's cooldown or charge/gauge. */
+  readonly cdDepotId?: number;
+  /** B02: Fixed skill energy recovery node from DT_SkillData_Hero.SkillRecoverEnergyID -> skillrecoverenergy. */
+  readonly recoverEnergy?: SkillRecoverEnergyDef;
+  /** B02: Present when SkillRecoverEnergyID > 0 has no matching row in skillrecoverenergy (e.g. Tinsley 15093001 -> 150901). */
+  readonly recoverEnergyMissingId?: number;
 }
 
 export interface CharacterActionDef {
@@ -407,6 +453,8 @@ export interface CharacterActionDef {
   readonly skillGroupId: number | null;
   readonly entryState: string;
   readonly linkedDamageIds: readonly number[];
+  /** Present when an Ultimate action does not consume DepotID 99 (e.g. Ashley 15013002/15013003 derived finishers). */
+  readonly ultimateCostExempt?: 'derived_finisher' | 'free';
   readonly states: readonly CharacterActionState[];
 }
 
@@ -418,6 +466,12 @@ export interface CharacterCombatShard {
   readonly baseTenacity: number;
   readonly breakCoefficientBp: number;
   readonly permanentLiquidMax: number;
+  /** Ultimate liquid cost from active combat weapon depot (e.g. Munin Sword01=120, not EmptyHand=130). */
+  readonly ultimateCostLiquid?: number;
+  /** Standard personal reactor ChainSkill cost (default 100 per TheoryCrafting §6.4). */
+  readonly chainCostPersonal?: number;
+  /** Hilbert Hotel shared reactor ChainSkill base cost (wpcharacterliquidcost, default 50). */
+  readonly chainCostShared?: number;
   readonly baseStats: Readonly<Record<string, number>>;
   readonly talentAttrNodes?: readonly CharacterTalentAttrNodeDef[];
   readonly constellationTiers?: readonly CharacterConstellationTierDef[];
@@ -483,6 +537,10 @@ export interface EnemyMoveHitDef {
   readonly sourceAttr: string;
   readonly breakForce: number;
   readonly breakSuperArmorNormal: boolean;
+  /** B08: Per-hit Stun_Add_Value_Parry from damageinfo (omitted when 0). */
+  readonly parryStunAdd?: number;
+  /** B08: Per-hit Bleed_Add_Value_Parry from damageinfo (omitted when 0). */
+  readonly parryBleedAdd?: number;
 }
 
 export interface EnemyMoveTenacitySegment {
@@ -531,6 +589,8 @@ export interface EnemyMoveDef {
   readonly states: readonly EnemyMoveStateDef[];
 }
 
+export type StunChannelMode = 'both' | 'hit_only' | 'ailments_only' | 'none';
+
 export interface EnemyStunConfig {
   readonly maxStun: number;
   readonly stunTimeMs: number;
@@ -540,6 +600,10 @@ export interface EnemyStunConfig {
   readonly staggerMax: number;
   readonly staggerRecoveryDelaySec: number;
   readonly staggerRecoveryRatePerSec: number;
+  /** B08: Number of equal-division stagger nodes across [0, maxStun] (e.g. 2 -> 1/3 and 2/3). */
+  readonly staggerTriggerCount?: number;
+  /** B08: Accepted stun channels per Guide §4.4 (default 'both'). */
+  readonly stunChannelMode?: StunChannelMode;
 }
 
 export interface EnemyCounterattackConfig {
@@ -557,6 +621,8 @@ export interface EnemyCombatShard {
   readonly monsterType?: string;
   readonly isBoss?: boolean;
   readonly growthTableId?: number;
+  /** C02: Per-field fallback reasons when prototype lacks base stat table rows (e.g., Werewolf 1). */
+  readonly fallbackFields?: Readonly<Record<string, string>>;
   readonly fps: number;
   readonly baseTenacity: number;
   readonly defaultCollisionRadiusCm: number;
@@ -564,6 +630,10 @@ export interface EnemyCombatShard {
   readonly resonanceThreshold?: number;
   readonly resonanceResBp?: number;
   readonly elementResistancesBp?: Readonly<Record<string, number>>;
+  /** B02: Reactor bleed drop on kill from monsterinherentattributetable.DeathBleedValue (default 10). */
+  readonly deathBleedValue?: number;
+  /** B02/B08: Reactor bleed bonus on parry/defuse from monsterinherentattributetable.ParrySuccessBleedValue (default 10). */
+  readonly parrySuccessBleedValue?: number;
   readonly baseStats: Readonly<Record<string, number>>;
   readonly stunConfig?: EnemyStunConfig;
   readonly counterattackConfig?: EnemyCounterattackConfig;
@@ -593,6 +663,44 @@ export const CONTACT_POLICY = {
 } as const;
 
 export type ContactPolicy = (typeof CONTACT_POLICY)[keyof typeof CONTACT_POLICY];
+
+export const RESOURCE_POLICY = {
+  Strict: 'strict',
+  FreeSandbox: 'free_sandbox',
+} as const;
+
+export type ResourcePolicy = (typeof RESOURCE_POLICY)[keyof typeof RESOURCE_POLICY];
+
+export const REACTOR_MODE = {
+  Personal: 'personal',
+  SharedHilbert: 'shared_hilbert',
+} as const;
+
+export type ReactorMode = (typeof REACTOR_MODE)[keyof typeof REACTOR_MODE];
+
+export const RESOURCE_SEQUENCE_SCOPE = {
+  PerTask: 'per_task',
+  PerCast: 'per_cast',
+} as const;
+
+export type ResourceSequenceScope =
+  (typeof RESOURCE_SEQUENCE_SCOPE)[keyof typeof RESOURCE_SEQUENCE_SCOPE];
+
+export const BLACK_IRON_TICK_ROUTE_POLICY = {
+  TableDefault: 'table_default',
+  DotOverride: 'dot_override',
+} as const;
+
+export type BlackIronTickRoutePolicy =
+  (typeof BLACK_IRON_TICK_ROUTE_POLICY)[keyof typeof BLACK_IRON_TICK_ROUTE_POLICY];
+
+export const RESONANCE_SCALE_ROUNDING = {
+  Round4: 'round4',
+  Raw: 'raw',
+} as const;
+
+export type ResonanceScaleRounding =
+  (typeof RESONANCE_SCALE_ROUNDING)[keyof typeof RESONANCE_SCALE_ROUNDING];
 
 export type CommandAnchor =
   | { readonly type: 'world'; readonly timeMs: number }
@@ -642,6 +750,10 @@ export interface RosterLoadout {
   readonly panelOverrides?: Readonly<Record<string, number>>;
   readonly initialTags?: readonly number[];
   readonly initialSpace?: string;
+  /** Initial ultimate preparation charge (0..permanentLiquidMax; defaults to 0 in training/strict mode). */
+  readonly initialPermanentLiquid?: number;
+  /** Initial personal reactor energy (0..100; defaults to 0 in training/strict mode). */
+  readonly initialReactorEnergy?: number;
   /** Optional explicit extra affix IDs activated on this character. */
   readonly affixIds?: readonly string[];
   /** Set true to skip auto-activating passive/constellation/motive affixes. */
@@ -672,6 +784,15 @@ export interface ScenarioExtraTarget {
   readonly maxStun?: number;
   readonly stunTimeMs?: number;
   readonly abnormalThreshold?: number;
+  readonly lockOneHp?: boolean;
+  readonly enableWeakExtension?: boolean;
+  readonly weakExtensionBudgetMs?: number;
+  readonly chainStaticWeaken?: boolean;
+  readonly staticWeakenDurationMsOverride?: number;
+  readonly stunChannelMode?: StunChannelMode;
+  readonly staggerTriggerCountOverride?: number;
+  readonly stunSubRateBpOverride?: number;
+  readonly bleedTypeCoeff?: number;
 }
 
 export interface ScenarioReactorConfig {
@@ -704,6 +825,20 @@ export interface CombatScenario {
   readonly seed: number;
   readonly durationMs: number;
   readonly allowExperimentalCharacters?: boolean;
+  /** Resource enforcement policy: 'strict' (training ground / live rules, default) vs 'free_sandbox' (waives ult/chain payment). */
+  readonly resourcePolicy?: ResourcePolicy;
+  /** Reactor energy ledger mode: 'personal' (100-cost per actor, default) vs 'shared_hilbert' (50-cost team shared reactor). */
+  readonly reactorMode?: ReactorMode;
+  /** Initial shared reactor energy when reactorMode === 'shared_hilbert' (0..100; defaults to 50 per §7.1). */
+  readonly initialSharedReactorEnergy?: number;
+  /** Optional initial 7-element breakdown for proportional reactor deduction (§6.4). */
+  readonly initialSharedReactorElements?: Readonly<Record<string, number>>;
+  /** B02: Same-sequence decay scope across multi-task casts ('per_task' default vs 'per_cast'). */
+  readonly resourceSequenceScope?: ResourceSequenceScope;
+  /** B06: [Runtime-Pending] BlackIron 4570 tick route ('table_default' = AbnElement_Damage vs 'dot_override' = ResonanceDot). */
+  readonly blackIronTickRoutePolicy?: BlackIronTickRoutePolicy;
+  /** B06: Uniform 7-element resonance baseScale precision ('round4' matching Guide Table 3.2 vs 'raw' damageinfo floats). */
+  readonly resonanceScaleRounding?: ResonanceScaleRounding;
   readonly initialTeamResources?: Readonly<Record<string, number>>;
   /** Optional TeamStamina regen rate per second when ForbidStamina is inactive (default 0 unless enabled). */
   readonly staminaRegenPerSec?: number;
@@ -734,6 +869,22 @@ export interface CombatScenario {
     readonly autoAttackStartWorldMs?: number;
     readonly counterattackAttr253Bp?: number;
     readonly abnormalThreshold?: number;
+    /** B07: SP.GameFramework.EnableWeakStunAccumulation switch (conservative default false). */
+    readonly enableWeakExtension?: boolean;
+    /** B07: Weak extension budget cap in ms when enableWeakExtension=true (default 1000). */
+    readonly weakExtensionBudgetMs?: number;
+    /** B07: Whether Stun phase chains into StaticWeaken phase (conservative default false). */
+    readonly chainStaticWeaken?: boolean;
+    /** B07: Optional override for StaticWeaken duration in ms. */
+    readonly staticWeakenDurationMsOverride?: number;
+    /** B08: Accepted stun channels ('both' default | 'hit_only' | 'ailments_only' | 'none'). */
+    readonly stunChannelMode?: StunChannelMode;
+    /** B08: Override equal-division stagger node count N (k/(N+1)). */
+    readonly staggerTriggerCountOverride?: number;
+    /** B08: Optional target stun reduction (DEF_Stun_Sub_Rate in bp). */
+    readonly stunSubRateBpOverride?: number;
+    /** B02: §6.3 target bleed type coefficient K (min 1, default 1). */
+    readonly bleedTypeCoeff?: number;
   };
   /** R05 [Runtime-Pending] multiplayer resonance overflow & trigger attribution policy (default: 'trigger_owner'). */
   readonly resonanceOverflowPolicy?: ResonanceOverflowPolicy;
@@ -780,6 +931,23 @@ const VALID_OVERFLOW_POLICIES: ReadonlySet<string> = new Set(
 );
 const VALID_COMMAND_KINDS: ReadonlySet<string> = new Set(['skill', 'move']);
 const VALID_TRIGGERS: ReadonlySet<string> = new Set(['Pressed', 'Released', 'Hold']);
+const VALID_RESOURCE_POLICIES: ReadonlySet<string> = new Set(Object.values(RESOURCE_POLICY));
+const VALID_REACTOR_MODES: ReadonlySet<string> = new Set(Object.values(REACTOR_MODE));
+const VALID_RESOURCE_SEQUENCE_SCOPES: ReadonlySet<string> = new Set(
+  Object.values(RESOURCE_SEQUENCE_SCOPE),
+);
+const VALID_BLACK_IRON_TICK_POLICIES: ReadonlySet<string> = new Set(
+  Object.values(BLACK_IRON_TICK_ROUTE_POLICY),
+);
+const VALID_RESONANCE_SCALE_ROUNDING: ReadonlySet<string> = new Set(
+  Object.values(RESONANCE_SCALE_ROUNDING),
+);
+const VALID_STUN_CHANNEL_MODES: ReadonlySet<string> = new Set([
+  'both',
+  'hit_only',
+  'ailments_only',
+  'none',
+]);
 
 export const SCENARIO_CAPACITY_LIMITS = {
   maxRoster: 4,
@@ -972,6 +1140,86 @@ export function validateScenarioStructure(
   }
   if (raw.applyAttackSpeed !== undefined && typeof raw.applyAttackSpeed !== 'boolean')
     issues.push({severity:'error',code:'INVALID_TYPE',path:'scenario.applyAttackSpeed',message:'Expected a boolean'});
+  if (
+    raw.resourcePolicy !== undefined &&
+    (typeof raw.resourcePolicy !== 'string' || !VALID_RESOURCE_POLICIES.has(raw.resourcePolicy))
+  ) {
+    issues.push({
+      severity: 'error',
+      code: 'INVALID_ENUM',
+      message: `Unsupported resourcePolicy: ${String(raw.resourcePolicy)}`,
+      path: 'scenario.resourcePolicy',
+    });
+  }
+  if (
+    raw.reactorMode !== undefined &&
+    (typeof raw.reactorMode !== 'string' || !VALID_REACTOR_MODES.has(raw.reactorMode))
+  ) {
+    issues.push({
+      severity: 'error',
+      code: 'INVALID_ENUM',
+      message: `Unsupported reactorMode: ${String(raw.reactorMode)}`,
+      path: 'scenario.reactorMode',
+    });
+  }
+  if (
+    raw.initialSharedReactorEnergy !== undefined &&
+    (typeof raw.initialSharedReactorEnergy !== 'number' ||
+      !Number.isFinite(raw.initialSharedReactorEnergy) ||
+      raw.initialSharedReactorEnergy < 0 ||
+      raw.initialSharedReactorEnergy > 100)
+  ) {
+    issues.push({
+      severity: 'error',
+      code: 'OUT_OF_RANGE',
+      message: `initialSharedReactorEnergy must be finite in [0, 100], got ${String(raw.initialSharedReactorEnergy)}`,
+      path: 'scenario.initialSharedReactorEnergy',
+    });
+  }
+  if (raw.initialSharedReactorElements !== undefined) {
+    validateNumericMap(
+      raw.initialSharedReactorElements,
+      'scenario.initialSharedReactorElements',
+      issues,
+      0,
+    );
+  }
+  if (
+    raw.resourceSequenceScope !== undefined &&
+    (typeof raw.resourceSequenceScope !== 'string' ||
+      !VALID_RESOURCE_SEQUENCE_SCOPES.has(raw.resourceSequenceScope))
+  ) {
+    issues.push({
+      severity: 'error',
+      code: 'INVALID_ENUM',
+      message: `Unsupported resourceSequenceScope: ${String(raw.resourceSequenceScope)}`,
+      path: 'scenario.resourceSequenceScope',
+    });
+  }
+  if (
+    raw.blackIronTickRoutePolicy !== undefined &&
+    (typeof raw.blackIronTickRoutePolicy !== 'string' ||
+      !VALID_BLACK_IRON_TICK_POLICIES.has(raw.blackIronTickRoutePolicy))
+  ) {
+    issues.push({
+      severity: 'error',
+      code: 'INVALID_ENUM',
+      message: `Unsupported blackIronTickRoutePolicy: ${String(raw.blackIronTickRoutePolicy)}`,
+      path: 'scenario.blackIronTickRoutePolicy',
+    });
+  }
+  if (
+    raw.resonanceScaleRounding !== undefined &&
+    (typeof raw.resonanceScaleRounding !== 'string' ||
+      !VALID_RESONANCE_SCALE_ROUNDING.has(raw.resonanceScaleRounding))
+  ) {
+    issues.push({
+      severity: 'error',
+      code: 'INVALID_ENUM',
+      message: `Unsupported resonanceScaleRounding: ${String(raw.resonanceScaleRounding)}`,
+      path: 'scenario.resonanceScaleRounding',
+    });
+  }
   if (raw.initialTeamResources !== undefined) {
     if (isPlainObject(raw.initialTeamResources)) {
       const count = raw.initialTeamResources['Depot10091002'];
@@ -1186,6 +1434,33 @@ export function validateScenarioStructure(
           });
         }
       }
+      if (
+        m.initialPermanentLiquid !== undefined &&
+        (typeof m.initialPermanentLiquid !== 'number' ||
+          !Number.isFinite(m.initialPermanentLiquid) ||
+          m.initialPermanentLiquid < 0)
+      ) {
+        issues.push({
+          severity: 'error',
+          code: 'OUT_OF_RANGE',
+          message: `${basePath}.initialPermanentLiquid must be a finite number >= 0`,
+          path: `${basePath}.initialPermanentLiquid`,
+        });
+      }
+      if (
+        m.initialReactorEnergy !== undefined &&
+        (typeof m.initialReactorEnergy !== 'number' ||
+          !Number.isFinite(m.initialReactorEnergy) ||
+          m.initialReactorEnergy < 0 ||
+          m.initialReactorEnergy > 100)
+      ) {
+        issues.push({
+          severity: 'error',
+          code: 'OUT_OF_RANGE',
+          message: `${basePath}.initialReactorEnergy must be a finite number in [0, 100]`,
+          path: `${basePath}.initialReactorEnergy`,
+        });
+      }
       if (m.affixIds !== undefined) {
         if (!Array.isArray(m.affixIds) || m.affixIds.length > SCENARIO_CAPACITY_LIMITS.maxAffixesPerMember) {
           issues.push({
@@ -1276,6 +1551,11 @@ export function validateScenarioStructure(
       'autoAttackStartWorldMs',
       'counterattackAttr253Bp',
       'abnormalThreshold',
+      'weakExtensionBudgetMs',
+      'staticWeakenDurationMsOverride',
+      'staggerTriggerCountOverride',
+      'stunSubRateBpOverride',
+      'bleedTypeCoeff',
     ] as const;
     for (const k of optNumFields) {
       const val = raw.enemy[k];
@@ -1287,6 +1567,55 @@ export function validateScenarioStructure(
           path: `scenario.enemy.${k}`,
         });
       }
+    }
+    if (
+      raw.enemy.stunChannelMode !== undefined &&
+      (typeof raw.enemy.stunChannelMode !== 'string' ||
+        !VALID_STUN_CHANNEL_MODES.has(raw.enemy.stunChannelMode))
+    ) {
+      issues.push({
+        severity: 'error',
+        code: 'INVALID_ENUM',
+        message: `Unsupported enemy stunChannelMode: ${String(raw.enemy.stunChannelMode)}`,
+        path: 'scenario.enemy.stunChannelMode',
+      });
+    }
+    if (
+      raw.enemy.weakExtensionBudgetMs !== undefined &&
+      typeof raw.enemy.weakExtensionBudgetMs === 'number' &&
+      raw.enemy.weakExtensionBudgetMs < 0
+    ) {
+      issues.push({
+        severity: 'error',
+        code: 'OUT_OF_RANGE',
+        message: 'scenario.enemy.weakExtensionBudgetMs must be >= 0',
+        path: 'scenario.enemy.weakExtensionBudgetMs',
+      });
+    }
+    if (
+      raw.enemy.staticWeakenDurationMsOverride !== undefined &&
+      typeof raw.enemy.staticWeakenDurationMsOverride === 'number' &&
+      raw.enemy.staticWeakenDurationMsOverride < 0
+    ) {
+      issues.push({
+        severity: 'error',
+        code: 'OUT_OF_RANGE',
+        message: 'scenario.enemy.staticWeakenDurationMsOverride must be >= 0',
+        path: 'scenario.enemy.staticWeakenDurationMsOverride',
+      });
+    }
+    if (
+      raw.enemy.staggerTriggerCountOverride !== undefined &&
+      typeof raw.enemy.staggerTriggerCountOverride === 'number' &&
+      (!Number.isInteger(raw.enemy.staggerTriggerCountOverride) ||
+        raw.enemy.staggerTriggerCountOverride < 0)
+    ) {
+      issues.push({
+        severity: 'error',
+        code: 'OUT_OF_RANGE',
+        message: 'scenario.enemy.staggerTriggerCountOverride must be a non-negative integer',
+        path: 'scenario.enemy.staggerTriggerCountOverride',
+      });
     }
     if (typeof raw.enemy.maxHp === 'number' && raw.enemy.maxHp <= 0) {
       issues.push({

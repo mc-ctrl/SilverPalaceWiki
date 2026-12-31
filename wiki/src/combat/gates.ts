@@ -31,7 +31,20 @@ export const GATE_REJECTION = {
   MoveCancelBlocked: 'GATE_MOVE_CANCEL_BLOCKED',
   UnknownCommand: 'GATE_UNKNOWN_COMMAND',
   OffFieldNotFront: 'GATE_OFF_FIELD_NOT_FRONT',
+  SwitchCooldownActive: 'SWITCH_COOLDOWN_ACTIVE',
+  UltimateLiquidInsufficient: 'GATE_ULTIMATE_LIQUID_INSUFFICIENT',
+  ReactorEnergyInsufficient: 'GATE_REACTOR_ENERGY_INSUFFICIENT',
+  DerivedStateRequired: 'GATE_DERIVED_STATE_REQUIRED',
 } as const;
+
+export const TEAM_SWITCH_COOLDOWN_MS = 400;
+export const TEAM_SWITCH_COOLDOWN_SEC = 0.4;
+export const REACTOR_MAX_ENERGY = 100;
+export const DEFAULT_PERSONAL_CHAIN_COST = 100;
+export const DEFAULT_SHARED_CHAIN_COST = 50;
+export const DEFAULT_SHARED_REACTOR_INITIAL = 50;
+/** Inclusive >= epsilon for ultimate liquid & reactor energy (strictly smaller than 0.0001). */
+export const INCLUSIVE_RESOURCE_EPSILON = 1e-9;
 
 export type GateRejectionCode = (typeof GATE_REJECTION)[keyof typeof GATE_REJECTION];
 
@@ -96,6 +109,69 @@ export function checkTeamResourceGate(
     code: GATE_REJECTION.ResourceGeFailed,
     detail: `${resType} ${currentValue} < ${required}`,
   };
+}
+
+/**
+ * Inclusive >= payability check for Ultimate PermanentLiquid and Reactor Energy (§6.2, §6.4).
+ * Explicitly does NOT inherit TeamStamina's strict-GT gate:
+ * - `cost - 0.0001` FAILS (0.0001 >> 1e-9)
+ * - exact `cost` PASSES
+ * - `> cost` PASSES
+ */
+export function checkInclusiveResourceGate(
+  resType: string,
+  required: number,
+  currentValue: number,
+  failCode: GateRejectionCode,
+): GateCheckResult {
+  if (!resType || required <= 0) {
+    return { passed: true, code: null, detail: 'no_resource_requirement' };
+  }
+  if (currentValue + INCLUSIVE_RESOURCE_EPSILON >= required) {
+    return {
+      passed: true,
+      code: null,
+      detail: `${resType} ${currentValue.toFixed(4)} >= ${required} (inclusive-GE pass)`,
+    };
+  }
+  return {
+    passed: false,
+    code: failCode,
+    detail: `${resType} ${currentValue.toFixed(4)} < ${required} (short by ${(required - currentValue).toFixed(4)})`,
+  };
+}
+
+/**
+ * TheoryCrafting §6.4 Reactor internal tier:
+ *   tier = 1 + [S > 34] + [S > 67]
+ * Exact boundaries: 34 -> Tier 1, 67 -> Tier 2, > 67 -> Tier 3.
+ */
+export function getReactorTier(totalEnergy: number): 1 | 2 | 3 {
+  if (totalEnergy > 67) return 3;
+  if (totalEnergy > 34) return 2;
+  return 1;
+}
+
+/**
+ * TheoryCrafting §6.4 proportional 7-element reactor deduction:
+ *   x' = max(0, x - C * x / S) when S > 0 and C > 0.
+ */
+export function deductReactorElementsProportionally(
+  elements: Record<string, number>,
+  totalBefore: number,
+  cost: number,
+): void {
+  if (totalBefore <= 1e-9 || cost <= 0) return;
+  const ratio = Math.min(1, cost / totalBefore);
+  for (const k of Object.keys(elements)) {
+    const prev = elements[k] ?? 0;
+    if (prev <= 0) {
+      elements[k] = 0;
+    } else {
+      const next = Math.max(0, prev - prev * ratio);
+      elements[k] = Math.abs(next) <= 1e-9 ? 0 : Math.round(next * 1e8) / 1e8;
+    }
+  }
 }
 
 export interface ProtectWindowState {
@@ -195,8 +271,15 @@ export class SkillCooldownManager {
     }
   }
 
+  hasCooldownModifier(skillId: string, skillType: string): boolean {
+    const normType = normalizeCooldownSkillKey(skillType);
+    if (this.flatMods.has(skillId) || this.rateMods.has(skillId)) return true;
+    if (normType && (this.flatMods.has(normType) || this.rateMods.has(normType))) return true;
+    return false;
+  }
+
   resolveEffectiveCooldown(skillId: string, skillType: string, baseCdSec: number): number {
-    if (!Number.isFinite(baseCdSec) || baseCdSec <= 0) return 0;
+    const safeBase = Number.isFinite(baseCdSec) && baseCdSec > 0 ? baseCdSec : 0;
     const normType = normalizeCooldownSkillKey(skillType);
     let flat = this.flatMods.get(skillId) ?? 0;
     let rate = this.rateMods.get(skillId) ?? 0;
@@ -204,7 +287,8 @@ export class SkillCooldownManager {
       flat += this.flatMods.get(normType) ?? 0;
       rate += this.rateMods.get(normType) ?? 0;
     }
-    return Math.max(0, baseCdSec * Math.max(0, 1 + rate) + flat);
+    if (safeBase <= 0 && flat <= 0) return 0;
+    return Math.max(0, safeBase * Math.max(0, 1 + rate) + flat);
   }
 
   getCooldownModifiers(): {

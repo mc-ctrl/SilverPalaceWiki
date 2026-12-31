@@ -170,23 +170,27 @@ test('P1 resource strict-GT rule: positive resource equal to threshold rejects (
 
 test('P1 cancel before hit window leaves zero residual body hits from cancelled skill', () => {
   // NA1 attack 1568 starts at F12; cancel NA1 with Ultimate (10013001, pass [[0, 138]]) at F8
+  const baseSc = muninBaseScenario([
+    {
+      id: 'na1',
+      characterId: '1001',
+      skillId: '10011011',
+      anchor: { type: 'world', timeMs: 0 },
+      contactPolicy: CONTACT_POLICY.FirstValidFrame,
+    },
+    {
+      id: 'ult_cancel',
+      characterId: '1001',
+      skillId: '10013001',
+      anchor: { type: 'relative', afterCmdId: 'na1', localFrame: 8 },
+      contactPolicy: CONTACT_POLICY.Whiff,
+    },
+  ]);
   const res = runSimulation(
-    muninBaseScenario([
-      {
-        id: 'na1',
-        characterId: '1001',
-        skillId: '10011011',
-        anchor: { type: 'world', timeMs: 0 },
-        contactPolicy: CONTACT_POLICY.FirstValidFrame,
-      },
-      {
-        id: 'ult_cancel',
-        characterId: '1001',
-        skillId: '10013001',
-        anchor: { type: 'relative', afterCmdId: 'na1', localFrame: 8 },
-        contactPolicy: CONTACT_POLICY.Whiff,
-      },
-    ]),
+    {
+      ...baseSc,
+      roster: [{ ...baseSc.roster[0]!, initialPermanentLiquid: 120 }],
+    },
     PACK,
   );
 
@@ -294,27 +298,31 @@ test('P1 Layer 5 munin_1001 customizer fires 6 rapid shots on 10014002 and stops
   );
 
   // 3. Cancelled mid-strafe at 400ms by Ultimate (10013001) -> stops firing immediately (< 6 shots)
+  const cancelBase = muninBaseScenario(
+    [
+      {
+        id: 'strafe',
+        characterId: '1001',
+        skillId: '10014002',
+        trigger: 'Hold',
+        anchor: { type: 'world', timeMs: 0 },
+        contactPolicy: CONTACT_POLICY.Whiff,
+      },
+      {
+        id: 'ult',
+        characterId: '1001',
+        skillId: '10013001',
+        anchor: { type: 'world', timeMs: 400 },
+        contactPolicy: CONTACT_POLICY.Whiff,
+      },
+    ],
+    { durationMs: 1500 },
+  );
   const cancelledRun = runSimulation(
-    muninBaseScenario(
-      [
-        {
-          id: 'strafe',
-          characterId: '1001',
-          skillId: '10014002',
-          trigger: 'Hold',
-          anchor: { type: 'world', timeMs: 0 },
-          contactPolicy: CONTACT_POLICY.Whiff,
-        },
-        {
-          id: 'ult',
-          characterId: '1001',
-          skillId: '10013001',
-          anchor: { type: 'world', timeMs: 400 },
-          contactPolicy: CONTACT_POLICY.Whiff,
-        },
-      ],
-      { durationMs: 1500 },
-    ),
+    {
+      ...cancelBase,
+      roster: [{ ...cancelBase.roster[0]!, initialPermanentLiquid: 120 }],
+    },
     PACK,
   );
   const cancelledShots = cancelledRun.events.filter(

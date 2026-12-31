@@ -97,7 +97,8 @@ test('H03 contact grants, positive-to-zero kill, lock, isolated cooldown', () =>
       commands: [first, { ...first, id: 'second', anchor: { type: 'world', timeMs: 3500 } }],
       durationMs: 5000,
     });
-    assert.equal(result.metrics.totalHits, 2);
+    // B04: Dead finite-HP target (lockOneHp=false) receives lethal hit 1 only; lockOneHp=true keeps taking hit 2
+    assert.equal(result.metrics.totalHits, lockOneHp ? 2 : 1);
     assert.equal(
       result.events.filter((e) => e.kind === 'BUFF_ACQUIRED' && e.detail?.includes('buff=730001')).length,
       lockOneHp ? 0 : 1,

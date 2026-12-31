@@ -458,6 +458,12 @@ export function sanitizeScenarioForPublicShare(scenario: CombatScenario): Combat
         ? { initialTags: m.initialTags.map(Number) }
         : {}),
       ...(m.initialSpace !== undefined ? { initialSpace: String(m.initialSpace) } : {}),
+      ...(m.initialPermanentLiquid !== undefined
+        ? { initialPermanentLiquid: Number(m.initialPermanentLiquid) }
+        : {}),
+      ...(m.initialReactorEnergy !== undefined
+        ? { initialReactorEnergy: Number(m.initialReactorEnergy) }
+        : {}),
       ...(m.affixIds && m.affixIds.length > 0 ? { affixIds: m.affixIds.map(String) } : {}),
       ...(m.disableDefaultAffixes ? { disableDefaultAffixes: true } : {}),
     };
@@ -488,6 +494,18 @@ export function sanitizeScenarioForPublicShare(scenario: CombatScenario): Combat
     ...(e.autoAttackStartWorldMs !== undefined ? { autoAttackStartWorldMs: Number(e.autoAttackStartWorldMs) } : {}),
     ...(e.counterattackAttr253Bp !== undefined ? { counterattackAttr253Bp: Number(e.counterattackAttr253Bp) } : {}),
     ...(e.abnormalThreshold !== undefined ? { abnormalThreshold: Number(e.abnormalThreshold) } : {}),
+    ...(e.enableWeakExtension !== undefined ? { enableWeakExtension: Boolean(e.enableWeakExtension) } : {}),
+    ...(e.weakExtensionBudgetMs !== undefined ? { weakExtensionBudgetMs: Number(e.weakExtensionBudgetMs) } : {}),
+    ...(e.chainStaticWeaken !== undefined ? { chainStaticWeaken: Boolean(e.chainStaticWeaken) } : {}),
+    ...(e.staticWeakenDurationMsOverride !== undefined
+      ? { staticWeakenDurationMsOverride: Number(e.staticWeakenDurationMsOverride) }
+      : {}),
+    ...(e.stunChannelMode !== undefined ? { stunChannelMode: e.stunChannelMode } : {}),
+    ...(e.staggerTriggerCountOverride !== undefined
+      ? { staggerTriggerCountOverride: Number(e.staggerTriggerCountOverride) }
+      : {}),
+    ...(e.stunSubRateBpOverride !== undefined ? { stunSubRateBpOverride: Number(e.stunSubRateBpOverride) } : {}),
+    ...(e.bleedTypeCoeff !== undefined ? { bleedTypeCoeff: Number(e.bleedTypeCoeff) } : {}),
   };
 
   const extraTargets =
@@ -498,6 +516,7 @@ export function sanitizeScenarioForPublicShare(scenario: CombatScenario): Combat
           ...(et.level !== undefined ? { level: Number(et.level) } : {}),
           ...(et.defenseOverride !== undefined ? { defenseOverride: Number(et.defenseOverride) } : {}),
           ...(et.maxHp !== undefined ? { maxHp: Number(et.maxHp) } : {}),
+          ...(et.lockOneHp !== undefined ? { lockOneHp: Boolean(et.lockOneHp) } : {}),
           ...(et.elementResOverride !== undefined ? { elementResOverride: Number(et.elementResOverride) } : {}),
           ...(et.resonanceResOverride !== undefined ? { resonanceResOverride: Number(et.resonanceResOverride) } : {}),
           ...(et.normalDmgRedOverride !== undefined ? { normalDmgRedOverride: Number(et.normalDmgRedOverride) } : {}),
@@ -506,6 +525,22 @@ export function sanitizeScenarioForPublicShare(scenario: CombatScenario): Combat
           ...(et.maxStun !== undefined ? { maxStun: Number(et.maxStun) } : {}),
           ...(et.stunTimeMs !== undefined ? { stunTimeMs: Number(et.stunTimeMs) } : {}),
           ...(et.abnormalThreshold !== undefined ? { abnormalThreshold: Number(et.abnormalThreshold) } : {}),
+          ...(et.enableWeakExtension !== undefined ? { enableWeakExtension: Boolean(et.enableWeakExtension) } : {}),
+          ...(et.weakExtensionBudgetMs !== undefined
+            ? { weakExtensionBudgetMs: Number(et.weakExtensionBudgetMs) }
+            : {}),
+          ...(et.chainStaticWeaken !== undefined ? { chainStaticWeaken: Boolean(et.chainStaticWeaken) } : {}),
+          ...(et.staticWeakenDurationMsOverride !== undefined
+            ? { staticWeakenDurationMsOverride: Number(et.staticWeakenDurationMsOverride) }
+            : {}),
+          ...(et.stunChannelMode !== undefined ? { stunChannelMode: et.stunChannelMode } : {}),
+          ...(et.staggerTriggerCountOverride !== undefined
+            ? { staggerTriggerCountOverride: Number(et.staggerTriggerCountOverride) }
+            : {}),
+          ...(et.stunSubRateBpOverride !== undefined
+            ? { stunSubRateBpOverride: Number(et.stunSubRateBpOverride) }
+            : {}),
+          ...(et.bleedTypeCoeff !== undefined ? { bleedTypeCoeff: Number(et.bleedTypeCoeff) } : {}),
         }))
       : undefined;
 
@@ -567,6 +602,7 @@ export function sanitizeScenarioForPublicShare(scenario: CombatScenario): Combat
       : undefined;
 
   const initialTeamResources = pickNumericRecord(scenario.initialTeamResources);
+  const initialSharedReactorElements = pickNumericRecord(scenario.initialSharedReactorElements);
   const reactor =
     scenario.reactor &&
     (scenario.reactor.enabled || Object.keys(scenario.reactor.equippedByCharacter ?? {}).length > 0)
@@ -592,6 +628,12 @@ export function sanitizeScenarioForPublicShare(scenario: CombatScenario): Combat
     seed: Number(scenario.seed),
     durationMs: Number(scenario.durationMs),
     ...(scenario.allowExperimentalCharacters ? { allowExperimentalCharacters: true } : {}),
+    ...(scenario.resourcePolicy !== undefined ? { resourcePolicy: scenario.resourcePolicy } : {}),
+    ...(scenario.reactorMode !== undefined ? { reactorMode: scenario.reactorMode } : {}),
+    ...(scenario.initialSharedReactorEnergy !== undefined
+      ? { initialSharedReactorEnergy: Number(scenario.initialSharedReactorEnergy) }
+      : {}),
+    ...(initialSharedReactorElements ? { initialSharedReactorElements } : {}),
     ...(initialTeamResources ? { initialTeamResources } : {}),
     ...(scenario.staminaRegenPerSec !== undefined ? { staminaRegenPerSec: Number(scenario.staminaRegenPerSec) } : {}),
     ...(scenario.maxTeamStamina !== undefined ? { maxTeamStamina: Number(scenario.maxTeamStamina) } : {}),
@@ -599,6 +641,15 @@ export function sanitizeScenarioForPublicShare(scenario: CombatScenario): Combat
     enemy,
     ...(scenario.resonanceOverflowPolicy !== undefined
       ? { resonanceOverflowPolicy: scenario.resonanceOverflowPolicy }
+      : {}),
+    ...(scenario.resourceSequenceScope !== undefined
+      ? { resourceSequenceScope: scenario.resourceSequenceScope }
+      : {}),
+    ...(scenario.blackIronTickRoutePolicy !== undefined
+      ? { blackIronTickRoutePolicy: scenario.blackIronTickRoutePolicy }
+      : {}),
+    ...(scenario.resonanceScaleRounding !== undefined
+      ? { resonanceScaleRounding: scenario.resonanceScaleRounding }
       : {}),
     ...(reactor ? { reactor } : {}),
     ...(enemyScript ? { enemyScript } : {}),
@@ -629,6 +680,14 @@ function compactRosterMember(member: RosterLoadout): Record<string, unknown> {
     delete out.passiveUnlocked;
     if (member.passiveUnlocked === false) out.pu = 0;
   }
+  if (member.initialPermanentLiquid !== undefined) {
+    delete out.initialPermanentLiquid;
+    if (member.initialPermanentLiquid !== 0) out.ipl = member.initialPermanentLiquid;
+  }
+  if (member.initialReactorEnergy !== undefined) {
+    delete out.initialReactorEnergy;
+    if (member.initialReactorEnergy !== 0) out.ire = member.initialReactorEnergy;
+  }
   return out;
 }
 
@@ -638,7 +697,9 @@ function hydrateRosterMember(raw: unknown): RosterLoadout | null {
   const hasCompactEq = 'eq' in obj && !('equipment' in obj);
   const hasCompactTn = 'tn' in obj && !('talentNodes' in obj);
   const hasCompactPu = 'pu' in obj && !('passiveUnlocked' in obj);
-  if (!hasCompactEq && !hasCompactTn && !hasCompactPu) {
+  const hasCompactIpl = 'ipl' in obj && !('initialPermanentLiquid' in obj);
+  const hasCompactIre = 'ire' in obj && !('initialReactorEnergy' in obj);
+  if (!hasCompactEq && !hasCompactTn && !hasCompactPu && !hasCompactIpl && !hasCompactIre) {
     return raw as RosterLoadout;
   }
   const rest = { ...obj };
@@ -659,11 +720,23 @@ function hydrateRosterMember(raw: unknown): RosterLoadout | null {
     passiveUnlocked = Boolean(rest.pu);
     delete rest.pu;
   }
+  let initialPermanentLiquid: number | undefined;
+  if (hasCompactIpl) {
+    initialPermanentLiquid = Number(rest.ipl);
+    delete rest.ipl;
+  }
+  let initialReactorEnergy: number | undefined;
+  if (hasCompactIre) {
+    initialReactorEnergy = Number(rest.ire);
+    delete rest.ire;
+  }
   return {
     ...(rest as unknown as RosterLoadout),
     ...(eq ? { equipment: eq } : {}),
     ...(talentNodes && talentNodes.length > 0 ? { talentNodes } : {}),
     ...(passiveUnlocked !== undefined ? { passiveUnlocked } : {}),
+    ...(initialPermanentLiquid !== undefined ? { initialPermanentLiquid } : {}),
+    ...(initialReactorEnergy !== undefined ? { initialReactorEnergy } : {}),
   };
 }
 
@@ -679,12 +752,19 @@ interface CompactShareEnvelope {
   readonly seed?: number;
   readonly dur: number;
   readonly exp?: boolean;
+  readonly rp?: CombatScenario['resourcePolicy'];
+  readonly rtm?: CombatScenario['reactorMode'];
+  readonly isre?: number;
+  readonly isrel?: CombatScenario['initialSharedReactorElements'];
   readonly itr?: CombatScenario['initialTeamResources'];
   readonly sr?: number;
   readonly ms?: number;
   readonly r: readonly Record<string, unknown>[];
   readonly e: CombatScenario['enemy'];
   readonly ro?: CombatScenario['resonanceOverflowPolicy'];
+  readonly rss?: CombatScenario['resourceSequenceScope'];
+  readonly bip?: CombatScenario['blackIronTickRoutePolicy'];
+  readonly rsr?: CombatScenario['resonanceScaleRounding'];
   readonly rx?: { readonly on: 0 | 1; readonly eq: Readonly<Record<string, readonly number[]>> };
   readonly es?: CombatScenario['enemyScript'];
   readonly et?: CombatScenario['extraTargets'];
@@ -711,6 +791,12 @@ function compactScenario(scenario: CombatScenario): CompactShareEnvelope {
   if (scenario.critPolicy) env.cp = scenario.critPolicy;
   if (scenario.seed !== 20261229) env.seed = scenario.seed;
   if (scenario.allowExperimentalCharacters) env.exp = true;
+  if (scenario.resourcePolicy && scenario.resourcePolicy !== 'strict') env.rp = scenario.resourcePolicy;
+  if (scenario.reactorMode && scenario.reactorMode !== 'personal') env.rtm = scenario.reactorMode;
+  if (scenario.initialSharedReactorEnergy !== undefined) env.isre = scenario.initialSharedReactorEnergy;
+  if (scenario.initialSharedReactorElements && Object.keys(scenario.initialSharedReactorElements).length > 0) {
+    env.isrel = scenario.initialSharedReactorElements;
+  }
   if (scenario.initialTeamResources && Object.keys(scenario.initialTeamResources).length > 0) {
     env.itr = scenario.initialTeamResources;
   }
@@ -718,6 +804,15 @@ function compactScenario(scenario: CombatScenario): CompactShareEnvelope {
   if (scenario.maxTeamStamina && scenario.maxTeamStamina !== 100) env.ms = scenario.maxTeamStamina;
   if (scenario.resonanceOverflowPolicy && scenario.resonanceOverflowPolicy !== 'trigger_owner') {
     env.ro = scenario.resonanceOverflowPolicy;
+  }
+  if (scenario.resourceSequenceScope && scenario.resourceSequenceScope !== 'per_task') {
+    env.rss = scenario.resourceSequenceScope;
+  }
+  if (scenario.blackIronTickRoutePolicy && scenario.blackIronTickRoutePolicy !== 'table_default') {
+    env.bip = scenario.blackIronTickRoutePolicy;
+  }
+  if (scenario.resonanceScaleRounding && scenario.resonanceScaleRounding !== 'round4') {
+    env.rsr = scenario.resonanceScaleRounding;
   }
   if (scenario.reactor && (scenario.reactor.enabled || Object.keys(scenario.reactor.equippedByCharacter).length > 0)) {
     env.rx = {
@@ -815,12 +910,19 @@ function hydrateEnvelope(raw: unknown): {
       seed: o.seed ?? 20261229,
       durationMs: o.dur,
       ...(o.exp ? { allowExperimentalCharacters: true } : {}),
+      ...(o.rp !== undefined ? { resourcePolicy: o.rp } : {}),
+      ...(o.rtm !== undefined ? { reactorMode: o.rtm } : {}),
+      ...(o.isre !== undefined ? { initialSharedReactorEnergy: o.isre } : {}),
+      ...(o.isrel !== undefined ? { initialSharedReactorElements: o.isrel } : {}),
       ...(o.itr !== undefined ? { initialTeamResources: o.itr } : {}),
       ...(o.sr !== undefined ? { staminaRegenPerSec: o.sr } : {}),
       ...(o.ms !== undefined ? { maxTeamStamina: o.ms } : {}),
       roster: hydratedRoster,
       enemy: o.e,
       ...(o.ro !== undefined ? { resonanceOverflowPolicy: o.ro } : {}),
+      ...(o.rss !== undefined ? { resourceSequenceScope: o.rss } : {}),
+      ...(o.bip !== undefined ? { blackIronTickRoutePolicy: o.bip } : {}),
+      ...(o.rsr !== undefined ? { resonanceScaleRounding: o.rsr } : {}),
       ...(o.rx && typeof o.rx === 'object' && !Array.isArray(o.rx)
         ? {
             reactor: {

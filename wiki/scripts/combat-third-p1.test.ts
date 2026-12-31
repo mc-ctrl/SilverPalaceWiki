@@ -31,6 +31,7 @@ import {
   COMBAT_PRESET_LIST,
   CONTACT_POLICY,
   CRIT_POLICY,
+  RESOURCE_POLICY,
   RNG_MODE,
   SIM_EVENT_KIND,
   buildCompactEventRows,
@@ -335,6 +336,7 @@ test('B03: Break Exploit (§4.5 7-step lifecycle, decay retention, cap, weak res
     stunned?: boolean;
     talentNodes?: readonly number[];
     extraRatesBp?: Readonly<Record<string, number>>;
+    resourcePolicy?: CombatScenario['resourcePolicy'];
     commands: CombatScenario['commands'];
     extraTargets?: CombatScenario['extraTargets'];
   }): CombatScenario => ({
@@ -346,6 +348,7 @@ test('B03: Break Exploit (§4.5 7-step lifecycle, decay retention, cap, weak res
     rngMode: RNG_MODE.Deterministic,
     critPolicy: CRIT_POLICY.ForcedNonCrit,
     seed: 1,
+    ...(opts.resourcePolicy ? { resourcePolicy: opts.resourcePolicy } : {}),
     roster: [
       {
         characterId: '1006',
@@ -358,6 +361,7 @@ test('B03: Break Exploit (§4.5 7-step lifecycle, decay retention, cap, weak res
         disableDefaultAffixes: true,
         panelOverrides: { ATK: 2000 },
         initialTags: [402],
+        initialPermanentLiquid: 120,
       },
     ],
     enemy: {
@@ -415,11 +419,12 @@ test('B03: Break Exploit (§4.5 7-step lifecycle, decay retention, cap, weak res
   // stunned follow-up Ult settles at 2853/1321 while advancing to 141.750%!
   const step5And6 = runSimulation(
     mkLorinScenario({
-      durationMs: 9_000,
+      durationMs: 25_000,
       maxStun: 1000,
-      stunTimeMs: 12_000,
+      stunTimeMs: 25_000,
       breakDefLoss: 1.28,
       extraRatesBp: { ATK_Pursue_BreakDEF: 250 },
+      resourcePolicy: RESOURCE_POLICY.FreeSandbox,
       commands: [
         {
           id: 'ult1',
@@ -432,7 +437,7 @@ test('B03: Break Exploit (§4.5 7-step lifecycle, decay retention, cap, weak res
           id: 'ult2',
           characterId: '1006',
           skillId: '10063001',
-          anchor: { type: 'world', timeMs: 5000 },
+          anchor: { type: 'world', timeMs: 19_000 },
           contactPolicy: CONTACT_POLICY.FirstValidFrame,
         },
       ],

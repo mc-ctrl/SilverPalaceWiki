@@ -37,6 +37,7 @@ import {
   CLOCK_MODE,
   CONTACT_POLICY,
   CRIT_POLICY,
+  RESOURCE_POLICY,
   RNG_MODE,
   buildPresetScenario,
   createCombatWorkerMessageHandler,
@@ -66,7 +67,7 @@ const PROJECT_ROOT = path.resolve(WIKI_DIR, '..');
 const COMBAT_DIR = path.join(PROJECT_ROOT, 'WikiOutput', 'combat');
 
 const EXPECTED_COMBAT_PACK_HASH =
-  '931eae1a96695b05aed992376e6846cd24263dc1ec42c03e1d31cc564d6af9c9';
+  '1a64072d10039a8b99e3835d1b539aa77b93824bdc464c75a88890c4dfed47e2';
 
 
 function loadJson<T>(filePath: string): T {
@@ -149,6 +150,7 @@ function buildStress60sScenario(): CombatScenario {
     critPolicy: CRIT_POLICY.Roll,
     seed: 20261230,
     durationMs: 60_000,
+    resourcePolicy: RESOURCE_POLICY.FreeSandbox,
     roster: [
       { characterId: '1501', level: 80, breakLevel: 6, constellation: 6, skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 }, panelOverrides: { ATK: 2500 }, initialTags: [1000] },
       { characterId: '1505', level: 80, breakLevel: 6, constellation: 6, skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 }, panelOverrides: { ATK: 2500 }, initialTags: [1000] },
@@ -658,7 +660,7 @@ test('M5b Real Multi-Core Pool (W=1/2/4): 100% bit-identity & stress60s N=1,000 
     const ms = performance.now() - start;
     assert.equal(result.workerCountUsed, width);
     assert.equal(result.summary?.iterations, 1000);
-    assert.equal(result.summary?.meanDamage, 116098.586);
+    assert.equal(result.summary?.meanDamage, 335460.953);
     return { result, ms };
   }
 

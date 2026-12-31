@@ -75,7 +75,7 @@ const PROJECT_ROOT = path.resolve(WIKI_DIR, '..');
 const COMBAT_DIR = path.join(PROJECT_ROOT, 'WikiOutput', 'combat');
 
 const EXPECTED_COMBAT_PACK_HASH =
-  '931eae1a96695b05aed992376e6846cd24263dc1ec42c03e1d31cc564d6af9c9';
+  '1a64072d10039a8b99e3835d1b539aa77b93824bdc464c75a88890c4dfed47e2';
 
 function loadJson<T>(filePath: string): T {
   return JSON.parse(readFileSync(filePath, 'utf-8')) as T;

@@ -209,6 +209,8 @@ test('M4b 1014 Feys: Tap Shot 1038 x5, Rapid Hold 1039 -> Nap 101403 Team Shield
           skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
           panelOverrides: { ATK: 2200, DEF: 1800, MAXHP: 18000 },
           initialTags: [1000],
+          initialReactorEnergy: 100,
+          initialPermanentLiquid: 100,
         },
         {
           characterId: '1001',
@@ -309,6 +311,8 @@ test('M4b 1014 Feys: BeHit Stance 1014002 Stamina Cost, C4/C5 Team Buffs & C6 Ul
           skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
           panelOverrides: { ATK: 2200, DEF: 1800, MAXHP: 18000 },
           initialTags: [1000],
+          initialReactorEnergy: 100,
+          initialPermanentLiquid: 100,
         },
         {
           characterId: '1001',
@@ -494,6 +498,7 @@ test('M4b 1504 Red Rose: Opcode 30032 C0=3 vs C1=6 SuperSelf Flowers, Natural Ex
         constellation: 6,
         skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
         panelOverrides: { ATK: 2400, DEF: 900, MAXHP: 15000 },
+        initialPermanentLiquid: 100,
       },
       {
         characterId: '1001',

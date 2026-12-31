@@ -331,6 +331,13 @@ export function AnalyticsPanel({ store, catalog }: Props) {
             <details class="csim-aux-details">
               <summary>{s.energyLiquidHeading}</summary>
               <div class="csim-aux-details__body csim-res-blended-chips">
+                {res.reactorMode === 'shared_hilbert' && res.sharedReactorEnergy !== undefined && (
+                  <span class="csim-mono csim-badge csim-badge--brass" data-testid="shared-reactor-readout">
+                    {s.sharedReactorReadoutFmt
+                      .replace('{val}', res.sharedReactorEnergy.toFixed(1))
+                      .replace('{tier}', String(res.sharedReactorTier ?? 1))}
+                  </span>
+                )}
                 {Object.entries(res.energyByActor).map(([id, energy]) => (
                   <span key={id} class="csim-mono">
                     {actorLabel(id)} · {energy.toFixed(1)} / {res.permanentLiquidByActor?.[id] ?? 0}

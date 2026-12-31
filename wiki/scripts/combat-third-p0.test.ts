@@ -497,15 +497,33 @@ test('A02: Constellation permanent attributes (Rex C2/C6 Resonance PEN & Cynthia
 
   assert.equal(rexC6.actorPanels['1503']!.resPenBp, 2300, 'Rex C6 must sum C2 (+800) + C6 (+1500) = 2300 bp');
   assert.equal(rexC6.resonance.procs[0]!.blended.resPenRatio, 0.23);
-  assert.equal(rexC6.metrics.totalPopupDamage, 6153);
+  // B06: Uniform 4-decimal resonance scale rounding (Silver 1.560525 -> 1.5605 per Guide Table 3.2) yields 6152;
+  // raw unrounded policy preserves legacy 6153.
+  assert.equal(rexC6.metrics.totalPopupDamage, 6152);
+  const rexC6Raw = runSimulation(
+    {
+      ...buildPresetScenario('m3b-rex-hounds', PACK),
+      resonanceScaleRounding: 'raw',
+      roster: [{ ...buildPresetScenario('m3b-rex-hounds', PACK).roster[0]!, constellation: 6 }],
+      enemy: { ...buildPresetScenario('m3b-rex-hounds', PACK).enemy, abnormalThreshold: 100, resonanceResOverride: 0.4 },
+    },
+    PACK,
+  );
+  assert.equal(rexC6Raw.metrics.totalPopupDamage, 6153);
   assert.equal(rexC6.actorPanels['1503']!.constellationPermanentAttrs?.length, 2);
 
   // 3. Cynthia II (1505) C1 / C2 / C3 / C4 / C5 / C6 verification
-  const runCynthia = (tier: number) => {
+  const runCynthia = (tier: number, initialPermanentLiquid?: number) => {
     const sc = buildPresetScenario('m4c-cynthia-1505', PACK);
     const mod: CombatScenario = {
       ...sc,
-      roster: [{ ...sc.roster[0]!, constellation: tier }],
+      roster: [
+        {
+          ...sc.roster[0]!,
+          constellation: tier,
+          ...(initialPermanentLiquid !== undefined ? { initialPermanentLiquid } : {}),
+        },
+      ],
     };
     const r = runSimulation(mod, PACK, { collectTrace: true });
     const pre = runSimulation(mod, PACK, buildPrecomputedSimOptions(mod, PACK));
@@ -513,36 +531,39 @@ test('A02: Constellation permanent attributes (Rex C2/C6 Resonance PEN & Cynthia
     return r;
   };
 
-  const cynC1 = runCynthia(1);
-  const cynC2 = runCynthia(2);
+  // Start from 0 permanent liquid to observe exact Bottle + NA1..NA5 charging rate (C1 100% vs C2/C6 130%)
+  const cynC1Charge = runCynthia(1, 0);
+  const cynC2Charge = runCynthia(2, 0);
+  const cynC6Charge = runCynthia(6, 0);
   const cynC3 = runCynthia(3);
   const cynC4 = runCynthia(4);
   const cynC6 = runCynthia(6);
 
-  // C1 -> C2: Liquid_AbsorbRate 100% -> 130%, permanent liquid 11.9985 -> 15.5981
-  assert.equal(cynC1.actorPanels['1505']!.liquidAbsorbBp, 10_000);
-  assert.equal(cynC1.permanentLiquidByActor?.['1505'], 11.9985);
-  assert.equal(cynC2.actorPanels['1505']!.liquidAbsorbBp, 13_000);
-  assert.equal(cynC2.permanentLiquidByActor?.['1505'], 15.5981);
+  // C1 -> C2: Liquid_AbsorbRate 100% -> 130%, permanent liquid 14.9518 -> 19.4372 (incl. B02 summon & B03 bonus 916 handoff)
+  assert.equal(cynC1Charge.actorPanels['1505']!.liquidAbsorbBp, 10_000);
+  assert.equal(cynC1Charge.permanentLiquidByActor?.['1505'], 14.9518);
+  assert.equal(cynC2Charge.actorPanels['1505']!.liquidAbsorbBp, 13_000);
+  assert.equal(cynC2Charge.permanentLiquidByActor?.['1505'], 19.4372);
 
-  // C3 -> C4: ATK_UltimateDamage_Add_Rate 0 -> 3000 bp, attack 960 tier2Mult 1.3 -> 1.6, popup 169 -> 208, total 29073 -> 29514
+  // C3 -> C4: ATK_UltimateDamage_Add_Rate 0 -> 3000 bp, attack 960 tier2Mult 1.3 -> 1.6, popup 169 -> 208, total 28595 -> 29036 (+441)
   assert.equal(cynC3.actorPanels['1505']!.ultDmgBp, 0);
-  assert.equal(cynC3.metrics.totalPopupDamage, 29073);
+  assert.equal(cynC3.metrics.totalPopupDamage, 28595);
   const hit960C3 = cynC3.damageLedger.find((d) => d.attackId === 960)!;
   assert.ok(Math.abs(hit960C3.breakdown.tier2Mult - 1.3) < 1e-6);
   assert.equal(hit960C3.breakdown.popupDamage, 169);
 
   assert.equal(cynC4.actorPanels['1505']!.ultDmgBp, 3000);
-  assert.equal(cynC4.metrics.totalPopupDamage, 29514);
+  assert.equal(cynC4.metrics.totalPopupDamage, 29036);
   const hit960C4 = cynC4.damageLedger.find((d) => d.attackId === 960)!;
   assert.ok(Math.abs(hit960C4.breakdown.tier2Mult - 1.6) < 1e-6, `Expected C4 tier2Mult=1.6, got ${hit960C4.breakdown.tier2Mult}`);
   assert.equal(hit960C4.breakdown.popupDamage, 208);
 
-  // C6 retains both C2 + C4 permanent attributes
+  // C6 retains both C2 + C4 permanent attributes (post-Ult MoonFlyer summon hands off 4.5058 liquid under B02)
   assert.equal(cynC6.actorPanels['1505']!.liquidAbsorbBp, 13_000);
   assert.equal(cynC6.actorPanels['1505']!.ultDmgBp, 3000);
-  assert.equal(cynC6.permanentLiquidByActor?.['1505'], 15.5981);
-  assert.equal(cynC6.metrics.totalPopupDamage, 31526);
+  assert.equal(cynC6Charge.permanentLiquidByActor?.['1505'], 19.4372);
+  assert.equal(cynC6.permanentLiquidByActor?.['1505'], 4.5058);
+  assert.equal(cynC6.metrics.totalPopupDamage, 29888);
 });
 
 // ── A03: Share-Link Entry Draft Protection (Stale, Corrupt, Same-Version) ────

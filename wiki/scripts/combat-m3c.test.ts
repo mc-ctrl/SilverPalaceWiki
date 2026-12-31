@@ -270,13 +270,33 @@ test('M3c Resonance Ledger: all 7 elements, BlackIron DoT shield order, Thunder 
       }
       assert.equal(overloadStrikes.length, 5, 'Thunder Overload should cap at 5 reactive procs');
     } else if (el === 'BlackIron') {
+      // B06: Default `table_default` follows raw damageinfo.json (`AbnElement_Damage` -> ResonanceInstant)
       assert.ok(
-        strikes.some((s) => s.route === DAMAGE_ROUTE.ResonanceDot && s.attackId === 4570),
-        'BlackIron must emit AbnElement_Dot (4570)',
+        strikes.some((s) => s.route === DAMAGE_ROUTE.ResonanceInstant && s.attackId === 4570),
+        'BlackIron default table_default must emit AbnElement_Damage (4570)',
       );
       assert.ok(
         strikes.some((s) => s.route === DAMAGE_ROUTE.ResonanceInstant && s.attackId === 4571),
         'BlackIron must emit instant AbnElement_Damage (4571)',
+      );
+      // Explicit opt-in `dot_override` switches 4570 to AbnElement_Dot for [Runtime-Pending] calibration
+      const mgrDot = new ResonanceLedgerManager(RESONANCE_OVERFLOW_POLICY.TriggerOwner, {
+        blackIronTickRoutePolicy: 'dot_override',
+      });
+      mgrDot.registerTarget('t1', 1000);
+      const outDot = mgrDot.injectGauge({
+        targetId: 't1',
+        element: 'BlackIron',
+        gain: 1000,
+        combatSec: 0,
+        worldSec: 0,
+        snapshot: mkSnap('1001', 2000),
+      });
+      const dotStrikes = [...outDot[0]!.immediateStrikes];
+      mgrDot.tickClock1(10.0, (st) => dotStrikes.push(st));
+      assert.ok(
+        dotStrikes.some((s) => s.route === DAMAGE_ROUTE.ResonanceDot && s.attackId === 4570),
+        'BlackIron dot_override must emit AbnElement_Dot (4570)',
       );
     } else {
       assert.ok(strikes.length >= 1, `Element ${el} must schedule at least one strike`);
@@ -467,17 +487,17 @@ test('M3c Boss Pool & Custom Dummy: lazy shard loading, Scorpion Poise Window, R
     `Expected vulnerable 3100606 poise event, got: ${poiseEvents.map((e) => `${e.skillId}:${e.detail}`).join('; ')}`,
   );
 
-  // 3. Rex Superintendent (71001) move 7100101 multi-state combo & Clash Parry stun
+  // 3. Rex Superintendent (71001) move 7100103 (hit 3686: parryStunAdd=0.5, parryBleedAdd=0.5) & Clash Parry stun
   const rexSc = buildPresetScenario('m3c-boss-rex-clash', PACK.manifest);
   const rexRes = runSimulation(rexSc, PACK);
   assert.equal(rexRes.status, 'ok');
   assert.ok(
     rexRes.enemyState.clashParryCount >= 1,
-    `Rex Superintendent 7100101 should register at least 1 clash parry (got ${rexRes.enemyState.clashParryCount})`,
+    `Rex Superintendent 7100103 should register at least 1 clash parry (got ${rexRes.enemyState.clashParryCount})`,
   );
   assert.ok(
     rexRes.enemyState.poise.currentStun > 0 || rexRes.enemyState.poise.isWeak,
-    'Clash parry on 7100101 should add parryStunAdd to boss stun gauge',
+    'Clash parry on 7100103 should add per-hit parryStunAdd to boss stun gauge',
   );
 
   // 4. Custom Dummy overrides: unstunned DR (normalDmgRedOverride) and maxStunOverride
@@ -686,6 +706,7 @@ test('M3c Reactor Catalysts Plugin: OFF=0 impact, Trauma/Hexogen/Nightlight/Jovi
         constellation: 0,
         skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
         initialTags: [1000],
+        initialReactorEnergy: 100,
       },
     ],
     reactor: {
@@ -734,6 +755,7 @@ test('M3c Reactor Catalysts Plugin: OFF=0 impact, Trauma/Hexogen/Nightlight/Jovi
         constellation: 0,
         skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
         initialTags: [1000],
+        initialReactorEnergy: 100,
       },
     ],
     reactor: {

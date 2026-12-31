@@ -222,6 +222,11 @@ export interface WorkerRunPayload {
   readonly customizerSnapshots: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly energyByActor?: Readonly<Record<string, number>>;
   readonly permanentLiquidByActor?: Readonly<Record<string, number>>;
+  readonly resourcePolicy?: CombatScenario['resourcePolicy'];
+  readonly reactorMode?: CombatScenario['reactorMode'];
+  readonly sharedReactorEnergy?: number;
+  readonly sharedReactorTier?: 1 | 2 | 3;
+  readonly sharedReactorElements?: Readonly<Record<string, number>>;
   readonly finalTeamResources: Readonly<Record<string, number>>;
   readonly mcSummary: MonteCarloSummary | null;
   /** Number of workers used to compute `mcSummary` (1 for single-worker, 2..4 for parallel pool). */
@@ -969,6 +974,11 @@ export function buildWorkerRunPayload(
     customizerSnapshots: result.customizerSnapshots,
     energyByActor: result.energyByActor,
     permanentLiquidByActor: result.permanentLiquidByActor,
+    ...(result.resourcePolicy ? { resourcePolicy: result.resourcePolicy } : {}),
+    ...(result.reactorMode ? { reactorMode: result.reactorMode } : {}),
+    ...(result.sharedReactorEnergy !== undefined ? { sharedReactorEnergy: result.sharedReactorEnergy } : {}),
+    ...(result.sharedReactorTier !== undefined ? { sharedReactorTier: result.sharedReactorTier } : {}),
+    ...(result.sharedReactorElements ? { sharedReactorElements: result.sharedReactorElements } : {}),
     finalTeamResources: result.finalTeamResources,
     mcSummary,
     ...(mcWorkerCount !== undefined ? { mcWorkerCount } : {}),

@@ -281,6 +281,7 @@ test('M4c 1501 Ashley: Quenched Transformation (10027/10028), 624/626 Summons, C
             constellation,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             initialTags: [1000],
+            initialPermanentLiquid: 120,
             panelOverrides: { ATK: 2500, MAXHP: 16_000 },
           },
         ],
@@ -376,6 +377,8 @@ test('M4c 1501 Ashley: C3 (1501301 -> 563/564/565), C4 Chain +30% ATK, C5 Team F
             constellation,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             initialTags: [1000],
+            initialPermanentLiquid: 120,
+            initialReactorEnergy: 100,
             panelOverrides: { ATK: 2500, MAXHP: 16_000 },
           },
           {
@@ -570,6 +573,7 @@ test('M4c 1505 Cynthia II: Ult C0 (5s Moon) vs C2 (8s Moon + Debuff), Skill QTE 
             constellation,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             initialTags: [1000],
+            initialPermanentLiquid: 100,
             panelOverrides: { ATK: 2500, MAXHP: 16_000 },
           },
           {

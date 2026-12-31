@@ -409,6 +409,7 @@ export function buildPresetScenario(
             skillLevels: { basic: 1, skill: 5, ult: 1, chain: 1 },
             panelOverrides: { ATK: 2000 },
             initialTags: [1000],
+            initialReactorEnergy: 100,
           },
         ],
         enemy: {
@@ -955,6 +956,7 @@ export function buildPresetScenario(
             breakLevel: 6,
             constellation: 1,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
+            initialPermanentLiquid: 100,
           },
         ],
         enemy: { enemyId: '30001', elementResOverride: 0, scenarioKey: 'default', level: 80, defenseOverride: 1000 },
@@ -993,6 +995,7 @@ export function buildPresetScenario(
             breakLevel: 6,
             constellation: 5,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
+            initialPermanentLiquid: 120,
           },
         ],
         enemy: { enemyId: '30001', elementResOverride: 0, scenarioKey: 'default', level: 80, defenseOverride: 1000 },
@@ -1068,6 +1071,7 @@ export function buildPresetScenario(
             breakLevel: 6,
             constellation: 1,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
+            initialPermanentLiquid: 100,
           },
         ],
         enemy: { enemyId: '30001', elementResOverride: 0, scenarioKey: 'default', level: 80, defenseOverride: 1000 },
@@ -1107,6 +1111,7 @@ export function buildPresetScenario(
             breakLevel: 6,
             constellation: 1,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
+            initialPermanentLiquid: 120,
           },
         ],
         enemy: { enemyId: '30001', elementResOverride: 0, scenarioKey: 'default', level: 80, defenseOverride: 1000 },
@@ -1145,6 +1150,7 @@ export function buildPresetScenario(
             breakLevel: 6,
             constellation: 1,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
+            initialPermanentLiquid: 120,
           },
         ],
         enemy: { enemyId: '30001', elementResOverride: 0, scenarioKey: 'default', level: 80, defenseOverride: 1000 },
@@ -1285,7 +1291,7 @@ export function buildPresetScenario(
           elementResOverride: 0.1,
           atkOverride: 450,
         },
-        enemyScript: [{ id: 'rex_combo', skillTagId: 7100101, startWorldMs: 0 }],
+        enemyScript: [{ id: 'rex_combo', skillTagId: 7100103, startWorldMs: 0 }],
         commands: [
           {
             id: 'gratia_parry_rex',
@@ -1375,6 +1381,7 @@ export function buildPresetScenario(
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             panelOverrides: { ATK: 2400, MAXHP: 16_000 },
             initialTags: [1000],
+            initialReactorEnergy: 100,
           },
         ],
         enemy: {
@@ -1436,6 +1443,7 @@ export function buildPresetScenario(
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             panelOverrides: { ATK: 2200 },
             initialTags: [1000],
+            initialReactorEnergy: 100,
           },
         ],
         enemy: {
@@ -1543,6 +1551,7 @@ export function buildPresetScenario(
             constellation: 3,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             panelOverrides: { ATK: 2400 },
+            initialPermanentLiquid: 100,
           },
           {
             characterId: '1001',
@@ -1605,6 +1614,8 @@ export function buildPresetScenario(
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             panelOverrides: { ATK: 2500 },
             initialTags: [1000],
+            initialPermanentLiquid: 120,
+            initialReactorEnergy: 100,
           },
           {
             characterId: '1001',
@@ -1681,6 +1692,7 @@ export function buildPresetScenario(
             constellation: 3,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             panelOverrides: { ATK: 2200, DEF: 1800, MAXHP: 18000 },
+            initialPermanentLiquid: 100,
           },
           {
             characterId: '1001',
@@ -1735,6 +1747,7 @@ export function buildPresetScenario(
             constellation: 5,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             panelOverrides: { ATK: 2400, DEF: 900, MAXHP: 15000 },
+            initialPermanentLiquid: 100,
           },
           {
             characterId: '1001',
@@ -1810,6 +1823,7 @@ export function buildPresetScenario(
             constellation: 6,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             panelOverrides: { ATK: 2600, MAXHP: 16_000 },
+            initialPermanentLiquid: 120,
           },
         ],
         enemy: {
@@ -1869,6 +1883,7 @@ export function buildPresetScenario(
             constellation: 6,
             skillLevels: { basic: 6, skill: 6, ult: 6, chain: 6 },
             panelOverrides: { ATK: 2500, MAXHP: 16_000 },
+            initialPermanentLiquid: 100,
           },
         ],
         enemy: {

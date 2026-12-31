@@ -227,8 +227,11 @@ export function formatEventKindLabel(kind: string, locale: Locale): string {
     [SIM_EVENT_KIND.EnemyHitContact]: '敌方攻击命中',
     [SIM_EVENT_KIND.EnemyCastEnd]: '敌方动作结束',
     [SIM_EVENT_KIND.EnemyWeakEnter]: '敌方破韧虚弱',
+    [SIM_EVENT_KIND.EnemyWeakPhaseChange]: '敌方虚弱阶段切换',
     [SIM_EVENT_KIND.EnemyWeakExit]: '敌方退出虚弱',
+    [SIM_EVENT_KIND.EnemyStaggerNode]: '敌方等分硬直触发',
     [SIM_EVENT_KIND.EnemyPoiseWindow]: '敌方韧性破绽窗',
+    [SIM_EVENT_KIND.TargetDied]: '目标已被击杀',
     [SIM_EVENT_KIND.SummonSpawn]: '生成召唤物',
     [SIM_EVENT_KIND.SummonTick]: '召唤物触发',
     [SIM_EVENT_KIND.SummonDespawn]: '召唤物消失',
@@ -279,8 +282,11 @@ export function formatEventKindLabel(kind: string, locale: Locale): string {
     [SIM_EVENT_KIND.EnemyHitContact]: 'Enemy Hit',
     [SIM_EVENT_KIND.EnemyCastEnd]: 'Enemy Cast End',
     [SIM_EVENT_KIND.EnemyWeakEnter]: 'Enemy Broken (Weak)',
+    [SIM_EVENT_KIND.EnemyWeakPhaseChange]: 'Weak Phase Changed',
     [SIM_EVENT_KIND.EnemyWeakExit]: 'Enemy Weak Ended',
+    [SIM_EVENT_KIND.EnemyStaggerNode]: 'Enemy Stagger Node',
     [SIM_EVENT_KIND.EnemyPoiseWindow]: 'Enemy Poise Window',
+    [SIM_EVENT_KIND.TargetDied]: 'Target Defeated',
     [SIM_EVENT_KIND.SummonSpawn]: 'Summon Spawned',
     [SIM_EVENT_KIND.SummonTick]: 'Summon Trigger',
     [SIM_EVENT_KIND.SummonDespawn]: 'Summon Ended',
@@ -572,6 +578,15 @@ export function formatEventOutcomeHuman(
   }
 
   if (ev.kind === SIM_EVENT_KIND.SwitchRejected) {
+    if (ev.reasonCode === 'SWITCH_COOLDOWN_ACTIVE') {
+      const remM = detail.match(/remainingMs=([0-9.]+)/);
+      if (remM) {
+        return zh
+          ? `全队切人冷却中（剩余 ${remM[1]} ms）`
+          : `Team switch on cooldown (${remM[1]} ms remaining)`;
+      }
+      return ctx.strings.reasons.SWITCH_COOLDOWN_ACTIVE ?? (zh ? '全队切人冷却中' : 'Team switch cooldown active');
+    }
     return ctx.strings.reasons.SWITCH_BLOCKED_UNSWITCHABLE ?? (zh ? '当前处于禁切人窗口' : 'Switch blocked');
   }
 
@@ -579,8 +594,31 @@ export function formatEventOutcomeHuman(
     return zh ? '韧性归零，进入虚弱破韧状态' : 'Poise broken — entered Weak state';
   }
 
+  if (ev.kind === SIM_EVENT_KIND.EnemyWeakPhaseChange) {
+    return zh ? '切换至静态虚弱阶段（保持破韧倍率）' : 'Transitioned to Static Weak phase (break multipliers kept)';
+  }
+
   if (ev.kind === SIM_EVENT_KIND.EnemyWeakExit) {
     return zh ? '虚弱结束，防御损耗与谐振速率重置' : 'Weak ended — break multipliers reset';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.EnemyStaggerNode) {
+    const nodeM = detail.match(/\bnode=(\d+)\/(\d+)/);
+    const deferred = /\bdeferred=true\b/.test(detail);
+    if (nodeM) {
+      return zh
+        ? `触发第 ${nodeM[1]}/${nodeM[2]} 段硬直节点${deferred ? '（霸体结束补发）' : ''}`
+        : `Triggered stagger node ${nodeM[1]}/${nodeM[2]}${deferred ? ' (flushed after Super Armor)' : ''}`;
+    }
+    return zh ? '触发敌方硬直节点' : 'Enemy stagger node triggered';
+  }
+
+  if (ev.kind === SIM_EVENT_KIND.TargetDied) {
+    const tgtM = detail.match(/\btgt=([^\s]+)/);
+    const tgtName = tgtM?.[1] ? formatTargetDisplayName(tgtM[1], ctx.catalog, ctx.locale, ctx.scenario) : '';
+    return zh
+      ? `${tgtName || '目标'}生命归零并退出结算`
+      : `${tgtName || 'Target'} defeated and excluded from further hits`;
   }
 
   if (ev.kind === SIM_EVENT_KIND.EnemyWarningStart) {
@@ -625,6 +663,37 @@ export function formatEventOutcomeHuman(
   }
 
   if (ev.kind === SIM_EVENT_KIND.ResourceConsumed) {
+    if (detail.startsWith('PermanentLiquid:')) {
+      if (detail.includes('exempt=derived_finisher')) {
+        return zh ? '绝技派生终结（免耗绝技进度）' : 'Derived finisher (0 ult charge)';
+      }
+      if (detail.includes('exempt=free_sandbox')) {
+        return zh ? '自由演算模式（豁免绝技消耗）' : 'Free sandbox (ult cost waived)';
+      }
+      const m = detail.match(/PermanentLiquid:\s*([0-9.]+)\s*->\s*([0-9.]+)/);
+      if (m) {
+        return zh
+          ? `绝技准备进度 ${Number(m[1]).toFixed(1)} → ${Number(m[2]).toFixed(1)}`
+          : `Ult Charge ${Number(m[1]).toFixed(1)} -> ${Number(m[2]).toFixed(1)}`;
+      }
+    }
+    if (detail.startsWith('ReactorEnergy(')) {
+      if (detail.includes('exempt=coaxial_free_chain')) {
+        return zh ? '免费奇袭窗口（免耗反应釜）' : 'Free chain window (0 reactor cost)';
+      }
+      if (detail.includes('exempt=free_sandbox')) {
+        return zh ? '自由演算模式（豁免奇袭消耗）' : 'Free sandbox (chain cost waived)';
+      }
+      const m = detail.match(/:\s*([0-9.]+)\s*->\s*([0-9.]+)/);
+      if (m) {
+        return zh
+          ? `反应釜能量 ${Number(m[1]).toFixed(1)} → ${Number(m[2]).toFixed(1)}`
+          : `Reactor Energy ${Number(m[1]).toFixed(1)} -> ${Number(m[2]).toFixed(1)}`;
+      }
+    }
+    if (detail.includes('waived_by_coaxial_free_window')) {
+      return zh ? '合轴窗口免重复扣耐力' : 'Coaxial window waived activation stamina';
+    }
     return zh ? '队伍/角色资源变动' : 'Team/character resource updated';
   }
 
@@ -693,6 +762,67 @@ export function formatSimulationWarningHuman(
     const text = zh
       ? `${subject}：含未完整模拟的${condStr}，实际派生段数或出伤可能随站位/蓄力时机变化。`
       : `${subject}: contains unmodeled ${condStr}; actual follow-up hits or damage may vary with spacing/input timing.`;
+    return { text, technicalDetail };
+  }
+
+  if (issue.code === 'ATTACK_ELEMENT_DATA_ANOMALY') {
+    const charM = issue.message.match(/Character\s+([^\s]+)/);
+    const skillM = issue.message.match(/skill\s+([^\s]+)/);
+    const atkM = issue.message.match(/attack\s+(\d+)/);
+    const actorName = charM?.[1]
+      ? formatActorDisplayName(charM[1], ctx.catalog, ctx.locale, ctx.scenario)
+      : '';
+    const skillName =
+      charM?.[1] && skillM?.[1]
+        ? formatSkillDisplayName(charM[1], skillM[1], ctx.catalog, ctx.locale)
+        : '';
+    const subject = [actorName, skillName].filter(Boolean).join(' · ') || (zh ? '该招式' : 'This attack');
+    const text = zh
+      ? `${subject}（攻击段 #${atkM?.[1] ?? '?'}）源表异常积蓄值存在负数坏值，本段按 0 积蓄处理且保留常规伤害，未回退改写其他动作数据。`
+      : `${subject} (hit #${atkM?.[1] ?? '?'}) has a corrupt negative source gauge value; treated as 0 gauge while keeping normal damage intact.`;
+    return { text, technicalDetail };
+  }
+
+  if (issue.code === 'SKILL_RECOVER_ENERGY_MISSING') {
+    const charM = issue.message.match(/Character\s+([^\s]+)/);
+    const skillM = issue.message.match(/skill\s+([^\s]+)/);
+    const actorName = charM?.[1]
+      ? formatActorDisplayName(charM[1], ctx.catalog, ctx.locale, ctx.scenario)
+      : '';
+    const skillName =
+      charM?.[1] && skillM?.[1]
+        ? formatSkillDisplayName(charM[1], skillM[1], ctx.catalog, ctx.locale)
+        : '';
+    const subject = [actorName, skillName].filter(Boolean).join(' · ') || (zh ? '该招式' : 'This skill');
+    const text = zh
+      ? `${subject}配置的固定能量恢复编号在源表中缺失，施放阶段未额外补发固定能量（其余命中恢复正常结算）。`
+      : `${subject} references a missing fixed-energy recovery entry in source data; cast-time fixed energy recovery skipped (hit recovery unaffected).`;
+    return { text, technicalDetail };
+  }
+
+  if (issue.code === 'ENEMY_STAT_FALLBACK_ESTIMATE') {
+    const fieldsM = issue.message.match(/\[([^\]]+)\]/);
+    const fieldsText = fieldsM?.[1] ?? '';
+    const text = zh
+      ? `当前敌方原型缺少独立基础属性表，部分字段（${fieldsText || '破韧/谐振'}）采用精英估算回退值，可在敌方设置中手动覆盖。`
+      : `Selected enemy archetype lacks a prototype base stat table; fields (${fieldsText || 'poise/resonance'}) use Elite fallback estimates and can be overridden.`;
+    return { text, technicalDetail };
+  }
+
+  if (issue.code === 'BUFF_PREREQUISITE_UNMET') {
+    const buffM = issue.message.match(/buff\s+(\d+)/);
+    const reqM = issue.message.match(/\[([^\]]+)\]/);
+    const text = zh
+      ? `目标身上的状态 #${buffM?.[1] ?? '?'} 缺少依赖前置状态（#${reqM?.[1] ?? '?'}），已按手动配置继续生效但未必可在常规实战单独触发。`
+      : `Buff #${buffM?.[1] ?? '?'} on target lacks its prerequisite state (#${reqM?.[1] ?? '?'}); applied per manual scenario setup but may not occur standalone in normal play.`;
+    return { text, technicalDetail };
+  }
+
+  if (issue.code === 'TARGET_BUFF_MODIFIER_UNSUPPORTED') {
+    const buffM = issue.message.match(/buff\s+(\d+)/);
+    const text = zh
+      ? `目标身上的状态 #${buffM?.[1] ?? '?'} 含不作用于敌方承伤公式的属性词条，该词条不会改写伤害计算。`
+      : `Buff #${buffM?.[1] ?? '?'} on target contains a modifier not consumed by enemy damage-taken settlement; it does not alter damage.`;
     return { text, technicalDetail };
   }
 
@@ -856,6 +986,7 @@ function describeSummaryField(field: string | undefined, zh: boolean): string {
     teamShieldRemaining: { zh: '剩余团队护盾', en: 'remaining team shield' },
     energyByActor: { zh: '角色能量读数', en: 'character energy' },
     permanentLiquidByActor: { zh: '绝技准备进度', en: 'ultimate charge progress' },
+    sharedReactorEnergy: { zh: '共享反应釜能量', en: 'shared reactor energy' },
     finalTeamResources: { zh: '队伍共享资源', en: 'shared team resources' },
   };
   const fl = field ? fieldLabelMap[field] : undefined;
