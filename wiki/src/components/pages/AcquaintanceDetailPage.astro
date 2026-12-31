@@ -1,4 +1,5 @@
 ---
+import { bindAffinityRules } from '../../data/affinityRuleLabels';
 import Base from '../../layouts/Base.astro';
 import ItemIcon from '../ItemIcon.astro';
 import ItemLink from '../ItemLink.astro';
@@ -10,7 +11,6 @@ import {
   elementName,
   identityName,
   identityIcon,
-  affinityRules,
   affinityGiftByItemId,
   affinityLocationById,
   affinityTerm,
@@ -275,29 +275,7 @@ const lblGiftBasic = bindBioStr((s) => s.giftBasicLabel);
 const lblGiftExtra = bindBioStr((s) => s.giftExtraLabel);
 const lblGiftTotal = bindBioStr((s) => s.giftTotalLabel);
 const lblGiftUnit = bindBioStr((s) => s.giftTrustExpUnit);
-const lblGiftRuleNonPref = bindBioStr((s) => s.giftRuleNonPreferred);
-const lblGiftRuleDaily = p.tf((l) =>
-  fmt(CHARACTER_BIO_STRINGS[l].giftRuleDailyLimit, {
-    perChar: affinityRules?.daily_gift_limit_per_char ?? 3,
-    all: affinityRules?.daily_gift_limit_all ?? 12,
-    dailyCap: affinityRules?.daily_event_cap ?? 200,
-    invite: affinityRules?.daily_invite_limit ?? 2,
-  }),
-);
-const lblGiftRuleEff = p.tf((l) =>
-  fmt(CHARACTER_BIO_STRINGS[l].giftRuleEfficiency, {
-    ret: numFmt.format(affinityRules?.return_gift_threshold ?? 2000),
-    eff: numFmt.format(affinityRules?.efficiency_threshold ?? 3500),
-    extraCnt: affinityRules?.efficiency_extra_count ?? 1,
-    rate: affinityRules?.efficiency_extra_rate_pct ?? 100,
-  }),
-);
-const lblGiftRuleMaxCalc = p.tf((l) =>
-  fmt(CHARACTER_BIO_STRINGS[l].giftRuleMaxLevelCalc, {
-    maxLv: affinityRules?.max_level ?? 10,
-    total: numFmt.format(maxCumulativeExp || 13600),
-  }),
-);
+const giftRules = bindAffinityRules(p, maxCumulativeExp || 13600);
 
 const lblStatPrefGifts = bindBioStr((s) => s.statPrefGifts);
 const lblStatMaxExp = bindBioStr((s) => s.statMaxTrustExp);
@@ -638,10 +616,7 @@ const nextNameBind = next ? p.tf((l) => characterName(next, l)) : null;
           <div class="bio-gift-rules">
             <p class="bio-gift-rules__title" {...lblGiftRulesTitle.attrs}>{lblGiftRulesTitle.text}</p>
             <ul class="bio-gift-rules__list">
-              <li {...lblGiftRuleNonPref.attrs}>{lblGiftRuleNonPref.text}</li>
-              <li {...lblGiftRuleDaily.attrs}>{lblGiftRuleDaily.text}</li>
-              <li {...lblGiftRuleEff.attrs}>{lblGiftRuleEff.text}</li>
-              <li {...lblGiftRuleMaxCalc.attrs}>{lblGiftRuleMaxCalc.text}</li>
+              {giftRules.map((rule) => <li {...rule.attrs}>{rule.text}</li>)}
             </ul>
           </div>
         </div>

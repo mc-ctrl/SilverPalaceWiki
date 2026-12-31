@@ -209,6 +209,7 @@ export interface AffinityRules {
   efficiency_extra_rate_pct: number;
   daily_event_cap: number;
   daily_invite_limit: number;
+  butler: { interval_hours: number; storage_hours: number; gain: number; max_gain: number };
 }
 
 export interface AffinityGiftDef {

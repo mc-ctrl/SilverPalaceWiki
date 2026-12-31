@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.9",
-    "generated_at": "2026-12-31T16:56:59+0800",
+    "generated_at": "2026-12-31T17:14:14+0800",
     "description": "Normalized Character data for Release wiki (shared 86-state level_growth_table, unified attribute registry, action breakthrough_steps with world-level limits, tri-state skin battle_scope, direct source-table motive_ids & guide_motive_ids, verified per-stage persona diamond art & gold/silver Roman badges, compact attack tags, interrupt/poise params & 9-kind source summary)",
     "source_files": [
       "Data/TableData/Binary/Client/c/fixedattributetable.json",
@@ -49,6 +49,8 @@
       "Data/TableData/Binary/Client/p/affinitylevel.json (P_AffinityLevel)",
       "Data/TableData/Binary/Client/c/affinitylevel.json (C_AffinityLevel)",
       "Data/TableData/Binary/Client/p/affinitygift.json (P_AffinityGift)",
+      "Data/TableData/Binary/Client/p/houseinteriorbutlertable.json (P_HouseInteriorButlerTable)",
+      "Data/TableData/Binary/Client/p/houseinteriorbutlerskilltable.json (P_HouseInteriorButlerSkillTable)",
       "Data/TableData/Binary/Client/p/affinitycommon.json (P_AffinityCommon)",
       "Data/TableData/Binary/Client/c/affinityinvitelocation.json (C_AffinityInviteLocation)",
       "Data/TableData/Binary/Client/c/affinityappointment.json (C_AffinityAppointment)",
@@ -2289,7 +2291,13 @@
     "efficiency_extra_count": 1,
     "efficiency_extra_rate_pct": 100,
     "daily_event_cap": 200,
-    "daily_invite_limit": 2
+    "daily_invite_limit": 2,
+    "butler": {
+      "interval_hours": 24.0,
+      "storage_hours": 72.0,
+      "gain": 10,
+      "max_gain": 30
+    }
   },
   "affinity_gifts": [
     {

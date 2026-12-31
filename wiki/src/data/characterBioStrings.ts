@@ -26,6 +26,8 @@ export interface CharacterBioLocalePack {
   giftRuleNonPreferred: string;
   giftRuleDailyLimit: string;
   giftRuleEfficiency: string;
+  giftRuleMood: string;
+  butlerTrust: string;
   giftRuleMaxLevelCalc: string;
   colNextExp: string;
   colCumulativeExp: string;
@@ -85,8 +87,10 @@ const ZH: CharacterBioLocalePack = {
   giftTrustExpUnit: '默契度',
   giftRulesTitle: '赠礼机制与满级参考',
   giftRuleNonPreferred: '非偏好常规礼物：5★ +200 / 4★ +100 默契度。',
-  giftRuleDailyLimit: '每日赠礼上限：单角色 {perChar} 次，全角色共享 {all} 次；日常活动每日上限 +{dailyCap}，银城漫步每日上限 {invite} 次。',
-  giftRuleEfficiency: '累计达 {ret} 触发角色回礼；达 {eff} 开启效率提升（每日额外 +{extraCnt} 次，额外次数享 {rate}% 额外增益，即 2× 默契度）。',
+  giftRuleDailyLimit: '每日基础赠礼上限：单角色 {perChar} 次，全角色共享 {all} 次；日常活动每日上限 +{dailyCap}，银城漫步每日上限 {invite} 次。',
+  giftRuleEfficiency: '累计 {ret} 点默契度可获回礼。赠礼增益的门槛为 {eff} 点，实际触发以游戏提示为准。',
+  giftRuleMood: '兴致高昂：据玩家反馈，当天给同一角色送满 {perChar} 次礼后可能触发，概率未确认。看到“今日兴致很高”提示后，该角色可额外收礼 {extraCnt} 次，额外赠礼的默契度翻倍（+{rate}%）。赠礼前请确认全队共享次数还有剩余。',
+  butlerTrust: '房产管家：担任管家的搭档每 {hours} 小时获得 {gain} 点默契度。最多暂存 {storage} 小时（{max} 点），记得及时领取。',
   giftRuleMaxLevelCalc: 'Lv.1 → Lv.{maxLv} 累计需 {total} 默契度（仅送常规偏好礼物约需 34 件 5★ 或 68 件 4★，不含效率翻倍与专属礼物）。',
   colNextExp: '升至下级',
   colCumulativeExp: '累计经验',
@@ -146,8 +150,10 @@ const EN: CharacterBioLocalePack = {
   giftTrustExpUnit: 'Trust',
   giftRulesTitle: 'Gifting Rules & Max-Level Reference',
   giftRuleNonPreferred: 'Non-favorite regular gifts: 5★ +200 / 4★ +100 Trust.',
-  giftRuleDailyLimit: 'Daily gift limits: {perChar}/character, {all} shared across all characters; daily activity cap +{dailyCap}; Silvernia Ramble {invite}/day.',
-  giftRuleEfficiency: 'Triggers Return Gift at {ret} Trust; unlocks Efficiency Boost at {eff} (+{extraCnt} extra daily gift with +{rate}% bonus, i.e. 2× Trust).',
+  giftRuleDailyLimit: 'Base daily gift limits: {perChar}/character, {all} shared across all characters; daily activity cap +{dailyCap}; Silvernia Ramble {invite}/day.',
+  giftRuleEfficiency: 'A return gift unlocks at {ret} Trust. The gifting bonus has a threshold of {eff} Trust, with no guaranteed daily activation.',
+  giftRuleMood: 'High spirits: Players report a chance after {perChar} gifts to the same character in one day. The odds are unknown. When the mood prompt appears, the character can receive {extraCnt} extra gift for double Trust (+{rate}%). You still need a gift left in the shared daily pool.',
+  butlerTrust: 'Property butler: The assigned companion earns {gain} Trust every {hours} hours. Claim it before storage fills after {storage} hours ({max} Trust).',
   giftRuleMaxLevelCalc: 'Lv.1 → Lv.{maxLv} requires {total} total Trust (34 favorite 5★ or 68 favorite 4★ gifts, excluding Efficiency Boost & exclusives).',
   colNextExp: 'To Next Lv.',
   colCumulativeExp: 'Cumulative',
@@ -206,8 +212,10 @@ const ZHTW: CharacterBioLocalePack = {
   giftTotalLabel: '合計',
   giftRulesTitle: '贈禮機制與滿級參考',
   giftRuleNonPreferred: '非偏好常規禮物：5★ +200 / 4★ +100 默契度。',
-  giftRuleDailyLimit: '每日贈禮上限：單角色 {perChar} 次，全角色共享 {all} 次；日常活動每日上限 +{dailyCap}，銀城漫步每日上限 {invite} 次。',
-  giftRuleEfficiency: '累計達 {ret} 觸發角色回禮；達 {eff} 開啟效率提升（每日額外 +{extraCnt} 次，額外次數享 {rate}% 額外增益，即 2× 默契度）。',
+  giftRuleDailyLimit: '每日基礎贈禮上限：單角色 {perChar} 次，全角色共享 {all} 次；日常活動每日上限 +{dailyCap}，銀城漫步每日上限 {invite} 次。',
+  giftRuleEfficiency: '累計 {ret} 點默契度可獲回禮。贈禮加成的門檻為 {eff} 點，實際觸發以遊戲提示為準。',
+  giftRuleMood: '興致高昂：據玩家回報，當天給同一角色送滿 {perChar} 次禮後可能觸發，機率未確認。出現興致提示後，該角色可額外收禮 {extraCnt} 次，額外贈禮的默契度翻倍（+{rate}%）。贈禮前請確認全隊共享次數還有剩餘。',
+  butlerTrust: '房產管家：擔任管家的搭檔每 {hours} 小時獲得 {gain} 點默契度。最多暫存 {storage} 小時（{max} 點），記得及時領取。',
   giftRuleMaxLevelCalc: 'Lv.1 → Lv.{maxLv} 累計需 {total} 默契度（僅送常規偏好禮物約需 34 件 5★ 或 68 件 4★，不含效率翻倍與專屬禮物）。',
   colNextExp: '升至下級',
   colCumulativeExp: '累計經驗',
@@ -266,8 +274,10 @@ const JA: CharacterBioLocalePack = {
   giftTrustExpUnit: '絆',
   giftRulesTitle: 'プレゼント仕様・最大レベル目安',
   giftRuleNonPreferred: '好み以外の通常プレゼント：★5 +200 / ★4 +100。',
-  giftRuleDailyLimit: '1日の贈呈上限：各キャラ {perChar} 回、全体共有 {all} 回／日常獲得上限 +{dailyCap}／街の散策 {invite} 回。',
-  giftRuleEfficiency: '累計 {ret} でお返し発生、{eff} で効率上昇（追加 +{extraCnt} 回、+{rate}%＝2倍獲得）。',
+  giftRuleDailyLimit: '1日の基本贈呈上限：各キャラ {perChar} 回、全体共有 {all} 回／日常獲得上限 +{dailyCap}／街の散策 {invite} 回。',
+  giftRuleEfficiency: '累計 {ret} でお返しが解放されます。贈り物ボーナスの基準値は {eff} ですが、毎日の発動は保証されません。',
+  giftRuleMood: '上機嫌：同じ日に同じキャラに {perChar} 回贈ると発動することがあるとの報告があります。確率は不明です。表示が出ると追加で {extraCnt} 回贈ることができ、その分の絆値が2倍（+{rate}%）になります。全体の残り回数も必要です。',
+  butlerTrust: '物件の執事：担当の仲間は {hours} 時間ごとに絆値を {gain} 獲得します。蓄積上限は {storage} 時間（{max} ポイント）です。',
   giftRuleMaxLevelCalc: 'Lv.1 → Lv.{maxLv} 累計 {total}（通常の好みプレゼント換算で★5 約34個／★4 約68個）。',
   colNextExp: '次のLvまで',
   colCumulativeExp: '累計経験値',
@@ -326,8 +336,10 @@ const KO: CharacterBioLocalePack = {
   giftTrustExpUnit: '유대',
   giftRulesTitle: '선물 규칙 및 만렙 참고',
   giftRuleNonPreferred: '비선호 일반 선물: 5★ +200 / 4★ +100.',
-  giftRuleDailyLimit: '일일 선물 한도: 캐릭터당 {perChar}회, 전체 공유 {all}회 / 일일 활동 +{dailyCap} / 산책 {invite}회.',
-  giftRuleEfficiency: '누적 {ret} 달성 시 답례, {eff} 달성 시 효율 상승(추가 +{extraCnt}회, +{rate}% 즉 2배 적용).',
+  giftRuleDailyLimit: '일일 기본 선물 한도: 캐릭터당 {perChar}회, 전체 공유 {all}회 / 일일 활동 +{dailyCap} / 산책 {invite}회.',
+  giftRuleEfficiency: '누적 {ret} 달성 시 답례를 받습니다. 선물 보너스 기준은 {eff}이며 매일 발동이 보장되지는 않습니다.',
+  giftRuleMood: '기분 좋음: 같은 날 한 캐릭터에게 {perChar}회 선물한 뒤 발동할 수 있다는 유저 제보가 있습니다. 확률은 미확인입니다. 알림이 뜨면 추가로 {extraCnt}회 선물할 수 있으며 해당 선물의 유대 획득량은 2배(+{rate}%)입니다. 전체 공유 횟수가 남아 있어야 합니다.',
+  butlerTrust: '부동산 집사: 집사로 배정된 동료는 {hours}시간마다 유대 {gain}점을 얻습니다. 최대 {storage}시간({max}점)까지 쌓입니다.',
   giftRuleMaxLevelCalc: 'Lv.1 → Lv.{maxLv} 총 {total} 필요 (일반 선호 선물 기준 5★ 34개 또는 4★ 68개).',
   colNextExp: '다음 레벨',
   colCumulativeExp: '누적 경험치',
