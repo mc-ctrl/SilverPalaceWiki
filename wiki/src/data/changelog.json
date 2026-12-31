@@ -3,13 +3,23 @@
   "repoUrl": "https://github.com/mc-ctrl/SilverPalaceWiki",
   "versions": [
     {
+      "version": "1.0.0.46",
+      "anchor": "v-1-0-0-46",
+      "dateFrom": "2026-12-31",
+      "dateTo": "2026-12-31",
+      "headline": {
+        "zh": "同步公测 1.0.0.46，标明晕眩时间延长机制已启用，更新摩戈技能的反应釜能量、委托步骤、高危人员点位和战斗模拟器数据。",
+        "en": "Updated to Release 1.0.0.46 with stun duration extension, revised Reactor energy for Morgane, updated commission steps and Perilous Personage locations and new combat simulator data."
+      }
+    },
+    {
       "version": "1.0.0.41",
       "anchor": "v-1-0-0-41",
       "dateFrom": "2026-12-24",
-      "dateTo": "2026-12-28",
+      "dateTo": "2026-12-31",
       "headline": {
-        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线与高危人员编成，补齐敌人基础属性、固有机制、关卡战斗数值面板与招式预警时间轴，并上线全角色攻击标签、打断力与动作抗打断时间轴。攻略新增谐振暴击计算器。",
-        "en": "Synced Release 1.0.0.41 (The Last Leaf’s Addenda pity pool, Tiers of Hardship route and Perilous Personage encounters), added enemy base stats, inherent combat traits, battle stat panels and move/warning timelines, and launched per-character attack tags, interrupt force and action poise/cancel timelines. Guides now includes a Resonance CRIT Calculator."
+        "zh": "同步公测 1.0.0.41，更新《最后一叶》附记保底池、「窃语与秘辛」路线与高危人员编成，补齐敌人基础属性、固有机制、关卡战斗数值面板与招式预警时间轴，并上线全角色攻击标签、打断力与动作抗打断时间轴。攻略新增谐振暴击计算器。 战斗排轴模拟器开放试用。",
+        "en": "Synced Release 1.0.0.41 (The Last Leaf’s Addenda pity pool, Tiers of Hardship route and Perilous Personage encounters), added enemy base stats, inherent combat traits, battle stat panels and move/warning timelines, and launched per-character attack tags, interrupt force and action poise/cancel timelines. Guides now includes a Resonance CRIT Calculator. The combat simulator is available for testing."
       }
     },
     {
@@ -74,6 +84,138 @@
     }
   ],
   "entries": [
+    {
+      "id": "2026-12-31-a6a7e2f",
+      "gameVersion": "1.0.0.46",
+      "date": "2026-12-31",
+      "type": "data",
+      "modules": [
+        "abyss",
+        "achievements",
+        "characters",
+        "city-affairs",
+        "commissions",
+        "dungeons",
+        "enemies",
+        "equipment",
+        "hotel",
+        "items",
+        "memory-vault",
+        "reactor"
+      ],
+      "title": {
+        "zh": "同步 1.0.0.46，晕眩时间延长机制已启用",
+        "en": "Release 1.0.0.46 enables stun duration extension"
+      },
+      "summary": {
+        "zh": "角色动作隐藏参数中的「虚弱延长量」更名为「晕眩时间延长」。该机制已在 1.0.0.46 更新中启用，表内仍以毫秒显示配置值。",
+        "en": "The hidden attack stat “Weakness extension” is now “Stun duration extension”. Update 1.0.0.46 enabled this mechanic. The table still shows configured values in milliseconds."
+      },
+      "highlights": [
+        {
+          "zh": "命中虚弱目标时会回补晕眩值。晕眩槽的剩余空间和本次虚弱的累计延长上限共同决定实际延长时间。",
+          "en": "Hitting a weakened target refills its stun gauge. The space left on the gauge and the total extension cap for that phase limit the actual time gained."
+        },
+        {
+          "zh": "摩戈「触碰真实」两条攻击记录的单次命中基础反应釜能量分别由 1.225 提高至 1.75、由 1.602 提高至 2.2885。",
+          "en": "The two attack records for Morgane’s Reality Revealed now grant 1.75 and 2.2885 base Reactor energy per hit, up from 1.225 and 1.602 respectively."
+        },
+        {
+          "zh": "委托「自雨中来」补入「与西多妮告别」步骤。城中动向更新高危人员巡逻范围，在丰草区莫戈街新增一处点位，总数由 16 处增至 17 处。",
+          "en": "Out of the Downpour now includes the step “Bid Sidney farewell”. City Affairs updates patrol areas and adds a Perilous Personage location on Morgue Street in Meadow, bringing the total from 16 to 17."
+        },
+        {
+          "zh": "更新角色与装备的多语言文本，同步战斗模拟器的技能和词缀配置。",
+          "en": "Updated localized character and equipment text and refreshed skill and affix data for the combat simulator."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "a6a7e2f1ef38266a186484dc3b039af219e425d5",
+          "short": "a6a7e2f",
+          "committedAt": "2026-12-31T17:00:31+08:00"
+        }
+      ],
+      "links": [
+        {
+          "href": "/characters/1507/",
+          "label": {
+            "zh": "摩戈",
+            "en": "Morgane"
+          }
+        },
+        {
+          "href": "/commissions/80801/",
+          "label": {
+            "zh": "自雨中来",
+            "en": "Out of the Downpour"
+          }
+        },
+        {
+          "href": "/city-affairs/perilous/",
+          "label": {
+            "zh": "高危人员",
+            "en": "Perilous Personage"
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-31-cc221d1",
+      "gameVersion": "1.0.0.41",
+      "date": "2026-12-31",
+      "type": "feature",
+      "modules": [],
+      "title": {
+        "zh": "战斗排轴模拟器开放试用",
+        "en": "Try the combat simulator"
+      },
+      "summary": {
+        "zh": "选择角色、配装和敌人，在时间轴上安排技能与切人，查看伤害和资源变化。",
+        "en": "Choose characters, gear and an enemy, then arrange skills and swaps on the timeline to inspect damage and resource changes."
+      },
+      "highlights": [
+        {
+          "zh": "试运行期间修正了属性天赋、养成限制和动态防御的计算，切换角色后按 400 毫秒冷却校验后续操作。",
+          "en": "The trial includes fixes for talent stats, upgrade limits and dynamic defense. The timeline checks subsequent actions against a 400 ms swap cooldown."
+        },
+        {
+          "zh": "技能释放会校验资源和冷却时间，方便定位排轴中无法执行的操作。",
+          "en": "Resource and cooldown checks help identify actions that cannot be executed as scheduled."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "cc221d1619d22eeb307511106708dfe3be770996",
+          "short": "cc221d1",
+          "committedAt": "2026-12-31T12:37:56+08:00"
+        },
+        {
+          "hash": "b71e4e149ad7c5ea9d004170956f9e9c3223e45a",
+          "short": "b71e4e1",
+          "committedAt": "2026-12-31T12:21:52+08:00"
+        },
+        {
+          "hash": "0543246dee58dde295001a52dd0a01d6cee8a95a",
+          "short": "0543246",
+          "committedAt": "2026-12-30T23:46:26+08:00"
+        },
+        {
+          "hash": "3a12c67f931a2409867f3571ab0abeb2904dc10f",
+          "short": "3a12c67",
+          "committedAt": "2026-12-30T20:42:55+08:00"
+        }
+      ],
+      "links": [
+        {
+          "href": "/tools/combat-simulator/",
+          "label": {
+            "zh": "战斗排轴模拟器",
+            "en": "Combat simulator"
+          }
+        }
+      ]
+    },
     {
       "id": "2026-12-28-d82f1cf",
       "gameVersion": "1.0.0.41",
@@ -2293,6 +2435,16 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "57179466a4983927bb16368b4c01ce66acbb08d3",
+      "short": "5717946",
+      "reason": "Combat pack test hash baselines only"
+    },
+    {
+      "hash": "ef30fa677690fd84d32e9c1b7cb5fc6dd7a2105a",
+      "short": "ef30fa6",
+      "reason": "Changelog sync and font subsets only"
+    },
     {
       "hash": "44503c28cdd5371101523bb16f77feecbcea9522",
       "short": "44503c2",
