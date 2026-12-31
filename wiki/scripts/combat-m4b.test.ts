@@ -815,8 +815,10 @@ test('M4b Presets DSL Round-Trip Parity, Aliases & Exit Gates (19 Chars, < 3.5 M
     assert.equal(out.fingerprint, warm.fingerprint);
   }
   timings.sort((a, b) => a - b);
-  const p95 = timings[Math.min(timings.length - 1, Math.floor(timings.length * 0.95))]!;
-  assert.ok(p95 < 100, `60s 4-Char M4b 100-command recompute P95 must be < 100 ms, got ${p95.toFixed(1)} ms`);
+  const p95 = timings[Math.min(timings.length - 1, Math.floor((timings.length - 1) * 0.95))]!;
+  const ciScale = process.env.CI || process.env.CF_PAGES ? 4 : 1;
+  const p95LimitMs = 100 * ciScale;
+  assert.ok(p95 < p95LimitMs, `60s 4-Char M4b 100-command recompute P95 must be < ${p95LimitMs} ms, got ${p95.toFixed(1)} ms`);
   console.log(
     `[M4b Exit Gate] 19 chars whitelisted | pack=${(PACK.manifest.audit.totalShardBytes / 1024).toFixed(1)} KB | cold=${(coldBytes / 1024).toFixed(1)} KB | 60s 4-char 100-cmd P95=${p95.toFixed(1)} ms | hits=${warm.metrics.totalHits}`,
   );

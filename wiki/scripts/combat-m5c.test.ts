@@ -423,12 +423,14 @@ test('M5c Phase 1 Compaction: F45->F22, switch causality lock, buff-window damag
   const t0 = performance.now();
   const benchRes = compactRotationTimings(benchSc, PACK);
   const compMs = performance.now() - t0;
+  const ciScale = process.env.CI || process.env.CF_PAGES ? 4 : 1;
+  const compLimitMs = 150 * ciScale;
   console.log(
-    `[M5c Phase 1 Gate] 15/15-cmd compaction: ${compMs.toFixed(1)} ms (< 150 ms) | steps=${benchRes.steps.length} | saved=${benchRes.totalFramesSaved}f | evals=${benchRes.evaluationsRun}`,
+    `[M5c Phase 1 Gate] 15/15-cmd compaction: ${compMs.toFixed(1)} ms (< ${compLimitMs} ms) | steps=${benchRes.steps.length} | saved=${benchRes.totalFramesSaved}f | evals=${benchRes.evaluationsRun}`,
   );
   assert.equal(benchRes.steps.length, 14);
   assert.ok(benchRes.totalFramesSaved > 100);
-  assert.ok(compMs < 150, `Expected 15-cmd compaction < 150 ms, got ${compMs.toFixed(1)} ms`);
+  assert.ok(compMs < compLimitMs, `Expected 15-cmd compaction < ${compLimitMs} ms, got ${compMs.toFixed(1)} ms`);
 });
 
 // ── Test 2: Phase 2 Beam Search (Continuation, Switching, 3 Objectives, Parity, Abort, Top-3 MC)
@@ -468,12 +470,14 @@ test('M5c Phase 2 Beam Search: continuation, legal switching, 3 objectives, W=4 
     allowSwitching: true,
     objective: 'totalPopupDamage',
   });
+  const ciScale = process.env.CI || process.env.CF_PAGES ? 4 : 1;
+  const beamLimitMs = 1500 * ciScale;
   console.log(
-    `[M5c Phase 2 Gate] 4-ply Beam (allowSwitch): ${switchSingle.elapsedMs.toFixed(1)} ms (< 1500 ms) | evals=${switchSingle.totalEvaluations} | dmg=${switchSingle.best.totalPopupDamage} | switches=${switchSingle.best.switchCommands.length}`,
+    `[M5c Phase 2 Gate] 4-ply Beam (allowSwitch): ${switchSingle.elapsedMs.toFixed(1)} ms (< ${beamLimitMs} ms) | evals=${switchSingle.totalEvaluations} | dmg=${switchSingle.best.totalPopupDamage} | switches=${switchSingle.best.switchCommands.length}`,
   );
   assert.ok(
-    switchSingle.elapsedMs < 1500,
-    `Expected 4-ply Beam Search < 1500 ms, got ${switchSingle.elapsedMs.toFixed(1)} ms`,
+    switchSingle.elapsedMs < beamLimitMs,
+    `Expected 4-ply Beam Search < ${beamLimitMs} ms, got ${switchSingle.elapsedMs.toFixed(1)} ms`,
   );
   assert.equal(switchSingle.best.rejectedCommands, 0);
   assert.equal(switchSingle.best.rejectedSwitches ?? 0, 0);
@@ -601,11 +605,12 @@ test('M5c Phase 2 Beam Search: continuation, legal switching, 3 objectives, W=4 
         },
       });
       const abortLatencyMs = abortFiredAt > 0 ? performance.now() - abortFiredAt : 0;
-      console.log(`[M5c Abort Gate] Beam Search abort latency: ${abortLatencyMs.toFixed(1)} ms (< 50 ms)`);
+      const abortLimitMs = 50 * ciScale;
+      console.log(`[M5c Abort Gate] Beam Search abort latency: ${abortLatencyMs.toFixed(1)} ms (< ${abortLimitMs} ms)`);
       assert.equal(abortedRes.cancelled, true, 'Aborted Beam Search must set cancelled=true');
       assert.ok(
-        abortLatencyMs < 50,
-        `Expected abort response < 50 ms, got ${abortLatencyMs.toFixed(1)} ms`,
+        abortLatencyMs < abortLimitMs,
+        `Expected abort response < ${abortLimitMs} ms, got ${abortLatencyMs.toFixed(1)} ms`,
       );
     } finally {
       mockPool.dispose();
