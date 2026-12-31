@@ -85,6 +85,57 @@
   ],
   "entries": [
     {
+      "id": "2026-12-31-69d1ea4",
+      "gameVersion": "1.0.0.46",
+      "date": "2026-12-31",
+      "type": "fix",
+      "modules": [
+        "characters",
+        "acquaintances"
+      ],
+      "title": {
+        "zh": "补充房产管家收益，修正「兴致高昂」赠礼规则",
+        "en": "Added butler Trust rewards and corrected the high spirits gifting bonus"
+      },
+      "summary": {
+        "zh": "同谋总览和 19 名同谋的个人页现已列出管家默契度收益，并说明如何识别额外赠礼机会。",
+        "en": "The Acquaintances hub and all 19 companion profiles now show how much Trust butlers earn and how to spot a bonus gift opportunity."
+      },
+      "highlights": [
+        {
+          "zh": "房产管家每 24 小时获得 10 点默契度，最多暂存 72 小时（30 点）。",
+          "en": "Property butlers earn 10 Trust every 24 hours and can store up to 30 Trust over 72 hours."
+        },
+        {
+          "zh": "出现“今日兴致很高”提示后，可额外赠礼 1 次，该次默契度翻倍。仍需留有全角色共享的赠礼次数。触发概率尚未确认。",
+          "en": "The high spirits prompt grants one extra gift worth double Trust. You still need a gift left in the shared daily pool. The trigger chance remains unconfirmed."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "69d1ea4c7ada1a7c4ee6e7ce31f0dd2c2477bb7c",
+          "short": "69d1ea4",
+          "committedAt": "2026-12-31T17:17:54+08:00"
+        }
+      ],
+      "links": [
+        {
+          "href": "/acquaintances/#rules",
+          "label": {
+            "zh": "默契度规则",
+            "en": "Trust rules"
+          }
+        },
+        {
+          "href": "/acquaintances/#gifts",
+          "label": {
+            "zh": "送礼速查",
+            "en": "Gift guide"
+          }
+        }
+      ]
+    },
+    {
       "id": "2026-12-31-a6a7e2f",
       "gameVersion": "1.0.0.46",
       "date": "2026-12-31",
@@ -2435,6 +2486,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "eb43458e8a078face2edf8b3a4680aa4544a0ddc",
+      "short": "eb43458",
+      "reason": "同步更新日志和字体子集"
+    },
     {
       "hash": "57179466a4983927bb16368b4c01ce66acbb08d3",
       "short": "5717946",
