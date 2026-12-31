@@ -114,7 +114,7 @@ test('P0 pack integrity: SHA-256 hashes, baseline counts, and golden fixtures ma
   });
   assert.equal(pack.manifest.audit.unknownOpcodes.length, 0);
   assert.equal(pack.manifest.audit.totalAffixes, 2127);
-  assert.equal(pack.manifest.audit.totalAtoms, 3606);
+  assert.equal(pack.manifest.audit.totalAtoms, 3607);
 
   // Verify Munin (1001) NA1 10011011 & special strafe params
   const munin = pack.chars['1001'];

@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.4",
-    "generated_at": "2026-12-24T17:28:13+0800",
+    "generated_at": "2026-12-31T16:57:43+0800",
     "description": "Structured Equipment data for Release wiki consumption (12 languages, 16-suit authoritative P_SubEquipmentSuitTable + official ensemble icons, sub refine + refine cost config, dual-pool addenda + recycle rate + backstory supplements, client auto-wear priority)",
     "source_files": [
       "Data/TableData/Binary/Client/p/subequipmenttable.json (P_SubEquipmentTable)",
@@ -30,7 +30,7 @@
       "WikiOutput/attribute_parse_rules.json (Attribute Registry v2.0)"
     ],
     "audit": {
-      "known_exceptions_version": "1.0.0.41",
+      "known_exceptions_version": "1.0.0.46",
       "filtered_backstory_enchant_ids": {
         "14": 145
       },
@@ -1256,9 +1256,9 @@
               "Name": {
                 "zh": "常规攻击等级",
                 "en": "Standard Attack Lv",
-                "ko": "일반적인 공격 Lv",
+                "ko": "기본 공격 Lv",
                 "zhtw": "常規攻擊等級",
-                "ja": "通常攻撃 Lv",
+                "ja": "基本攻撃 Lv",
                 "de": "Standardangriff Lv",
                 "es": "Ataque estándar Lv",
                 "fr": "Attaque standard Lv",
@@ -1686,9 +1686,9 @@
               "Name": {
                 "zh": "常规攻击等级",
                 "en": "Standard Attack Lv",
-                "ko": "일반적인 공격 Lv",
+                "ko": "기본 공격 Lv",
                 "zhtw": "常規攻擊等級",
-                "ja": "通常攻撃 Lv",
+                "ja": "基本攻撃 Lv",
                 "de": "Standardangriff Lv",
                 "es": "Ataque estándar Lv",
                 "fr": "Attaque standard Lv",
@@ -2069,9 +2069,9 @@
               "Name": {
                 "zh": "常规攻击等级",
                 "en": "Standard Attack Lv",
-                "ko": "일반적인 공격 Lv",
+                "ko": "기본 공격 Lv",
                 "zhtw": "常規攻擊等級",
-                "ja": "通常攻撃 Lv",
+                "ja": "基本攻撃 Lv",
                 "de": "Standardangriff Lv",
                 "es": "Ataque estándar Lv",
                 "fr": "Attaque standard Lv",
@@ -2405,9 +2405,9 @@
               "Name": {
                 "zh": "常规攻击等级",
                 "en": "Standard Attack Lv",
-                "ko": "일반적인 공격 Lv",
+                "ko": "기본 공격 Lv",
                 "zhtw": "常規攻擊等級",
-                "ja": "通常攻撃 Lv",
+                "ja": "基本攻撃 Lv",
                 "de": "Standardangriff Lv",
                 "es": "Ataque estándar Lv",
                 "fr": "Attaque standard Lv",
@@ -2886,9 +2886,9 @@
               "Name": {
                 "zh": "常规攻击等级",
                 "en": "Standard Attack Lv",
-                "ko": "일반적인 공격 Lv",
+                "ko": "기본 공격 Lv",
                 "zhtw": "常規攻擊等級",
-                "ja": "通常攻撃 Lv",
+                "ja": "基本攻撃 Lv",
                 "de": "Standardangriff Lv",
                 "es": "Ataque estándar Lv",
                 "fr": "Attaque standard Lv",

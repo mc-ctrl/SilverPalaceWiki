@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.2",
-    "generated_at": "2026-12-25T13:58:43+0800",
+    "generated_at": "2026-12-31T16:55:06+0800",
     "description": "Structured Enemy template data for Release wiki consumption (12 languages, Schema 1.2 shared 1-120 growth tables, inherent traits, armor & instance variants)",
     "source_files": [
       "WikiOutput/monster_templates.json (由 export_monster_templates.py 生成)",
@@ -13342,7 +13342,7 @@
         "en": "Secret Society Steward",
         "ko": "비밀 협회 집행자",
         "zhtw": "祕密協會司事",
-        "ja": "秘密結社の管理人",
+        "ja": "秘密結社の幹部",
         "de": "Verwalter der Geheimgesellschaft",
         "es": "Responsable de la Sociedad Secreta",
         "fr": "Responsable de la société secrète",

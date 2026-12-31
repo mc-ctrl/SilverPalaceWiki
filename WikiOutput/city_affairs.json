@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-24T17:27:14+0800",
+    "generated_at": "2026-12-31T16:59:14+0800",
     "source_files": [
       "Data/TableData/Binary/Client/p/intellevel.json (P_IntelLevel)",
       "Data/TableData/Binary/Client/p/intelcenterconfig.json (P_IntelCenterConfig)",
@@ -52,7 +52,7 @@
       "equestrian_quest_tracks": 2,
       "equestrian_riders": 21,
       "equestrian_track_items": 188,
-      "perilous_spots": 16,
+      "perilous_spots": 17,
       "perilous_profiles": 34,
       "perilous_barrages": 157
     }
@@ -28939,7 +28939,7 @@
             "th": "มนุษย์หมาป่า"
           },
           "icon": "/icons/Navigation/T_Navigation_Expose_Werewolves.png",
-          "spot_count": 5,
+          "spot_count": 6,
           "enemy_ids": [
             36001,
             36004,
@@ -29055,14 +29055,14 @@
         {
           "id": 1,
           "target_key": "werewolf",
-          "spline_id": 1962891085,
+          "spline_id": 183,
           "is_shuttle": false,
           "coords": [
-            118206.64,
-            13566.64,
-            32117.86
+            135329.2,
+            32649.1,
+            32087.0
           ],
-          "range": 1931.0,
+          "range": 3661.5,
           "region_id": 100001001,
           "region_names": {
             "zh": "莫戈街",
@@ -29202,14 +29202,14 @@
         {
           "id": 4,
           "target_key": "werewolf",
-          "spline_id": 1962891082,
+          "spline_id": 213,
           "is_shuttle": false,
           "coords": [
-            122951.0,
-            45031.09,
-            32281.19
+            140328.92,
+            49535.2,
+            32130.0
           ],
-          "range": 1189.0,
+          "range": 4740.4,
           "region_id": 100001001,
           "region_names": {
             "zh": "莫戈街",
@@ -29345,6 +29345,55 @@
         },
         {
           "id": 7,
+          "target_key": "werewolf",
+          "spline_id": 1962891160,
+          "is_shuttle": false,
+          "coords": [
+            89193.37,
+            50994.39,
+            33338.54
+          ],
+          "range": 3741.5,
+          "region_id": 100001001,
+          "region_names": {
+            "zh": "莫戈街",
+            "en": "Morgue Street",
+            "ko": "모르그 거리",
+            "zhtw": "莫戈街",
+            "ja": "モーグ街区",
+            "de": "Morgueviertel",
+            "es": "Calle Mortuoria",
+            "fr": "Rue Morgue",
+            "id": "Morgue Street",
+            "pt": "Rua Morgue",
+            "ru": "Морг-стрит",
+            "th": "ย่านถนน Morgue"
+          },
+          "subregion_id": 100001001003,
+          "subregion_names": {
+            "zh": "丰草区",
+            "en": "Meadow",
+            "ko": "메도우구",
+            "zhtw": "豐草區",
+            "ja": "メドーブロック",
+            "de": "Auenquartier",
+            "es": "Pradaverde",
+            "fr": "Verchamp",
+            "id": "Meadow",
+            "pt": "Prado",
+            "ru": "Мэдоу",
+            "th": "โซน Meadow"
+          },
+          "subregion_profile_ids": [
+            100100301,
+            100100302,
+            100100303,
+            100100402,
+            100200503
+          ]
+        },
+        {
+          "id": 8,
           "target_key": "waxghoul",
           "spline_id": 1962891164,
           "is_shuttle": false,
@@ -29393,16 +29442,16 @@
           ]
         },
         {
-          "id": 8,
+          "id": 9,
           "target_key": "werewolf",
-          "spline_id": 1962891091,
-          "is_shuttle": true,
+          "spline_id": 1962891080,
+          "is_shuttle": false,
           "coords": [
-            61420.68,
-            25874.33,
-            36448.59
+            40481.52,
+            26473.31,
+            38135.01
           ],
-          "range": 2476.3,
+          "range": 6860.8,
           "region_id": 100001001,
           "region_names": {
             "zh": "莫戈街",
@@ -29441,7 +29490,7 @@
           ]
         },
         {
-          "id": 9,
+          "id": 10,
           "target_key": "harpy",
           "spline_id": 397,
           "is_shuttle": true,
@@ -29489,7 +29538,7 @@
           ]
         },
         {
-          "id": 10,
+          "id": 11,
           "target_key": "werewolf",
           "spline_id": 1962891094,
           "is_shuttle": false,
@@ -29537,7 +29586,7 @@
           ]
         },
         {
-          "id": 11,
+          "id": 12,
           "target_key": "waxghoul",
           "spline_id": 1962891095,
           "is_shuttle": false,
@@ -29585,16 +29634,16 @@
           ]
         },
         {
-          "id": 12,
+          "id": 13,
           "target_key": "waxghoul",
-          "spline_id": 1962891098,
+          "spline_id": 255,
           "is_shuttle": false,
           "coords": [
-            158067.2,
-            78232.21,
-            32904.01
+            161926.12,
+            91705.35,
+            34730.91
           ],
-          "range": 8904.2,
+          "range": 3380.6,
           "region_id": 100001004,
           "region_names": {
             "zh": "白日大道",
@@ -29634,7 +29683,7 @@
           ]
         },
         {
-          "id": 13,
+          "id": 14,
           "target_key": "harpy",
           "spline_id": 1962891099,
           "is_shuttle": false,
@@ -29683,7 +29732,7 @@
           ]
         },
         {
-          "id": 14,
+          "id": 15,
           "target_key": "werewolf",
           "spline_id": 1962891100,
           "is_shuttle": true,
@@ -29731,7 +29780,7 @@
           ]
         },
         {
-          "id": 15,
+          "id": 16,
           "target_key": "waxghoul",
           "spline_id": 238,
           "is_shuttle": true,
@@ -29778,7 +29827,7 @@
           ]
         },
         {
-          "id": 16,
+          "id": 17,
           "target_key": "harpy",
           "spline_id": 399,
           "is_shuttle": true,

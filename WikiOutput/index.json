@@ -3,7 +3,7 @@
   "SkillCount": 70,
   "SkillDetailCount": 600,
   "AffixCount": 2127,
-  "AffixAtomCount": 3606,
+  "AffixAtomCount": 3607,
   "EnemyCount": 122,
   "MotiveCount": 72,
   "SubEquipmentCount": 1280,
@@ -61,7 +61,7 @@
       "source_covered_count": 21,
       "legacy_cbt_count": 17
     },
-    "generated_at": "2026-12-21T11:41:26+0800"
+    "generated_at": "2026-12-31T16:59:08+0800"
   },
   "memory_vault": {
     "file": "memory_vault.json",
@@ -94,7 +94,7 @@
         "stone": 6
       }
     },
-    "generated_at": "2026-12-21T11:41:28+0800"
+    "generated_at": "2026-12-31T16:59:10+0800"
   },
   "SparrowMailCount": 36,
   "SparrowMailFollowUpCount": 40,
@@ -120,7 +120,7 @@
     "equestrian_quest_tracks": 2,
     "equestrian_riders": 21,
     "equestrian_track_items": 188,
-    "perilous_spots": 16,
+    "perilous_spots": 17,
     "perilous_profiles": 34,
     "perilous_barrages": 157
   },

@@ -283,7 +283,7 @@ export default function CombatWorkbench({
                 : s.mcPoolFallbackBadge}
             </span>
             <span class="csim-mono csim-muted">
-              Build {loadedCatalog?.gameBuild ?? initialGameBuild ?? '1.0.0.41'} ·{' '}
+              Build {loadedCatalog?.gameBuild ?? initialGameBuild ?? '1.0.0.46'} ·{' '}
               {(loadedCatalog?.packHash ?? initialPackHash ?? '').slice(0, 10)}
             </span>
           </div>

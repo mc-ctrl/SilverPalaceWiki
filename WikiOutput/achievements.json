@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-24T17:25:51+0800",
+    "generated_at": "2026-12-31T16:58:01+0800",
     "description": "Structured Achievement data for Release wiki consumption (12 languages)",
     "source_files": [
       "Data/TableData/Binary/Client/p/achievementtable.json (P_AchievementTable)",
@@ -11676,7 +11676,7 @@
         "en": "Defeat a total of 100 Secret Society Stewards.",
         "ko": "비밀 협회 집행자를 100명 처치한다(누적).",
         "zhtw": "累積擊敗祕密協會司事100名。",
-        "ja": "秘密結社の管理人を累計100人倒す",
+        "ja": "秘密結社の幹部を累計100人倒す",
         "de": "Besiege insgesamt 100 Verwalter der Geheimgesellschaft.",
         "es": "Derrota a un total de 100 Responsables de la Sociedad Secreta.",
         "fr": "Éliminez 100 responsables de la société secrète",
@@ -13020,18 +13020,18 @@
         "th": "ชะตาที่เกี่ยวพันยุ่งเหยิง"
       },
       "contents": {
-        "zh": "累计获得19名角色。",
-        "en": "Obtain a total of 19 characters.",
-        "ko": "캐릭터를 19명 획득한다(누적).",
-        "zhtw": "累積獲得19名角色。",
-        "ja": "キャラクターを合計19人獲得する",
-        "de": "Erhalte insgesamt 19 Charaktere.",
-        "es": "Obtén un total de 19 personajes.",
-        "fr": "Obtenez 19 personnages.",
-        "id": "Mendapatkan hingga 19 karakter.",
-        "pt": "Obtenha um total de 19 de personagens.",
-        "ru": "Соберите 19 персонажей.",
-        "th": "ได้รับตัวละครสะสม 19 ตัว"
+        "zh": "累计获得18名角色。",
+        "en": "Obtain a total of 18 characters.",
+        "ko": "캐릭터를 18명 획득한다(누적).",
+        "zhtw": "累積獲得18名角色。",
+        "ja": "キャラクターを合計18人獲得する",
+        "de": "Erhalte insgesamt 18 Charaktere.",
+        "es": "Obtén un total de 18 personajes.",
+        "fr": "Obtenez 18 personnages.",
+        "id": "Mendapatkan hingga 18 karakter.",
+        "pt": "Obtenha um total de 18 de personagens.",
+        "ru": "Соберите 18 персонажей.",
+        "th": "ได้รับตัวละครสะสม 18 ตัว"
       },
       "sort": 12,
       "rarity": 2,

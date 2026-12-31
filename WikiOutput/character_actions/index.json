@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.0",
-    "generated_at": "2026-12-28T13:17:04+0800",
+    "generated_at": "2026-12-31T16:57:03+0800",
     "description": "Per-character combat action timelines, poise/anti-interrupt windows, coaxial switch windows, static cancel gates & command pairs (60 Hz config grid)",
     "source_files": [
       "Data/TableData/Binary/Client/c/damageinfo.json",
@@ -66,7 +66,7 @@
       "low_damage_sub_rate_entries": 4,
       "unresolved_command_groups": 9,
       "frame_time_delta_checks": {
-        "within_0.01": 55709
+        "within_0.01": 55705
       }
     },
     "characters": {
