@@ -6,7 +6,7 @@
       "version": "1.0.0.46",
       "anchor": "v-1-0-0-46",
       "dateFrom": "2026-12-31",
-      "dateTo": "2026-12-31",
+      "dateTo": "2027-01-01",
       "headline": {
         "zh": "同步公测 1.0.0.46，标明晕眩时间延长机制已启用，更新摩戈技能的反应釜能量、委托步骤、高危人员点位和战斗模拟器数据。",
         "en": "Updated to Release 1.0.0.46 with stun duration extension, revised Reactor energy for Morgane, updated commission steps and Perilous Personage locations and new combat simulator data."
@@ -84,6 +84,58 @@
     }
   ],
   "entries": [
+    {
+      "id": "2027-01-01-3bc45c0",
+      "gameVersion": "1.0.0.46",
+      "date": "2027-01-01",
+      "type": "fix",
+      "modules": [
+        "enemies",
+        "dungeons",
+        "abyss"
+      ],
+      "title": {
+        "zh": "修正敌人晕眩时长与攻击延长机制",
+        "en": "Corrected enemy stun duration and how attacks extend it"
+      },
+      "summary": {
+        "zh": "敌人详情页和战斗卡片现已分别列出默认虚弱时长和晕眩最大延长时间。战斗排轴模拟器按默认虚弱时长加上攻击实际延长的时间计算晕眩时长。",
+        "en": "Enemy profiles and battle cards now show the default weakened duration and maximum stun extension separately. The combat simulator adds the time actually restored by attacks to the default duration."
+      },
+      "highlights": [
+        {
+          "zh": "敌人未单独设定延长上限时，默认最多延长 1 秒。每次破韧后重新累计。",
+          "en": "Unless the enemy has a specific limit, attacks can extend a stun by up to 1 second. The limit resets with each poise break."
+        },
+        {
+          "zh": "虚弱值接近上限时，攻击只能补回部分时间。只有补回的部分计入延长上限，模拟器事件记录会显示每次延长量和累计时间。",
+          "en": "When the gauge is nearly full, only the time that fits counts toward the limit. The simulator event log shows each extension and the running total."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "3bc45c0692c563eb99f2fe85aa653cd1df86e7eb",
+          "short": "3bc45c0",
+          "committedAt": "2027-01-01T22:17:54+08:00"
+        }
+      ],
+      "links": [
+        {
+          "href": "/enemies/",
+          "label": {
+            "zh": "敌人图鉴",
+            "en": "Enemies"
+          }
+        },
+        {
+          "href": "/tools/combat-simulator/",
+          "label": {
+            "zh": "战斗排轴模拟器",
+            "en": "Combat simulator"
+          }
+        }
+      ]
+    },
     {
       "id": "2026-12-31-69d1ea4",
       "gameVersion": "1.0.0.46",
@@ -2486,6 +2538,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "2a87e554f52ef00cf841f77616eee7c2584078b9",
+      "short": "2a87e55",
+      "reason": "Changelog and font subset maintenance only"
+    },
     {
       "hash": "eb43458e8a078face2edf8b3a4680aa4544a0ddc",
       "short": "eb43458",
