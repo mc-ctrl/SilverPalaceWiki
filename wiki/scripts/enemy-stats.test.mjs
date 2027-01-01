@@ -12,6 +12,7 @@ import {
   formatResonanceResFromBp,
   formatResonanceResFromPercent,
   formatStunDurationSec,
+  formatStunExtensionSec,
   formatStunRecoverDelay,
   formatStunRecoverSpeedRate,
   groupBattleEnemyEntries,
@@ -182,6 +183,11 @@ test('极值判定、MIA 晕眩/护甲格式化与非默认固有机制徽标（
   assert.equal(isExtremeTenacity(1), false);
 
   // Stun / Armor / Pursuit formatters
+  assert.equal(formatStunExtensionSec(undefined, 'zh'), '1 s');
+  assert.equal(formatStunExtensionSec(null, 'en'), '1 s');
+  assert.equal(formatStunExtensionSec(0, 'zh'), '0 s');
+  assert.equal(formatStunExtensionSec(2500, 'de'), '2,5 s');
+  assert.equal(formatStunDurationSec(null, 'zh', 's'), '—');
   assert.equal(formatStunDurationSec(5000, 'en', 's'), '5 s');
   assert.equal(formatStunDurationSec(2500, 'de', 's'), '2,5 s');
 
@@ -379,6 +385,7 @@ test('图鉴变体切换纯状态投影：33001 处决开关开↔关同步、�
     normalResBp: 0,
     inherentMissingReason: null,
     inherentAttributeId: 33001,
+    staticWeakenDurationMs: 11000,
     stunTimeMs: 5000,
     stunRecoverTimeMs: 99999999,
     stunRecoverSpeedRateBp: 14,
@@ -392,6 +399,8 @@ test('图鉴变体切换纯状态投影：33001 处决开关开↔关同步、�
 
   // 1. 合成 33001 默认(open) -> 处决关闭变体(closed) -> 切语 de -> 切回 default(open)
   const stOpen = computeVariantViewState(baseProfile, 'zh', uiZh, elemKeys);
+  assert.equal(stOpen.weakenDurationText, '11 s');
+  assert.equal(stOpen.stunTimeText, '5 s');
   assert.equal(stOpen.showExecClosed, false);
   assert.equal(stOpen.hasUnStunDr, true);
   assert.equal(stOpen.unStunDrText, '25%');
@@ -437,6 +446,7 @@ test('图鉴变体切换纯状态投影：33001 处决开关开↔关同步、�
     isDefault: false,
     inherentAttributeId: 501,
     inherentMissingReason: 'mia_row_missing:501',
+    stunTimeMs: null,
     armorId: null,
     resistancesBp: null,
     executeSwitchStatus: 'closed',
@@ -445,7 +455,8 @@ test('图鉴变体切换纯状态投影：33001 处决开关开↔关同步、�
   assert.equal(stInhMiss.inherentMissing, true);
   assert.equal(stInhMiss.showExecClosed, false);
   assert.equal(stInhMiss.hasUnStunDr, false);
-  assert.equal(stInhMiss.stunTimeText, '—');
+  assert.equal(stInhMiss.weakenDurationText, '—');
+  assert.equal(stInhMiss.stunTimeText, '1 s');
   assert.equal(stInhMiss.pursuitText, '— / —');
   for (const k of elemKeys) {
     assert.equal(stInhMiss.resistancesByElem[k], '—');

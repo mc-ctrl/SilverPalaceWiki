@@ -16,9 +16,7 @@
  *        warning (ATTACK_ELEMENT_DATA_ANOMALY) preserving normal damage & zeroing gauge; 5-case lookup helper.
  * - B06: Unified resonance bindings & scales from core.resonance + core.attacks, uniform scale rounding
  *        ('round4' vs 'raw'), BlackIron 4570 dual policy ('table_default' vs 'dot_override') & share roundtrip.
- * - B07: Continuous Clock 1 stun drain during Weak, conservative defaults (enableWeakExtension=false,
- *        chainStaticWeaken=false), opt-in extension room cap (M - 1 - S) & budget B, stun -> static_weak
- *        phase chaining with dual-multiplier retention until final EnemyWeakExit, HitStop immunity.
+ * - B07: Single weak phase, attack extensions, refill room and per-break cap.
  * - B08: Parry break unified through commitEnemyPoiseHit (exact firstWeakWorldMs, zero NaN in MC firstBreak,
  *        ApplyStun/BeStunned/StunWeakSwitch affixes, per-hit parryStunAdd/parryBleedAdd), §4.4 dual-channel stun
  *        & additive-defender stagger, and equal-division stagger nodes (k/(N+1)) with Super Armor deferred queue
@@ -745,21 +743,51 @@ test('B06: Resonance single source of truth, uniform round4 vs raw, BlackIron 45
 });
 
 // ============================================================================
-// B07: Continuous Clock 1 Stun Drain, Weak Extension Caps & StaticWeaken Phase
+// B07: Default duration + actual attack extensions
 // ============================================================================
 
-test('B07: Continuous weak drain, conservative default, M-1-S room cap, budget B, StaticWeaken chaining & HitStop immunity', async () => {
-  // 1. Conservative default on Munin strafe break: continuous drain (756/1350 at 3100ms), weakRemainingMs=2800 (no extension!)
+test('B07: Munin strafe extends weakness by actual gauge refill until the Clock 1 exit', async () => {
   const strafe = buildPresetScenario('munin-strafe-10014002', PACK);
   const defRes = runSimulation({ ...strafe, durationMs: 3100 }, PACK, { collectTrace: true });
-  assert.equal(defRes.enemyState.poise.isWeak, true);
-  assert.equal(defRes.enemyState.poise.poisePhase, 'stun');
-  assert.equal(defRes.enemyState.poise.enableWeakExtension, false);
-  assert.equal(defRes.enemyState.poise.currentStun, 756);
-  assert.equal(defRes.enemyState.poise.weakRemainingMs, 2800);
-  assert.equal(defRes.enemyState.poise.weakExtendedTotalMs, 0);
+  const poise = defRes.enemyState.poise;
+  assert.equal(poise.poisePhase, 'stun');
+  assert.equal(poise.enableWeakExtension, true);
+  assert.equal(poise.weakExtensionBudgetMs, 5000);
+  assert.equal(poise.weakExtensionUsedMs, 1258.519);
+  assert.equal(poise.weakRemainingMs, 11000 - 2200 + poise.weakExtensionUsedMs);
+  const hits = defRes.events.filter(e => e.kind === SIM_EVENT_KIND.EnemyWeakExtend);
+  assert.deepEqual(hits.map(e => e.attackId), [1620, 1620, 1620]);
+  const full = runSimulation({ ...strafe, durationMs: 18000 }, PACK, { collectTrace: true });
+  const exit = full.events.find(e => e.kind === SIM_EVENT_KIND.EnemyWeakExit)!;
+  const duration = exit.combatMs - full.events.find(e => e.kind === SIM_EVENT_KIND.EnemyWeakEnter)!.combatMs;
+  assert.ok(Math.abs(duration - 11000 - poise.weakExtensionUsedMs) < 1000 / strafe.fps);
 
-  // 2. Opt-in enableWeakExtension=true: gauge room cap (M - 1 - S) & budget cap B=1000ms
+  // R = 0.1, so after 100 ms only 90 ms fit under M - 1.
+  const config = { ...PACK.enemies['30001']!.stunConfig!, maxStun: 1100, stunTimeMs: 500 };
+  const partial = new EnemyPoiseWeakTracker(config, true);
+  partial.tickClock1(0.1);
+  assert.equal(partial.onHit(0, 0, 0, 800).weakExtendedMs, 90);
+  assert.equal(partial.onHit(0, 0, 0, 800).weakExtendedMs, 0);
+  partial.tickClock1(1);
+  assert.equal(partial.onHit(0, 0, 0, 800).weakExtendedMs, 410);
+  assert.equal(partial.tickClock1(10.4).exitedWeak, true);
+  assert.equal(partial.onHit(1100, 0, 0, 800).enteredWeak, true);
+  assert.equal(partial.currentExtensionMs, 0);
+  partial.tickClock1(1);
+  assert.equal(partial.onHit(0, 0, 0, 800).weakExtendedMs, 500);
+  assert.equal(new EnemyPoiseWeakTracker().weakExtensionBudgetMs, 1000);
+  const dummy = runSimulation({
+    ...strafe,
+    durationMs: 3100,
+    enemy: { ...strafe.enemy, enemyId: 'custom_dummy', maxStunOverride: 1350 },
+  }, PACK, { collectTrace: false });
+  assert.equal(dummy.enemyState.poise.stunTimeMs, 1000);
+  assert.equal(dummy.enemyState.poise.weakExtensionUsedMs, 1000);
+  const zero = new EnemyPoiseWeakTracker({ ...config, stunTimeMs: 0 }, true);
+  zero.tickClock1(1);
+  assert.equal(zero.onHit(0, 0, 0, 800).weakExtendedMs, 0);
+  assert.equal(zero.tickClock1(10).exitedWeak, true);
+
   const tracker = new EnemyPoiseWeakTracker(PACK.enemies['30001']!.stunConfig, false, {
     enableWeakExtension: true,
     weakExtensionBudgetMs: 1000,
@@ -770,10 +798,8 @@ test('B07: Continuous weak drain, conservative default, M-1-S room cap, budget B
   const blockedCap = tracker.onHit(10, 10, 0, 500, 116);
   assert.equal(blockedCap.weakExtendedMs, 0);
   assert.equal(tracker.getSnapshot().weakExtendBlockedByCapCount, 1);
-  // Tick 2.0s on Clock 1 -> drains 540 (S=810, room=539, remaining=3000ms)
   tracker.tickClock1(2.0);
-  assert.equal(tracker.stunValue, 810);
-  // Request 800ms extension -> allowed within room (800*0.27 = 216 <= 539) & budget (800 <= 1000)
+  assert.equal(tracker.getSnapshot().weakRemainingMs, 9000);
   const ext1 = tracker.onHit(10, 10, 0, 800, 2116);
   assert.equal(ext1.weakExtendedMs, 800);
   // Request 500ms more -> budget remaining is 200ms -> clamped to 200ms!
@@ -784,7 +810,7 @@ test('B07: Continuous weak drain, conservative default, M-1-S room cap, budget B
   assert.equal(blockedBudget.weakExtendedMs, 0);
   assert.equal(tracker.getSnapshot().weakExtendBlockedByBudgetCount, 2);
 
-  // 3. Opt-in chainStaticWeaken=true: stun (5000ms) -> static_weak (11000ms) retains breakDefLoss until final exit
+  // Legacy chain flag must not add a second phase.
   const chainSc = makeBaseSolo(
     '1006',
     '10061011',
@@ -806,13 +832,10 @@ test('B07: Continuous weak drain, conservative default, M-1-S room cap, budget B
       },
     },
   );
-  // Mid-static_weak snapshot at 3500ms (past 2000ms stun, inside 4000ms static_weak)
-  const midStatic = runSimulation({ ...chainSc, durationMs: 3500 }, PACK, { collectTrace: true });
-  assert.equal(midStatic.enemyState.poise.isWeak, true);
-  assert.equal(midStatic.enemyState.poise.poisePhase, 'static_weak');
-  assert.ok(midStatic.events.some((e) => e.kind === SIM_EVENT_KIND.EnemyWeakPhaseChange));
-  assert.ok((midStatic.targetSummaries[0]!.finalBreakDefLoss ?? 1) > 1.0, 'breakDefLoss must persist through static_weak');
-  // After full stun (2000ms) + static_weak (4000ms) ends at ~6400ms -> resets to 1.0!
+  const mid = runSimulation({ ...chainSc, durationMs: 3500 }, PACK, { collectTrace: true });
+  assert.equal(mid.enemyState.poise.poisePhase, 'stun');
+  assert.equal(mid.enemyState.poise.chainStaticWeaken, false);
+  assert.ok((mid.targetSummaries[0]!.finalBreakDefLoss ?? 1) > 1.0);
   const postExit = runSimulation({ ...chainSc, durationMs: 8000 }, PACK, { collectTrace: true });
   assert.equal(postExit.enemyState.poise.isWeak, false);
   assert.equal(postExit.enemyState.poise.poisePhase, 'normal');

@@ -22,6 +22,7 @@ import {
   formatResistancePercent,
   formatResonanceResFromPercent,
   formatStunDurationSec,
+  formatStunExtensionSec,
   formatStunRecoverDelay,
   formatStunRecoverSpeedRate,
   isExtremeTenacity,
@@ -346,7 +347,8 @@ const iaSourceBind =
     ? p.tf((l) => attrSourceLabel(inherent.inherentAttributeSource, l))
     : null;
 
-const stunTimeBind = inherent ? p.tf((l) => formatStunDurationSec(inherent.stunTimeMs, l, 's')) : null;
+const weakenDurationBind = inherent ? p.tf((l) => formatStunDurationSec(inherent.staticWeakenDurationMs, l, 's')) : null;
+const stunTimeBind = p.tf((l) => formatStunExtensionSec(inherent?.stunTimeMs ?? enemy.StunTime, l));
 const stunDelayBind = inherent
   ? p.tf((l) =>
       formatStunRecoverDelay(inherent.stunRecoverTimeMs, l, 's', UI[l].stunRecoverDelayExtreme).text,
@@ -675,20 +677,22 @@ const execStatusBind = inherent?.executeSwitch
             )}
           </span>
         </div>
-        {inherent && (
           <div class="dun-provenance-row" data-provenance-inherent>
-            {inherent.inherentAttributeId != null && iaSourceBind && (
+            {inherent?.inherentAttributeId != null && iaSourceBind && (
               <span>
                 IA #{inherent.inherentAttributeId} (<span {...iaSourceBind.attrs}>{iaSourceBind.text}</span>)
               </span>
             )}
-            {stunTimeBind && (
+            {weakenDurationBind && (
               <span>
-                <span data-i18n="stunTimeLabel">{ui.stunTimeLabel}</span>: <span {...stunTimeBind.attrs}>{stunTimeBind.text}</span>
+                <span data-i18n="defaultWeakenDurationLabel">{ui.defaultWeakenDurationLabel}</span>: <span {...weakenDurationBind.attrs}>{weakenDurationBind.text}</span>
               </span>
             )}
+            <span>
+              <span data-i18n="stunTimeLabel">{ui.stunTimeLabel}</span>: <span {...stunTimeBind.attrs}>{stunTimeBind.text}</span>
+            </span>
             {stunDelayBind && (
-              <span title={inherent.stunRecoverTimeMs != null ? `${inherent.stunRecoverTimeMs} ms` : undefined}>
+              <span title={inherent?.stunRecoverTimeMs != null ? `${inherent.stunRecoverTimeMs} ms` : undefined}>
                 <span data-i18n="stunRecoverTimeLabel">{ui.stunRecoverTimeLabel}</span>: <span {...stunDelayBind.attrs}>{stunDelayBind.text}</span>
               </span>
             )}
@@ -724,7 +728,6 @@ const execStatusBind = inherent?.executeSwitch
             )}
             {normalResNoteBind && <span {...normalResNoteBind.attrs}>{normalResNoteBind.text}</span>}
           </div>
-        )}
       </div>
     </details>
 

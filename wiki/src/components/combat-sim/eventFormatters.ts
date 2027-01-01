@@ -227,7 +227,7 @@ export function formatEventKindLabel(kind: string, locale: Locale): string {
     [SIM_EVENT_KIND.EnemyHitContact]: '敌方攻击命中',
     [SIM_EVENT_KIND.EnemyCastEnd]: '敌方动作结束',
     [SIM_EVENT_KIND.EnemyWeakEnter]: '敌方破韧虚弱',
-    [SIM_EVENT_KIND.EnemyWeakPhaseChange]: '敌方虚弱阶段切换',
+    [SIM_EVENT_KIND.EnemyWeakExtend]: '晕眩延长',
     [SIM_EVENT_KIND.EnemyWeakExit]: '敌方退出虚弱',
     [SIM_EVENT_KIND.EnemyStaggerNode]: '敌方等分硬直触发',
     [SIM_EVENT_KIND.EnemyPoiseWindow]: '敌方韧性破绽窗',
@@ -282,7 +282,7 @@ export function formatEventKindLabel(kind: string, locale: Locale): string {
     [SIM_EVENT_KIND.EnemyHitContact]: 'Enemy Hit',
     [SIM_EVENT_KIND.EnemyCastEnd]: 'Enemy Cast End',
     [SIM_EVENT_KIND.EnemyWeakEnter]: 'Enemy Broken (Weak)',
-    [SIM_EVENT_KIND.EnemyWeakPhaseChange]: 'Weak Phase Changed',
+    [SIM_EVENT_KIND.EnemyWeakExtend]: 'Stun Extended',
     [SIM_EVENT_KIND.EnemyWeakExit]: 'Enemy Weak Ended',
     [SIM_EVENT_KIND.EnemyStaggerNode]: 'Enemy Stagger Node',
     [SIM_EVENT_KIND.EnemyPoiseWindow]: 'Enemy Poise Window',
@@ -591,11 +591,20 @@ export function formatEventOutcomeHuman(
   }
 
   if (ev.kind === SIM_EVENT_KIND.EnemyWeakEnter) {
-    return zh ? '韧性归零，进入虚弱破韧状态' : 'Poise broken — entered Weak state';
+    const base = detail.match(/weakMs=([0-9.]+)/)?.[1];
+    const cap = detail.match(/capMs=([0-9.]+)/)?.[1];
+    if (base && cap) return zh
+      ? `破韧，默认虚弱时长 ${base} ms，晕眩最大延长时间 ${cap} ms`
+      : `Poise broken · Default weakened duration ${base} ms · Maximum stun extension ${cap} ms`;
+    return zh ? '破韧，进入虚弱状态' : 'Poise broken — entered Weak state';
   }
 
-  if (ev.kind === SIM_EVENT_KIND.EnemyWeakPhaseChange) {
-    return zh ? '切换至静态虚弱阶段（保持破韧倍率）' : 'Transitioned to Static Weak phase (break multipliers kept)';
+  if (ev.kind === SIM_EVENT_KIND.EnemyWeakExtend) {
+    const match = detail.match(/extendedMs=([0-9.]+) usedMs=([0-9.]+) capMs=([0-9.]+)/);
+    if (!match) return detail;
+    return zh
+      ? `本次晕眩延长 ${Number(match[1])} ms，累计 ${Number(match[2])} / ${match[3]} ms`
+      : `Stun extended by ${Number(match[1])} ms · Total ${Number(match[2])} / ${match[3]} ms`;
   }
 
   if (ev.kind === SIM_EVENT_KIND.EnemyWeakExit) {

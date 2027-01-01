@@ -238,16 +238,18 @@ export class MonsterCounterattackTracker {
 
 // ── 2. Enemy Poise & Weak State Tracker (Clock 1: SPSpecialAction_Weak 0x9C06F38) ──
 
-export type EnemyPoisePhase = 'normal' | 'stun' | 'static_weak';
+export const DEFAULT_STUN_EXTENSION_MS = 1000;
+
+export type EnemyPoisePhase = 'normal' | 'stun';
 
 export interface EnemyPoiseTrackerOptions {
-  /** B07: SP.GameFramework.EnableWeakStunAccumulation toggle (conservative default false). */
+  /** Attacks extend weakness by default. Set false for comparison runs. */
   readonly enableWeakExtension?: boolean;
-  /** B07: Weak extension budget cap in ms when enabled (default 1000 per 0x9C065AC). */
+  /** Optional lower per-break cap in ms, bounded by StunTime. */
   readonly weakExtensionBudgetMs?: number;
-  /** B07: Chain StaticWeaken phase after Stun phase expires (conservative default false). */
+  /** Legacy share field, ignored by the simulator. StaticWeakenDuration is the base duration of a single phase. */
   readonly chainStaticWeaken?: boolean;
-  /** B07: Optional override for StaticWeaken duration (ms). */
+  /** Override the default weakened duration in ms. */
   readonly staticWeakenDurationMsOverride?: number;
   /** B08: Accepted stun channels per Guide §4.4 (default 'both'). */
   readonly stunChannelMode?: StunChannelMode;
@@ -329,7 +331,6 @@ export interface EnemyPoiseHitResult {
 
 export interface EnemyPoiseTickResult {
   readonly exitedWeak: boolean;
-  readonly phaseChangedTo?: 'static_weak';
 }
 
 export interface EnemyPoiseSnapshot {
@@ -363,10 +364,6 @@ export interface EnemyPoiseSnapshot {
 
 const NO_WEAK_EXIT: EnemyPoiseTickResult = Object.freeze({ exitedWeak: false });
 const WEAK_EXITED: EnemyPoiseTickResult = Object.freeze({ exitedWeak: true });
-const PHASE_TO_STATIC_WEAK: EnemyPoiseTickResult = Object.freeze({
-  exitedWeak: false,
-  phaseChangedTo: 'static_weak',
-});
 
 export class EnemyPoiseWeakTracker {
   readonly maxStun: number;
@@ -408,10 +405,10 @@ export class EnemyPoiseWeakTracker {
   ) {
     this.maxStun = Math.max(0, config?.maxStun ?? 0);
     this.recovery = config;
-    this.stunTimeMs = Math.max(0, config?.stunTimeMs ?? 5000);
+    this.stunTimeMs = Math.max(0, config?.stunTimeMs ?? DEFAULT_STUN_EXTENSION_MS);
     this.staticWeakenDurationMs = Math.max(
       0,
-      options?.staticWeakenDurationMsOverride ?? config?.staticWeakenDurationMs ?? 0,
+      options?.staticWeakenDurationMsOverride ?? config?.staticWeakenDurationMs ?? 11000,
     );
     this.staggerMax = Math.max(0, config?.staggerMax ?? 999_999_999);
     this.staggerTriggerCount = Math.max(
@@ -419,27 +416,21 @@ export class EnemyPoiseWeakTracker {
       Math.trunc(options?.staggerTriggerCountOverride ?? config?.staggerTriggerCount ?? 0),
     );
     this.stunChannelMode = options?.stunChannelMode ?? config?.stunChannelMode ?? 'both';
-    this.enableWeakExtension = Boolean(options?.enableWeakExtension);
-    this.weakExtensionBudgetMs = Math.max(0, options?.weakExtensionBudgetMs ?? 1000);
-    this.chainStaticWeaken = Boolean(options?.chainStaticWeaken);
-    if (initiallyStunned) {
-      this.enterWeakPhase('stun');
+    this.enableWeakExtension = options?.enableWeakExtension ?? true;
+    this.weakExtensionBudgetMs = Math.max(0, Math.min(this.stunTimeMs, options?.weakExtensionBudgetMs ?? this.stunTimeMs));
+    this.chainStaticWeaken = false;
+    if (initiallyStunned && this.staticWeakenDurationMs > 0) {
+      this.enterWeakPhase();
     }
   }
 
-  private enterWeakPhase(phase: 'stun' | 'static_weak'): void {
+  private enterWeakPhase(): void {
     this.isWeak = true;
-    this.poisePhase = phase;
+    this.poisePhase = 'stun';
     this.weakExtensionUsedMs = 0;
     this.currentStun = this.maxStun;
-    const durMs = phase === 'static_weak' ? this.staticWeakenDurationMs : this.stunTimeMs;
-    if (durMs > 0) {
-      this.weakRemainingMs = durMs;
-      this.weakDecayPerMs = this.maxStun > 0 ? this.maxStun / durMs : 0;
-    } else {
-      this.weakRemainingMs = Number.POSITIVE_INFINITY;
-      this.weakDecayPerMs = 0;
-    }
+    this.weakRemainingMs = this.staticWeakenDurationMs;
+    this.weakDecayPerMs = this.maxStun / this.staticWeakenDurationMs;
     this.pendingStaggerNodes.length = 0;
   }
 
@@ -481,8 +472,8 @@ export class EnemyPoiseWeakTracker {
     this.pendingStaggerNodes.length = 0;
     this.triggeredStaggerNodes = 0;
     this.deferredStaggerTriggers = 0;
-    if (initiallyStunned) {
-      this.enterWeakPhase('stun');
+    if (initiallyStunned && this.staticWeakenDurationMs > 0) {
+      this.enterWeakPhase();
     }
   }
 
@@ -492,6 +483,10 @@ export class EnemyPoiseWeakTracker {
 
   get phase(): EnemyPoisePhase {
     return this.poisePhase;
+  }
+
+  get currentExtensionMs(): number {
+    return this.weakExtensionUsedMs;
   }
 
   get stunValue(): number {
@@ -607,26 +602,16 @@ export class EnemyPoiseWeakTracker {
           this.weakExtendBlockedByBudgetCount += 1;
           return false;
         }
-        const room = this.maxStun - 1 - this.currentStun;
-        if (room <= 1e-9) {
+        const roomMs = (this.maxStun - 1 - this.currentStun) / this.weakDecayPerMs;
+        const actualExtendMs = Math.max(0, Math.min(weakIncreaseMs, remainingBudget, roomMs));
+        if (roomMs < Math.min(weakIncreaseMs, remainingBudget)) {
           this.weakExtendBlockedByCapCount += 1;
-          return false;
         }
-        const requestedMs = Math.min(weakIncreaseMs, remainingBudget);
-        const requestedStun = requestedMs * this.weakDecayPerMs;
-        const refillStun = Math.min(requestedStun, room);
-        if (refillStun <= 1e-9) {
-          this.weakExtendBlockedByCapCount += 1;
-          return false;
-        }
-        const actualExtendMs = refillStun / this.weakDecayPerMs;
-        this.currentStun = Math.min(this.maxStun, this.currentStun + refillStun);
+        if (actualExtendMs <= 0) return false;
+        this.currentStun = Math.min(this.maxStun - 1, this.currentStun + actualExtendMs * this.weakDecayPerMs);
         this.weakExtensionUsedMs += actualExtendMs;
         this.weakExtendedTotalMs += actualExtendMs;
-        this.weakRemainingMs = this.currentStun / this.weakDecayPerMs;
-        if (requestedStun > room + 1e-9) {
-          this.weakExtendBlockedByCapCount += 1;
-        }
+        this.weakRemainingMs += actualExtendMs;
         if (this.weakExtensionBudgetMs - this.weakExtensionUsedMs <= 1e-9) {
           this.weakExtendBlockedByBudgetCount += 1;
         }
@@ -645,14 +630,14 @@ export class EnemyPoiseWeakTracker {
       isStunLocked: false,
     });
     const totalStunAdd = stunCalc.totalAdd;
-    if (this.maxStun <= 0 || totalStunAdd <= 0) {
+    if (this.staticWeakenDurationMs <= 0 || this.maxStun <= 0 || totalStunAdd <= 0) {
       return false;
     }
     this.totalStunAdded += totalStunAdd;
     this.currentStun = Math.min(this.maxStun, this.currentStun + totalStunAdd);
 
     if (this.currentStun >= this.maxStun - 1e-6) {
-      this.enterWeakPhase('stun');
+      this.enterWeakPhase();
       this.weakEnterCount += 1;
       if (this.firstWeakWorldMs === null && worldMs !== undefined) {
         this.firstWeakWorldMs = worldMs;
@@ -695,14 +680,6 @@ export class EnemyPoiseWeakTracker {
       this.currentStun = Math.max(0, this.currentStun - this.weakDecayPerMs * elapsedMs);
     }
     if (this.weakRemainingMs <= 1e-5) {
-      if (
-        this.poisePhase === 'stun' &&
-        this.chainStaticWeaken &&
-        this.staticWeakenDurationMs > 0
-      ) {
-        this.enterWeakPhase('static_weak');
-        return PHASE_TO_STATIC_WEAK;
-      }
       this.isWeak = false;
       this.poisePhase = 'normal';
       this.weakRemainingMs = 0;

@@ -103,6 +103,7 @@ import {
   type ScheduledResonanceStrike,
 } from './resonance.ts';
 import {
+  DEFAULT_STUN_EXTENSION_MS,
   EnemyFixedScriptRunner,
   EnemyPoiseWeakTracker,
   MonsterCounterattackTracker,
@@ -179,7 +180,7 @@ export const SIM_EVENT_KIND = {
   EnemyHitContact: 'ENEMY_HIT_CONTACT',
   EnemyCastEnd: 'ENEMY_CAST_END',
   EnemyWeakEnter: 'ENEMY_WEAK_ENTER',
-  EnemyWeakPhaseChange: 'ENEMY_WEAK_PHASE_CHANGE',
+  EnemyWeakExtend: 'ENEMY_WEAK_EXTEND',
   EnemyWeakExit: 'ENEMY_WEAK_EXIT',
   EnemyStaggerNode: 'ENEMY_STAGGER_NODE',
   EnemyPoiseWindow: 'ENEMY_POISE_WINDOW',
@@ -1823,7 +1824,7 @@ export function runSimulation(
           staticWeakenDurationMs: 0,
           chainStaticWeaken: false,
           enableWeakExtension: false,
-          weakExtensionBudgetMs: 1000,
+          weakExtensionBudgetMs: 0,
           weakExtensionUsedMs: 0,
           weakExtendBlockedByCapCount: 0,
           weakExtendBlockedByBudgetCount: 0,
@@ -2220,7 +2221,7 @@ export function runSimulation(
     scenario.enemy.maxStunOverride !== undefined || scenario.enemy.stunTimeMsOverride !== undefined
       ? {
           maxStun: scenario.enemy.maxStunOverride ?? enemyShard.stunConfig?.maxStun ?? 5000,
-          stunTimeMs: scenario.enemy.stunTimeMsOverride ?? enemyShard.stunConfig?.stunTimeMs ?? 5000,
+          stunTimeMs: scenario.enemy.stunTimeMsOverride ?? enemyShard.stunConfig?.stunTimeMs ?? DEFAULT_STUN_EXTENSION_MS,
           stunRecoverTimeMs: enemyShard.stunConfig?.stunRecoverTimeMs ?? 20000,
           stunRecoverSpeedBp: enemyShard.stunConfig?.stunRecoverSpeedBp ?? 2000,
           staticWeakenDurationMs: enemyShard.stunConfig?.staticWeakenDurationMs ?? 11000,
@@ -2233,9 +2234,8 @@ export function runSimulation(
       : enemyShard.stunConfig;
 
   const primaryPoiseOpts = {
-    enableWeakExtension: Boolean(scenario.enemy.enableWeakExtension),
-    weakExtensionBudgetMs: scenario.enemy.weakExtensionBudgetMs ?? 1000,
-    chainStaticWeaken: Boolean(scenario.enemy.chainStaticWeaken),
+    enableWeakExtension: scenario.enemy.enableWeakExtension ?? true,
+    weakExtensionBudgetMs: scenario.enemy.weakExtensionBudgetMs,
     staticWeakenDurationMsOverride: scenario.enemy.staticWeakenDurationMsOverride,
     stunChannelMode: scenario.enemy.stunChannelMode,
     staggerTriggerCountOverride: scenario.enemy.staggerTriggerCountOverride,
@@ -2310,10 +2310,10 @@ export function runSimulation(
         et.maxStun !== undefined || et.stunTimeMs !== undefined
           ? {
               maxStun: et.maxStun ?? baseStunCfg?.maxStun ?? 100,
-              stunTimeMs: et.stunTimeMs ?? baseStunCfg?.stunTimeMs ?? 5000,
+              stunTimeMs: et.stunTimeMs ?? baseStunCfg?.stunTimeMs ?? DEFAULT_STUN_EXTENSION_MS,
               stunRecoverTimeMs: baseStunCfg?.stunRecoverTimeMs ?? 2000,
               stunRecoverSpeedBp: baseStunCfg?.stunRecoverSpeedBp ?? 1000,
-              staticWeakenDurationMs: baseStunCfg?.staticWeakenDurationMs ?? 3000,
+              staticWeakenDurationMs: baseStunCfg?.staticWeakenDurationMs ?? 11000,
               staggerMax: baseStunCfg?.staggerMax ?? 100,
               staggerRecoveryDelaySec: baseStunCfg?.staggerRecoveryDelaySec ?? 3,
               staggerRecoveryRatePerSec: baseStunCfg?.staggerRecoveryRatePerSec ?? 10,
@@ -2324,7 +2324,6 @@ export function runSimulation(
       const slotPoiseOpts = {
         enableWeakExtension: et.enableWeakExtension ?? primaryPoiseOpts.enableWeakExtension,
         weakExtensionBudgetMs: et.weakExtensionBudgetMs ?? primaryPoiseOpts.weakExtensionBudgetMs,
-        chainStaticWeaken: et.chainStaticWeaken ?? primaryPoiseOpts.chainStaticWeaken,
         staticWeakenDurationMsOverride:
           et.staticWeakenDurationMsOverride ?? primaryPoiseOpts.staticWeakenDurationMsOverride,
         stunChannelMode: et.stunChannelMode ?? primaryPoiseOpts.stunChannelMode,
@@ -5306,6 +5305,7 @@ export function runSimulation(
     const defenderStaggerAmpBp = hitTarget.attrs.getRateBp('DEF_Stagger_Add_Rate');
 
     staggerNodesScratch.length = 0;
+    const previousExtension = hitTarget.poise.currentExtensionMs;
     const enteredWeak = hitTarget.poise.onHitFast(
       stunLocked ? 0 : baseStunHit,
       stunLocked ? 0 : baseStunAilments,
@@ -5322,6 +5322,13 @@ export function runSimulation(
     );
     hitTarget.stunned = hitTarget.poise.stunned;
 
+    const extendedMs = hitTarget.poise.currentExtensionMs - previousExtension;
+    if (extendedMs > 0 && recordEvent()) {
+      pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.EnemyWeakExtend, hitTarget.targetId, {
+        attackId,
+        detail: `extendedMs=${extendedMs.toFixed(3)} usedMs=${hitTarget.poise.currentExtensionMs.toFixed(3)} capMs=${hitTarget.poise.weakExtensionBudgetMs}`,
+      });
+    }
     if (staggerNodesScratch.length > 0 && recordEvent()) {
       for (let ni = 0; ni < staggerNodesScratch.length; ni++) {
         const nodeIdx = staggerNodesScratch[ni]!;
@@ -5337,7 +5344,7 @@ export function runSimulation(
         const prefix = reasonPrefix ? `${reasonPrefix} ` : '';
         pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.EnemyWeakEnter, hitTarget.targetId, {
           attackId,
-          detail: `${prefix}stun=${hitTarget.poise.stunValue}/${hitTarget.poise.maxStun} weakMs=${hitTarget.poise.stunTimeMs} phase=${hitTarget.poise.phase}`,
+          detail: `${prefix}stun=${hitTarget.poise.stunValue}/${hitTarget.poise.maxStun} weakMs=${hitTarget.poise.staticWeakenDurationMs} capMs=${hitTarget.poise.weakExtensionBudgetMs} phase=${hitTarget.poise.phase}`,
         });
       }
       affixVm.dispatchEvent(
@@ -8026,20 +8033,14 @@ export function runSimulation(
           loopBuffs.tickFromF64(loopClockF64, loopStepF64, loopIsFront, loopBuffCbs);
         }
 
-        // Clock 1: Multi-Target Weak countdown (Stun -> optional StaticWeaken -> Exit) & Controls
+        // Clock 1: Multi-Target Weak countdown & Controls
         for (let ti = 0; ti < loopNumTargets; ti++) {
           const tgt = loopTargets[ti]!;
           if (!isTargetAlive(tgt)) continue;
           if (tgt.poise.stunned) {
             const weakTick = tgt.poise.tickClock1(cDt);
             tgt.stunned = tgt.poise.stunned;
-            if (weakTick.phaseChangedTo === 'static_weak') {
-              if (recordEvent()) {
-                pushEvent(fc, 0, wSec, null, SIM_EVENT_KIND.EnemyWeakPhaseChange, tgt.targetId, {
-                  detail: `stun -> static_weak durMs=${tgt.poise.staticWeakenDurationMs}`,
-                });
-              }
-            } else if (weakTick.exitedWeak) {
+            if (weakTick.exitedWeak) {
               tgt.breakDefLoss = 1.0;
               tgt.stunAccumRate = 1.0;
               if (recordEvent()) {
@@ -8761,7 +8762,7 @@ export function runSimulation(
           abnormalThresholdSource,
           maxStun: primaryStunCfg?.maxStun ?? 5000,
           maxStunSource,
-          stunTimeMs: primaryStunCfg?.stunTimeMs ?? 5000,
+          stunTimeMs: primaryStunCfg?.stunTimeMs ?? DEFAULT_STUN_EXTENSION_MS,
           stunTimeMsSource,
           breakDefLossInitial: primaryInitialBreakDefLoss,
           breakDefLossFinal: primaryTarget.breakDefLoss,
@@ -8826,7 +8827,7 @@ export function runSimulation(
             staticWeakenDurationMs: 0,
             chainStaticWeaken: false,
             enableWeakExtension: false,
-            weakExtensionBudgetMs: 1000,
+            weakExtensionBudgetMs: 0,
             weakExtensionUsedMs: 0,
             weakExtendBlockedByCapCount: 0,
             weakExtendBlockedByBudgetCount: 0,

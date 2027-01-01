@@ -100,7 +100,8 @@ function initEnemyVariants(): void {
   const normalResNoteEl = document.querySelector<HTMLElement>('[data-enemy-normal-res-note]');
 
   const inherentMissingEl = document.querySelector<HTMLElement>('[data-enemy-inherent-missing]');
-  const inherentContentEl = document.querySelector<HTMLElement>('[data-enemy-inherent-content]');
+  const inherentContentEls = document.querySelectorAll<HTMLElement>('[data-enemy-inherent-content]');
+  const weakenDurationCell = document.querySelector<HTMLElement>('[data-inherent-weaken-duration]');
   const stunTimeCell = document.querySelector<HTMLElement>('[data-inherent-stun-time]');
   const stunDelayCell = document.querySelector<HTMLElement>('[data-inherent-stun-delay]');
   const stunSpeedCell = document.querySelector<HTMLElement>('[data-inherent-stun-speed]');
@@ -224,7 +225,8 @@ function initEnemyVariants(): void {
       inherentMissingEl.textContent = view.inherentMissingText ?? '';
       inherentMissingEl.hidden = !view.inherentMissing;
     }
-    if (inherentContentEl) inherentContentEl.hidden = view.inherentMissing;
+    for (const el of inherentContentEls) el.hidden = view.inherentMissing;
+    if (weakenDurationCell) weakenDurationCell.textContent = view.weakenDurationText;
     if (stunTimeCell) stunTimeCell.textContent = view.stunTimeText;
     if (stunDelayCell) {
       stunDelayCell.textContent = view.stunDelayText;

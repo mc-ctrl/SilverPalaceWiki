@@ -461,6 +461,11 @@ export function AnalyticsPanel({ store, catalog }: Props) {
             {Math.round(res.enemyState.poise.currentStun)}/{res.enemyState.poise.maxStun} ·{' '}
             {res.enemyState.poise.isWeak ? s.enemyWeakActive : s.enemyWeakInactive}
           </strong>
+          <span class="csim-subtext">{s.weakBaseLabel} {res.enemyState.poise.staticWeakenDurationMs / 1000} s</span>
+          <span class="csim-subtext">{s.weakCapLabel} {res.enemyState.poise.weakExtensionBudgetMs / 1000} s</span>
+          {res.enemyState.poise.isWeak && (
+            <span class="csim-subtext">{s.weakUsedLabel} {res.enemyState.poise.weakExtensionUsedMs} ms</span>
+          )}
         </div>
         <div class="csim-kpi">
           <span class="csim-kpi__label">{s.kpiHitStopLost}</span>

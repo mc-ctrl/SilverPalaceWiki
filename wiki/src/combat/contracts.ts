@@ -593,9 +593,11 @@ export type StunChannelMode = 'both' | 'hit_only' | 'ailments_only' | 'none';
 
 export interface EnemyStunConfig {
   readonly maxStun: number;
+  /** StunTime: maximum cumulative extension per break (ms). */
   readonly stunTimeMs: number;
   readonly stunRecoverTimeMs: number;
   readonly stunRecoverSpeedBp: number;
+  /** StaticWeakenDuration: default weakened duration (ms). */
   readonly staticWeakenDurationMs: number;
   readonly staggerMax: number;
   readonly staggerRecoveryDelaySec: number;
@@ -869,13 +871,13 @@ export interface CombatScenario {
     readonly autoAttackStartWorldMs?: number;
     readonly counterattackAttr253Bp?: number;
     readonly abnormalThreshold?: number;
-    /** B07: SP.GameFramework.EnableWeakStunAccumulation switch (conservative default false). */
+    /** Attacks extend weakness by default. Set false for comparison runs. */
     readonly enableWeakExtension?: boolean;
-    /** B07: Weak extension budget cap in ms when enableWeakExtension=true (default 1000). */
+    /** Optional lower per-break cap in ms, bounded by StunTime. */
     readonly weakExtensionBudgetMs?: number;
-    /** B07: Whether Stun phase chains into StaticWeaken phase (conservative default false). */
+    /** Legacy share field, ignored by the simulator. StaticWeakenDuration is the base duration of a single phase. */
     readonly chainStaticWeaken?: boolean;
-    /** B07: Optional override for StaticWeaken duration in ms. */
+    /** Override the default weakened duration in ms. */
     readonly staticWeakenDurationMsOverride?: number;
     /** B08: Accepted stun channels ('both' default | 'hit_only' | 'ailments_only' | 'none'). */
     readonly stunChannelMode?: StunChannelMode;

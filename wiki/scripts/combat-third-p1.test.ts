@@ -331,7 +331,7 @@ test('B03: Break Exploit (§4.5 7-step lifecycle, decay retention, cap, weak res
   const mkLorinScenario = (opts: {
     durationMs: number;
     maxStun: number;
-    stunTimeMs?: number;
+    staticWeakenDurationMs?: number;
     breakDefLoss?: number;
     stunned?: boolean;
     talentNodes?: readonly number[];
@@ -373,7 +373,7 @@ test('B03: Break Exploit (§4.5 7-step lifecycle, decay retention, cap, weak res
       resonanceResOverride: 0,
       normalDmgRedOverride: 0,
       maxStunOverride: opts.maxStun,
-      stunTimeMsOverride: opts.stunTimeMs ?? 5000,
+      staticWeakenDurationMsOverride: opts.staticWeakenDurationMs ?? 5000,
       abnormalThreshold: 100_000,
       breakDefLoss: opts.breakDefLoss,
       stunned: opts.stunned,
@@ -421,7 +421,7 @@ test('B03: Break Exploit (§4.5 7-step lifecycle, decay retention, cap, weak res
     mkLorinScenario({
       durationMs: 25_000,
       maxStun: 1000,
-      stunTimeMs: 25_000,
+      staticWeakenDurationMs: 25_000,
       breakDefLoss: 1.28,
       extraRatesBp: { ATK_Pursue_BreakDEF: 250 },
       resourcePolicy: RESOURCE_POLICY.FreeSandbox,
@@ -461,7 +461,7 @@ test('B03: Break Exploit (§4.5 7-step lifecycle, decay retention, cap, weak res
     mkLorinScenario({
       durationMs: 12_000,
       maxStun: 1000,
-      stunTimeMs: 3000,
+      staticWeakenDurationMs: 3000,
       breakDefLoss: 1.48,
       extraTargets: [{ targetId: 'target_2', label: 'Target 2', defenseOverride: 950 }],
       commands: [
@@ -515,7 +515,7 @@ test('B03: Break Exploit (§4.5 7-step lifecycle, decay retention, cap, weak res
       mkLorinScenario({
         durationMs: 10_000,
         maxStun: 1,
-        stunTimeMs: 10_000,
+        staticWeakenDurationMs: 10_000,
         talentNodes,
         commands: [
           {

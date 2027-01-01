@@ -540,6 +540,9 @@ export interface CombatSimStrings {
   survivalColReactions: string;
   enemyCounterFmt: string;
   enemyWeakActive: string;
+  weakBaseLabel: string;
+  weakCapLabel: string;
+  weakUsedLabel: string;
   enemyWeakInactive: string;
 
   // Event Detail Inspector
@@ -1101,6 +1104,9 @@ const ZH_STRINGS: CombatSimStrings = {
   survivalColReactions: '招架 / 极闪 / 格挡',
   enemyCounterFmt: '反击槽 {cur} / {max}（满槽标记：{full}）',
   enemyWeakActive: '虚弱破韧中',
+  weakBaseLabel: '默认虚弱时长',
+  weakCapLabel: '晕眩最大延长时间',
+  weakUsedLabel: '本次已延长',
   enemyWeakInactive: '常态韧性',
 
   detailTitle: '单事件详查与乘区拆解',
@@ -1680,6 +1686,9 @@ const EN_STRINGS: CombatSimStrings = {
   survivalColReactions: 'Parry / P-Dodge / Block',
   enemyCounterFmt: 'Counter Bar {cur} / {max} (Full Flag: {full})',
   enemyWeakActive: 'Weak (Broken)',
+  weakBaseLabel: 'Default Weakened Duration',
+  weakCapLabel: 'Maximum Stun Extension',
+  weakUsedLabel: 'Current Extension',
   enemyWeakInactive: 'Normal Poise',
 
   detailTitle: 'Event & Multiplier Breakdown',

@@ -1,3 +1,4 @@
+import { DEFAULT_STUN_EXTENSION_MS } from '../combat/enemy.ts';
 import type { Locale } from './i18n';
 
 export type EnemyStatKey =
@@ -245,6 +246,10 @@ export function formatResistancePercent(rawBp: number, lang: Locale): string {
   return `${formatEnemyNumber(pct, lang, 2)}%`;
 }
 
+export function formatStunExtensionSec(rawMs: number | null | undefined, lang: Locale): string {
+  return formatStunDurationSec(rawMs ?? DEFAULT_STUN_EXTENSION_MS, lang, 's');
+}
+
 export function formatStunDurationSec(
   rawMs: number | null | undefined,
   lang: Locale,
@@ -471,6 +476,7 @@ export function buildBattleEnemyGroupSignature(enemy: GroupableBattleEnemy): str
         inh.monsterSizeLevel ?? '',
         inh.isHeavy ?? '',
         inh.unStunDamSubRateBp ?? '',
+        inh.staticWeakenDurationMs ?? '',
         inh.stunTimeMs ?? '',
         inh.stunRecoverTimeMs ?? '',
         inh.stunRecoverSpeedRateBp ?? '',
@@ -647,6 +653,7 @@ export interface VariantProfileData {
   resistancesBp: Record<string, number> | null;
   normalResBp: number | null;
   inherentMissingReason: string | null;
+  staticWeakenDurationMs: number | null;
   inherentAttributeId: number | null;
   stunTimeMs: number | null;
   stunRecoverTimeMs: number | null;
@@ -681,6 +688,7 @@ export interface VariantViewState {
   inherentMissingText: string | null;
   resistancesByElem: Record<string, string>;
   normalResNoteText: string | null;
+  weakenDurationText: string;
   stunTimeText: string;
   stunDelayText: string;
   stunDelayExtreme: boolean;
@@ -805,7 +813,7 @@ export function computeVariantViewState(
         )
       : null;
 
-  const stunTimeText = inherentMissing ? '—' : formatStunDurationSec(prof.stunTimeMs, lang, 's');
+  const stunTimeText = formatStunExtensionSec(prof.stunTimeMs, lang);
   const delayRes = inherentMissing
     ? { text: '—', isExtreme: false, rawMs: null }
     : formatStunRecoverDelay(prof.stunRecoverTimeMs, lang, 's', ui.stunRecoverDelayExtreme || '极长（几乎不回退）');
@@ -861,6 +869,7 @@ export function computeVariantViewState(
     inherentMissingText,
     resistancesByElem,
     normalResNoteText,
+    weakenDurationText: inherentMissing ? '—' : formatStunDurationSec(prof.staticWeakenDurationMs, lang, 's'),
     stunTimeText,
     stunDelayText: delayRes.text,
     stunDelayExtreme: delayRes.isExtreme,

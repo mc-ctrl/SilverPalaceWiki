@@ -23,6 +23,7 @@ import {
   formatResistancePercent,
   formatResonanceResFromBp,
   formatStunDurationSec,
+  formatStunExtensionSec,
   formatStunRecoverDelay,
   formatStunRecoverSpeedRate,
   isExtremeTenacity,
@@ -198,7 +199,8 @@ const normalResNoteBind =
 const stunTimeMs = defaultInherent?.stunTimeMs ?? enemy.stun_params?.StunTime ?? null;
 const stunDelayMs = defaultInherent?.stunRecoverTimeMs ?? enemy.stun_params?.StunRecoverTime ?? null;
 const stunSpeedBp = defaultInherent?.stunRecoverSpeedRateBp ?? enemy.stun_params?.StunRecoverSpeed ?? null;
-const stunTimeBind = p.tf((l) => formatStunDurationSec(stunTimeMs, l, 's'));
+const weakenDurationBind = p.tf((l) => formatStunDurationSec(defaultInherent?.staticWeakenDurationMs, l, 's'));
+const stunTimeBind = p.tf((l) => formatStunExtensionSec(stunTimeMs, l));
 const stunDelayInfoZh = formatStunRecoverDelay(stunDelayMs, 'zh', 's', ui.stunRecoverDelayExtreme);
 const stunDelayBind = p.tf(
   (l) => formatStunRecoverDelay(stunDelayMs, l, 's', UI[l].stunRecoverDelayExtreme).text,
@@ -254,6 +256,7 @@ const variantsPayload = hasVariants
           normalResBp: enemy.normal_res_bp ?? null,
           inherentMissingReason: enemy.inherent_missing_reason ?? null,
           inherentAttributeId: enemy.inherent_attribute_id ?? null,
+          staticWeakenDurationMs: defaultInherent?.staticWeakenDurationMs ?? null,
           stunTimeMs,
           stunRecoverTimeMs: stunDelayMs,
           stunRecoverSpeedRateBp: stunSpeedBp,
@@ -286,6 +289,7 @@ const variantsPayload = hasVariants
             normalResBp: v.normal_res_bp,
             inherentMissingReason: v.inherent_missing_reason,
             inherentAttributeId: v.inherent_attribute_id,
+            staticWeakenDurationMs: vInh?.staticWeakenDurationMs ?? null,
             stunTimeMs: vInh?.stunTimeMs ?? v.stun_params?.StunTime ?? null,
             stunRecoverTimeMs: vInh?.stunRecoverTimeMs ?? v.stun_params?.StunRecoverTime ?? null,
             stunRecoverSpeedRateBp:
@@ -729,9 +733,15 @@ p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].si
           {inherentMissingBind?.text ?? ''}
         </p>
       )}
-      {(!inherentMissingBind || hasVariants) && (
-        <div data-enemy-inherent-content hidden={Boolean(inherentMissingBind)}>
         <table class="attr-table">
+          <tbody data-enemy-inherent-content hidden={Boolean(inherentMissingBind)}>
+            <tr>
+              <th data-i18n="defaultWeakenDurationLabel">{ui.defaultWeakenDurationLabel}</th>
+              <td class="mono-num" data-inherent-weaken-duration {...weakenDurationBind.attrs}>
+                {weakenDurationBind.text}
+              </td>
+            </tr>
+          </tbody>
           <tbody>
             <tr>
               <th data-i18n="stunTimeLabel">{ui.stunTimeLabel}</th>
@@ -739,6 +749,8 @@ p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].si
                 {stunTimeBind.text}
               </td>
             </tr>
+          </tbody>
+          <tbody data-enemy-inherent-content hidden={Boolean(inherentMissingBind)}>
             <tr>
               <th data-i18n="stunRecoverTimeLabel">{ui.stunRecoverTimeLabel}</th>
               <td
@@ -813,8 +825,6 @@ p.setTitle((l) => `${enemyName(enemy, l)} · ${UI[l].enemiesTitle} · ${UI[l].si
             )}
           </tbody>
         </table>
-        </div>
-      )}
     </div>
   </section>
 
