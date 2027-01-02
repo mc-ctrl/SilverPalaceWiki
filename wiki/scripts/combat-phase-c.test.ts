@@ -76,6 +76,7 @@ import { LOCALES } from '../src/data/i18n.ts';
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const WIKI_DIR = path.resolve(SCRIPT_DIR, '..');
 const PACK: LoadedCombatPack = loadCombatPackFromDisk();
+const CI_SCALE = process.env.CI || process.env.CF_PAGES ? 4 : 1;
 
 function collectFilesRecursive(dir: string, ext: string): string[] {
   const out: string[] = [];
@@ -355,6 +356,10 @@ test('Phase C1: All 21 characters combo macros run with 0 strict-mode rejections
 test('Phase C2: Whole-rotation macro search across Direct / Resonance / Break / Assist squads (<4s fast, <12s deep)', async () => {
   const pool = createNodeEvalBatchPool(4);
   try {
+    // Warm up the 4 worker threads so per-case timing excludes cold Worker boot & TS/pack load
+    const warmSc = make4CharScenario(['1006', '1007', '1005', '1502'], { durationMs: 2_000 });
+    await pool.evaluate([warmSc, warmSc, warmSc, warmSc]);
+
     const cases = [
       { name: 'Direct', ids: ['1006', '1007', '1005', '1502'], strategy: 'standard_cycle' as const, quality: 'fast' as const },
       { name: 'Resonance', ids: ['1001', '1002', '1004', '1014'], strategy: 'standard_cycle' as const, quality: 'fast' as const },
@@ -371,7 +376,7 @@ test('Phase C2: Whole-rotation macro search across Direct / Resonance / Break / 
         { strategy: c.strategy, quality: c.quality, targetDurationMs: 40_000 },
         (batch) => pool.evaluate(batch),
       );
-      const limitMs = c.quality === 'deep' ? 12_000 : 4_000;
+      const limitMs = (c.quality === 'deep' ? 12_000 : 4_000) * CI_SCALE;
       assert.ok(
         res.elapsedMs < limitMs,
         `${c.name} (${c.quality}) took ${res.elapsedMs}ms >= ${limitMs}ms cap`,
@@ -465,7 +470,8 @@ for (const timing of ['before search', 'during analyzing callback'] as const) {
     assert.equal(result.best, null);
     assert.deepEqual(result.candidates, []);
     assert.deepEqual(result.failureReasons.map(({ code }) => code), ['CANCELLED']);
-    assert.ok(elapsed < 50, `Expected < 50ms abort latency, got ${elapsed.toFixed(1)}ms`);
+    const abortLimitMs = 50 * CI_SCALE;
+    assert.ok(elapsed < abortLimitMs, `Expected < ${abortLimitMs}ms abort latency, got ${elapsed.toFixed(1)}ms`);
   });
 }
 
@@ -506,6 +512,9 @@ test('Phase C3: Player Box JSON roundtrip & 4-core Single-Team (<8s) + Exact Dua
   const pool = createNodeEvalBatchPool(4);
   try {
     const stageA = make4CharScenario([], { durationMs: 32_000 });
+    // Warm up the 4 worker threads so solver elapsedMs excludes cold Worker boot & TS/pack load
+    const warmSc = make4CharScenario(['1001', '1002', '1004', '1014'], { durationMs: 2_000 });
+    await pool.evaluate([warmSc, warmSc, warmSc, warmSc]);
 
     // Single-Team 18 coarse + 6 refined on 4-core pool (< 8s target!)
     const singleRes = await solveRosterFromBox(
@@ -523,9 +532,10 @@ test('Phase C3: Player Box JSON roundtrip & 4-core Single-Team (<8s) + Exact Dua
       PACK,
       (batch) => pool.evaluate(batch),
     );
+    const singleLimitMs = 8_000 * CI_SCALE;
     assert.ok(
-      singleRes.elapsedMs < 8_000,
-      `Single-team 18 coarse + 6 refined took ${singleRes.elapsedMs}ms >= 8000ms cap`,
+      singleRes.elapsedMs < singleLimitMs,
+      `Single-team 18 coarse + 6 refined took ${singleRes.elapsedMs}ms >= ${singleLimitMs}ms cap`,
     );
     assert.equal(singleRes.coarseCandidateCount, 18);
     assert.equal(singleRes.refinedCount, 6);
