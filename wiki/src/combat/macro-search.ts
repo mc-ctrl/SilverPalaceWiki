@@ -885,6 +885,18 @@ export async function runMacroRotationSearch(
   const checkAbort = () => Boolean(options?.signal?.aborted);
   let totalEvaluations = 0;
 
+  const emptyResult = (): MacroSearchResult => ({
+    strategy,
+    quality,
+    targetDurationMs,
+    totalEvaluations,
+    elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
+    cancelled: checkAbort(),
+    best: null,
+    candidates: [],
+  });
+
+  if (checkAbort()) return emptyResult();
   options?.onProgress?.({
     stage: 'analyzing',
     completed: 0,
@@ -893,20 +905,11 @@ export async function runMacroRotationSearch(
     elapsedMs: 0,
     bestSoFar: null,
   });
+  // The progress callback may cancel before the expensive combo previews.
+  if (checkAbort()) return emptyResult();
 
   const members = analyzeRosterMembers(baseScenario, pack, fcPack);
-  if (members.length === 0 || checkAbort()) {
-    return {
-      strategy,
-      quality,
-      targetDurationMs,
-      totalEvaluations,
-      elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
-      cancelled: checkAbort(),
-      best: null,
-      candidates: [],
-    };
-  }
+  if (members.length === 0 || checkAbort()) return emptyResult();
 
   const membersById = new Map<string, AnalyzedMember>(members.map((m) => [m.characterId, m]));
   const byDpsDesc = [...members].sort((a, b) => b.bestDpsScore - a.bestDpsScore).map((m) => m.characterId);
