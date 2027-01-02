@@ -119,6 +119,8 @@ export interface DamageInput {
   readonly blockReduction?: number;
   readonly partBreakBonus?: number;
   readonly difficultyMult?: number;
+  /** Phase C1: Official Offensive Assist per-hit 0.96 damage factor (trunc4 precision; skipped for Heal). */
+  readonly offensiveAssist?: boolean;
   // Heal-only bilateral bonuses
   readonly healerOutHealBonus?: number;
   readonly targetInHealBonus?: number;
@@ -283,8 +285,16 @@ const MAX_POPUP_DAMAGE = 900_000_000;
 const NEGATIVE_MAIN_FALLBACK = 9_999_999;
 const ZERO_THRESHOLD = 1e-8;
 
+export const OFFENSIVE_ASSIST_DAMAGE_MULT = 0.96;
+export const OFFENSIVE_ASSIST_DAMAGE_BP = 9_600;
+
 export function trunc4(v: number): number {
   return Math.trunc(v * FIXED_SCALE) / FIXED_SCALE;
+}
+
+export function applyOffensiveAssistDamageTrunc4(rawDamage: number): number {
+  if (rawDamage <= 0) return 0;
+  return Math.trunc(rawDamage * OFFENSIVE_ASSIST_DAMAGE_BP) / FIXED_SCALE;
 }
 
 export function roundHalfUp4(v: number): number {
@@ -560,6 +570,7 @@ export function settleDamageInto(
   const extraFlat = input.extraFlat ?? 0;
   const effScale = (input.baseScale + summonScale) * (1 + scaleAmp) + scaleAdd;
   const diffMult = input.difficultyMult ?? 1.0;
+  const applyOa = input.offensiveAssist === true;
 
   // Route 7: Heal (preserves fractional precision, splits effective vs overheal)
   if (route === DAMAGE_ROUTE.Heal) {
@@ -639,7 +650,8 @@ export function settleDamageInto(
     const remainder = SCRATCH_SHIELD_F64[1]!;
     const partMult = input.partMult ?? 1.0;
     const partBreak = input.partBreakBonus ?? 0;
-    const finalRaw = (remainder * partMult + partBreak) * diffMult;
+    const rawAfterDiff = (remainder * partMult + partBreak) * diffMult;
+    const finalRaw = applyOa ? applyOffensiveAssistDamageTrunc4(rawAfterDiff) : rawAfterDiff;
     const popup =
       finalRaw > ZERO_THRESHOLD
         ? displayDamageCeil(Math.min(MAX_POPUP_DAMAGE, Math.max(1, finalRaw)))
@@ -709,7 +721,8 @@ export function settleDamageInto(
     absorbWithShieldsFast(preShield, input.targetSurvival, SCRATCH_SHIELD_F64);
     const absorbed = SCRATCH_SHIELD_F64[0]!;
     const remainder = SCRATCH_SHIELD_F64[1]!;
-    const finalRaw = remainder * diffMult;
+    const rawAfterDiff = remainder * diffMult;
+    const finalRaw = applyOa ? applyOffensiveAssistDamageTrunc4(rawAfterDiff) : rawAfterDiff;
     const popup =
       finalRaw > ZERO_THRESHOLD
         ? displayDamageCeil(Math.min(MAX_POPUP_DAMAGE, Math.max(1, finalRaw)))
@@ -782,7 +795,8 @@ export function settleDamageInto(
     absorbWithShieldsFast(preShield, input.targetSurvival, SCRATCH_SHIELD_F64);
     const absorbed = SCRATCH_SHIELD_F64[0]!;
     const remainder = SCRATCH_SHIELD_F64[1]!;
-    const finalRaw = remainder * diffMult;
+    const rawAfterDiff = remainder * diffMult;
+    const finalRaw = applyOa ? applyOffensiveAssistDamageTrunc4(rawAfterDiff) : rawAfterDiff;
     const popup =
       finalRaw > ZERO_THRESHOLD
         ? displayDamageCeil(Math.min(MAX_POPUP_DAMAGE, Math.max(1, finalRaw)))
@@ -872,7 +886,8 @@ export function settleDamageInto(
     const absorbed = SCRATCH_SHIELD_F64[0]!;
     const remainder = SCRATCH_SHIELD_F64[1]!;
     const postTier4 = (remainder * resResMult * finalMult + finalFlatNet) * partMult * blockRemain + partBreak;
-    const finalRaw = Math.max(0, postTier4 * diffMult);
+    const rawAfterDiff = Math.max(0, postTier4 * diffMult);
+    const finalRaw = applyOa ? applyOffensiveAssistDamageTrunc4(rawAfterDiff) : rawAfterDiff;
     const popup =
       finalRaw > ZERO_THRESHOLD
         ? displayDamageCeil(Math.min(MAX_POPUP_DAMAGE, Math.max(1, finalRaw)))
@@ -977,7 +992,8 @@ export function settleDamageInto(
   const absorbed = SCRATCH_SHIELD_F64[0]!;
   const remainder = SCRATCH_SHIELD_F64[1]!;
   const postTier4 = (remainder * finalMult + finalFlatNet) * partMult * blockRemain + partBreak;
-  const finalRaw = Math.max(0, postTier4 * diffMult);
+  const rawAfterDiff = Math.max(0, postTier4 * diffMult);
+  const finalRaw = applyOa ? applyOffensiveAssistDamageTrunc4(rawAfterDiff) : rawAfterDiff;
   const popup =
     finalRaw > ZERO_THRESHOLD
       ? displayDamageCeil(Math.min(MAX_POPUP_DAMAGE, Math.max(1, finalRaw)))

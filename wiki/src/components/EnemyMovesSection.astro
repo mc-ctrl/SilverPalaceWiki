@@ -4,6 +4,8 @@ import type { PageI18nCollector } from '../data/pageI18n';
 import type { Enemy } from '../data/enemies';
 import type { EnemyMovesIndexEntry } from '../data/enemyMoves';
 import { ENEMY_MOVE_STRINGS } from '../data/enemyMoveStrings';
+import { COMBAT_SIM_STRINGS } from '../data/combatSimStrings';
+import { withBase } from '../data/paths';
 import { ASSET_MANIFEST } from '../generated/asset-manifest';
 
 interface Props {
@@ -14,8 +16,12 @@ interface Props {
 
 const { enemy, summary, p } = Astro.props;
 const shardUrl = ASSET_MANIFEST.enemyMoves[String(enemy.id)] ?? '';
+const hasCombatSimShard = Boolean(ASSET_MANIFEST.combat.enemies[String(enemy.id)]);
 
 const titleBind = p.tf((l) => ENEMY_MOVE_STRINGS[l].sectionTitle);
+const simEnemyBind = hasCombatSimShard
+  ? p.tf((l) => COMBAT_SIM_STRINGS[l].deepLinkEnemyTarget)
+  : null;
 const summaryBind = p.tf((l) =>
   fmt(ENEMY_MOVE_STRINGS[l].sectionSummaryFmt, {
     moves: summary.move_count,
@@ -40,6 +46,16 @@ const blueBind = blueCnt > 0 ? p.tf((l) => `${ENEMY_MOVE_STRINGS[l].warningShort
   <section id="enemy-moves" class="enemy-moves-section">
     <div class="section-title">
       <h2 {...titleBind.attrs}>{titleBind.text}</h2>
+      {hasCombatSimShard && simEnemyBind && (
+        <a
+          class="tag"
+          style="margin-left:auto;"
+          href={withBase(`/tools/combat-simulator/?enemy=${enemy.id}&tab=build`)}
+          {...simEnemyBind.attrs}
+        >
+          {simEnemyBind.text}
+        </a>
+      )}
     </div>
     <details
       class="card enemy-moves-drawer"

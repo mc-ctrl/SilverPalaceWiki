@@ -94,10 +94,13 @@ with sync_playwright() as pw:
     expect(t("event-detail-drawer")).to_have_count(0)
     expect(page.locator(".csim-table")).to_contain_text("效果摘要")
     expect(page.locator(".csim-table")).to_contain_text("忽略防御力影响 +55%")
-    t("tab-optimizer").click()
+    t("analytics-open-ranking-btn").click()
+    expect(t("view-ranking")).to_be_visible(timeout=10000)
     expect(t("event-detail-drawer")).to_have_count(0)
     assert "SPBuffSystem" not in page.locator("body").inner_text()
     assert "Float64Array" not in page.locator("body").inner_text()
+    t("view-tab-timeline").click()
+    expect(t("view-timeline")).to_be_visible(timeout=10000)
     print("Phase 2 full-width tabs & buff labels ok")
 
     # 2. Mixed Resonance Ledger: blended stats, sum-to-100% shares, localized elements, clickable snapshot
@@ -114,11 +117,11 @@ with sync_playwright() as pw:
 
     # 3. Epiphany enchants (zero #undefined), independent sub refines, 4-slot sub-equipment, panel-more, Motive clamp
     t("drawer-tab-roster").click()
+    t("char-tab-gear-1001").click()
     t("autowear-btn-1001").click()
     equip_box = t("equip-builder-1001")
     expect(t("equip-main-stats-1001")).to_be_visible()
     expect(t("equip-subslots-1001")).to_be_visible()
-    expect(t("panel-more-1001")).to_be_visible()
     equip_box.get_by_role("button", name="+ 添加附魔").click()
     enchant_select = equip_box.locator(".csim-equip-row select").first
     opt_texts = enchant_select.locator("option").all_inner_texts()
@@ -134,6 +137,9 @@ with sync_playwright() as pw:
     motive_lv_input.fill("60")
     motive_lv_input.dispatch_event("input")
     expect(t("invalid-scenario-banner")).to_have_count(0)
+    t("char-tab-stats-1001").click()
+    expect(t("panel-more-1001")).to_be_visible()
+    t("char-tab-growth-1001").click()
     # Seed input visible when single_seed selected
     t("rng-mode-select").select_option("single_seed")
     expect(t("rng-seed-input")).to_be_visible()
@@ -220,6 +226,7 @@ with sync_playwright() as pw:
     t("drawer-tab-roster").click()
     expect(t("constellation-perm-1505")).to_contain_text("C2")
     expect(t("constellation-perm-1505")).to_contain_text("C4")
+    t("char-tab-stats-1505").click()
     t("panel-more-1505").locator("summary").click()
     expect(t("panel-more-1505")).to_contain_text("130.0%")
     expect(t("panel-more-1505")).to_contain_text("30.0%")
@@ -227,6 +234,7 @@ with sync_playwright() as pw:
     t("char-constellation-input-1503").fill("6")
     t("char-constellation-input-1503").dispatch_event("input")
     expect(t("constellation-perm-1503")).to_contain_text("C6")
+    t("char-tab-stats-1503").click()
     t("panel-more-1503").locator("summary").click()
     expect(t("panel-more-1503")).to_contain_text("23.0%")
     print("Third-review A02 browser ok")
@@ -314,8 +322,10 @@ with sync_playwright() as pw:
     # B02: Deep motive 12042004 break 0..6 & refine 1..1 cap intersection
     t("preset-select").select_option("m3a-lorin-strafe-dodge")
     t("drawer-tab-roster").click()
+    t("char-tab-stats-1006").click()
     if t("clear-panel-overrides-1006").count() > 0:
         t("clear-panel-overrides-1006").click()
+    t("char-tab-gear-1006").click()
     t("motive-select-1006").select_option("12042004")
     break_opts = t("motive-break-1006").locator("option").all_inner_texts()
     refine_opts = t("motive-refine-1006").locator("option").all_inner_texts()
@@ -323,6 +333,7 @@ with sync_playwright() as pw:
     assert refine_opts == ["R1"], f"Expected deep motive refine options ['R1'], got {refine_opts}"
     expect(t("motive-detail-1006")).to_contain_text("突破 0–6")
     expect(t("motive-detail-1006")).to_contain_text("精炼 1–1")
+    t("char-tab-stats-1006").click()
     expect(page.locator(".csim-panel-readout").first).to_contain_text("710.5625")
     print("Third-review B02 browser ok")
 
@@ -331,6 +342,7 @@ with sync_playwright() as pw:
     t("drawer-tab-roster").click()
     expect(t("char-mods-summary-1001")).to_be_visible()
     expect(t("char-mods-summary-1001")).to_contain_text("默认词缀关闭")
+    t("char-tab-stats-1001").click()
     expect(t("preset-mods-retained-1001")).to_be_visible()
     t("clear-panel-overrides-1001").click()
     expect(t("char-mods-summary-1001")).to_contain_text("额外增益")
@@ -339,6 +351,7 @@ with sync_playwright() as pw:
     t("preset-select").select_option("munin-na1-na2-f22")
     expect(dmg).to_have_text("200")
     t("drawer-tab-roster").click()
+    t("char-tab-gear-1001").click()
     t("custom-stat-add-1001").click()
     t("custom-stat-type-1001-0").select_option("ATK_ADD")
     expect(t("custom-stat-val-1001-0")).to_have_value("0")
@@ -533,6 +546,7 @@ with sync_playwright() as pw:
     expect(t("experimental-toggle")).to_have_count(0)
     expect(t("char-wiki-link-1001")).to_have_attribute("href", "/characters/1001/")
     expect(t("persona-effects-1001")).to_be_visible()
+    t("char-tab-gear-1001").click()
     sub_rare_opts = t("equip-sub-rare-1001").locator("option").all_inner_texts()
     assert sub_rare_opts == ["5★", "4★", "3★", "2★", "1★"], f"C03 unexpected implement star options: {sub_rare_opts}"
     main_rare_opts = t("equip-main-rare-1001").locator("option").all_inner_texts()
@@ -563,7 +577,9 @@ with sync_playwright() as pw:
     expect(t("mc-precision-select")).to_have_value("5000")
     t("rng-mode-select").select_option("non_crit")
     expect(dmg).to_have_text("200")
-    t("tab-optimizer").click()
+    expect(t("tab-optimizer")).to_have_count(0)
+    t("analytics-open-ranking-btn").click()
+    expect(t("view-ranking")).to_be_visible(timeout=10000)
     t("opt-run-beam-btn").click()
     expect(t("opt-candidate-0")).to_be_visible(timeout=30000)
     expect(t("opt-score-policy-badge-0")).to_have_text("按期望暴击评分")
@@ -574,6 +590,8 @@ with sync_playwright() as pw:
     expect(t("top-preview-banner")).to_contain_text("分享与导出仍为主轴 A")
     t("top-preview-exit-btn").click()
     expect(t("top-preview-banner")).to_have_count(0)
+    t("view-tab-timeline").click()
+    expect(t("view-timeline")).to_be_visible(timeout=10000)
     print("Third-review C04 MC quantiles/persistence, optimizer policy & top preview banner ok")
 
     # Third-review C05: Zero-damage Lorin preset displays DMG 0 (never DMG 1) + Indep. Scale + selected-bar readout
@@ -589,6 +607,7 @@ with sync_playwright() as pw:
     t("preset-select").select_option("m4c-ashley-1501")
     expect(dmg).to_have_text("73,754")
     t("drawer-tab-roster").click()
+    t("char-tab-stats-1501").click()
     expect(t("init-ult-liquid-1501")).to_have_value("120")
     expect(t("init-reactor-energy-1501")).to_have_value("0")
     t("fill-ult-liquid-1501").click()
@@ -604,6 +623,408 @@ with sync_playwright() as pw:
     t("reactor-mode-select").select_option("personal")
     expect(t("shared-reactor-init-input")).to_have_count(0)
     print("Fourth-review P0 A02 resource rules UI ok")
+
+    # Phase A (A1-A4) live browser regressions:
+    # A1: Reactor power budget bar, world-level cap & team-wide catalyst uniqueness
+    t("preset-select").select_option("m3a-full-squad-4char")
+    expect(dmg).to_have_text("3,740")
+    t("drawer-tab-roster").click()
+    t("reactor-plugin-panel").locator("summary").click()
+    t("reactor-enable-checkbox").check()
+    expect(t("reactor-power-bar")).to_be_visible()
+    expect(t("reactor-power-bar")).to_contain_text("0 / 14")
+    t("reactor-add-1001").select_option("21501025")
+    expect(t("reactor-power-bar")).to_contain_text("1 / 14")
+    # Team uniqueness: catalyst 21501025 equipped on 1001 must not appear in teammate 1502's dropdown
+    mate_opts = t("reactor-add-1502").locator("option").evaluate_all("els => els.map(e => e.value)")
+    assert "21501025" not in mate_opts, f"Phase A1 failed: duplicate catalyst 21501025 offered to teammate: {mate_opts}"
+    t("reactor-enable-checkbox").uncheck()
+    print("Phase A1 reactor power & uniqueness UI ok")
+
+    # A2: Practical stage preset selector (47 presets) & environment controls
+    t("drawer-tab-enemy").click()
+    expect(t("stage-preset-panel")).to_be_visible()
+    t("stage-preset-select").select_option("hypothetical_exp_max_buff")
+    expect(t("stage-env-atk-input")).to_have_value("20")
+    expect(t("stage-env-full-ult-checkbox")).to_be_checked()
+    t("stage-preset-select").select_option("abyss_200601")
+    expect(t("stage-room-affix-select")).to_have_value("61011")
+    print("Phase A2 stage preset & environment UI ok")
+
+    # A3: Clickable panel stat provenance modal & Resource Ledger tab
+    t("drawer-tab-roster").click()
+    t("char-tab-stats-1001").click()
+    t("panel-stat-1001-ATK").click()
+    expect(t("panel-provenance-modal")).to_be_visible()
+    expect(t("panel-provenance-modal")).to_contain_text("角色基础成长")
+    t("panel-provenance-close").click()
+    expect(t("panel-provenance-modal")).to_have_count(0)
+    t("tab-resources").click()
+    expect(t("resource-ledger-panel")).to_be_visible()
+    expect(t("resource-ledger-table")).to_be_visible()
+    print("Phase A3 panel provenance modal & resource ledger UI ok")
+
+    # A4: Contribution summary tab, member drill-down & exclude-stun toggle
+    t("tab-contribution").click()
+    expect(t("contribution-panel")).to_be_visible()
+    expect(t("contrib-actor-table")).to_be_visible()
+    expect(t("contrib-action-drilldown")).to_be_visible()
+    t("contrib-exclude-stun").check()
+    t("contrib-exclude-stun").uncheck()
+    print("Phase A4 contribution summary & ER% UI ok")
+
+    # Phase B (B1-B5) live browser regressions:
+    # B1: 4-view lazy workbench navigation, 1-4 slot reordering & local library view
+    page.set_viewport_size({"width": 1440, "height": 900})
+    t("preset-select").select_option("m3a-full-squad-4char")
+    expect(dmg).to_have_text("3,740")
+    expect(t("workbench-view-tabs")).to_be_visible()
+    t("view-tab-build").click()
+    expect(t("view-build")).to_be_visible(timeout=10000)
+    expect(t("build-quick-rank-foldout")).to_be_visible()
+    t("slot-move-right-1001").click()
+    expect(t("slot-move-left-1001")).to_be_enabled()
+    t("slot-move-left-1001").click()
+    t("view-tab-warehouse").click()
+    expect(t("view-warehouse")).to_be_visible(timeout=10000)
+    t("warehouse-title-input").fill("Phase B Test Snapshot")
+    t("warehouse-save-btn").click()
+    expect(t("warehouse-list")).to_contain_text("Phase B Test Snapshot")
+    t("view-tab-timeline").click()
+    expect(t("view-timeline")).to_be_visible()
+    print("Phase B1 4-view lazy workbench, slot reorder & local library UI ok")
+
+    # B2 & B3: Live Combat HUD + ruler cursor pin, switch marks toggle, on-lane QuickInsertPopover (0 rejects),
+    # double-click ActionDetailModal & Shift+click multi-select
+    expect(t("combat-hud-bar")).to_be_visible()
+    expect(t("hud-cursor-readout")).to_be_visible()
+    expect(t("hud-enemy-strip")).to_be_visible()
+    expect(t("hud-actors-grid")).to_be_visible()
+    canvas_el = t("combat-timeline-canvas")
+    canvas_el.scroll_into_view_if_needed()
+    box = canvas_el.bounding_box()
+    assert box is not None
+    # Click top ruler to pin HUD cursor
+    canvas_el.click(position={"x": 260, "y": 18})
+    expect(t("hud-cursor-reset-btn")).to_be_visible()
+    t("hud-cursor-reset-btn").click()
+    # Toggle B3 switch marks cleanly
+    t("timeline-switch-marks-toggle").uncheck()
+    t("timeline-switch-marks-toggle").check()
+    # Click empty region on actor 1's lane (y=65 inside lane 0 [38..92], right side past Munin's casts) -> opens QuickInsertPopover
+    canvas_el.click(position={"x": max(320, int(box["width"]) - 80), "y": 65})
+    expect(t("quick-insert-popover")).to_be_visible(timeout=8000)
+    expect(t("quick-insert-legal-list")).to_be_visible(timeout=8000)
+    first_legal_btn = t("quick-insert-legal-list").locator("button").first
+    first_legal_btn.click()
+    expect(t("quick-insert-popover")).to_have_count(0)
+    # Reset preset to verify Shift+click multi-select & double-click ActionDetailModal
+    t("preset-select").select_option("m3a-full-squad-4char")
+    expect(t("preset-modified-badge")).to_have_count(0)
+    expect(dmg).to_have_text("3,740")
+    canvas_el.click(position={"x": 175, "y": 65})
+    canvas_el.click(position={"x": 228, "y": 65}, modifiers=["Shift"])
+    expect(t("timeline-multiselect-bar")).to_be_visible()
+    canvas_el.dblclick(position={"x": 228, "y": 65})
+    expect(t("action-detail-modal")).to_be_visible(timeout=8000)
+    expect(t("action-modal-hits-table")).to_be_visible(timeout=8000)
+    t("action-modal-close").click()
+    expect(t("action-detail-modal")).to_have_count(0)
+    print("Phase B2 & B3 HUD, ruler pin, QuickInsertPopover, ActionDetailModal & switch marks UI ok")
+
+    # B4: Rotation evaluation modes (repeatable / opening_cycle / kill)
+    t("rotation-mode-select").select_option("repeatable")
+    expect(t("rotation-mode-report")).to_be_visible(timeout=10000)
+    expect(t("rotmode-cycle-verdict")).to_be_visible()
+    expect(t("rotmode-carry-reactor-checkbox")).to_be_visible()
+    t("rotation-mode-select").select_option("opening_cycle")
+    expect(t("rotmode-opening-box")).to_be_visible(timeout=10000)
+    expect(t("rotmode-cycle-box")).to_be_visible()
+    t("rotation-mode-select").select_option("kill")
+    expect(t("rotmode-kill-verdict")).to_be_visible(timeout=10000)
+    t("rotation-mode-select").select_option("single")
+    expect(t("rotation-mode-report")).to_have_count(0)
+    print("Phase B4 repeatable / opening_cycle / kill rotation mode UI ok")
+
+    # B5: Parallel Loadout Ranking & Team Reactor Catalyst Optimizer in View 3
+    t("view-tab-ranking").click()
+    expect(t("view-ranking")).to_be_visible(timeout=10000)
+    t("rank-run-btn").click()
+    expect(t("rank-results-table")).to_be_visible(timeout=25000)
+    expect(t("rank-combined-best")).to_be_visible()
+    t("rank-tab-suit").click()
+    expect(t("rank-row-suit-0")).to_be_visible()
+    t("rank-tab-enchant").click()
+    expect(t("rank-row-enchant-0")).to_be_visible()
+    t("catalyst-opt-run-btn").click()
+    expect(t("catalyst-opt-result")).to_be_visible(timeout=25000)
+    print("Phase B5 parallel loadout ranking & catalyst optimizer UI ok")
+
+    # Phase C1 + C2: Offensive Assist, Combo Macro Inspector & Macro Whole-Rotation Search
+    expect(t("macro-optimizer-root")).to_be_visible(timeout=10000)
+    expect(t("macro-inspector-table")).to_be_visible(timeout=15000)
+    t("oa-compare-btn").click()
+    expect(t("oa-compare-summary")).to_be_visible(timeout=15000)
+    t("macro-duration-input").fill("30")
+    t("macro-run-btn").click()
+    expect(t("macro-results")).to_be_visible(timeout=25000)
+    print("Phase C1/C2 offensive assist, combo macros & whole-rotation macro search UI ok")
+
+    # Phase C3: IndexedDB Player Box (Quick + Exact) & Single/Dual-Team Roster Solver
+    t("view-tab-warehouse").click()
+    expect(t("player-box-panel")).to_be_visible(timeout=10000)
+    t("box-init-c0s1-btn").click()
+    expect(t("box-owned-summary")).to_contain_text("21")
+    t("box-mode-exact").click()
+    expect(t("box-exact-section")).to_be_visible()
+    t("box-seed-exact-btn").click()
+    t("box-mode-quick").click()
+    t("wh-tab-solver").click()
+    expect(t("roster-solver-panel")).to_be_visible()
+    t("solver-run-btn").click()
+    expect(t("solver-results")).to_be_visible(timeout=35000)
+    expect(t("solver-single-list")).to_be_visible()
+    print("Phase C3 IndexedDB player box & roster solver UI ok")
+
+    # Phase D1: 1200px @2x PNG Build & Rotation Card Exporter Modal
+    t("export-card-btn").click()
+    expect(t("build-export-modal")).to_be_visible(timeout=10000)
+    expect(t("export-gold-badge")).to_be_visible()
+    expect(t("export-card-shorthand-text")).not_to_have_value("")
+    canvas_w = t("export-card-canvas").evaluate("el => el.width")
+    assert canvas_w == 2400, f"Expected 1200px @2x DPR physical width 2400, got {canvas_w}"
+    t("export-theme-light").click()
+    t("export-theme-dark").click()
+    t("export-modal-close-btn").click()
+    expect(t("build-export-modal")).to_have_count(0)
+    print("Phase D1 1200px @2x PNG export card & shorthand UI ok")
+
+    # Phase D2: Mechanics Notes & R01-R05 Calibration Dialog + Static Curated Plaza Live Recompute + SP1 Import
+    t("mechanics-notes-btn").click()
+    expect(t("mechanics-notes-dialog")).to_be_visible(timeout=10000)
+    expect(t("notes-audit-summary")).to_be_visible()
+    for rid in ("R01", "R02", "R03", "R04", "R05"):
+        expect(t(f"notes-item-{rid}")).to_be_visible()
+    t("notes-dialog-close-btn").click()
+    expect(t("mechanics-notes-dialog")).to_have_count(0)
+
+    t("wh-tab-plaza").click()
+    expect(t("plaza-view")).to_be_visible(timeout=10000)
+    expect(t("plaza-list")).to_be_visible(timeout=15000)
+    expect(t("plaza-card-curated_f2p_zero_gold_hypo")).to_be_visible()
+    expect(t("plaza-live-dps-curated_f2p_zero_gold_hypo")).to_contain_text("DPS", timeout=20000)
+    # Filter total gold slider to 0 -> only 0-gold entry remains visible
+    t("plaza-filter-total-gold").fill("0")
+    t("plaza-filter-total-gold").dispatch_event("input")
+    expect(t("plaza-card-curated_f2p_zero_gold_hypo")).to_be_visible()
+    expect(t("plaza-card-curated_assist_dual_target")).to_have_count(0)
+    t("plaza-filter-total-gold").fill("12")
+    t("plaza-filter-total-gold").dispatch_event("input")
+    t("view-tab-timeline").click()
+    print("Phase D2 curated plaza live recompute, gold filters & mechanics notes dialog ok")
+
+    # Phase D4: Inbound Wiki Deep-Link URL Hydration (?char=1006&tab=build & ?enemy=71001&tab=build)
+    page.evaluate("localStorage.clear()")
+    page.goto(url + "?char=1006&enemy=71001&tab=build", wait_until="networkidle")
+    expect(t("view-build")).to_be_visible(timeout=15000)
+    expect(t("char-card-1006")).to_be_visible(timeout=10000)
+    expect(t("enemy-target-select")).to_have_value("71001")
+    expect(t("enemy-wiki-link")).to_be_visible()
+    print("Phase D4 inbound deep-link URL hydration & reverse Wiki links ok")
+
+    # Phase V2: All-21-char exclusive HUD resources, HUD icons, Raw Scale debug toggle, Buff drawer & dual-theme parity
+    page.evaluate("localStorage.clear()")
+    page.goto(url + "?lang=zh", wait_until="networkidle")
+    expect(t("preset-select")).to_be_visible(timeout=15000)
+    t("preset-select").select_option("m4c-cynthia-1505")
+    expect(t("hud-actor-1505")).to_be_visible(timeout=15000)
+    expect(t("hud-resources-1505")).to_contain_text("糖分", timeout=10000)
+    expect(t("hud-resources-1505")).to_contain_text("蓬松度")
+    hud_res_txt = t("hud-resources-1505").inner_text()
+    for forbidden_raw in ("rhythm:", "candy:", "combo:", "转盘计数"):
+        assert forbidden_raw not in hud_res_txt, f"Unexpected raw/internal label in default HUD: {hud_res_txt}"
+    # Verify every <img> inside HUD loaded cleanly (no broken icons)
+    hud_img_check = page.evaluate("""() => {
+      const imgs = Array.from(document.querySelectorAll('[data-testid="combat-hud-bar"] img'));
+      return imgs.map(im => ({ src: im.getAttribute('src'), ok: im.complete && im.naturalWidth > 0 }));
+    }""")
+    assert len(hud_img_check) >= 2, f"Expected HUD icons (enemy + actor bust + element), got {hud_img_check}"
+    broken_hud_imgs = [im for im in hud_img_check if not im["ok"]]
+    assert not broken_hud_imgs, f"Broken HUD icons: {broken_hud_imgs}"
+    # Toggle Raw Scale debug mode ON -> reveals internal QTE dial + raw depot:101 telemetry
+    t("hud-raw-debug-toggle").click()
+    expect(t("hud-resources-1505")).to_contain_text("转盘计数")
+    expect(t("hud-resources-1505")).to_contain_text("depot:101")
+    t("hud-raw-debug-toggle").click()
+    assert "转盘计数" not in t("hud-resources-1505").inner_text()
+    # Expand Buff drawer if buff button is present
+    if t("hud-buff-btn-1505").count() > 0:
+        t("hud-buff-btn-1505").click()
+        expect(t("hud-buff-drawer-1505")).to_be_visible()
+        t("hud-buff-btn-1505").click()
+        expect(t("hud-buff-drawer-1505")).to_have_count(0)
+    # Dual-theme zero-overflow check on 1440px & 360px
+    for theme in ("dark", "light"):
+        page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+        for vw in (1440, 360):
+            page.set_viewport_size({"width": vw, "height": 900})
+            page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+            sw = page.evaluate("document.documentElement.scrollWidth")
+            assert sw <= vw + 2, f"HUD overflow in {theme}@{vw}: scrollWidth={sw}"
+    page.set_viewport_size({"width": 1440, "height": 900})
+    print("Phase V2 HUD exclusive resources, icons, debug toggle, buff drawer & dual-theme parity ok")
+
+    # Phase V3: 4-Asset Victorian Player Box, Slim Global Topbar + Contextual Toolbars, 3-Tab BuildCard & Visual Pickers
+    # V3.2: Timeline contextual toolbar present on timeline, absent on build/warehouse; ranking scope bar on ranking
+    expect(t("timeline-context-toolbar")).to_be_visible()
+    t("view-tab-ranking").click()
+    expect(t("ranking-context-toolbar")).to_be_visible(timeout=10000)
+    expect(t("timeline-context-toolbar")).to_have_count(0)
+    # V3.3: 3-Tab CharacterBuildCard & visual EntityPickerModals in View 1
+    t("view-tab-build").click()
+    expect(t("view-build")).to_be_visible(timeout=10000)
+    expect(t("timeline-context-toolbar")).to_have_count(0)
+    expect(t("char-summary-bar-1505")).to_be_visible()
+    t("char-tab-gear-1505").click()
+    t("motive-picker-btn-1505").click()
+    expect(t("motive-picker-1505")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(t("motive-picker-1505")).to_have_count(0)
+    t("suit-picker-btn-1505").click()
+    expect(t("suit-picker-1505")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(t("suit-picker-1505")).to_have_count(0)
+    t("enemy-picker-btn").click()
+    expect(t("enemy-picker")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(t("enemy-picker")).to_have_count(0)
+    # V3.1: 4-Asset Player Box + inline rename + cardified exact instances (0 raw #ID, 0 broken images)
+    t("view-tab-warehouse").click()
+    expect(t("player-box-panel")).to_be_visible(timeout=10000)
+    t("box-rename-btn").click()
+    t("box-rename-input").fill("我的主力仓")
+    t("box-rename-save-btn").click()
+    expect(t("box-profile-select")).to_contain_text("我的主力仓")
+    for btab in ("chars", "motives", "equipment", "catalysts"):
+        t(f"box-asset-tab-{btab}").click()
+        first_box_img = t("player-box-panel").locator("img").first
+        expect(first_box_img).to_be_visible(timeout=5000)
+        first_box_img.scroll_into_view_if_needed()
+        page.wait_for_timeout(180)
+        box_img_stats = page.evaluate("""async () => {
+          const panel = document.querySelector('[data-testid="player-box-panel"]');
+          if (!panel) return { checked: 0, broken: [] };
+          const imgs = Array.from(panel.querySelectorAll('img')).filter((im) => {
+            const r = im.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && r.top < window.innerHeight && r.bottom > 0;
+          });
+          await Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => { im.onload = res; im.onerror = res; setTimeout(res, 1500); })));
+          return {
+            checked: imgs.length,
+            broken: imgs.filter((im) => !(im.complete && im.naturalWidth > 0)).map((im) => im.getAttribute('src')),
+          };
+        }""")
+        assert box_img_stats["checked"] > 0, f"Expected visible icons on Player Box tab {btab}"
+        assert not box_img_stats["broken"], f"Broken Player Box images on tab {btab}: {box_img_stats['broken']}"
+    t("box-mode-exact").click()
+    t("box-seed-exact-btn").click()
+    t("box-asset-tab-motives").click()
+    expect(t("box-exact-motives")).to_be_visible()
+    exact_mot_txt = t("box-exact-motives").inner_text()
+    assert "#1204" not in exact_mot_txt, f"Raw motive #ID leaked in exact box: {exact_mot_txt[:200]}"
+    t("box-asset-tab-equipment").click()
+    expect(t("box-exact-equipment")).to_be_visible()
+    exact_eq_txt = t("box-exact-equipment").inner_text()
+    assert "Suit#" not in exact_eq_txt, f"Raw Suit#ID leaked in exact box: {exact_eq_txt[:200]}"
+    t("box-mode-quick").click()
+    print("Phase V3 4-asset player box, slim topbar, 3-tab build card & visual entity pickers ok")
+
+    # Phase V4: Canvas2D Timeline Icons, 1200px PNG Card Icons & i18n, Secondary Views Iconography & Dual-Theme Parity
+    # V4.3 Plaza & Solver avatar chips + localized command count
+    t("wh-tab-plaza").click()
+    expect(t("plaza-list")).to_be_visible(timeout=15000)
+    plaza_txt = t("plaza-list").inner_text()
+    assert "条指令" in plaza_txt and " cmds" not in plaza_txt, f"V4 Plaza should localize cmds: {plaza_txt[:200]}"
+    plaza_imgs = t("plaza-list").locator("img")
+    assert plaza_imgs.count() > 0, "Expected character avatar/element icons in Plaza cards"
+
+    # V4.3 Ranking view: localized macro roles & item icons in loadout rank table
+    t("view-tab-ranking").click()
+    expect(t("view-ranking")).to_be_visible(timeout=10000)
+    expect(t("macro-inspector-table")).to_be_visible(timeout=15000)
+    macro_tbl_txt = t("macro-inspector-table").inner_text()
+    for raw_role in ("\topener\t", "\tburst\t", "\tloop\t", "\tstun\t", "\texecute\t", "\tassist_chain\t"):
+        assert raw_role not in macro_tbl_txt, f"Raw macro role leaked in zh table: {raw_role}"
+    t("rank-run-btn").click()
+    expect(t("rank-results-table")).to_be_visible(timeout=25000)
+    assert t("rank-results-table").locator("img").count() > 0, "Expected motive icons in LoadoutRankPanel table"
+
+    # V4.1 & V4.3 Timeline view: Canvas2D icons + QuickInsertPopover skill icons + Analytics avatars
+    t("view-tab-timeline").click()
+    expect(t("view-timeline")).to_be_visible(timeout=10000)
+    t("preset-select").select_option("m3a-full-squad-4char")
+    expect(dmg).to_have_text("3,740")
+    expect(t("tab-optimizer")).to_have_count(0)
+    expect(t("analytics-open-ranking-btn")).to_be_visible()
+    t("tab-contribution").click()
+    expect(t("contrib-actor-table")).to_be_visible()
+    assert t("contrib-actor-table").locator("img").count() >= 4, "Expected avatars/elements in ContributionTab"
+    t("tab-resources").click()
+    expect(t("resource-ledger-panel")).to_be_visible()
+
+    # V4.2 1200px @2x PNG Export Card: renders non-blank dark & light canvases with Wiki icons and closes on Escape
+    t("export-card-btn").click()
+    expect(t("build-export-modal")).to_be_visible(timeout=10000)
+    page.wait_for_timeout(300)
+    export_canvas_check = t("export-card-canvas").evaluate("""(el) => {
+      const ctx = el.getContext('2d');
+      const px = ctx ? ctx.getImageData(40, 40, 200, 120).data : [];
+      let nonZero = 0;
+      for (let i = 0; i < px.length; i += 4) if (px[i] > 0 || px[i+1] > 0 || px[i+2] > 0) nonZero++;
+      return { w: el.width, h: el.height, nonZero };
+    }""")
+    assert export_canvas_check["w"] == 2400 and export_canvas_check["nonZero"] > 1000, f"Export card blank: {export_canvas_check}"
+    t("export-theme-light").click()
+    page.wait_for_timeout(200)
+    t("export-theme-dark").click()
+    page.wait_for_timeout(150)
+    page.keyboard.press("Escape")
+    expect(t("build-export-modal")).to_have_count(0)
+
+    # V4 Global Gate: 0 broken visible images & 0 horizontal overflow across ALL 4 views × Dark/Light × 360/768/1440
+    for theme in ("dark", "light"):
+        page.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+        for vtab, vpanel in (
+            ("view-tab-build", "view-build"),
+            ("view-tab-timeline", "view-timeline"),
+            ("view-tab-ranking", "view-ranking"),
+            ("view-tab-warehouse", "view-warehouse"),
+        ):
+            t(vtab).click()
+            expect(t(vpanel)).to_be_visible(timeout=10000)
+            for vw in (1440, 768, 360):
+                page.set_viewport_size({"width": vw, "height": 900})
+                page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+                sw = page.evaluate("document.documentElement.scrollWidth")
+                assert sw <= vw + 2, f"V4 overflow in {theme}/{vtab}@{vw}: scrollWidth={sw}"
+            # Verify 0 broken visible images on 1440px viewport
+            page.set_viewport_size({"width": 1440, "height": 900})
+            page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+            img_audit = page.evaluate("""async () => {
+              const imgs = Array.from(document.querySelectorAll('.csim-root img')).filter((im) => {
+                const r = im.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && r.top < window.innerHeight && r.bottom > 0;
+              });
+              await Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((res) => { im.onload = res; im.onerror = res; setTimeout(res, 1500); })));
+              return {
+                checked: imgs.length,
+                broken: imgs.filter((im) => !(im.complete && im.naturalWidth > 0)).map((im) => im.getAttribute('src')),
+              };
+            }""")
+            assert not img_audit["broken"], f"V4 broken images in {theme}/{vtab}: {img_audit['broken']}"
+    page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+    t("view-tab-timeline").click()
+    print("Phase V4 canvas icons, export card, secondary views & 4-view dual-theme 0-broken-img gate ok")
 
     page.evaluate("localStorage.clear()")
     assert not errors, errors
@@ -661,7 +1082,7 @@ with sync_playwright() as pw:
             assert actual_collapsed <= width, (lang, "collapsed", width, actual_collapsed)
             if t("drawer-tab-commands").count() == 0:
                 t("mobile-toggle-config-btn").click()
-            for tab in ("drawer-tab-commands", "drawer-tab-dsl", "tab-ab-diff"):
+            for tab in ("drawer-tab-commands", "drawer-tab-dsl", "tab-contribution", "tab-resources", "tab-ab-diff"):
                 if tab == "tab-ab-diff":
                     t("ab-compare-select").select_option("pinned")
                 t(tab).click()
@@ -670,6 +1091,19 @@ with sync_playwright() as pw:
                 )
                 actual = page.evaluate("document.documentElement.scrollWidth")
                 assert actual <= width, (lang, tab, width, actual)
+            for vtab, vpanel in (
+                ("view-tab-build", "view-build"),
+                ("view-tab-ranking", "view-ranking"),
+                ("view-tab-warehouse", "view-warehouse"),
+                ("view-tab-timeline", "view-timeline"),
+            ):
+                t(vtab).click()
+                expect(t(vpanel)).to_be_visible(timeout=8000)
+                page.evaluate(
+                    "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))"
+                )
+                actual_v = page.evaluate("document.documentElement.scrollWidth")
+                assert actual_v <= width, (lang, vtab, width, actual_v)
         print(lang, "360/390/768 pass")
         page.evaluate("localStorage.clear()")
     assert not errors, errors

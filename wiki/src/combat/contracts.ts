@@ -70,6 +70,10 @@ export interface CombatManifest {
     readonly chars: Readonly<Record<string, ShardRecord>>;
     readonly enemies: Readonly<Record<string, ShardRecord>>;
   };
+  readonly optionalShards?: {
+    readonly stages?: ShardRecord;
+    readonly forwardChains?: ShardRecord;
+  };
   readonly fidelityRegistry: Readonly<Record<string, CharacterFidelityMeta>>;
   readonly audit: {
     readonly totalAffixes: number;
@@ -86,6 +90,7 @@ export interface CombatManifest {
     readonly compiledCharCount: number;
     readonly compiledEnemyCount: number;
     readonly totalShardBytes: number;
+    readonly optionalShardBytes?: number;
   };
 }
 
@@ -186,11 +191,166 @@ export interface CoreReactorSynergyGroupDef {
   readonly catalystIds: readonly number[];
 }
 
+export interface CoreReactorWorldLevelCap {
+  readonly worldLevel: number;
+  readonly maxPower: number;
+}
+
 export interface CoreReactorPack {
   readonly maxPerCharacter: number;
   readonly slotCosts: readonly number[];
+  readonly maxTeamPower?: number;
+  readonly worldLevelCaps?: readonly CoreReactorWorldLevelCap[];
+  readonly prerequisites?: Readonly<Record<string, number>>;
   readonly synergyGroups: readonly CoreReactorSynergyGroupDef[];
   readonly catalysts: Readonly<Record<string, CoreReactorCatalystDef>>;
+}
+
+export const DEFAULT_REACTOR_SLOT_COSTS: readonly number[] = [1, 2, 4];
+export const DEFAULT_REACTOR_MAX_TEAM_POWER = 14;
+
+export function computeMemberReactorPower(
+  catalystCount: number,
+  slotCosts: readonly number[] = DEFAULT_REACTOR_SLOT_COSTS,
+): number {
+  const n = Math.max(0, Math.trunc(catalystCount));
+  let total = 0;
+  const fallbackCost = slotCosts.length > 0 ? slotCosts[slotCosts.length - 1]! : 4;
+  for (let i = 0; i < n; i++) {
+    total += slotCosts[i] ?? fallbackCost;
+  }
+  return total;
+}
+
+export function computeTeamReactorPower(
+  equippedByCharacter: Readonly<Record<string, readonly number[]>> | undefined,
+  rosterIds: readonly string[],
+  slotCosts: readonly number[] = DEFAULT_REACTOR_SLOT_COSTS,
+): {
+  readonly totalPower: number;
+  readonly byCharacter: Readonly<Record<string, number>>;
+} {
+  const byCharacter: Record<string, number> = {};
+  let totalPower = 0;
+  const targetIds =
+    rosterIds.length > 0
+      ? rosterIds
+      : Object.keys(equippedByCharacter ?? {});
+  for (let i = 0; i < targetIds.length; i++) {
+    const cid = targetIds[i]!;
+    const list = equippedByCharacter?.[cid];
+    const p = computeMemberReactorPower(Array.isArray(list) ? list.length : 0, slotCosts);
+    byCharacter[cid] = p;
+    totalPower += p;
+  }
+  return { totalPower, byCharacter };
+}
+
+export interface StagePresetDef {
+  readonly id: string;
+  readonly category: 'featured' | 'brainstorm' | 'long_term' | 'benchmark';
+  readonly featured: boolean;
+  readonly roomId?: number;
+  readonly abyssId?: number;
+  readonly layerIndex?: number;
+  readonly half?: number;
+  readonly primaryEnemyId: string;
+  readonly sourceArchetypeId: string;
+  readonly hasEnemyMoveShard: boolean;
+  readonly level: number;
+  readonly targetCount: number;
+  readonly maxHp: number;
+  readonly atk: number;
+  readonly defense: number;
+  readonly maxStun: number;
+  readonly stunTimeMs: number;
+  readonly staticWeakenDurationMs: number;
+  readonly abnormalThreshold: number;
+  readonly resonanceRes: number;
+  readonly elementRes: number;
+  readonly envTeamAtkPctBp: number;
+  readonly initialFullUlt: boolean;
+  readonly roomAffixId?: string;
+}
+
+export interface CombatStagesPack {
+  readonly schemaVersion: string;
+  readonly stages: readonly StagePresetDef[];
+}
+
+export type ForwardChainCondition =
+  | {
+      readonly kind: 'depot';
+      readonly weaponIndex: number;
+      readonly depotId: number;
+      readonly checkMode: string;
+      readonly op: string;
+      readonly value: number;
+    }
+  | {
+      readonly kind: 'buff';
+      readonly buffId: number;
+      readonly checkMode: string;
+      readonly op: string;
+      readonly value: number;
+    }
+  | {
+      readonly kind: 'ult_energy';
+      readonly canCastCheck: boolean;
+      readonly op: string;
+      readonly targetPercent: number;
+    }
+  | {
+      readonly kind: 'skill';
+      readonly skillId: string;
+    };
+
+export type ForwardChainInputSlot = 'A' | 'E' | 'Q' | 'Dodge' | 'Chain' | 'Other';
+
+export interface ForwardChainStep {
+  readonly skillId: string;
+  readonly logicKey: string;
+  readonly trigger: string;
+  readonly inputSlot: ForwardChainInputSlot;
+  readonly preActionSkillIds?: readonly string[];
+  readonly useUltAfter?: boolean;
+  readonly ultSkillId?: string;
+  readonly switchAfter?: boolean;
+  readonly tryExecuteAfter?: boolean;
+  readonly conditions?: readonly ForwardChainCondition[];
+}
+
+export type ForwardChainKind =
+  | 'combo_chain'
+  | 'skill_single'
+  | 'basic_single'
+  | 'ultimate'
+  | 'chain_skill'
+  | 'dodge_counter'
+  | 'defuse_counter'
+  | 'rogue_special'
+  | 'special'
+  | 'other';
+
+export interface ForwardChainEntry {
+  readonly chainId: string;
+  readonly kind: ForwardChainKind;
+  readonly steps: readonly ForwardChainStep[];
+}
+
+export interface CharacterForwardChainProfile {
+  readonly characterId: string;
+  readonly chains: readonly ForwardChainEntry[];
+  readonly aeEntrySkillIds: readonly string[];
+  readonly aeAllowedSkillIds: readonly string[];
+  readonly aeTransitions: Readonly<Record<string, readonly string[]>>;
+}
+
+export interface CombatForwardChainsPack {
+  readonly schemaVersion: string;
+  readonly damageMultiplier: number;
+  readonly damageMultiplierBp: number;
+  readonly characters: Readonly<Record<string, CharacterForwardChainProfile>>;
 }
 
 export interface CoreResonanceElementDef {
@@ -680,6 +840,15 @@ export const REACTOR_MODE = {
 
 export type ReactorMode = (typeof REACTOR_MODE)[keyof typeof REACTOR_MODE];
 
+export const ROTATION_MODE = {
+  Single: 'single',
+  Repeatable: 'repeatable',
+  OpeningCycle: 'opening_cycle',
+  Kill: 'kill',
+} as const;
+
+export type RotationMode = (typeof ROTATION_MODE)[keyof typeof ROTATION_MODE];
+
 export const RESOURCE_SEQUENCE_SCOPE = {
   PerTask: 'per_task',
   PerCast: 'per_cast',
@@ -801,6 +970,19 @@ export interface ScenarioReactorConfig {
   readonly enabled: boolean;
   /** Map of characterId -> equipped catalyst IDs (up to 3 per character). */
   readonly equippedByCharacter: Readonly<Record<string, readonly number[]>>;
+  /** Optional team power budget cap override (defaults to core.reactor.maxTeamPower = 14; 0 = unlimited). */
+  readonly maxTeamPower?: number;
+}
+
+export interface ScenarioEnvironmentConfig {
+  /** Selected practical stage preset ID (e.g. 'hypothetical_exp_max_neutral', 'abyss_200601'). */
+  readonly stagePresetId?: string;
+  /** Environment permanent team ATK% bonus in basis points (e.g. 2000 = +20%). */
+  readonly envTeamAtkPctBp?: number;
+  /** When true, initializes each roster member's opening ultimate charge to their ultimateCostLiquid (unless explicitly overridden). */
+  readonly initialFullUlt?: boolean;
+  /** Optional compiled Abyss/Stage room affix ID activated on all roster actors (e.g. '61011' -> +100% DMG 20s on ChainSkill). */
+  readonly roomAffixId?: string;
 }
 
 export interface ScenarioSwitchCommand {
@@ -892,6 +1074,16 @@ export interface CombatScenario {
   readonly resonanceOverflowPolicy?: ResonanceOverflowPolicy;
   /** Optional Liquid Silver Reactor catalyst plugin (M3c, default disabled). */
   readonly reactor?: ScenarioReactorConfig;
+  /** Optional practical stage / abyss environment configuration (Phase A2). */
+  readonly environment?: ScenarioEnvironmentConfig;
+  /** Phase B4: Evaluation mode ('single' default | 'repeatable' | 'opening_cycle' | 'kill'). */
+  readonly rotationMode?: RotationMode;
+  /** Phase B4: Opening vs Cycle split boundary in world ms (used when rotationMode === 'opening_cycle'). */
+  readonly cycleStartWorldMs?: number;
+  /** Phase B4: Optional toggle to carry personal reactor energy across loops in 'repeatable' mode (default false). */
+  readonly carryPersonalReactorOnRepeat?: boolean;
+  /** Phase C1: Official Offensive Assist mode (A/E forward-chain order + per-hit 0.96 damage multiplier). */
+  readonly offensiveAssist?: boolean;
   readonly enemyScript?: readonly ScenarioEnemyScriptCommand[];
   readonly extraTargets?: readonly ScenarioExtraTarget[];
   readonly summonDefOverrides?: Readonly<Record<string, Partial<CoreSummonDef>>>;
@@ -906,6 +1098,7 @@ export interface LoadedCombatPack {
   readonly affixIr: AffixIrPack;
   readonly chars: Readonly<Record<string, CharacterCombatShard>>;
   readonly enemies: Readonly<Record<string, EnemyCombatShard>>;
+  readonly forwardChains?: CombatForwardChainsPack;
 }
 
 export type ValidationSeverity = 'error' | 'warning';
@@ -935,6 +1128,7 @@ const VALID_COMMAND_KINDS: ReadonlySet<string> = new Set(['skill', 'move']);
 const VALID_TRIGGERS: ReadonlySet<string> = new Set(['Pressed', 'Released', 'Hold']);
 const VALID_RESOURCE_POLICIES: ReadonlySet<string> = new Set(Object.values(RESOURCE_POLICY));
 const VALID_REACTOR_MODES: ReadonlySet<string> = new Set(Object.values(REACTOR_MODE));
+const VALID_ROTATION_MODES: ReadonlySet<string> = new Set(Object.values(ROTATION_MODE));
 const VALID_RESOURCE_SEQUENCE_SCOPES: ReadonlySet<string> = new Set(
   Object.values(RESOURCE_SEQUENCE_SCOPE),
 );
@@ -1142,6 +1336,8 @@ export function validateScenarioStructure(
   }
   if (raw.applyAttackSpeed !== undefined && typeof raw.applyAttackSpeed !== 'boolean')
     issues.push({severity:'error',code:'INVALID_TYPE',path:'scenario.applyAttackSpeed',message:'Expected a boolean'});
+  if (raw.offensiveAssist !== undefined && typeof raw.offensiveAssist !== 'boolean')
+    issues.push({severity:'error',code:'INVALID_TYPE',path:'scenario.offensiveAssist',message:'Expected a boolean'});
   if (
     raw.resourcePolicy !== undefined &&
     (typeof raw.resourcePolicy !== 'string' || !VALID_RESOURCE_POLICIES.has(raw.resourcePolicy))
@@ -1162,6 +1358,44 @@ export function validateScenarioStructure(
       code: 'INVALID_ENUM',
       message: `Unsupported reactorMode: ${String(raw.reactorMode)}`,
       path: 'scenario.reactorMode',
+    });
+  }
+  if (
+    raw.rotationMode !== undefined &&
+    (typeof raw.rotationMode !== 'string' || !VALID_ROTATION_MODES.has(raw.rotationMode))
+  ) {
+    issues.push({
+      severity: 'error',
+      code: 'INVALID_ENUM',
+      message: `Unsupported rotationMode: ${String(raw.rotationMode)}`,
+      path: 'scenario.rotationMode',
+    });
+  }
+  if (
+    raw.cycleStartWorldMs !== undefined &&
+    (typeof raw.cycleStartWorldMs !== 'number' ||
+      !Number.isFinite(raw.cycleStartWorldMs) ||
+      raw.cycleStartWorldMs < 0 ||
+      (typeof raw.durationMs === 'number' &&
+        Number.isFinite(raw.durationMs) &&
+        raw.cycleStartWorldMs > raw.durationMs))
+  ) {
+    issues.push({
+      severity: 'error',
+      code: 'OUT_OF_RANGE',
+      message: `cycleStartWorldMs must be finite in [0, durationMs], got ${String(raw.cycleStartWorldMs)}`,
+      path: 'scenario.cycleStartWorldMs',
+    });
+  }
+  if (
+    raw.carryPersonalReactorOnRepeat !== undefined &&
+    typeof raw.carryPersonalReactorOnRepeat !== 'boolean'
+  ) {
+    issues.push({
+      severity: 'error',
+      code: 'INVALID_TYPE',
+      message: 'carryPersonalReactorOnRepeat must be a boolean',
+      path: 'scenario.carryPersonalReactorOnRepeat',
     });
   }
   if (
@@ -1805,6 +2039,19 @@ export function validateScenarioStructure(
       if (typeof raw.reactor.enabled !== 'boolean') {
         issues.push({ severity: 'error', code: 'INVALID_TYPE', message: 'scenario.reactor.enabled must be boolean', path: 'scenario.reactor.enabled' });
       }
+      if (
+        raw.reactor.maxTeamPower !== undefined &&
+        (typeof raw.reactor.maxTeamPower !== 'number' ||
+          !Number.isFinite(raw.reactor.maxTeamPower) ||
+          raw.reactor.maxTeamPower < 0)
+      ) {
+        issues.push({
+          severity: 'error',
+          code: 'OUT_OF_RANGE',
+          message: 'scenario.reactor.maxTeamPower must be a finite number >= 0',
+          path: 'scenario.reactor.maxTeamPower',
+        });
+      }
       if (!isPlainObject(raw.reactor.equippedByCharacter)) {
         issues.push({
           severity: 'error',
@@ -1823,6 +2070,64 @@ export function validateScenarioStructure(
             });
           }
         }
+      }
+    }
+  }
+
+  // Optional environment (Phase A2)
+  if (raw.environment !== undefined) {
+    if (!isPlainObject(raw.environment)) {
+      issues.push({
+        severity: 'error',
+        code: 'INVALID_TYPE',
+        message: 'scenario.environment must be an object',
+        path: 'scenario.environment',
+      });
+    } else {
+      if (
+        raw.environment.stagePresetId !== undefined &&
+        typeof raw.environment.stagePresetId !== 'string'
+      ) {
+        issues.push({
+          severity: 'error',
+          code: 'INVALID_TYPE',
+          message: 'scenario.environment.stagePresetId must be a string',
+          path: 'scenario.environment.stagePresetId',
+        });
+      }
+      if (
+        raw.environment.envTeamAtkPctBp !== undefined &&
+        (typeof raw.environment.envTeamAtkPctBp !== 'number' ||
+          !Number.isFinite(raw.environment.envTeamAtkPctBp))
+      ) {
+        issues.push({
+          severity: 'error',
+          code: 'NON_FINITE_NUMBER',
+          message: 'scenario.environment.envTeamAtkPctBp must be a finite number',
+          path: 'scenario.environment.envTeamAtkPctBp',
+        });
+      }
+      if (
+        raw.environment.initialFullUlt !== undefined &&
+        typeof raw.environment.initialFullUlt !== 'boolean'
+      ) {
+        issues.push({
+          severity: 'error',
+          code: 'INVALID_TYPE',
+          message: 'scenario.environment.initialFullUlt must be boolean',
+          path: 'scenario.environment.initialFullUlt',
+        });
+      }
+      if (
+        raw.environment.roomAffixId !== undefined &&
+        typeof raw.environment.roomAffixId !== 'string'
+      ) {
+        issues.push({
+          severity: 'error',
+          code: 'INVALID_TYPE',
+          message: 'scenario.environment.roomAffixId must be a string',
+          path: 'scenario.environment.roomAffixId',
+        });
       }
     }
   }
@@ -2283,12 +2588,25 @@ export function validateScenario(
     }
   }
 
-  // 4. Liquid Silver Reactor plugin validation (M3c)
+  // 4. Liquid Silver Reactor plugin validation (M3c + Phase A1 uniqueness, power budget & prerequisites)
   if (isPlainObject(scenario.reactor) && scenario.reactor.enabled && isPlainObject(scenario.reactor.equippedByCharacter)) {
     const reactorPack = pack.core.reactor;
     const maxPerChar = reactorPack?.maxPerCharacter ?? 3;
+    const slotCosts = reactorPack?.slotCosts ?? DEFAULT_REACTOR_SLOT_COSTS;
+    const maxTeamPower =
+      scenario.reactor.maxTeamPower !== undefined
+        ? scenario.reactor.maxTeamPower
+        : (reactorPack?.maxTeamPower ?? DEFAULT_REACTOR_MAX_TEAM_POWER);
+    const rosterIds = Array.isArray(scenario.roster)
+      ? scenario.roster.map((m) => String(m.characterId))
+      : [];
+    const rosterIdSet = new Set(rosterIds);
+    const seenTeamCatalysts = new Map<number, string>();
+    const prereqMap = reactorPack?.prerequisites ?? {};
+
     for (const [cid, catIds] of Object.entries(scenario.reactor.equippedByCharacter)) {
       if (!Array.isArray(catIds)) continue;
+      if (rosterIdSet.size > 0 && !rosterIdSet.has(cid)) continue;
       if (catIds.length > maxPerChar) {
         issues.push({
           severity: 'warning',
@@ -2297,18 +2615,69 @@ export function validateScenario(
           path: `scenario.reactor.equippedByCharacter.${cid}`,
         });
       }
-      if (reactorPack) {
-        for (const catId of catIds) {
-          if (!reactorPack.catalysts[String(catId)]) {
-            issues.push({
-              severity: 'warning',
-              code: 'UNKNOWN_REACTOR_CATALYST',
-              message: `Unknown reactor catalyst ID ${catId} on character ${cid}`,
-              path: `scenario.reactor.equippedByCharacter.${cid}`,
-            });
-          }
+      const charCatSet = new Set<number>();
+      for (const catId of catIds) {
+        if (reactorPack && !reactorPack.catalysts[String(catId)]) {
+          issues.push({
+            severity: 'warning',
+            code: 'UNKNOWN_REACTOR_CATALYST',
+            message: `Unknown reactor catalyst ID ${catId} on character ${cid}`,
+            path: `scenario.reactor.equippedByCharacter.${cid}`,
+          });
+        }
+        const prevOwner = seenTeamCatalysts.get(catId);
+        if (prevOwner !== undefined) {
+          issues.push({
+            severity: 'warning',
+            code: 'REACTOR_DUPLICATE_CATALYST',
+            message: `Catalyst #${catId} is duplicated across team (${prevOwner} & ${cid}); each catalyst is unique per team`,
+            path: `scenario.reactor.equippedByCharacter.${cid}`,
+          });
+        } else {
+          seenTeamCatalysts.set(catId, cid);
+        }
+        charCatSet.add(catId);
+      }
+      for (const catId of charCatSet) {
+        const reqCoreId = prereqMap[String(catId)];
+        if (reqCoreId !== undefined && !charCatSet.has(reqCoreId)) {
+          issues.push({
+            severity: 'warning',
+            code: 'REACTOR_MISSING_PREREQUISITE',
+            message: `Enhancer catalyst #${catId} on character ${cid} requires core catalyst #${reqCoreId} on the same character`,
+            path: `scenario.reactor.equippedByCharacter.${cid}`,
+          });
         }
       }
+    }
+
+    if (maxTeamPower > 0) {
+      const { totalPower } = computeTeamReactorPower(
+        scenario.reactor.equippedByCharacter,
+        rosterIds,
+        slotCosts,
+      );
+      if (totalPower > maxTeamPower) {
+        issues.push({
+          severity: 'warning',
+          code: 'REACTOR_POWER_EXCEEDED',
+          message: `Team reactor catalyst power ${totalPower} exceeds cap ${maxTeamPower}`,
+          path: 'scenario.reactor.equippedByCharacter',
+        });
+      }
+    }
+  }
+
+  // 4b. Practical stage environment validation (Phase A2)
+  if (isPlainObject(scenario.environment) && scenario.environment.roomAffixId) {
+    const rid = String(scenario.environment.roomAffixId);
+    if (!pack.affixIr.affixes[rid]) {
+      issues.push({
+        severity: 'warning',
+        code: 'UNKNOWN_ROOM_AFFIX',
+        message: `Unknown stage room affix ID ${rid}`,
+        path: 'scenario.environment.roomAffixId',
+      });
     }
   }
 

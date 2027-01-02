@@ -1166,10 +1166,13 @@ for (const lang of LOCALES) {
 const combatSimManifest = {
   manifest: null,
   catalog: null,
+  curatedRotations: null,
   gameBuild: null,
   packHash: null,
   core: null,
   affixIr: null,
+  stages: null,
+  forwardChains: null,
   chars: {},
   enemies: {},
 };
@@ -1205,6 +1208,15 @@ if (existsSync(combatManifestPath)) {
   combatSimManifest.packHash = rawManifest.packHash;
   combatSimManifest.core = verifyAndEmitCombatShard('combat-core', rawManifest.shards.core);
   combatSimManifest.affixIr = verifyAndEmitCombatShard('combat-affix-ir', rawManifest.shards.affixIr);
+  if (rawManifest.optionalShards?.stages) {
+    combatSimManifest.stages = verifyAndEmitCombatShard('combat-stages', rawManifest.optionalShards.stages);
+  }
+  if (rawManifest.optionalShards?.forwardChains) {
+    combatSimManifest.forwardChains = verifyAndEmitCombatShard(
+      'combat-forward-chains',
+      rawManifest.optionalShards.forwardChains,
+    );
+  }
   for (const [cid, rec] of Object.entries(rawManifest.shards.chars ?? {})) {
     combatSimManifest.chars[cid] = verifyAndEmitCombatShard(`combat-char-${cid}`, rec);
   }
@@ -1216,6 +1228,8 @@ if (existsSync(combatManifestPath)) {
     urls: {
       core: combatSimManifest.core,
       affixIr: combatSimManifest.affixIr,
+      ...(combatSimManifest.stages ? { stages: combatSimManifest.stages } : {}),
+      ...(combatSimManifest.forwardChains ? { forwardChains: combatSimManifest.forwardChains } : {}),
       chars: combatSimManifest.chars,
       enemies: combatSimManifest.enemies,
     },
@@ -1226,6 +1240,18 @@ if (existsSync(combatManifestPath)) {
   const hashedCatalog = writeHashed(publicDataDir, 'combat-catalog', entityCatalog, keepData);
   combatSimManifest.catalog = `/data/${hashedCatalog}`;
   combatSimManifest.gameBuild = entityCatalog.gameBuild;
+
+  const curatedPath = path.join(combatSrcDir, 'curated_rotations.json');
+  if (existsSync(curatedPath)) {
+    const rawCurated = JSON.parse(readFileSync(curatedPath, 'utf-8'));
+    const hashedCurated = writeHashed(
+      publicDataDir,
+      'combat-curated-rotations',
+      rawCurated,
+      keepData,
+    );
+    combatSimManifest.curatedRotations = `/data/${hashedCurated}`;
+  }
 }
 
 pruneStale(publicDataDir, keepData);
@@ -1343,10 +1369,13 @@ export const ASSET_MANIFEST: {
   combat: {
     manifest: string | null;
     catalog: string | null;
+    curatedRotations: string | null;
     gameBuild: string | null;
     packHash: string | null;
     core: string | null;
     affixIr: string | null;
+    stages: string | null;
+    forwardChains: string | null;
     chars: Record<string, string>;
     enemies: Record<string, string>;
   };

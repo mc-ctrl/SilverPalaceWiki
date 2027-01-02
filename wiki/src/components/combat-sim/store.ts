@@ -14,26 +14,55 @@ import {
   CRIT_POLICY,
   RNG_MODE,
   buildPresetScenario,
+  applyDeepLinkToScenario,
+  decodeScenarioFromShareCode,
   decodeScenarioFromShareHash,
   encodeScenarioToShareHash,
+  optimizeTeamCatalysts,
+  parseCombatDeepLinkUrl,
   parseScenarioJson,
+  rankCharacterLoadouts,
   sanitizeScenarioForPublicShare,
+  type ActionProbeResult,
   type BeamSearchObjective,
   type BeamSearchProgress,
   type BeamSearchResult,
+  type CandidateEvalMetric,
   type CandidateMcVerificationEntry,
+  type CatalystOptimizationResult,
+  type CatalystOptimizerOptions,
   type CombatScenario,
   type CombatShardUrlMap,
+  type ComboMacroDef,
+  type ComboMacroPreviewMetrics,
+  type CommandDetailPayload,
   type CompactionMode,
   type EventDetailPayload,
+  type LoadoutRankEntry,
+  type LoadoutRankOptions,
+  type LoadoutRankingResult,
+  type MacroSearchOptions,
+  type MacroSearchProgress,
+  type MacroSearchResult,
+  type MonteCarloSummary,
+  type OffensiveAssistAuditReport,
+  type OffensiveAssistComparison,
   type OptimizerSkillMetadata,
+  type ProbedActionOption,
+  type RosterSolverOptions,
+  type RosterSolverProgress,
+  type RosterSolverResult,
   type RotationCompactionResult,
   type ScenarioCommand,
   type ValidationIssue,
   type WorkerRunPayload,
 } from '../../combat/index.ts';
+import {
+  catalystCatalogFromEntityCatalog,
+  loadoutCatalogFromEntityCatalog,
+} from './catalogAdapters.ts';
 import type { Locale } from '../../data/i18n.ts';
-import type { CombatSimEntityCatalog } from '../../data/combatSimCatalog.ts';
+import type { CombatSimEntityCatalog, SimStagePresetOption } from '../../data/combatSimCatalog.ts';
 import { getCombatSimStrings, type CombatSimStrings } from '../../data/combatSimStrings.ts';
 import {
   CombatWorkerPoolClient,
@@ -49,7 +78,15 @@ const MAX_HISTORY = 60;
 export type AbCompareMode = 'off' | 'ideal60' | 'pinned' | 'preview';
 export type EventFilterKind = 'all' | 'hits' | 'rejects' | 'buffs' | 'enemy';
 export type McPrecisionLevel = 1000 | 5000;
-export type AnalyticsPanelTab = 'ledger' | 'buffs' | 'resonance' | 'survival' | 'diff' | 'optimizer';
+export type WorkbenchViewId = 'build' | 'timeline' | 'ranking' | 'warehouse';
+export type AnalyticsPanelTab =
+  | 'contribution'
+  | 'ledger'
+  | 'resources'
+  | 'buffs'
+  | 'resonance'
+  | 'survival'
+  | 'diff';
 
 export interface BeamSearchUiRequest {
   readonly startMode: 'selected' | 'blank';
@@ -110,6 +147,34 @@ export interface CombatWorkbenchStore {
   readonly scenarioValid: ReadonlySignal<boolean>;
   readonly validationIssues: ReadonlySignal<readonly ValidationIssue[]>;
   readonly selectedCommandId: Signal<string | null>;
+  readonly selectedCommandIds: Signal<readonly string[]>;
+  readonly activeView: Signal<WorkbenchViewId>;
+  readonly cursorWorldMs: Signal<number | null>;
+  readonly cursorPinned: Signal<boolean>;
+  readonly showSwitchMarkers: Signal<boolean>;
+  readonly commandDetail: Signal<CommandDetailPayload | null>;
+  readonly commandDetailLoading: Signal<boolean>;
+  readonly loadoutRankRunning: Signal<boolean>;
+  readonly loadoutRankProgress: Signal<{ readonly completed: number; readonly total: number } | null>;
+  readonly loadoutRankResult: Signal<LoadoutRankingResult | null>;
+  readonly loadoutRankMcRunning: Signal<boolean>;
+  readonly loadoutRankMcMap: Signal<Readonly<Record<string, MonteCarloSummary>>>;
+  readonly catalystOptRunning: Signal<boolean>;
+  readonly catalystOptResult: Signal<CatalystOptimizationResult | null>;
+  readonly charMacrosLoading: Signal<boolean>;
+  readonly charMacrosCharId: Signal<string | null>;
+  readonly charMacrosEntries: Signal<
+    readonly { readonly macro: ComboMacroDef; readonly preview: ComboMacroPreviewMetrics }[]
+  >;
+  readonly offensiveAssistAudit: Signal<OffensiveAssistAuditReport | null>;
+  readonly offensiveAssistComparing: Signal<boolean>;
+  readonly offensiveAssistComparison: Signal<OffensiveAssistComparison | null>;
+  readonly macroSearchRunning: Signal<boolean>;
+  readonly macroSearchProgress: Signal<MacroSearchProgress | null>;
+  readonly macroSearchResult: Signal<MacroSearchResult | null>;
+  readonly rosterSolverRunning: Signal<boolean>;
+  readonly rosterSolverProgress: Signal<RosterSolverProgress | null>;
+  readonly rosterSolverResult: Signal<RosterSolverResult | null>;
   readonly selectedEventSeq: Signal<number | null>;
   readonly eventDetail: Signal<EventDetailPayload | null>;
   readonly eventDetailLoading: Signal<boolean>;
@@ -141,6 +206,7 @@ export interface CombatWorkbenchStore {
 
   init(urls: CombatShardUrlMap, catalog: CombatSimEntityCatalog): Promise<void>;
   selectPreset(presetId: string): void;
+  applyStagePreset(stage: SimStagePresetOption): void;
   updateScenario(updater: (prev: CombatScenario) => CombatScenario, recordHistory?: boolean): void;
   commitHistorySnapshot(prevSnapshot: CombatScenario): void;
   undo(): void;
@@ -163,6 +229,8 @@ export interface CombatWorkbenchStore {
   exportRawBackupJson(): string | null;
   getShareUserLabels(): readonly string[];
   importScenarioJson(raw: string): Promise<boolean>;
+  importShareCodeOrHash(raw: string): Promise<boolean>;
+  evaluateScenariosBatch(scenarios: readonly CombatScenario[]): Promise<readonly CandidateEvalMetric[]>;
   confirmPackMismatchUpgrade(): Promise<boolean>;
   dismissPackMismatch(): void;
   keepStaleDraft(): void;
@@ -172,6 +240,46 @@ export interface CombatWorkbenchStore {
   restoreProtectedDraft(): Promise<boolean>;
   overwriteProtectedDraftWithCurrent(): void;
   nudgeSelectedCommand(deltaFrames: number): void;
+  setActiveView(view: WorkbenchViewId): void;
+  reorderRoster(fromIdx: number, toIdx: number): void;
+  probeLegalActions(worldMs: number, characterId: string): Promise<ActionProbeResult | null>;
+  openCommandDetail(commandId: string | null): Promise<void>;
+  insertProbedAction(
+    probe: ActionProbeResult,
+    option: ProbedActionOption,
+    opts?: { readonly chainSwitch?: boolean },
+  ): string | null;
+  deleteCommands(cmdIds: readonly string[], cleanPairedSwitches?: boolean): void;
+  runLoadoutRanking(
+    catalog: CombatSimEntityCatalog,
+    characterId: string,
+    opts?: LoadoutRankOptions,
+  ): Promise<LoadoutRankingResult | null>;
+  verifyLoadoutTop3Mc(
+    entries: readonly LoadoutRankEntry[],
+    iterations: 200 | 1000,
+  ): Promise<void>;
+  runCatalystOptimizer(
+    catalog: CombatSimEntityCatalog,
+    opts?: CatalystOptimizerOptions,
+  ): Promise<CatalystOptimizationResult | null>;
+  cancelRankingOrCatalyst(): void;
+  toggleOffensiveAssist(enabled: boolean): void;
+  fetchCharacterMacros(characterId: string): Promise<void>;
+  compareWithOffensiveAssist(): Promise<OffensiveAssistComparison | null>;
+  runMacroSearch(
+    catalog: CombatSimEntityCatalog,
+    opts?: Omit<MacroSearchOptions, 'forwardChains' | 'loadoutCatalog' | 'signal' | 'onProgress'>,
+  ): Promise<MacroSearchResult | null>;
+  cancelMacroSearch(): void;
+  runRosterSolver(
+    catalog: CombatSimEntityCatalog,
+    opts: Omit<
+      RosterSolverOptions,
+      'forwardChains' | 'loadoutCatalog' | 'catalystCatalog' | 'signal' | 'onProgress'
+    >,
+  ): Promise<RosterSolverResult | null>;
+  cancelRosterSolver(): void;
   dispose(): void;
 }
 
@@ -235,6 +343,36 @@ export function createCombatWorkbenchStore(
     runResult.value && runResult.value.status !== 'ok' ? runResult.value.issues : [],
   );
   const selectedCommandId = signal<string | null>(null);
+  const selectedCommandIds = signal<readonly string[]>([]);
+  const activeView = signal<WorkbenchViewId>('timeline');
+  const cursorWorldMs = signal<number | null>(null);
+  const cursorPinned = signal<boolean>(false);
+  const showSwitchMarkers = signal<boolean>(true);
+  const commandDetail = signal<CommandDetailPayload | null>(null);
+  const commandDetailLoading = signal<boolean>(false);
+  const loadoutRankRunning = signal<boolean>(false);
+  const loadoutRankProgress = signal<{ readonly completed: number; readonly total: number } | null>(
+    null,
+  );
+  const loadoutRankResult = signal<LoadoutRankingResult | null>(null);
+  const loadoutRankMcRunning = signal<boolean>(false);
+  const loadoutRankMcMap = signal<Readonly<Record<string, MonteCarloSummary>>>({});
+  const catalystOptRunning = signal<boolean>(false);
+  const catalystOptResult = signal<CatalystOptimizationResult | null>(null);
+  const charMacrosLoading = signal<boolean>(false);
+  const charMacrosCharId = signal<string | null>(null);
+  const charMacrosEntries = signal<
+    readonly { readonly macro: ComboMacroDef; readonly preview: ComboMacroPreviewMetrics }[]
+  >([]);
+  const offensiveAssistAudit = signal<OffensiveAssistAuditReport | null>(null);
+  const offensiveAssistComparing = signal<boolean>(false);
+  const offensiveAssistComparison = signal<OffensiveAssistComparison | null>(null);
+  const macroSearchRunning = signal<boolean>(false);
+  const macroSearchProgress = signal<MacroSearchProgress | null>(null);
+  const macroSearchResult = signal<MacroSearchResult | null>(null);
+  const rosterSolverRunning = signal<boolean>(false);
+  const rosterSolverProgress = signal<RosterSolverProgress | null>(null);
+  const rosterSolverResult = signal<RosterSolverResult | null>(null);
   const selectedEventSeq = signal<number | null>(null);
   const eventDetail = signal<EventDetailPayload | null>(null);
   const eventDetailLoading = signal<boolean>(false);
@@ -268,6 +406,9 @@ export function createCombatWorkbenchStore(
 
   let client: CombatWorkerPoolClient | null = null;
   let optimizerAbortController: AbortController | null = null;
+  let rankingAbortController: AbortController | null = null;
+  let macroSearchAbortController: AbortController | null = null;
+  let rosterSolverAbortController: AbortController | null = null;
   let toastTimer: number | null = null;
   let langListener: ((ev: Event) => void) | null = null;
   let hashListener: (() => void) | null = null;
@@ -1091,6 +1232,46 @@ export function createCombatWorkbenchStore(
     });
   };
 
+  const importShareCodeOrHash = async (raw: string): Promise<boolean> => {
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
+    const meta = packReady.value;
+    if (!meta) return false;
+    // Allow pasting a full URL containing `#s=...`, raw `#s=...`, `SP1-...`, or JSON
+    if (trimmed.startsWith('{')) {
+      return importScenarioJson(trimmed);
+    }
+    const hashIdx = trimmed.indexOf('#s=');
+    const decoded =
+      hashIdx >= 0
+        ? await decodeScenarioFromShareHash(trimmed.slice(hashIdx), meta.packHash)
+        : trimmed.startsWith('s=')
+          ? await decodeScenarioFromShareHash(`#${trimmed}`, meta.packHash)
+          : await decodeScenarioFromShareCode(trimmed, meta.packHash);
+    if (!decoded.ok) {
+      const detail = formatValidationDetail(decoded.issues, decoded.message);
+      showToast('error', strings.value.importValidationFailedFmt.replace('{detail}', detail));
+      return false;
+    }
+    if (decoded.packHashMismatch || decoded.scenario.schemaVersion !== meta.schemaVersion) {
+      packMismatchFromShare = false;
+      packMismatchScenario.value = decoded.scenario;
+      return true;
+    }
+    return validateAndCommitExternalScenario(decoded.scenario, {
+      recordHistory: true,
+      clearUrlHash: true,
+    });
+  };
+
+  const evaluateScenariosBatch = async (
+    scenarios: readonly CombatScenario[],
+  ): Promise<readonly CandidateEvalMetric[]> => {
+    if (!client || !packReady.value || scenarios.length === 0) return [];
+    const out = await client.evaluateCandidateBatch(scenarios);
+    return out.cancelled ? [] : out.results;
+  };
+
   const confirmPackMismatchUpgrade = async (): Promise<boolean> => {
     const pending = packMismatchScenario.value;
     const meta = packReady.value;
@@ -1306,6 +1487,31 @@ export function createCombatWorkbenchStore(
         }
       }
 
+      // Priority 1.5: Phase D4 Inbound Wiki Deep-Link URL Params (`?char=`, `?enemy=`, `?reactor=`, `?tab=`, `#macros`)
+      // Note: `#s=...` share hash strictly takes precedence over query params!
+      const deepLink =
+        !openedFromShare && typeof window !== 'undefined'
+          ? parseCombatDeepLinkUrl(window.location.search, window.location.hash)
+          : null;
+
+      if (deepLink && (deepLink.charId || deepLink.enemyId || deepLink.reactorSpec)) {
+        const baseForDeepLink = buildPresetScenario('munin-na1-na2-f22', meta);
+        const validChars = new Set(meta.charIds);
+        const validEnemies = new Set(meta.enemyIds);
+        const hydrated = sanitizeScenarioForPublicShare(
+          applyDeepLinkToScenario(baseForDeepLink, deepLink, validChars, validEnemies),
+        );
+        const val = await client.validateScenario(hydrated);
+        if (val.ok) {
+          initialScenario = hydrated;
+          openedFromShare = true; // protects any existing localStorage draft from silent overwrite!
+          syncPresetMetadata(initialScenario, true);
+        }
+      }
+      if (deepLink?.tab) {
+        activeView.value = deepLink.tab;
+      }
+
       // Priority 2: LocalStorage draft inspection & read-only protection lock
       if (openedFromShare && initialScenario) {
         await protectExistingLocalDraftForShare(initialScenario, meta, inspectedLocalDraft);
@@ -1337,13 +1543,522 @@ export function createCombatWorkbenchStore(
       selectedCommandId.value =
         initialScenario.commands[1]?.id ?? initialScenario.commands[0]?.id ?? null;
       await runActiveScenario(initialScenario);
+
+      if (deepLink?.charId && deepLink.tab === 'ranking' && deepLink.anchor === 'macros') {
+        void fetchCharacterMacros(deepLink.charId);
+      }
     } catch (err) {
       loadingPack.value = false;
       loadError.value = err instanceof Error ? err.message : String(err);
     }
   };
 
+  const applyStagePreset = (stage: SimStagePresetOption) => {
+    updateScenario((prev) => {
+      const nextEnemy = {
+        ...prev.enemy,
+        enemyId: stage.primaryEnemyId,
+        statMode: 'dummy' as const,
+        level: stage.level,
+        maxHp: stage.maxHp,
+        atkOverride: stage.atk,
+        defenseOverride: stage.defense,
+        elementResOverride: stage.elementRes,
+        resonanceResOverride: stage.resonanceRes,
+        abnormalThreshold: stage.abnormalThreshold,
+        maxStunOverride: stage.maxStun,
+        stunTimeMsOverride: stage.stunTimeMs,
+        staticWeakenDurationMsOverride: stage.staticWeakenDurationMs,
+        lockOneHp: false,
+      };
+      const nextExtraTargets =
+        stage.targetCount > 1
+          ? Array.from({ length: stage.targetCount - 1 }, (_, i) => ({
+              targetId: `target_${i + 2}`,
+              label: `Target ${i + 2}`,
+              maxHp: stage.maxHp,
+              defense: stage.defense,
+              elementRes: stage.elementRes,
+              resonanceRes: stage.resonanceRes,
+              abnormalThreshold: stage.abnormalThreshold,
+              maxStun: stage.maxStun,
+              stunTimeMs: stage.stunTimeMs,
+              staticWeakenDurationMs: stage.staticWeakenDurationMs,
+              lockOneHp: false,
+            }))
+          : undefined;
+      const nextRoster = prev.roster.map((m) => {
+        if (m.initialPermanentLiquid === undefined) return m;
+        const { initialPermanentLiquid: _drop, ...rest } = m;
+        return rest;
+      });
+      return {
+        ...prev,
+        roster: nextRoster,
+        enemy: nextEnemy,
+        ...(nextExtraTargets ? { extraTargets: nextExtraTargets } : { extraTargets: undefined }),
+        environment: {
+          stagePresetId: stage.id,
+          envTeamAtkPctBp: stage.envTeamAtkPctBp,
+          initialFullUlt: stage.initialFullUlt,
+          ...(stage.roomAffixId ? { roomAffixId: stage.roomAffixId } : {}),
+        },
+      };
+    }, true);
+  };
+
+  const setActiveView = (view: WorkbenchViewId) => {
+    activeView.value = view;
+  };
+
+  const reorderRoster = (fromIdx: number, toIdx: number) => {
+    const sc = scenario.value;
+    if (!sc) return;
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= sc.roster.length || toIdx >= sc.roster.length || fromIdx === toIdx) {
+      return;
+    }
+    updateScenario((prev) => {
+      const nextRoster = [...prev.roster];
+      const [moved] = nextRoster.splice(fromIdx, 1);
+      if (!moved) return prev;
+      nextRoster.splice(toIdx, 0, moved);
+      return { ...prev, roster: nextRoster };
+    }, true);
+  };
+
+  const probeLegalActions = async (
+    worldMs: number,
+    characterId: string,
+  ): Promise<ActionProbeResult | null> => {
+    const sc = scenario.value;
+    if (!client || !sc) return null;
+    try {
+      return await client.probeLegalActionsAtMs(sc, worldMs, characterId);
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : String(err));
+      return null;
+    }
+  };
+
+  const openCommandDetail = async (commandId: string | null): Promise<void> => {
+    if (!commandId || !client || !runResult.value) {
+      commandDetail.value = null;
+      return;
+    }
+    const targetRunId = runResult.value.runId;
+    commandDetailLoading.value = true;
+    try {
+      let det = await client.getCommandDetail(targetRunId, commandId);
+      const latestRunId = runResult.value?.runId;
+      if (latestRunId !== undefined && latestRunId !== targetRunId) {
+        det = await client.getCommandDetail(latestRunId, commandId);
+      }
+      commandDetail.value = det;
+    } catch {
+      commandDetail.value = null;
+    } finally {
+      commandDetailLoading.value = false;
+    }
+  };
+
+  const insertProbedAction = (
+    probe: ActionProbeResult,
+    option: ProbedActionOption,
+    opts?: { readonly chainSwitch?: boolean },
+  ): string | null => {
+    const sc = scenario.value;
+    if (!sc) return null;
+    const newId = `cmd_${Date.now().toString(36).slice(-4)}_${sc.commands.length + 1}`;
+    const shouldSwitch = Boolean(opts?.chainSwitch || option.requiresSwitch || probe.needsSwitch);
+    const switchMs = Math.max(0, Math.min(sc.durationMs, Math.round(probe.suggestedSwitchMs)));
+    const newCmd: ScenarioCommand = {
+      id: newId,
+      characterId: probe.targetCharacterId,
+      skillId: option.skillId,
+      anchor: shouldSwitch
+        ? { type: 'world', timeMs: switchMs }
+        : option.recommendedAnchor,
+      contactPolicy: CONTACT_POLICY.FirstValidFrame,
+    };
+
+    updateScenario((prev) => {
+      let nextSwitches = prev.switchCommands ? [...prev.switchCommands] : [];
+      if (shouldSwitch) {
+        const hasNearby = nextSwitches.some(
+          (sw) =>
+            sw.toCharacterId === probe.targetCharacterId &&
+            Math.abs(sw.timeMs - switchMs) <= 20,
+        );
+        if (!hasNearby) {
+          nextSwitches.push({
+            timeMs: switchMs,
+            toCharacterId: probe.targetCharacterId,
+          });
+          nextSwitches.sort((a, b) => a.timeMs - b.timeMs);
+        }
+      }
+      const nextRoster =
+        option.isChainSkill || opts?.chainSwitch
+          ? prev.roster.map((m) => {
+              if (m.characterId !== probe.targetCharacterId) return m;
+              const tags = m.initialTags ?? [];
+              if (tags.includes(1000)) return m;
+              return { ...m, initialTags: [...tags, 1000] };
+            })
+          : prev.roster;
+      return {
+        ...prev,
+        roster: nextRoster,
+        commands: [...prev.commands, newCmd],
+        ...(nextSwitches.length > 0 ? { switchCommands: nextSwitches } : {}),
+      };
+    }, true);
+    selectedCommandId.value = newId;
+    selectedCommandIds.value = [newId];
+    return newId;
+  };
+
+  const deleteCommands = (
+    cmdIds: readonly string[],
+    cleanPairedSwitches = true,
+  ): void => {
+    if (cmdIds.length === 0) return;
+    const idSet = new Set(cmdIds);
+    updateScenario((prev) => {
+      const removedCmds = prev.commands.filter((c) => idSet.has(c.id));
+      const remaining = prev.commands.filter((c) => !idSet.has(c.id));
+      const repaired = remaining.map((c) => {
+        if (c.anchor.type === 'relative' && idSet.has(c.anchor.afterCmdId)) {
+          const fallbackMs = Math.max(
+            0,
+            Math.round(runResult.value?.commandOutcomes[c.id]?.worldMs ?? 0),
+          );
+          return {
+            ...c,
+            anchor: { type: 'world' as const, timeMs: fallbackMs },
+          };
+        }
+        return c;
+      });
+
+      let nextSwitches = prev.switchCommands;
+      if (cleanPairedSwitches && prev.switchCommands && prev.switchCommands.length > 0) {
+        // Remove switch commands closely paired (<= 20ms) with deleted world-anchored commands of same character
+        // when no remaining command of that character starts near that switch.
+        const filtered = prev.switchCommands.filter((sw) => {
+          const matchedRemoved = removedCmds.some(
+            (rc) =>
+              rc.characterId === sw.toCharacterId &&
+              rc.anchor.type === 'world' &&
+              Math.abs(rc.anchor.timeMs - sw.timeMs) <= 20,
+          );
+          if (!matchedRemoved) return true;
+          const stillUsed = repaired.some(
+            (rem) =>
+              rem.characterId === sw.toCharacterId &&
+              rem.anchor.type === 'world' &&
+              Math.abs(rem.anchor.timeMs - sw.timeMs) <= 50,
+          );
+          return stillUsed;
+        });
+        nextSwitches = filtered.length > 0 ? filtered : undefined;
+      }
+
+      return {
+        ...prev,
+        commands: repaired,
+        switchCommands: nextSwitches,
+      };
+    }, true);
+    if (selectedCommandId.value && idSet.has(selectedCommandId.value)) {
+      selectedCommandId.value = null;
+    }
+    selectedCommandIds.value = selectedCommandIds.value.filter((id) => !idSet.has(id));
+  };
+
+  const cancelRankingOrCatalyst = () => {
+    if (rankingAbortController) {
+      rankingAbortController.abort();
+      rankingAbortController = null;
+    }
+    client?.cancelActiveJobs();
+  };
+
+  const runLoadoutRanking = async (
+    catalog: CombatSimEntityCatalog,
+    characterId: string,
+    opts?: LoadoutRankOptions,
+  ): Promise<LoadoutRankingResult | null> => {
+    const sc = scenario.value;
+    if (!client || !packReady.value || !sc || loadoutRankRunning.value) return null;
+    if (!scenarioValid.value) {
+      showToast('error', strings.value.invalidScenarioOptDisabled);
+      return null;
+    }
+    cancelRankingOrCatalyst();
+    const ac = new AbortController();
+    rankingAbortController = ac;
+    loadoutRankRunning.value = true;
+    loadoutRankProgress.value = { completed: 0, total: 1 };
+    loadoutRankMcMap.value = {};
+    try {
+      const rankCat = loadoutCatalogFromEntityCatalog(catalog, locale.value);
+      const res = await rankCharacterLoadouts(
+        sc,
+        rankCat,
+        characterId,
+        async (batchScenarios) => {
+          if (ac.signal.aborted || !client) return [];
+          const out = await client.evaluateCandidateBatch(batchScenarios, {
+            onProgress: (p) => {
+              loadoutRankProgress.value = { completed: p.completed, total: p.total };
+            },
+          });
+          return out.cancelled ? [] : out.results;
+        },
+        {
+          ...opts,
+          signal: ac.signal,
+          onProgress: (p) => {
+            loadoutRankProgress.value = p;
+          },
+        },
+      );
+      if (!ac.signal.aborted) {
+        loadoutRankResult.value = res;
+      }
+      return res;
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : String(err));
+      return null;
+    } finally {
+      loadoutRankRunning.value = false;
+      loadoutRankProgress.value = null;
+      if (rankingAbortController === ac) rankingAbortController = null;
+    }
+  };
+
+  const verifyLoadoutTop3Mc = async (
+    entries: readonly LoadoutRankEntry[],
+    iterations: 200 | 1000,
+  ): Promise<void> => {
+    if (!client || loadoutRankMcRunning.value || entries.length === 0) return;
+    loadoutRankMcRunning.value = true;
+    try {
+      const nextMap: Record<string, MonteCarloSummary> = { ...loadoutRankMcMap.value };
+      for (const entry of entries.slice(0, 3)) {
+        const mcOut = await client.runParallelMonteCarlo(
+          { ...entry.scenario, rngMode: RNG_MODE.MonteCarlo1000, critPolicy: CRIT_POLICY.Roll },
+          iterations,
+        );
+        if (mcOut.cancelled) break;
+        if (mcOut.summary) {
+          nextMap[entry.id] = mcOut.summary;
+          loadoutRankMcMap.value = { ...nextMap };
+        }
+      }
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : String(err));
+    } finally {
+      loadoutRankMcRunning.value = false;
+    }
+  };
+
+  const runCatalystOptimizer = async (
+    catalog: CombatSimEntityCatalog,
+    opts?: CatalystOptimizerOptions,
+  ): Promise<CatalystOptimizationResult | null> => {
+    const sc = scenario.value;
+    if (!client || !packReady.value || !sc || catalystOptRunning.value) return null;
+    if (!scenarioValid.value) {
+      showToast('error', strings.value.invalidScenarioOptDisabled);
+      return null;
+    }
+    cancelRankingOrCatalyst();
+    const ac = new AbortController();
+    rankingAbortController = ac;
+    catalystOptRunning.value = true;
+    try {
+      const catCatalog = catalystCatalogFromEntityCatalog(catalog, locale.value);
+      const res = await optimizeTeamCatalysts(
+        sc,
+        catCatalog,
+        async (batchScenarios) => {
+          if (ac.signal.aborted || !client) return [];
+          const out = await client.evaluateCandidateBatch(batchScenarios);
+          return out.cancelled ? [] : out.results;
+        },
+        {
+          ...opts,
+          signal: ac.signal,
+        },
+      );
+      if (!ac.signal.aborted) {
+        catalystOptResult.value = res;
+      }
+      return res;
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : String(err));
+      return null;
+    } finally {
+      catalystOptRunning.value = false;
+      if (rankingAbortController === ac) rankingAbortController = null;
+    }
+  };
+
+  const toggleOffensiveAssist = (enabled: boolean) => {
+    updateScenario((prev) => ({
+      ...prev,
+      offensiveAssist: enabled ? true : undefined,
+    }));
+  };
+
+  const fetchCharacterMacros = async (characterId: string): Promise<void> => {
+    const sc = scenario.value;
+    if (!client || !packReady.value || !characterId) return;
+    charMacrosLoading.value = true;
+    charMacrosCharId.value = characterId;
+    try {
+      const loadout = sc?.roster.find((r) => r.characterId === characterId);
+      const res = await client.getCharacterMacros(characterId, {
+        loadout,
+        offensiveAssist: Boolean(sc?.offensiveAssist),
+        scenarioForAudit: sc ?? undefined,
+      });
+      if (charMacrosCharId.value === characterId) {
+        charMacrosEntries.value = res.entries;
+        if (res.offensiveAssistAudit) {
+          offensiveAssistAudit.value = res.offensiveAssistAudit;
+        }
+      }
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : String(err));
+    } finally {
+      if (charMacrosCharId.value === characterId) {
+        charMacrosLoading.value = false;
+      }
+    }
+  };
+
+  const compareWithOffensiveAssist = async (): Promise<OffensiveAssistComparison | null> => {
+    const sc = scenario.value;
+    if (!client || !packReady.value || !sc || offensiveAssistComparing.value) return null;
+    offensiveAssistComparing.value = true;
+    try {
+      const cmp = await client.compareOffensiveAssist(sc);
+      offensiveAssistComparison.value = cmp;
+      offensiveAssistAudit.value = cmp.manualAudit;
+      return cmp;
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : String(err));
+      return null;
+    } finally {
+      offensiveAssistComparing.value = false;
+    }
+  };
+
+  const cancelMacroSearch = () => {
+    if (macroSearchAbortController) {
+      macroSearchAbortController.abort();
+      macroSearchAbortController = null;
+    }
+    client?.cancelActiveJobs();
+  };
+
+  const runMacroSearch = async (
+    catalog: CombatSimEntityCatalog,
+    opts?: Omit<MacroSearchOptions, 'forwardChains' | 'loadoutCatalog' | 'signal' | 'onProgress'>,
+  ): Promise<MacroSearchResult | null> => {
+    const sc = scenario.value;
+    if (!client || !packReady.value || !sc || macroSearchRunning.value) return null;
+    if (!scenarioValid.value) {
+      showToast('error', strings.value.invalidScenarioOptDisabled);
+      return null;
+    }
+    cancelMacroSearch();
+    const ac = new AbortController();
+    macroSearchAbortController = ac;
+    macroSearchRunning.value = true;
+    macroSearchProgress.value = null;
+    try {
+      const rankCat = loadoutCatalogFromEntityCatalog(catalog, locale.value);
+      const res = await client.runMacroSearch(sc, {
+        ...opts,
+        loadoutCatalog: rankCat,
+        signal: ac.signal,
+        onProgress: (prog) => {
+          macroSearchProgress.value = prog;
+        },
+      });
+      if (!ac.signal.aborted) {
+        macroSearchResult.value = res;
+      } else {
+        showToast('info', strings.value.optCancelledToast);
+      }
+      return res;
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : String(err));
+      return null;
+    } finally {
+      macroSearchRunning.value = false;
+      macroSearchProgress.value = null;
+      if (macroSearchAbortController === ac) macroSearchAbortController = null;
+    }
+  };
+
+  const cancelRosterSolver = () => {
+    if (rosterSolverAbortController) {
+      rosterSolverAbortController.abort();
+      rosterSolverAbortController = null;
+    }
+    client?.cancelActiveJobs();
+  };
+
+  const runRosterSolver = async (
+    catalog: CombatSimEntityCatalog,
+    opts: Omit<
+      RosterSolverOptions,
+      'forwardChains' | 'loadoutCatalog' | 'catalystCatalog' | 'signal' | 'onProgress'
+    >,
+  ): Promise<RosterSolverResult | null> => {
+    if (!client || !packReady.value || rosterSolverRunning.value) return null;
+    cancelRosterSolver();
+    const ac = new AbortController();
+    rosterSolverAbortController = ac;
+    rosterSolverRunning.value = true;
+    rosterSolverProgress.value = null;
+    try {
+      const lCat = loadoutCatalogFromEntityCatalog(catalog, locale.value);
+      const cCat = catalystCatalogFromEntityCatalog(catalog, locale.value);
+      const res = await client.runRosterSolver({
+        ...opts,
+        loadoutCatalog: lCat,
+        catalystCatalog: cCat,
+        signal: ac.signal,
+        onProgress: (prog) => {
+          rosterSolverProgress.value = prog;
+        },
+      });
+      if (!ac.signal.aborted) {
+        rosterSolverResult.value = res;
+      } else {
+        showToast('info', strings.value.optCancelledToast);
+      }
+      return res;
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : String(err));
+      return null;
+    } finally {
+      rosterSolverRunning.value = false;
+      rosterSolverProgress.value = null;
+      if (rosterSolverAbortController === ac) rosterSolverAbortController = null;
+    }
+  };
+
   const dispose = () => {
+    cancelRankingOrCatalyst();
+    cancelMacroSearch();
+    cancelRosterSolver();
     if (langListener && typeof window !== 'undefined') {
       window.removeEventListener('wiki:langchange', langListener);
       langListener = null;
@@ -1391,6 +2106,32 @@ export function createCombatWorkbenchStore(
     scenarioValid,
     validationIssues,
     selectedCommandId,
+    selectedCommandIds,
+    activeView,
+    cursorWorldMs,
+    cursorPinned,
+    showSwitchMarkers,
+    commandDetail,
+    commandDetailLoading,
+    loadoutRankRunning,
+    loadoutRankProgress,
+    loadoutRankResult,
+    loadoutRankMcRunning,
+    loadoutRankMcMap,
+    catalystOptRunning,
+    catalystOptResult,
+    charMacrosLoading,
+    charMacrosCharId,
+    charMacrosEntries,
+    offensiveAssistAudit,
+    offensiveAssistComparing,
+    offensiveAssistComparison,
+    macroSearchRunning,
+    macroSearchProgress,
+    macroSearchResult,
+    rosterSolverRunning,
+    rosterSolverProgress,
+    rosterSolverResult,
     selectedEventSeq,
     eventDetail,
     eventDetailLoading,
@@ -1421,6 +2162,7 @@ export function createCombatWorkbenchStore(
     canRedo,
     init,
     selectPreset,
+    applyStagePreset,
     updateScenario,
     commitHistorySnapshot,
     undo,
@@ -1443,6 +2185,8 @@ export function createCombatWorkbenchStore(
     exportRawBackupJson,
     getShareUserLabels,
     importScenarioJson,
+    importShareCodeOrHash,
+    evaluateScenariosBatch,
     confirmPackMismatchUpgrade,
     dismissPackMismatch,
     keepStaleDraft,
@@ -1452,6 +2196,23 @@ export function createCombatWorkbenchStore(
     restoreProtectedDraft,
     overwriteProtectedDraftWithCurrent,
     nudgeSelectedCommand,
+    setActiveView,
+    reorderRoster,
+    probeLegalActions,
+    openCommandDetail,
+    insertProbedAction,
+    deleteCommands,
+    runLoadoutRanking,
+    verifyLoadoutTop3Mc,
+    runCatalystOptimizer,
+    cancelRankingOrCatalyst,
+    toggleOffensiveAssist,
+    fetchCharacterMacros,
+    compareWithOffensiveAssist,
+    runMacroSearch,
+    cancelMacroSearch,
+    runRosterSolver,
+    cancelRosterSolver,
     dispose,
   };
 }

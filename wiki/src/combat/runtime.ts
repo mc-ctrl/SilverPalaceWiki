@@ -24,11 +24,13 @@ import {
 import {
   AttributeGraph,
   buildCharacterAttributeGraph,
+  buildCharacterAttributeGraphWithBreakdown,
   collectActiveConstellationPermanentAttrs,
   deriveEnemyGrowthStats,
   normalizeAttributeModifier,
   resolveEquipmentLoadout,
   type ConstellationPermanentAttrEntry,
+  type PanelAttributeBreakdown,
 } from './attributes.ts';
 import {
   SPBuffSystem,
@@ -63,6 +65,7 @@ import {
   type CharacterCombatShard,
   type CharacterCommandDef,
   type CombatScenario,
+  type CommandAnchor,
   type LoadedCombatPack,
   type PoiseWindowItem,
   type ReactorMode,
@@ -259,6 +262,10 @@ export interface DamageLedgerEntry {
     | 'resonance_instant'
     | 'resonance_dot';
   readonly breakdown: DamageBreakdown;
+  /** Trace-only exact stun added by this hit (undefined when 0 or collectTrace === false). */
+  readonly stunApplied?: number;
+  /** Trace-only exact resonance gauge added by this hit (undefined when 0 or collectTrace === false). */
+  readonly resonanceGain?: number;
 }
 
 export interface ActorPanelSummary {
@@ -292,6 +299,7 @@ export interface ActorPanelSummary {
   readonly talentNodesTotal?: number;
   readonly constellationPermanentAttrs?: readonly ConstellationPermanentAttrEntry[];
   readonly effectiveSkillLevels?: Readonly<Record<string, number>>;
+  readonly breakdowns?: Readonly<Record<string, PanelAttributeBreakdown>>;
 }
 
 export interface SimMetrics {
@@ -495,6 +503,145 @@ export interface TargetSlotSummary {
   }[];
 }
 
+export interface SimCarryOverState {
+  readonly activeCharacterId: string;
+  readonly switchCooldownRemainingSec: number;
+  readonly cooldownsByActor: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  readonly permanentLiquidByActor: Readonly<Record<string, number>>;
+  readonly energyByActor?: Readonly<Record<string, number>>;
+  readonly sharedReactorEnergy?: number;
+  readonly sharedReactorElements?: Readonly<Record<string, number>>;
+  readonly teamResources: Readonly<Record<string, number>>;
+  readonly depotsByActor?: Readonly<
+    Record<string, Readonly<Record<number, { readonly count: number; readonly energy: number }>>>
+  >;
+}
+
+export interface GlobalTimeStopSpan {
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly actorId?: string;
+  readonly skillId?: string;
+}
+
+export interface ClockSamplePoint {
+  readonly worldMs: number;
+  readonly combatMs: number;
+}
+
+export type HudResourceDisplayMode = 'bar' | 'pips' | 'timer';
+
+export interface HudActorResourceGauge {
+  /** Stable resource ID matching `catalog.characterResources[characterId][].id`. */
+  readonly key: string;
+  /** Player-facing scaled current value (clamped to `[0, max]` when `max` is defined). */
+  readonly current: number;
+  /** Player-facing real cap (omitted only when unbounded). */
+  readonly max?: number;
+  /** Visual gauge mode aligned with in-game mechanics. */
+  readonly displayMode?: HudResourceDisplayMode;
+  /** Optional unit suffix (e.g. `'s'` for countdown timers). */
+  readonly unit?: string;
+  /** Optional stage/threshold tick positions in display scale (e.g. `[40, 80]`). */
+  readonly thresholds?: readonly number[];
+  /** True for internal state-machine helper depots or inactive conditional bars (hidden unless debug is enabled). */
+  readonly isInternal?: boolean;
+  /** Raw unscaled engine depot/state label for hover tooltip & debug readout. */
+  readonly rawKey?: string;
+  /** Raw unscaled engine current value. */
+  readonly rawCurrent?: number;
+  /** Raw unscaled engine cap. */
+  readonly rawMax?: number;
+}
+
+/** Backward-compatible alias for `HudActorResourceGauge`. */
+export type HudActorAmmoGauge = HudActorResourceGauge;
+
+export interface HudActorActiveBuff {
+  readonly buffId: number;
+  readonly stacks: number;
+  /** Remaining duration in seconds (`-1` denotes infinite / permanent). */
+  readonly remainingSec: number;
+}
+
+export interface HudActorSnapshot {
+  readonly characterId: string;
+  readonly permanentLiquid: number;
+  readonly permanentLiquidMax: number;
+  readonly ultimateCostLiquid: number;
+  readonly personalReactor: number;
+  readonly activeBuffIds: readonly number[];
+  readonly activeBuffs?: readonly HudActorActiveBuff[];
+  readonly ammo: readonly HudActorResourceGauge[];
+  readonly activeSkillId: string | null;
+}
+
+export interface HudEnemySnapshot {
+  readonly enemyId: string;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly isDead: boolean;
+  readonly stun: number;
+  readonly maxStun: number;
+  readonly isWeak: boolean;
+  readonly weakRemainingMs: number;
+  readonly canExecute: boolean;
+  readonly resonanceGauges: Readonly<
+    Record<string, { readonly current: number; readonly threshold: number }>
+  >;
+}
+
+export interface HudKeyframeSnapshot {
+  readonly worldMs: number;
+  readonly combatMs: number;
+  readonly activeCharacterId: string;
+  readonly switchCdRemainingMs: number;
+  readonly teamStamina: number;
+  readonly maxTeamStamina: number;
+  readonly sharedReactorEnergy?: number;
+  readonly sharedReactorTier?: 1 | 2 | 3;
+  readonly enemy: HudEnemySnapshot;
+  readonly actors: Readonly<Record<string, HudActorSnapshot>>;
+}
+
+export interface ProbedActionOption {
+  readonly skillId: string;
+  readonly actionSlug: string;
+  readonly group: string;
+  readonly primarySkillType: string;
+  readonly legal: boolean;
+  readonly isChainSkill: boolean;
+  readonly isUltimate: boolean;
+  readonly requiresSwitch: boolean;
+  readonly recommendedAnchor: CommandAnchor;
+  readonly earliestLegalMs: number;
+  readonly reasonCode: string | null;
+  readonly detail: string;
+  readonly cooldownRemainingSec?: number;
+  readonly missingResourceAmount?: number;
+  readonly missingResourceKind?: 'PermanentLiquid' | 'ReactorEnergy' | 'TeamStamina' | 'Depot';
+}
+
+export interface ActionProbeResult {
+  readonly worldMs: number;
+  readonly targetCharacterId: string;
+  readonly currentActiveCharacterId: string;
+  readonly needsSwitch: boolean;
+  readonly switchAvailable: boolean;
+  readonly switchBlockedReason: string | null;
+  readonly suggestedSwitchMs: number;
+  readonly frontPersonalReactor: number;
+  readonly targetPersonalReactor: number;
+  readonly sharedReactorEnergy?: number;
+  readonly coaxialFreeChain: boolean;
+  readonly coaxialFreeStamina: boolean;
+  readonly canChainSwitch: boolean;
+  readonly chainSkillId: string | null;
+  readonly suggestedParentCmdId: string | null;
+  readonly suggestedRelativeFrame: number | null;
+  readonly actions: readonly ProbedActionOption[];
+}
+
 export interface SimRunResult {
   readonly status: 'ok' | 'invalid_scenario' | 'guard_aborted';
   readonly packHash: string;
@@ -506,6 +653,12 @@ export interface SimRunResult {
   readonly metrics: SimMetrics;
   readonly commandOutcomes: Readonly<Record<string, CommandOutcome>>;
   readonly stateSamples?: readonly { worldMs: number; teamShield: number; personalShield: number; energy: number; stun: number }[];
+  readonly globalTimeStopSpans?: readonly GlobalTimeStopSpan[];
+  readonly clockSamples?: readonly ClockSamplePoint[];
+  readonly hudSnapshots?: readonly HudKeyframeSnapshot[];
+  readonly finalCarryOver?: SimCarryOverState;
+  readonly actionProbe?: ActionProbeResult;
+  readonly damageByActor?: Readonly<Record<string, number>>;
   readonly cancelWindows?: Readonly<Record<number, readonly CancelWindow[]>>;
   readonly hasCritTriggers?: boolean;
   readonly damageLedger: readonly DamageLedgerEntry[];
@@ -1574,6 +1727,15 @@ export interface RunSimulationOptions {
    * resonance summary, and enemy poise/counterattack snapshots when caller only reads `metrics`.
    */
   readonly minimalMetricsOnly?: boolean;
+  /** Phase B4: Seed end-of-loop carry-over state for repeatable cycle verification (undefined on normal/MC runs). */
+  readonly initialCarryOver?: SimCarryOverState;
+  /** Phase B4: Collect end-of-loop carry-over state (default false; zero cost on normal/MC runs). */
+  readonly collectCarryOver?: boolean;
+  /** Phase B2: Early-exit live legal-action probe at target worldMs for target characterId. */
+  readonly probeAtWorldMs?: {
+    readonly worldMs: number;
+    readonly characterId: string;
+  };
   /**
    * Internal persistent-closure Monte Carlo batch hook (M5b): runs `[startIndex, endIndex)`
    * seeds inside a single `runSimulation` closure invocation, eliminating per-iteration
@@ -1640,6 +1802,7 @@ function resolveRosterAffixIds(
   shard: CharacterCombatShard,
   pack: LoadedCombatPack,
   reactor?: CombatScenario['reactor'],
+  environment?: CombatScenario['environment'],
 ): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -1706,6 +1869,9 @@ function resolveRosterAffixIds(
   if (member.affixIds) {
     for (const axId of member.affixIds) add(axId);
   }
+  if (environment?.roomAffixId && pack.affixIr.affixes[environment.roomAffixId]) {
+    add(environment.roomAffixId);
+  }
   return out;
 }
 
@@ -1760,6 +1926,874 @@ function resolveEnemyIncomingSourceValue(
     default:
       return enemyAtk;
   }
+}
+
+function roundHud2(val: number): number {
+  return Math.round(val * 100) / 100;
+}
+
+function makeHudGauge(
+  key: string,
+  displayMode: HudResourceDisplayMode,
+  rawCurrent: number,
+  opts?: {
+    readonly scale?: number;
+    readonly displayMax?: number;
+    readonly rawMax?: number;
+    readonly unit?: string;
+    readonly thresholds?: readonly number[];
+    readonly isInternal?: boolean;
+    readonly rawKey?: string;
+  },
+): HudActorResourceGauge {
+  const safeRaw = Number.isFinite(rawCurrent) ? Math.max(0, rawCurrent) : 0;
+  const scale = opts?.scale ?? 1;
+  let scaled = safeRaw * scale;
+  const maxVal =
+    opts?.displayMax !== undefined && Number.isFinite(opts.displayMax) && opts.displayMax > 0
+      ? roundHud2(opts.displayMax)
+      : undefined;
+  if (maxVal !== undefined) {
+    scaled = Math.max(0, Math.min(maxVal, scaled));
+  }
+  return {
+    key,
+    current: roundHud2(scaled),
+    ...(maxVal !== undefined ? { max: maxVal } : {}),
+    displayMode,
+    ...(opts?.unit ? { unit: opts.unit } : {}),
+    ...(opts?.thresholds ? { thresholds: opts.thresholds } : {}),
+    ...(opts?.isInternal ? { isInternal: true } : {}),
+    ...(opts?.rawKey ? { rawKey: opts.rawKey } : {}),
+    rawCurrent: roundHud2(safeRaw),
+    ...(opts?.rawMax !== undefined && Number.isFinite(opts.rawMax) && opts.rawMax > 0
+      ? { rawMax: roundHud2(opts.rawMax) }
+      : {}),
+  };
+}
+
+function numSnap(snap: Readonly<Record<string, unknown>> | undefined, prop: string): number {
+  const v = snap?.[prop];
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+}
+
+/**
+ * Phase V2.1: Authoritative 21-character HUD exclusive resource extractor (strictly trace-only).
+ * Routes explicitly by `characterId` across customizer snapshots, `AffixVm` depots, `teamResources`,
+ * and target buffs, outputting player-facing official scales alongside raw engine telemetry.
+ */
+function extractActorHudResources(
+  actor: ActorRuntime,
+  primaryTarget: TargetRuntime,
+  teamResources: Readonly<Record<string, number>>,
+  affixVm: AffixVm,
+  buffs: SPBuffSystem,
+): HudActorResourceGauge[] {
+  const cid = actor.characterId;
+  const snap = actor.customizer?.getSnapshot?.();
+  const depotVal = (depotId: number, prefer: 'energy' | 'count' | 'max' = 'max'): number => {
+    const st = affixVm.getDepotState(cid, depotId);
+    if (prefer === 'energy') return st.energy;
+    if (prefer === 'count') return st.count;
+    return Math.max(st.energy, st.count);
+  };
+
+  switch (cid) {
+    case '1001': // Munin / 雾宁
+    case '1002': // Hugin / 海基
+      return [
+        makeHudGauge('ammo', 'pips', depotVal(102, 'max'), {
+          displayMax: 6,
+          rawMax: 6,
+          rawKey: 'depot:102',
+        }),
+        makeHudGauge('gravity_overdrive', 'bar', depotVal(101, 'energy'), {
+          scale: 5,
+          displayMax: 100,
+          rawMax: 20,
+          rawKey: 'depot:101',
+        }),
+      ];
+
+    case '1003': // Firtho / 法索
+      return [
+        makeHudGauge('special_serum', 'bar', depotVal(101, 'energy'), {
+          scale: 0.1,
+          displayMax: 18,
+          rawMax: 180,
+          rawKey: 'depot:101',
+        }),
+        makeHudGauge('depot_window', 'bar', numSnap(snap, 'depot100Count'), {
+          displayMax: 10,
+          rawMax: 10,
+          isInternal: true,
+          rawKey: 'depot:100',
+        }),
+      ];
+
+    case '1004': { // Alf / 阿芙
+      const ultFuel = numSnap(snap, 'ultDepotEnergy');
+      const ultActive = actor.activeCast?.skillId === '10043001' || ultFuel < 3.99;
+      return [
+        makeHudGauge('special_ammo', 'pips', numSnap(snap, 'mainDepotCount'), {
+          displayMax: 6,
+          rawMax: 6,
+          rawKey: 'depot:4001',
+        }),
+        makeHudGauge('reserve_ammo', 'pips', numSnap(snap, 'subDepotCount'), {
+          displayMax: 6,
+          rawMax: 6,
+          rawKey: 'depot:4002',
+        }),
+        makeHudGauge('flame_fuel', 'bar', ultFuel, {
+          displayMax: 4,
+          rawMax: 4,
+          isInternal: !ultActive,
+          rawKey: 'depot:10044002',
+        }),
+      ];
+    }
+
+    case '1005': // Grimm / 格林
+      return [
+        makeHudGauge('first_hand_intel', 'bar', numSnap(snap, 'intelDepotEnergy'), {
+          displayMax: 60,
+          rawMax: 60,
+          rawKey: 'depot:10054001',
+        }),
+        makeHudGauge('camera_batteries', 'pips', numSnap(snap, 'batteryDepotEnergy'), {
+          scale: 0.1,
+          displayMax: 3,
+          rawMax: 30,
+          rawKey: 'depot:10054002',
+        }),
+        makeHudGauge('derive_energy', 'bar', numSnap(snap, 'deriveDepotEnergy'), {
+          displayMax: 10,
+          rawMax: 10,
+          isInternal: true,
+          rawKey: 'depot:10053001',
+        }),
+      ];
+
+    case '1006': // Lorin / 劳伦
+      return [
+        makeHudGauge('street_smarts', 'bar', numSnap(snap, 'gauntletDepotEnergy'), {
+          displayMax: 60,
+          rawMax: 60,
+          rawKey: 'depot:10062002',
+        }),
+        makeHudGauge('combat_instinct', 'pips', depotVal(10062004, 'energy'), {
+          scale: 1 / 3,
+          displayMax: 2,
+          rawMax: 6,
+          rawKey: 'depot:10062004',
+        }),
+      ];
+
+    case '1007': // Argos / 尔阁
+      return [
+        makeHudGauge('champagne_bubbles', 'pips', numSnap(snap, 'foamDepotEnergy'), {
+          displayMax: 6,
+          rawMax: 6,
+          rawKey: 'depot:10072001',
+        }),
+      ];
+
+    case '1008': // Bentham / 边沁 (10084001 = Funds 0..80, 10082001 = Liquid Assets 0..6)
+      return [
+        makeHudGauge('funds', 'bar', numSnap(snap, 'flowDepotCount'), {
+          scale: 40,
+          displayMax: 80,
+          rawMax: 2,
+          thresholds: [40],
+          rawKey: 'depot:10084001',
+        }),
+        makeHudGauge('liquid_assets', 'pips', numSnap(snap, 'fundDepotCount'), {
+          displayMax: 6,
+          rawMax: 6,
+          rawKey: 'depot:10082001',
+        }),
+      ];
+
+    case '1009': { // Captain Kaboom / 咯噔队长
+      const pEnergy = depotVal(10091002, 'energy');
+      const teamMag = teamResources['Depot10091002'];
+      const useTeamMag = pEnergy <= 0 && typeof teamMag === 'number' && Number.isFinite(teamMag);
+      const curState = affixVm.getDepotState(cid, 10091001);
+      const curVal = curState.energy > 0 ? curState.energy : curState.count * 60;
+      return [
+        useTeamMag
+          ? makeHudGauge('pressure', 'bar', teamMag, {
+              scale: 30,
+              displayMax: 90,
+              rawMax: 3,
+              rawKey: 'Depot10091002',
+            })
+          : makeHudGauge('pressure', 'bar', pEnergy, {
+              scale: 3,
+              displayMax: 90,
+              rawMax: 30,
+              rawKey: 'depot:10091002',
+            }),
+        makeHudGauge('max_current', 'bar', curVal, {
+          displayMax: 60,
+          rawMax: 60,
+          rawKey: 'depot:10091001',
+        }),
+      ];
+    }
+
+    case '1010': // Skink / 蓝舌
+      return [
+        makeHudGauge('short_darts', 'pips', depotVal(1001, 'max'), {
+          displayMax: 6,
+          rawMax: 6,
+          rawKey: 'depot:1001',
+        }),
+      ];
+
+    case '1011': // Cordelia / 考狄莱
+      return [
+        makeHudGauge('chainsaw_speed', 'bar', numSnap(snap, 'rpmDepotEnergy'), {
+          displayMax: 120,
+          rawMax: 120,
+          thresholds: [40, 80],
+          rawKey: 'depot:100',
+        }),
+      ];
+
+    case '1013': // Susan / 梭闪
+      return [
+        makeHudGauge('single_delivery', 'pips', depotVal(10133001, 'max'), {
+          displayMax: 6,
+          rawMax: 6,
+          rawKey: 'depot:10133001',
+        }),
+        makeHudGauge('multi_delivery', 'pips', depotVal(10133002, 'max'), {
+          displayMax: 2,
+          rawMax: 2,
+          rawKey: 'depot:10133002',
+        }),
+        makeHudGauge('joint_delivery', 'pips', depotVal(10133003, 'max'), {
+          displayMax: 1,
+          rawMax: 1,
+          rawKey: 'depot:10133003',
+        }),
+      ];
+
+    case '1014': // Feys / 菲斯
+      return [
+        makeHudGauge('languor', 'bar', numSnap(snap, 'languorDepotEnergy'), {
+          displayMax: 120,
+          rawMax: 120,
+          rawKey: 'depot:101401',
+        }),
+        makeHudGauge('snooze', 'bar', numSnap(snap, 'napDepotEnergy'), {
+          displayMax: 120,
+          rawMax: 120,
+          rawKey: 'depot:101403',
+        }),
+      ];
+
+    case '1016': // Gucia / 古科
+      return [
+        makeHudGauge('working_hypothesis', 'bar', numSnap(snap, 'basicDepotEnergy'), {
+          displayMax: 300,
+          rawMax: 300,
+          rawKey: 'depot:101',
+        }),
+        makeHudGauge('intellectual_zeal', 'bar', numSnap(snap, 'regainDepotAEnergy'), {
+          displayMax: 300,
+          rawMax: 300,
+          rawKey: 'depot:1',
+        }),
+        makeHudGauge('research_findings', 'bar', numSnap(snap, 'regainDepotBEnergy'), {
+          displayMax: 300,
+          rawMax: 300,
+          rawKey: 'depot:102',
+        }),
+      ];
+
+    case '1501': { // Ashley / 厄什栗
+      const timerVal = numSnap(snap, 'flareTimerEnergy');
+      const inTrans = Boolean(snap?.['inTransformation']) || timerVal > 0.001;
+      return [
+        makeHudGauge('vengeful_flame', 'bar', numSnap(snap, 'vengeanceDepotEnergy'), {
+          displayMax: 80,
+          rawMax: 80,
+          rawKey: 'depot:15014101',
+        }),
+        makeHudGauge('overheat', 'bar', numSnap(snap, 'heatDepotEnergy'), {
+          displayMax: 120,
+          rawMax: 120,
+          thresholds: [60],
+          rawKey: 'depot:15014102',
+        }),
+        makeHudGauge('blazing_ash', 'bar', numSnap(snap, 'flareSkillDepotEnergy'), {
+          displayMax: 102,
+          rawMax: 102,
+          rawKey: 'depot:15014201',
+        }),
+        makeHudGauge('quenched_timer', 'timer', timerVal, {
+          displayMax: 12,
+          rawMax: 12,
+          unit: 's',
+          isInternal: !inTrans,
+          rawKey: 'depot:3001',
+        }),
+        makeHudGauge('flare_pause_lock', 'bar', numSnap(snap, 'flarePauseLockEnergy'), {
+          displayMax: 1,
+          rawMax: 1,
+          isInternal: true,
+          rawKey: 'depot:3002',
+        }),
+      ];
+    }
+
+    case '1502': { // Gratia / 库拉蒂 (selfSkillEnergy real cap is 100, NOT depot ID 999)
+      const shieldMax = numSnap(snap, 'shieldDepotMax');
+      return [
+        makeHudGauge('frostshield', 'bar', numSnap(snap, 'shieldDepotCurrent'), {
+          ...(shieldMax > 0 ? { displayMax: shieldMax, rawMax: shieldMax } : {}),
+          rawKey: 'depot:202',
+        }),
+        makeHudGauge('muscle_memory', 'bar', numSnap(snap, 'selfSkillEnergy'), {
+          displayMax: 100,
+          rawMax: 100,
+          rawKey: 'depot:999',
+        }),
+        makeHudGauge('stalwart_fury', 'bar', numSnap(snap, 'blockCounterEnergy'), {
+          displayMax: 100,
+          rawMax: 100,
+          rawKey: 'depot:100',
+        }),
+      ];
+    }
+
+    case '1503': // Rex / 雷可司
+      return [
+        makeHudGauge('rage', 'bar', numSnap(snap, 'rageDepotCount'), {
+          scale: 60,
+          displayMax: 120,
+          rawMax: 2,
+          thresholds: [60],
+          rawKey: 'depot:4001',
+        }),
+        makeHudGauge('volt_charge', 'pips', numSnap(snap, 'voltDepotCount'), {
+          displayMax: 1,
+          rawMax: 1,
+          rawKey: 'depot:4002',
+        }),
+      ];
+
+    case '1504': // Red Rose / 红蔷薇
+      return [
+        makeHudGauge('rose_petals', 'pips', numSnap(snap, 'petalDepotEnergy'), {
+          displayMax: 6,
+          rawMax: 6,
+          rawKey: 'depot:15042001',
+        }),
+        makeHudGauge('bright_rhythm', 'timer', numSnap(snap, 'rhythmDepotEnergy'), {
+          displayMax: 10,
+          rawMax: 10,
+          unit: 's',
+          rawKey: 'depot:101',
+        }),
+      ];
+
+    case '1505': // Cynthia II / 馨西亚二世 (candy 0..200 -> Sweetness 0..100; 107 is internal QTE dial)
+      return [
+        makeHudGauge('sweetness', 'bar', numSnap(snap, 'candyDepotEnergy'), {
+          scale: 0.5,
+          displayMax: 100,
+          rawMax: 200,
+          rawKey: 'depot:101',
+        }),
+        makeHudGauge('fluffiness', 'bar', numSnap(snap, 'comboDepotEnergy'), {
+          displayMax: 100,
+          rawMax: 100,
+          rawKey: 'depot:106',
+        }),
+        makeHudGauge('qte_dial', 'bar', numSnap(snap, 'rhythmDepotEnergy'), {
+          displayMax: 100,
+          rawMax: 100,
+          isInternal: true,
+          rawKey: 'depot:107',
+        }),
+      ];
+
+    case '1507': // Morgane / 摩戈
+      return [
+        makeHudGauge('thoughts', 'bar', numSnap(snap, 'thoughtDepotEnergy'), {
+          displayMax: 150,
+          rawMax: 150,
+          rawKey: 'depot:1',
+        }),
+        makeHudGauge('torment', 'pips', buffs.getBuffStacks(primaryTarget.targetId, 150701), {
+          displayMax: 10,
+          rawMax: 10,
+          rawKey: 'targetBuff:150701',
+        }),
+      ];
+
+    case '1509': // Tinsley / 汀思黎
+      return [
+        makeHudGauge('triple_steel_shot', 'pips', numSnap(snap, 'ammoDepotCount'), {
+          displayMax: 3,
+          rawMax: 3,
+          rawKey: 'depot:1',
+        }),
+        makeHudGauge('piercing_gaze', 'bar', numSnap(snap, 'plantedNailsTotal'), {
+          displayMax: 20,
+          rawMax: 20,
+          thresholds: [12],
+          rawKey: 'plantedNails',
+        }),
+      ];
+
+    default:
+      return [];
+  }
+}
+
+function buildHudKeyframeSnapshot(
+  worldMs: number,
+  combatMs: number,
+  frontActorId: string,
+  switchCdActive: boolean,
+  switchCdTotalSec: number,
+  switchCdElapsedSec: number,
+  teamResources: Readonly<Record<string, number>>,
+  maxTeamStamina: number,
+  reactorMode: ReactorMode,
+  sharedReactorEnergy: number,
+  enemyId: string,
+  primaryTarget: TargetRuntime,
+  actorList: readonly ActorRuntime[],
+  buffs: SPBuffSystem,
+  resonance: ResonanceLedgerManager,
+  affixVm: AffixVm,
+): HudKeyframeSnapshot {
+  const poiseSnap = primaryTarget.poise;
+  const actorSnaps: Record<string, HudActorSnapshot> = {};
+  for (let ai = 0; ai < actorList.length; ai++) {
+    const a = actorList[ai]!;
+    const activeBuffList = buffs.getActiveBuffs(a.characterId);
+    const buffIdSet: number[] = [];
+    const activeBuffs: { buffId: number; stacks: number; remainingSec: number }[] = [];
+    for (let bi = 0; bi < activeBuffList.length; bi++) {
+      const inst = activeBuffList[bi]!;
+      const bid = inst.buffId;
+      const rem = Number.isFinite(inst.remainingSec) ? roundHud2(Math.max(0, inst.remainingSec)) : -1;
+      const existingIdx = buffIdSet.indexOf(bid);
+      if (existingIdx < 0) {
+        buffIdSet.push(bid);
+        activeBuffs.push({ buffId: bid, stacks: inst.stacks, remainingSec: rem });
+      } else {
+        const prev = activeBuffs[existingIdx]!;
+        if (inst.stacks > prev.stacks) prev.stacks = inst.stacks;
+        prev.remainingSec = prev.remainingSec < 0 || rem < 0 ? -1 : Math.max(prev.remainingSec, rem);
+      }
+    }
+    actorSnaps[a.characterId] = {
+      characterId: a.characterId,
+      permanentLiquid: Math.round(a.permanentLiquid * 100) / 100,
+      permanentLiquidMax: a.shard.permanentLiquidMax,
+      ultimateCostLiquid: a.shard.ultimateCostLiquid ?? a.shard.permanentLiquidMax,
+      personalReactor: Math.round(a.energy * 100) / 100,
+      activeBuffIds: buffIdSet,
+      activeBuffs,
+      ammo: extractActorHudResources(a, primaryTarget, teamResources, affixVm, buffs),
+      activeSkillId: a.activeCast?.skillId ?? null,
+    };
+  }
+  const switchRemMs = switchCdActive
+    ? Math.max(0, Math.round((switchCdTotalSec - switchCdElapsedSec) * 1000))
+    : 0;
+  const weakRemMs = poiseSnap.stunned
+    ? Math.max(0, Math.round(poiseSnap.getSnapshot().weakRemainingMs))
+    : 0;
+  return {
+    worldMs: Math.round(worldMs * 100) / 100,
+    combatMs: Math.round(combatMs * 100) / 100,
+    activeCharacterId: frontActorId,
+    switchCdRemainingMs: switchRemMs,
+    teamStamina: Math.round((teamResources['TeamStamina'] ?? 0) * 10) / 10,
+    maxTeamStamina,
+    ...(reactorMode === REACTOR_MODE.SharedHilbert
+      ? {
+          sharedReactorEnergy: Math.round(sharedReactorEnergy * 100) / 100,
+          sharedReactorTier: getReactorTier(sharedReactorEnergy),
+        }
+      : {}),
+    enemy: {
+      enemyId,
+      hp: Math.round(primaryTarget.survival.currentHp),
+      maxHp: Math.round(primaryTarget.survival.maxHp),
+      isDead: primaryTarget.isDead,
+      stun: Math.round(poiseSnap.stunValue * 10) / 10,
+      maxStun: Math.round(poiseSnap.maxStun * 10) / 10,
+      isWeak: poiseSnap.stunned,
+      weakRemainingMs: weakRemMs,
+      canExecute: poiseSnap.stunned && !primaryTarget.isDead,
+      resonanceGauges: resonance.getTargetGaugesSnapshot(primaryTarget.targetId),
+    },
+    actors: actorSnaps,
+  };
+}
+
+function computeActionProbeSnapshot(
+  targetCharacterId: string,
+  probeWorldMs: number,
+  scenario: CombatScenario,
+  actors: ReadonlyMap<string, ActorRuntime>,
+  actorList: readonly ActorRuntime[],
+  frontActorId: string,
+  switchCdActive: boolean,
+  switchCdTotalSec: number,
+  switchCdElapsedSec: number,
+  teamResources: Readonly<Record<string, number>>,
+  primaryTarget: TargetRuntime,
+  resourcePolicy: ResourcePolicy,
+  reactorMode: ReactorMode,
+  sharedReactorEnergy: number,
+): ActionProbeResult {
+  const targetActor = actors.get(targetCharacterId) ?? actorList[0]!;
+  const frontActor = actors.get(frontActorId) ?? actorList[0]!;
+  const needsSwitch = targetActor.characterId !== frontActor.characterId;
+
+  let switchAvailable = !needsSwitch;
+  let switchBlockedReason: string | null = null;
+  let suggestedSwitchMs = Math.round(probeWorldMs);
+  let coaxialFreeChain = false;
+  let coaxialFreeStamina = false;
+
+  if (needsSwitch) {
+    const prevCast = frontActor.activeCast;
+    const prevFrame = prevCast
+      ? localTimeToFrame(prevCast.timeF64[0]!, frontActor.shard.fps)
+      : -1;
+    if (switchCdActive) {
+      switchAvailable = false;
+      switchBlockedReason = GATE_REJECTION.SwitchCooldownActive;
+      const remMs = Math.max(1, Math.ceil((switchCdTotalSec - switchCdElapsedSec) * 1000));
+      suggestedSwitchMs = Math.min(scenario.durationMs, Math.round(probeWorldMs + remMs));
+    } else if (prevCast && isFrameInRanges(prevFrame, prevCast.stateDef.cancelGates?.unSwitchable)) {
+      switchAvailable = false;
+      switchBlockedReason = 'SWITCH_BLOCKED_UNSWITCHABLE';
+      const unsw = prevCast.stateDef.cancelGates?.unSwitchable ?? [];
+      let endF = prevFrame + 1;
+      for (let i = 0; i < unsw.length; i++) {
+        const [sf, ef] = unsw[i]!;
+        if (prevFrame >= sf && prevFrame < ef) {
+          endF = Math.max(endF, ef);
+        }
+      }
+      const waitMs = Math.ceil(((endF - prevFrame) / frontActor.shard.fps) * 1000);
+      suggestedSwitchMs = Math.min(scenario.durationMs, Math.round(probeWorldMs + waitMs));
+    } else {
+      switchAvailable = true;
+    }
+
+    if (prevCast) {
+      const cws = prevCast.stateDef.cancelGates?.coaxialWindows;
+      if (cws) {
+        for (let ci = 0; ci < cws.length; ci++) {
+          const cw = cws[ci]!;
+          const sf = cw.startFrame ?? 0;
+          const ef = cw.endFrame ?? prevCast.stateDef.horizon;
+          if (prevFrame >= sf && prevFrame < ef) {
+            if (cw.continueEnable) coaxialFreeStamina = true;
+            if (cw.type === 'FreeChainSkill' || cw.type === 'FreeSupportSkill') {
+              coaxialFreeChain = true;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const activeCast = needsSwitch ? null : targetActor.activeCast;
+  const activeLocalFrame = activeCast
+    ? localTimeToFrame(activeCast.timeF64[0]!, targetActor.shard.fps)
+    : null;
+  const activeCtx =
+    activeCast && activeLocalFrame !== null
+      ? {
+          activeSkillId: activeCast.skillId,
+          activeState: activeCast.stateDef,
+          localFrame: activeLocalFrame,
+        }
+      : null;
+
+  const shardIdx = getShardLookupIndex(targetActor.shard);
+  const seenSkills = new Set<string>();
+  const optionsList: ProbedActionOption[] = [];
+  let bestChainSkillId: string | null = null;
+  let canChainSwitch = false;
+  let suggestedParentCmdId: string | null = activeCast ? activeCast.commandId : null;
+  let suggestedRelativeFrame: number | null = activeLocalFrame;
+
+  for (let ai = 0; ai < targetActor.shard.actions.length; ai++) {
+    const action = targetActor.shard.actions[ai]!;
+    const entryState = shardIdx.entryStateBySlug.get(action.slug) ?? action.states[0];
+    if (!entryState) continue;
+    for (let si = 0; si < action.skillIds.length; si++) {
+      const skillId = action.skillIds[si]!;
+      if (seenSkills.has(skillId)) continue;
+      seenSkills.add(skillId);
+
+      const cmdDef = selectCommandDef(
+        targetActor.shard,
+        skillId,
+        undefined,
+        activeCtx?.activeState,
+      );
+      if (!cmdDef) continue;
+
+      const isChainSkill = action.primarySkillType === 'SkillType_ChainSkill';
+      const isUltimate = action.primarySkillType === 'SkillType_Ultimate';
+      const isDerivedFinisher = isUltimate && action.ultimateCostExempt === 'derived_finisher';
+
+      let recommendedAnchor: CommandAnchor = {
+        type: 'world',
+        timeMs: needsSwitch ? suggestedSwitchMs : Math.round(probeWorldMs),
+      };
+      let earliestLegalMs = needsSwitch ? suggestedSwitchMs : Math.round(probeWorldMs);
+      let probeCtx = activeCtx;
+
+      if (!needsSwitch && activeCast && activeLocalFrame !== null) {
+        const pairs = activeCast.stateDef.cancelPairs ?? [];
+        let foundFrame: number | null = null;
+        for (let pi = 0; pi < pairs.length; pi++) {
+          const [cIdx, , ranges] = pairs[pi]!;
+          if (cIdx !== cmdDef.cmdIndex) continue;
+          for (let ri = 0; ri < ranges.length; ri++) {
+            const [sf, ef] = ranges[ri]!;
+            if (activeLocalFrame >= sf && activeLocalFrame < ef) {
+              foundFrame = activeLocalFrame;
+              break;
+            }
+            if (sf > activeLocalFrame && (foundFrame === null || sf < foundFrame)) {
+              foundFrame = sf;
+            }
+          }
+          if (foundFrame === activeLocalFrame) break;
+        }
+        if (foundFrame !== null) {
+          recommendedAnchor = {
+            type: 'relative',
+            afterCmdId: activeCast.commandId,
+            localFrame: foundFrame,
+          };
+          earliestLegalMs = Math.round(
+            probeWorldMs + Math.max(0, ((foundFrame - activeLocalFrame) / targetActor.shard.fps) * 1000),
+          );
+          if (foundFrame > activeLocalFrame) {
+            probeCtx = {
+              activeSkillId: activeCast.skillId,
+              activeState: activeCast.stateDef,
+              localFrame: foundFrame,
+            };
+          }
+        } else {
+          const remFrames = Math.max(0, activeCast.stateDef.horizon - activeLocalFrame);
+          earliestLegalMs = Math.min(
+            scenario.durationMs,
+            Math.round(probeWorldMs + (remFrames / targetActor.shard.fps) * 1000),
+          );
+        }
+      }
+
+      const allowOffField = Boolean(targetActor.customizer?.canStartSkillOffField?.(skillId));
+      const probeTags =
+        needsSwitch && isChainSkill && cmdDef.needTag === 1000 && !targetActor.tags.has(1000)
+          ? new Set<number>([...targetActor.tags, 1000])
+          : targetActor.tags;
+      const gate = evaluateSkillAdmissionGate({
+        command: cmdDef,
+        actorSpace: targetActor.space,
+        actorTags: probeTags,
+        teamResources:
+          coaxialFreeStamina && cmdDef.resType === 'TeamStamina'
+            ? { ...teamResources, TeamStamina: Math.max(teamResources['TeamStamina'] ?? 0, cmdDef.resCount ?? 0) }
+            : teamResources,
+        cooldowns: targetActor.cooldowns,
+        protectState: targetActor.protect,
+        active: probeCtx,
+        skipDetail: false,
+        isFront: true,
+        allowOffFieldStart: allowOffField,
+      });
+
+      let legal = gate.passed;
+      let reasonCode: string | null = gate.code;
+      let detail = gate.detail;
+      let cooldownRemainingSec: number | undefined;
+      let missingResourceAmount: number | undefined;
+      let missingResourceKind: ProbedActionOption['missingResourceKind'];
+
+      if (!legal && reasonCode === GATE_REJECTION.CooldownActive) {
+        const rem = targetActor.cooldowns.remaining(cmdDef.skillId);
+        if (rem > 0) cooldownRemainingSec = Math.round(rem * 100) / 100;
+      }
+      if (
+        !legal &&
+        (reasonCode === GATE_REJECTION.ResourceStrictGtFailed ||
+          reasonCode === GATE_REJECTION.ResourceGeFailed) &&
+        cmdDef.resType
+      ) {
+        const curRes = teamResources[cmdDef.resType] ?? 0;
+        const needRes = cmdDef.resCount ?? 0;
+        missingResourceAmount = Math.max(0, Math.round((needRes - curRes) * 100) / 100);
+        missingResourceKind = 'TeamStamina';
+      }
+
+      if (
+        legal &&
+        skillId === '15024002' &&
+        targetActor.customizer?.isShieldAttackReady &&
+        !targetActor.customizer.isShieldAttackReady()
+      ) {
+        legal = false;
+        reasonCode = 'GATE_SHIELD_DEPOT_INSUFFICIENT';
+        detail = 'Shield depot below WrapCheckValue (1870)';
+        missingResourceKind = 'Depot';
+      }
+
+      if (legal && (cmdDef.group === 'execute' || action.primarySkillType === 'SkillType_Execute')) {
+        if (!primaryTarget.poise.stunned) {
+          legal = false;
+          reasonCode = 'GATE_REQUIRES_ENEMY_WEAK';
+          detail = 'Target must be broken / weakened before execution';
+        }
+      }
+
+      if (legal && isUltimate && resourcePolicy !== RESOURCE_POLICY.FreeSandbox) {
+        if (isDerivedFinisher && !targetActor.inTransformation) {
+          legal = false;
+          reasonCode = GATE_REJECTION.DerivedStateRequired;
+          detail = 'Requires active transformation state';
+        } else if (!isDerivedFinisher) {
+          const ultCost = targetActor.shard.ultimateCostLiquid ?? targetActor.shard.permanentLiquidMax;
+          if (ultCost > 0) {
+            const ug = checkInclusiveResourceGate(
+              'PermanentLiquid',
+              ultCost,
+              targetActor.permanentLiquid,
+              GATE_REJECTION.UltimateLiquidInsufficient,
+            );
+            if (!ug.passed) {
+              legal = false;
+              reasonCode = ug.code;
+              missingResourceAmount = Math.max(0, Math.round((ultCost - targetActor.permanentLiquid) * 100) / 100);
+              missingResourceKind = 'PermanentLiquid';
+              detail = `PermanentLiquid ${targetActor.permanentLiquid.toFixed(1)} / ${ultCost}`;
+            }
+          }
+        }
+      }
+
+      if (legal && isChainSkill) {
+        const isShared = reactorMode === REACTOR_MODE.SharedHilbert;
+        const chainCost = isShared
+          ? (targetActor.shard.chainCostShared ?? DEFAULT_SHARED_CHAIN_COST)
+          : (targetActor.shard.chainCostPersonal ?? DEFAULT_PERSONAL_CHAIN_COST);
+        const waived = coaxialFreeChain || targetActor.coaxialFreeChain || resourcePolicy === RESOURCE_POLICY.FreeSandbox;
+        if (chainCost > 0 && !waived) {
+          const poolBal = isShared ? sharedReactorEnergy : targetActor.energy;
+          const cg = checkInclusiveResourceGate(
+            isShared ? 'SharedReactorEnergy' : 'PersonalReactorEnergy',
+            chainCost,
+            poolBal,
+            GATE_REJECTION.ReactorEnergyInsufficient,
+          );
+          if (!cg.passed) {
+            legal = false;
+            reasonCode = cg.code;
+            missingResourceAmount = Math.max(0, Math.round((chainCost - poolBal) * 100) / 100);
+            missingResourceKind = 'ReactorEnergy';
+            detail = `Reactor ${poolBal.toFixed(1)} / ${chainCost}`;
+          }
+        }
+        if (legal && bestChainSkillId === null) {
+          bestChainSkillId = skillId;
+          if (needsSwitch) canChainSwitch = true;
+        }
+      }
+
+      if (isChainSkill && bestChainSkillId === null) {
+        bestChainSkillId = skillId;
+      }
+
+      optionsList.push({
+        skillId,
+        actionSlug: action.slug,
+        group: cmdDef.group,
+        primarySkillType: action.primarySkillType,
+        legal,
+        isChainSkill,
+        isUltimate,
+        requiresSwitch: needsSwitch && !allowOffField,
+        recommendedAnchor,
+        earliestLegalMs,
+        reasonCode,
+        detail,
+        ...(cooldownRemainingSec !== undefined ? { cooldownRemainingSec } : {}),
+        ...(missingResourceAmount !== undefined ? { missingResourceAmount } : {}),
+        ...(missingResourceKind !== undefined ? { missingResourceKind } : {}),
+      });
+    }
+  }
+
+  if (needsSwitch && bestChainSkillId !== null && !canChainSwitch) {
+    if (
+      (reactorMode === REACTOR_MODE.SharedHilbert && sharedReactorEnergy >= DEFAULT_SHARED_CHAIN_COST - 1e-6) ||
+      frontActor.energy >= REACTOR_MAX_ENERGY - 1e-6 ||
+      coaxialFreeChain
+    ) {
+      canChainSwitch = optionsList.some((o) => o.skillId === bestChainSkillId && o.legal);
+    }
+  }
+
+  optionsList.sort((a, b) => {
+    if (a.legal !== b.legal) return a.legal ? -1 : 1;
+    if (a.legal && needsSwitch && a.isChainSkill !== b.isChainSkill) {
+      return a.isChainSkill ? -1 : 1;
+    }
+    if (a.legal && a.recommendedAnchor.type !== b.recommendedAnchor.type) {
+      return a.recommendedAnchor.type === 'relative' ? -1 : 1;
+    }
+    return a.earliestLegalMs - b.earliestLegalMs;
+  });
+
+  const firstRel = optionsList.find((o) => o.legal && o.recommendedAnchor.type === 'relative');
+  if (firstRel && firstRel.recommendedAnchor.type === 'relative') {
+    suggestedParentCmdId = firstRel.recommendedAnchor.afterCmdId;
+    suggestedRelativeFrame = firstRel.recommendedAnchor.localFrame;
+  }
+
+  return {
+    worldMs: Math.round(probeWorldMs * 100) / 100,
+    targetCharacterId: targetActor.characterId,
+    currentActiveCharacterId: frontActor.characterId,
+    needsSwitch,
+    switchAvailable,
+    switchBlockedReason,
+    suggestedSwitchMs,
+    frontPersonalReactor: Math.round(frontActor.energy * 100) / 100,
+    targetPersonalReactor: Math.round(targetActor.energy * 100) / 100,
+    ...(reactorMode === REACTOR_MODE.SharedHilbert
+      ? { sharedReactorEnergy: Math.round(sharedReactorEnergy * 100) / 100 }
+      : {}),
+    coaxialFreeChain,
+    coaxialFreeStamina,
+    canChainSwitch,
+    chainSkillId: bestChainSkillId,
+    suggestedParentCmdId,
+    suggestedRelativeFrame,
+    actions: optionsList,
+  };
 }
 
 /**
@@ -1995,6 +3029,7 @@ export function runSimulation(
     const shard = pack.chars[member.characterId]!;
     const precomputed = options?.precomputedAttrs?.get(member.characterId);
     const working = options?.reusableWorkingAttrs?.get(member.characterId);
+    let panelBreakdowns: Readonly<Record<string, PanelAttributeBreakdown>> | undefined;
     const attrs =
       precomputed && working
         ? (working.copyFrom(precomputed), working)
@@ -2004,7 +3039,7 @@ export function runSimulation(
           const motiveDef = member.motive
             ? pack.core.motives[String(member.motive.motiveId)]
             : undefined;
-          return buildCharacterAttributeGraph({
+          const graphInput = {
             baseStats: shard.baseStats,
             level: member.level,
             breakLevel: member.breakLevel ?? 6,
@@ -2029,8 +3064,15 @@ export function runSimulation(
             extraPctOutBp: member.extraPctOutBp,
             extraFlatOut: member.extraFlatOut,
             extraRatesBp: member.extraRatesBp,
+            envTeamAtkPctBp: scenario.environment?.envTeamAtkPctBp,
             panelOverrides: member.panelOverrides,
-          });
+          };
+          if (collectTrace) {
+            const builtWithTrace = buildCharacterAttributeGraphWithBreakdown(graphInput);
+            panelBreakdowns = builtWithTrace.breakdowns;
+            return builtWithTrace.graph;
+          }
+          return buildCharacterAttributeGraph(graphInput);
         })();
     const eqResolved = member.equipment
       ? resolveEquipmentLoadout(member.equipment, pack.core.equipment)
@@ -2101,6 +3143,7 @@ export function runSimulation(
           member.constellation,
         ),
         effectiveSkillLevels: { ...effectiveSkillLevels },
+        ...(panelBreakdowns ? { breakdowns: panelBreakdowns } : {}),
       };
     }
     const actorCustomizer = customizers.get(member.characterId);
@@ -2108,9 +3151,12 @@ export function runSimulation(
       REACTOR_MAX_ENERGY,
       Math.max(0, member.initialReactorEnergy ?? 0),
     );
+    const defaultPermLiquid = scenario.environment?.initialFullUlt
+      ? Math.min(shard.permanentLiquidMax, shard.ultimateCostLiquid ?? shard.permanentLiquidMax)
+      : 0;
     const initPermLiquid = Math.min(
       shard.permanentLiquidMax,
-      Math.max(0, member.initialPermanentLiquid ?? 0),
+      Math.max(0, member.initialPermanentLiquid ?? defaultPermLiquid),
     );
     const actorRuntime: ActorRuntime = {
       characterId: member.characterId,
@@ -2440,7 +3486,13 @@ export function runSimulation(
     affixVm = new AffixVm(pack.affixIr);
     for (const member of scenario.roster) {
       const shard = pack.chars[member.characterId]!;
-      const axIds = resolveRosterAffixIds(member, shard, pack, scenario.reactor);
+      const axIds = resolveRosterAffixIds(
+        member,
+        shard,
+        pack,
+        scenario.reactor,
+        scenario.environment,
+      );
       for (const axId of axIds) {
         affixVm.registerActorAffix(member.characterId, axId);
       }
@@ -2490,8 +3542,69 @@ export function runSimulation(
   let switchCdActive = false;
   let switchCdElapsedSec = 0;
 
+  // Phase B4: Seed end-of-loop carry-over state when running repeatable cycle checks (undefined on normal/MC runs)
+  const initialCarryOver = options?.initialCarryOver;
+  if (initialCarryOver) {
+    if (actors.has(initialCarryOver.activeCharacterId)) {
+      frontActorId = initialCarryOver.activeCharacterId;
+    }
+    if (initialCarryOver.switchCooldownRemainingSec > 1e-7 && switchCdTotalSec > 0) {
+      switchCdActive = true;
+      switchCdElapsedSec = Math.max(0, switchCdTotalSec - initialCarryOver.switchCooldownRemainingSec);
+    }
+    for (let ai = 0; ai < actorList.length; ai++) {
+      const a = actorList[ai]!;
+      const cid = a.characterId;
+      const cdMap = initialCarryOver.cooldownsByActor[cid];
+      if (cdMap) {
+        for (const [sid, remSec] of Object.entries(cdMap)) {
+          if (Number.isFinite(remSec) && remSec > 1e-7) {
+            a.cooldowns.start(sid, remSec, -1);
+          }
+        }
+      }
+      const liq = initialCarryOver.permanentLiquidByActor[cid];
+      if (liq !== undefined && Number.isFinite(liq)) {
+        a.permanentLiquid = Math.min(a.shard.permanentLiquidMax, Math.max(0, liq));
+      }
+      const en = initialCarryOver.energyByActor?.[cid];
+      if (en !== undefined && Number.isFinite(en)) {
+        a.energy = Math.min(REACTOR_MAX_ENERGY, Math.max(0, en));
+      }
+      const depMap = initialCarryOver.depotsByActor?.[cid];
+      if (depMap) {
+        for (const [didStr, st] of Object.entries(depMap)) {
+          const did = Number(didStr);
+          if (!Number.isFinite(did)) continue;
+          affixVm.seedDepotState(cid, did, st.count, st.energy);
+          a.customizer?.onDepotOperation?.(did, 'Set', st.energy, true);
+          a.customizer?.onDepotOperation?.(did, 'Set', st.count, false);
+        }
+      }
+    }
+    if (
+      reactorMode === REACTOR_MODE.SharedHilbert &&
+      initialCarryOver.sharedReactorEnergy !== undefined &&
+      Number.isFinite(initialCarryOver.sharedReactorEnergy)
+    ) {
+      sharedReactorEnergy = Math.min(
+        REACTOR_MAX_ENERGY,
+        Math.max(0, initialCarryOver.sharedReactorEnergy),
+      );
+      if (initialCarryOver.sharedReactorElements) {
+        sharedReactorElements = { ...initialCarryOver.sharedReactorElements };
+      }
+    }
+    for (const [rk, rv] of Object.entries(initialCarryOver.teamResources)) {
+      if (Number.isFinite(rv)) {
+        teamResources[rk] = rv;
+      }
+    }
+  }
+
   const events: SimEvent[] = [];
-  const damageLedger: DamageLedgerEntry[] = [];
+  const damageLedger: (DamageLedgerEntry & { stunApplied?: number; resonanceGain?: number })[] = [];
+  let lastDamageLedgerEntry: (DamageLedgerEntry & { stunApplied?: number; resonanceGain?: number }) | null = null;
   const resourceLedger: ResourceLedgerEntry[] = [];
   const hitSeqCounts = new Map<string, number>();
   const activeBonusKeys = new Set<string>();
@@ -2500,6 +3613,22 @@ export function runSimulation(
   const commandOutcomes: Record<string, CommandOutcome> = {};
   const dispatchedCommands = new Set<string>();
   const stateSamples: NonNullable<SimRunResult['stateSamples']>[number][] = [];
+  const globalTimeStopSpans: GlobalTimeStopSpan[] = [];
+  let openTimeStopStartMs: number | null = null;
+  let openTimeStopActorId: string | undefined;
+  let openTimeStopSkillId: string | undefined;
+  const clockSamples: ClockSamplePoint[] = [];
+  let lastClockSampleWorldMs = -1e9;
+  let lastClockDriftMs = 0;
+  const hudSnapshots: HudKeyframeSnapshot[] = [];
+  let lastHudSampleWorldMs = -1e9;
+  let lastHudFrontId = '';
+  let lastHudStunned = false;
+  let lastHudDead = false;
+  const probeSpec = options?.probeAtWorldMs;
+  const probeTargetSec = probeSpec !== undefined ? Math.min(scenario.durationMs, Math.max(0, probeSpec.worldMs)) * 0.001 : Infinity;
+  let capturedActionProbe: ActionProbeResult | undefined;
+
   function sampleState(worldMs: number) {
     let teamShield = 0, personalShield = 0, energy = 0;
     for (const sh of playerTeamShields) teamShield += sh.remaining;
@@ -2832,6 +3961,7 @@ export function runSimulation(
     }
   }
 
+  const offensiveAssistActive = Boolean(scenario.offensiveAssist);
   const reusableDotDmgInput = {
     route: DAMAGE_ROUTE.Normal as ReturnType<typeof normalizeDamageRoute>,
     attackerLevel: 1,
@@ -2866,6 +3996,7 @@ export function runSimulation(
     finalFlatNet: 0,
     healerOutHealBonus: 0,
     targetInHealBonus: 0,
+    offensiveAssist: false,
     rng,
     targetSurvival: primaryTarget.survival,
   };
@@ -2893,6 +4024,7 @@ export function runSimulation(
     resonanceCritAmpBp: 5000,
     targetStunned: false,
     targetNormalDmgRed: 0,
+    offensiveAssist: offensiveAssistActive,
     rng: resonanceRng,
     targetSurvival: primaryTarget.survival,
   };
@@ -2965,6 +4097,7 @@ export function runSimulation(
     targetStunned: boolean;
     targetNormalDmgRed: number;
     targetBreakDefLoss: number;
+    offensiveAssist: boolean;
     rng: SplitMix64;
     targetSurvival: TargetSurvivalState;
   } = {
@@ -3000,6 +4133,7 @@ export function runSimulation(
     targetStunned: false,
     targetNormalDmgRed: 0,
     targetBreakDefLoss: 1,
+    offensiveAssist: offensiveAssistActive,
     rng,
     targetSurvival: primaryTarget.survival,
   };
@@ -3052,6 +4186,16 @@ export function runSimulation(
   let nonCritHits = 0;
   let totalDamageRaw = 0;
   let totalPopupDamage = 0;
+  const actorPopupDmg = new Float64Array(Math.max(1, actorList.length));
+  const addActorPopupDmg = (aid: string, dmg: number): void => {
+    if (minimalMetricsOnly) return;
+    for (let i = 0; i < actorList.length; i++) {
+      if (actorList[i]!.characterId === aid) {
+        actorPopupDmg[i]! += dmg;
+        return;
+      }
+    }
+  };
   let totalActualHpLoss = 0;
   let totalShieldAbsorbed = 0;
   let totalEffectiveHeal = 0;
@@ -3489,6 +4633,8 @@ export function runSimulation(
             route === DAMAGE_ROUTE.Heal ? readDotSrcBp('ATK_Heal_Add_Rate') / 10_000 : 0;
           reusableDotDmgInput.targetInHealBonus =
             route === DAMAGE_ROUTE.Heal ? targetAttrs.getRateBp('DEF_Heal_Add_Rate') / 10_000 : 0;
+          reusableDotDmgInput.offensiveAssist =
+            offensiveAssistActive && !targetPlayer && route !== DAMAGE_ROUTE.Heal;
           reusableDotDmgInput.targetSurvival = targetSurvival;
 
           const beforeHp = targetSurvival.currentHp;
@@ -3582,6 +4728,7 @@ export function runSimulation(
             else nonCritHits += 1;
             totalDamageRaw += breakdown.finalDamageRaw;
             totalPopupDamage += breakdown.popupDamage;
+            addActorPopupDmg(srcActor.characterId, breakdown.popupDamage);
             if (simClockF64[1]! > lastActivityWorldSec) lastActivityWorldSec = simClockF64[1]!;
             totalActualHpLoss += breakdown.actualHpLoss;
             totalShieldAbsorbed += breakdown.shieldAbsorbed;
@@ -3698,6 +4845,7 @@ export function runSimulation(
       else nonCritHits += 1;
       totalDamageRaw += resRaw;
       totalPopupDamage += resPopup;
+      addActorPopupDmg(strike.ownerId, resPopup);
       if (simClockF64[1]! > lastActivityWorldSec) lastActivityWorldSec = simClockF64[1]!;
       totalActualHpLoss += breakdown.actualHpLoss;
       totalShieldAbsorbed += breakdown.shieldAbsorbed;
@@ -4190,6 +5338,7 @@ export function runSimulation(
     const critTrig = breakdown.critTriggered;
     totalDamageRaw += finalDmgRaw;
     totalPopupDamage += popupDmg;
+    addActorPopupDmg(actor.characterId, popupDmg);
     if (simClockF64[1]! > lastActivityWorldSec) lastActivityWorldSec = simClockF64[1]!;
     totalActualHpLoss += breakdown.actualHpLoss;
     totalShieldAbsorbed += breakdown.shieldAbsorbed;
@@ -4209,7 +5358,7 @@ export function runSimulation(
         attackId,
         detail: `tgt=${tgt.targetId} popup=${popupDmg} raw=${finalDmgRaw.toFixed(4)} crit=${critTrig} shield=${breakdown.shieldAbsorbed.toFixed(2)}`,
       });
-      damageLedger.push({
+      const ledgerEntry: DamageLedgerEntry & { stunApplied?: number; resonanceGain?: number } = {
         eventSeq: seq,
         frame: curFrame,
         worldMs: roundMs(simClockF64[1]!),
@@ -4223,7 +5372,9 @@ export function runSimulation(
         sourceAttr: atkDef.sourceAttr,
         source: params.sourceKind,
         breakdown,
-      });
+      };
+      damageLedger.push(ledgerEntry);
+      lastDamageLedgerEntry = ledgerEntry;
     }
 
     // 2. Post-damage 10xxx event dispatches (listener-guarded to avoid per-hit object spreads)
@@ -5306,6 +6457,7 @@ export function runSimulation(
 
     staggerNodesScratch.length = 0;
     const previousExtension = hitTarget.poise.currentExtensionMs;
+    const prevStunAdded = collectTrace ? hitTarget.poise.totalStunAddedValue : 0;
     const enteredWeak = hitTarget.poise.onHitFast(
       stunLocked ? 0 : baseStunHit,
       stunLocked ? 0 : baseStunAilments,
@@ -5320,6 +6472,19 @@ export function runSimulation(
       defenderStaggerAmpBp,
       staggerNodesScratch,
     );
+    if (collectTrace && lastDamageLedgerEntry !== null) {
+      const stunDelta = hitTarget.poise.totalStunAddedValue - prevStunAdded;
+      if (
+        stunDelta > 0 &&
+        lastDamageLedgerEntry.actorId === actor.characterId &&
+        lastDamageLedgerEntry.targetId === hitTarget.targetId &&
+        lastDamageLedgerEntry.attackId === attackId &&
+        lastDamageLedgerEntry.frame === frame
+      ) {
+        lastDamageLedgerEntry.stunApplied =
+          Math.round(((lastDamageLedgerEntry.stunApplied ?? 0) + stunDelta) * 10_000) / 10_000;
+      }
+    }
     hitTarget.stunned = hitTarget.poise.stunned;
 
     const extendedMs = hitTarget.poise.currentExtensionMs - previousExtension;
@@ -5517,6 +6682,17 @@ export function runSimulation(
         skillGainBonus,
       );
       if (gain > 0 && hitTarget.abnormalThreshold > 0) {
+        if (
+          collectTrace &&
+          lastDamageLedgerEntry !== null &&
+          lastDamageLedgerEntry.actorId === actor.characterId &&
+          lastDamageLedgerEntry.targetId === hitTarget.targetId &&
+          lastDamageLedgerEntry.attackId === attackId &&
+          lastDamageLedgerEntry.frame === frame
+        ) {
+          lastDamageLedgerEntry.resonanceGain =
+            Math.round(((lastDamageLedgerEntry.resonanceGain ?? 0) + gain) * 10_000) / 10_000;
+        }
         const el = atkDef.element;
         const elemKeys = getElemAttrKeys(el);
         const elemDmgAddBp =
@@ -6276,6 +7452,25 @@ export function runSimulation(
       } else if (ultCost > 0) {
         const after = Math.max(0, Math.round((before - ultCost) * 10_000) / 10_000);
         actor.permanentLiquid = after;
+        if (collectTrace) {
+          resourceLedger.push({
+            frame,
+            worldMs: roundMs(worldSec),
+            sequenceKey: `deduct:${cmd.id}`,
+            source: 'cast_deduct',
+            pool: 'permanent_liquid',
+            actorId: actor.characterId,
+            recipientId: actor.characterId,
+            skillId: cmd.skillId,
+            seqHitIndex: 0,
+            rawAmount: Math.round(ultCost * 1e6) / 1e6,
+            decayAmount: 0,
+            multiplier: 1,
+            appliedAmount: -Math.round((before - after) * 1e6) / 1e6,
+            overflowAmount: 0,
+            balanceAfter: after,
+          });
+        }
         if (recordEvent()) {
           pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
             commandId: cmd.id,
@@ -6314,6 +7509,25 @@ export function runSimulation(
           sharedReactorEnergy = after;
         } else {
           actor.energy = after;
+        }
+        if (collectTrace) {
+          resourceLedger.push({
+            frame,
+            worldMs: roundMs(worldSec),
+            sequenceKey: `deduct:${cmd.id}`,
+            source: 'cast_deduct',
+            pool: isSharedReactor ? 'reactor_shared' : 'reactor_personal',
+            actorId: actor.characterId,
+            recipientId: isSharedReactor ? 'team:shared_reactor' : actor.characterId,
+            skillId: cmd.skillId,
+            seqHitIndex: 0,
+            rawAmount: Math.round(chainCost * 1e6) / 1e6,
+            decayAmount: 0,
+            multiplier: 1,
+            appliedAmount: -Math.round((before - after) * 1e6) / 1e6,
+            overflowAmount: 0,
+            balanceAfter: after,
+          });
         }
         if (recordEvent()) {
           pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
@@ -8294,7 +9508,72 @@ export function runSimulation(
         );
       }
 
-      if (collectTrace) sampleState(Math.min(scenario.durationMs, roundMs(wSec)));
+      if (collectTrace) {
+        const curWorldMs = Math.min(scenario.durationMs, roundMs(wSec));
+        const curCombatMs = roundMs(cSec);
+        sampleState(curWorldMs);
+        // Track exact global time-stop spans (UltimateSpec / global Clock 1 freeze)
+        const isTimeStopped = wDt > 1e-9 && (loopStepF64[4]! < 0.999 || cDt < wDt * 0.999);
+        if (isTimeStopped && openTimeStopStartMs === null) {
+          openTimeStopStartMs = Math.max(0, Math.round((wSec - wDt) * 1000 * 100) / 100);
+          const frontAct = actors.get(frontActorId);
+          openTimeStopActorId = frontAct?.characterId;
+          openTimeStopSkillId = frontAct?.activeCast?.skillId;
+        } else if (!isTimeStopped && openTimeStopStartMs !== null) {
+          const endMs = Math.max(openTimeStopStartMs, Math.round((wSec - wDt) * 1000 * 100) / 100);
+          if (endMs > openTimeStopStartMs + 0.5) {
+            globalTimeStopSpans.push({
+              startMs: openTimeStopStartMs,
+              endMs,
+              ...(openTimeStopActorId ? { actorId: openTimeStopActorId } : {}),
+              ...(openTimeStopSkillId ? { skillId: openTimeStopSkillId } : {}),
+            });
+          }
+          openTimeStopStartMs = null;
+          openTimeStopActorId = undefined;
+          openTimeStopSkillId = undefined;
+        }
+        const driftMs = curWorldMs - curCombatMs;
+        if (
+          clockSamples.length === 0 ||
+          Math.abs(driftMs - lastClockDriftMs) > 0.25 ||
+          curWorldMs - lastClockSampleWorldMs >= 250
+        ) {
+          clockSamples.push({
+            worldMs: Math.round(curWorldMs * 100) / 100,
+            combatMs: Math.round(curCombatMs * 100) / 100,
+          });
+          lastClockSampleWorldMs = curWorldMs;
+          lastClockDriftMs = driftMs;
+        }
+        const poiseSnap = primaryTarget.poise;
+        const stateChanged =
+          frontActorId !== lastHudFrontId ||
+          poiseSnap.stunned !== lastHudStunned ||
+          primaryTarget.isDead !== lastHudDead;
+        const minIntervalMs = hudSnapshots.length >= 240 ? 400 : 250;
+        if (stateChanged || hudSnapshots.length === 0 || curWorldMs - lastHudSampleWorldMs >= minIntervalMs) {
+          lastHudSampleWorldMs = curWorldMs;
+          lastHudFrontId = frontActorId;
+          lastHudStunned = poiseSnap.stunned;
+          lastHudDead = primaryTarget.isDead;
+          hudSnapshots.push(
+            buildHudKeyframeSnapshot(
+              curWorldMs, curCombatMs, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+              teamResources, maxTeamStamina, reactorMode, sharedReactorEnergy, scenario.enemy.enemyId,
+              primaryTarget, actorList, buffs, resonance, affixVm,
+            ),
+          );
+        }
+      }
+      if (wSec >= probeTargetSec - 1e-9 && probeSpec !== undefined && !capturedActionProbe) {
+        capturedActionProbe = computeActionProbeSnapshot(
+          probeSpec.characterId, Math.min(scenario.durationMs, roundMs(wSec)),
+          scenario, actors, actorList, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+          teamResources, primaryTarget, resourcePolicy, reactorMode, sharedReactorEnergy,
+        );
+        break;
+      }
       if (cDt > 0 && loopStaminaRegen > 0 && (teamResources['TeamStamina'] ?? 0) < loopMaxStamina) {
         const frontA = actors.get(frontActorId);
         const frontCast = frontA?.activeCast;
@@ -8496,6 +9775,7 @@ export function runSimulation(
         nonCritHits = 0;
         totalDamageRaw = 0;
         totalPopupDamage = 0;
+        if (!minimalMetricsOnly) actorPopupDmg.fill(0);
         totalActualHpLoss = 0;
         totalShieldAbsorbed = 0;
         totalEffectiveHeal = 0;
@@ -8540,9 +9820,62 @@ export function runSimulation(
   };
   try {
     runInitialTriggers();
-    if (collectTrace) sampleState(0);
-    if (mcBatch && mcBatch.startIndex < mcBatch.endIndex) runMcBatchLoop(mcBatch);
-    else executeMainFrameLoop();
+    if (collectTrace) {
+      sampleState(0);
+      clockSamples.push({ worldMs: 0, combatMs: 0 });
+      lastClockSampleWorldMs = 0;
+      lastClockDriftMs = 0;
+      lastHudSampleWorldMs = 0;
+      lastHudFrontId = frontActorId;
+      lastHudStunned = primaryTarget.poise.stunned;
+      lastHudDead = primaryTarget.isDead;
+      hudSnapshots.push(
+        buildHudKeyframeSnapshot(
+          0, 0, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+          teamResources, maxTeamStamina, reactorMode, sharedReactorEnergy, scenario.enemy.enemyId,
+          primaryTarget, actorList, buffs, resonance, affixVm,
+        ),
+      );
+    }
+    if (probeSpec && probeSpec.worldMs <= 0) {
+      capturedActionProbe = computeActionProbeSnapshot(
+        probeSpec.characterId, 0,
+        scenario, actors, actorList, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+        teamResources, primaryTarget, resourcePolicy, reactorMode, sharedReactorEnergy,
+      );
+    } else if (mcBatch && mcBatch.startIndex < mcBatch.endIndex) {
+      runMcBatchLoop(mcBatch);
+    } else {
+      executeMainFrameLoop();
+    }
+    if (collectTrace) {
+      const finalW = roundMs(bus.worldSec);
+      const finalC = roundMs(simClock.combatSec);
+      if (openTimeStopStartMs !== null && finalW > openTimeStopStartMs + 0.5) {
+        globalTimeStopSpans.push({
+          startMs: openTimeStopStartMs,
+          endMs: finalW,
+          ...(openTimeStopActorId ? { actorId: openTimeStopActorId } : {}),
+          ...(openTimeStopSkillId ? { skillId: openTimeStopSkillId } : {}),
+        });
+        openTimeStopStartMs = null;
+      }
+      clockSamples.push({ worldMs: Math.round(finalW * 100) / 100, combatMs: Math.round(finalC * 100) / 100 });
+      hudSnapshots.push(
+        buildHudKeyframeSnapshot(
+          finalW, finalC, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+          teamResources, maxTeamStamina, reactorMode, sharedReactorEnergy, scenario.enemy.enemyId,
+          primaryTarget, actorList, buffs, resonance, affixVm,
+        ),
+      );
+    }
+    if (probeSpec && !capturedActionProbe) {
+      capturedActionProbe = computeActionProbeSnapshot(
+        probeSpec.characterId, roundMs(bus.worldSec),
+        scenario, actors, actorList, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+        teamResources, primaryTarget, resourcePolicy, reactorMode, sharedReactorEnergy,
+      );
+    }
   } catch (error) {
     if (error !== limitReached) throw error;
     if (mcBatch) throw new Error('Incomplete MC sample: ' + runtimeIssues.at(-1)?.message);
@@ -8771,6 +10104,32 @@ export function runSimulation(
         };
       })();
 
+  let finalCarryOver: SimCarryOverState | undefined;
+  if (options?.collectCarryOver) {
+    const cooldownsByActor: Record<string, Readonly<Record<string, number>>> = {};
+    const energyCarry: Record<string, number> = {};
+    for (let ai = 0; ai < actorList.length; ai++) {
+      const a = actorList[ai]!;
+      cooldownsByActor[a.characterId] = a.cooldowns.snapshot();
+      energyCarry[a.characterId] = Math.round(a.energy * 1e8) / 1e8;
+    }
+    finalCarryOver = {
+      activeCharacterId: frontActorId,
+      switchCooldownRemainingSec: switchCdActive ? Math.max(0, switchCdTotalSec - switchCdElapsedSec) : 0,
+      cooldownsByActor,
+      permanentLiquidByActor,
+      energyByActor: energyCarry,
+      ...(reactorMode === REACTOR_MODE.SharedHilbert
+        ? {
+            sharedReactorEnergy: Math.round(sharedReactorEnergy * 10_000) / 10_000,
+            sharedReactorElements: { ...sharedReactorElements },
+          }
+        : {}),
+      teamResources: { ...teamResources },
+      depotsByActor: affixVm.getAllDepotStatesSnapshot(),
+    };
+  }
+
   return {
     status: guardAborted ? 'guard_aborted' : 'ok',
     packHash: pack.manifest.packHash,
@@ -8808,6 +10167,16 @@ export function runSimulation(
     hasCritTriggers: affixVm.hasListeners('Immediate_CritHit') || affixVm.hasListeners('CritHit') ||
       affixVm.hasListeners('AbnCriticalHit'),
     stateSamples,
+    ...(collectTrace ? { globalTimeStopSpans, clockSamples, hudSnapshots } : {}),
+    ...(finalCarryOver ? { finalCarryOver } : {}),
+    ...(capturedActionProbe ? { actionProbe: capturedActionProbe } : {}),
+    ...(!minimalMetricsOnly
+      ? {
+          damageByActor: Object.fromEntries(
+            actorList.map((a, idx) => [a.characterId, actorPopupDmg[idx]!]),
+          ),
+        }
+      : {}),
     cancelWindows,
     damageLedger,
     buffCoverage: collectTrace ? buffs.buildCoverageReport(simClock.combatSec) : [],
@@ -8955,6 +10324,7 @@ export function buildPrecomputedSimOptions(
       extraPctOutBp: member.extraPctOutBp,
       extraFlatOut: member.extraFlatOut,
       extraRatesBp: member.extraRatesBp,
+      envTeamAtkPctBp: scenario.environment?.envTeamAtkPctBp,
       panelOverrides: member.panelOverrides,
     });
     precomputedAttrs.set(member.characterId, built);

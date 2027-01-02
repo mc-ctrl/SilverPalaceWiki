@@ -366,6 +366,8 @@ export function OptimizerPanel({ store, catalog }: Props) {
               <option value="totalPopupDamage">{s.optObjDamage}</option>
               <option value="dps">{s.optObjDps}</option>
               <option value="poiseEfficiency">{s.optObjPoise}</option>
+              <option value="repeatableDps">{s.optObjRepeatableDps}</option>
+              <option value="killTime">{s.optObjKillTime}</option>
             </select>
           </label>
         </div>

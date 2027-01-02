@@ -22,6 +22,7 @@ import type {
 } from './attributes.ts';
 
 export const SHARE_HASH_PREFIX = 's=';
+export const SHARE_CODE_PREFIX = 'SP1-';
 export const SHARE_CODEC_VERSION = 1;
 export const MAX_SHARE_ENCODED_CHARS = 48_000;
 export const MAX_SHARE_DECOMPRESSED_BYTES = 262_144;
@@ -614,6 +615,30 @@ export function sanitizeScenarioForPublicShare(scenario: CombatScenario): Combat
               Array.isArray(list) ? list.map(Number) : [],
             ]),
           ),
+          ...(scenario.reactor.maxTeamPower !== undefined
+            ? { maxTeamPower: Number(scenario.reactor.maxTeamPower) }
+            : {}),
+        }
+      : undefined;
+
+  const envRaw = scenario.environment;
+  const environment =
+    envRaw &&
+    (envRaw.stagePresetId !== undefined ||
+      (envRaw.envTeamAtkPctBp !== undefined && envRaw.envTeamAtkPctBp !== 0) ||
+      envRaw.initialFullUlt === true ||
+      (envRaw.roomAffixId !== undefined && envRaw.roomAffixId !== ''))
+      ? {
+          ...(envRaw.stagePresetId !== undefined && envRaw.stagePresetId !== ''
+            ? { stagePresetId: String(envRaw.stagePresetId) }
+            : {}),
+          ...(envRaw.envTeamAtkPctBp !== undefined && envRaw.envTeamAtkPctBp !== 0
+            ? { envTeamAtkPctBp: Number(envRaw.envTeamAtkPctBp) }
+            : {}),
+          ...(envRaw.initialFullUlt ? { initialFullUlt: true } : {}),
+          ...(envRaw.roomAffixId !== undefined && envRaw.roomAffixId !== ''
+            ? { roomAffixId: String(envRaw.roomAffixId) }
+            : {}),
         }
       : undefined;
 
@@ -652,6 +677,15 @@ export function sanitizeScenarioForPublicShare(scenario: CombatScenario): Combat
       ? { resonanceScaleRounding: scenario.resonanceScaleRounding }
       : {}),
     ...(reactor ? { reactor } : {}),
+    ...(environment ? { environment } : {}),
+    ...(scenario.rotationMode !== undefined && scenario.rotationMode !== 'single'
+      ? { rotationMode: scenario.rotationMode }
+      : {}),
+    ...(scenario.cycleStartWorldMs !== undefined
+      ? { cycleStartWorldMs: Number(scenario.cycleStartWorldMs) }
+      : {}),
+    ...(scenario.carryPersonalReactorOnRepeat ? { carryPersonalReactorOnRepeat: true } : {}),
+    ...(scenario.offensiveAssist ? { offensiveAssist: true } : {}),
     ...(enemyScript ? { enemyScript } : {}),
     ...(extraTargets ? { extraTargets } : {}),
     ...(scenario.summonDefOverrides && Object.keys(scenario.summonDefOverrides).length > 0
@@ -765,7 +799,16 @@ interface CompactShareEnvelope {
   readonly rss?: CombatScenario['resourceSequenceScope'];
   readonly bip?: CombatScenario['blackIronTickRoutePolicy'];
   readonly rsr?: CombatScenario['resonanceScaleRounding'];
-  readonly rx?: { readonly on: 0 | 1; readonly eq: Readonly<Record<string, readonly number[]>> };
+  readonly rx?: {
+    readonly on: 0 | 1;
+    readonly eq: Readonly<Record<string, readonly number[]>>;
+    readonly mp?: number;
+  };
+  readonly env?: CombatScenario['environment'];
+  readonly rotm?: CombatScenario['rotationMode'];
+  readonly csw?: number;
+  readonly cpr?: boolean;
+  readonly oa?: 1 | boolean;
   readonly es?: CombatScenario['enemyScript'];
   readonly et?: CombatScenario['extraTargets'];
   readonly so?: CombatScenario['summonDefOverrides'];
@@ -814,11 +857,39 @@ function compactScenario(scenario: CombatScenario): CompactShareEnvelope {
   if (scenario.resonanceScaleRounding && scenario.resonanceScaleRounding !== 'round4') {
     env.rsr = scenario.resonanceScaleRounding;
   }
-  if (scenario.reactor && (scenario.reactor.enabled || Object.keys(scenario.reactor.equippedByCharacter).length > 0)) {
+  if (
+    scenario.reactor &&
+    (scenario.reactor.enabled ||
+      Object.keys(scenario.reactor.equippedByCharacter).length > 0 ||
+      scenario.reactor.maxTeamPower !== undefined)
+  ) {
     env.rx = {
       on: scenario.reactor.enabled ? 1 : 0,
       eq: scenario.reactor.equippedByCharacter,
+      ...(scenario.reactor.maxTeamPower !== undefined
+        ? { mp: scenario.reactor.maxTeamPower }
+        : {}),
     };
+  }
+  if (scenario.environment) {
+    const cleanEnv: Record<string, unknown> = {};
+    if (scenario.environment.stagePresetId) cleanEnv.stagePresetId = scenario.environment.stagePresetId;
+    if (scenario.environment.envTeamAtkPctBp) cleanEnv.envTeamAtkPctBp = scenario.environment.envTeamAtkPctBp;
+    if (scenario.environment.initialFullUlt) cleanEnv.initialFullUlt = true;
+    if (scenario.environment.roomAffixId) cleanEnv.roomAffixId = scenario.environment.roomAffixId;
+    if (Object.keys(cleanEnv).length > 0) env.env = cleanEnv;
+  }
+  if (scenario.rotationMode && scenario.rotationMode !== 'single') {
+    env.rotm = scenario.rotationMode;
+  }
+  if (scenario.cycleStartWorldMs !== undefined && scenario.cycleStartWorldMs > 0) {
+    env.csw = scenario.cycleStartWorldMs;
+  }
+  if (scenario.carryPersonalReactorOnRepeat) {
+    env.cpr = true;
+  }
+  if (scenario.offensiveAssist) {
+    env.oa = 1;
   }
   if (scenario.enemyScript && scenario.enemyScript.length > 0) env.es = scenario.enemyScript;
   if (scenario.extraTargets && scenario.extraTargets.length > 0) env.et = scenario.extraTargets;
@@ -928,9 +999,19 @@ function hydrateEnvelope(raw: unknown): {
             reactor: {
               enabled: Boolean((o.rx as { on?: number }).on),
               equippedByCharacter: (o.rx as { eq?: Record<string, number[]> }).eq ?? {},
+              ...(typeof (o.rx as { mp?: unknown }).mp === 'number'
+                ? { maxTeamPower: (o.rx as { mp: number }).mp }
+                : {}),
             },
           }
         : {}),
+      ...(o.env && typeof o.env === 'object' && !Array.isArray(o.env)
+        ? { environment: o.env }
+        : {}),
+      ...(o.rotm !== undefined ? { rotationMode: o.rotm } : {}),
+      ...(o.csw !== undefined ? { cycleStartWorldMs: o.csw } : {}),
+      ...(o.cpr ? { carryPersonalReactorOnRepeat: true } : {}),
+      ...(o.oa ? { offensiveAssist: true } : {}),
       ...(o.es !== undefined ? { enemyScript: o.es } : {}),
       ...(o.et !== undefined ? { extraTargets: o.et } : {}),
       ...(o.so && typeof o.so === 'object' && !Array.isArray(o.so)
@@ -968,6 +1049,39 @@ export async function encodeScenarioToShareHash(scenario: CombatScenario): Promi
     throw new Error(`Compressed share payload exceeds ${MAX_SHARE_ENCODED_CHARS} chars`);
   }
   return `#${SHARE_HASH_PREFIX}${b64}`;
+}
+
+/**
+ * Phase D2: Encodes a CombatScenario into a compact paste-friendly text share code (`SP1-...`),
+ * using the exact same deflate-raw + base64url envelope as `#s=` URL hashes.
+ */
+export async function encodeScenarioToShareCode(scenario: CombatScenario): Promise<string> {
+  const hash = await encodeScenarioToShareHash(scenario);
+  return `${SHARE_CODE_PREFIX}${hash.slice(1 + SHARE_HASH_PREFIX.length)}`;
+}
+
+/**
+ * Phase D2: Decodes a compact `SP1-...` text share code, `#s=...` hash, or full URL containing `#s=...`.
+ */
+export async function decodeScenarioFromShareCode(
+  rawInput: string,
+  expectedPackHash?: string,
+): Promise<ShareDecodeResult> {
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    return { ok: false, errorCode: 'EMPTY_HASH', message: 'Empty share code' };
+  }
+  if (trimmed.startsWith(SHARE_CODE_PREFIX)) {
+    return decodeScenarioFromShareHash(
+      `#${SHARE_HASH_PREFIX}${trimmed.slice(SHARE_CODE_PREFIX.length)}`,
+      expectedPackHash,
+    );
+  }
+  const hashIdx = trimmed.indexOf(`#${SHARE_HASH_PREFIX}`);
+  if (hashIdx >= 0) {
+    return decodeScenarioFromShareHash(trimmed.slice(hashIdx), expectedPackHash);
+  }
+  return decodeScenarioFromShareHash(trimmed, expectedPackHash);
 }
 
 export type ShareDecodeResult =
@@ -1107,4 +1221,156 @@ export function parseScenarioJson(
   const originalPackHash = scenario.packHash;
   const packHashMismatch = Boolean(expectedPackHash && originalPackHash !== expectedPackHash);
   return { ok: true, scenario, packHashMismatch, originalPackHash };
+}
+
+// ── Phase D4: Pure URL Deep-Link Query Param Parsing & Hydration ─────────────
+
+export interface CombatDeepLinkParams {
+  readonly charId?: string;
+  readonly enemyId?: string;
+  readonly reactorSpec?: string;
+  readonly worldLevel?: number;
+  readonly tab?: 'build' | 'timeline' | 'ranking' | 'warehouse';
+  readonly anchor?: string;
+}
+
+const VALID_TABS = new Set(['build', 'timeline', 'ranking', 'warehouse']);
+const REACTOR_CATALYST_PREFIX = 21501000;
+const WORLD_LEVEL_CAPS: Readonly<Record<number, number>> = {
+  1: 1,
+  2: 3,
+  3: 7,
+  4: 14,
+};
+
+/**
+ * Parses inbound Wiki deep-link query params (`?char=`, `?enemy=`, `?reactor=`, `?wl=`, `?tab=`, `#macros`).
+ * Returns `null` when no deep-link params are present (or when `#s=` share hash takes precedence).
+ */
+export function parseCombatDeepLinkUrl(
+  search: string,
+  hash: string = '',
+): CombatDeepLinkParams | null {
+  if (hash.includes('s=')) return null;
+  const cleanSearch = search.startsWith('?') ? search.slice(1) : search;
+  const cleanHash = hash.replace(/^#/, '').trim();
+  if (!cleanSearch && !cleanHash) return null;
+
+  const params = new URLSearchParams(cleanSearch);
+  const charRaw = params.get('char')?.trim();
+  const enemyRaw = params.get('enemy')?.trim();
+  const reactorRaw = params.get('reactor')?.trim();
+  const wlRaw = params.get('wl')?.trim();
+  const tabRaw = params.get('tab')?.trim();
+
+  const charId = charRaw && /^\d{3,8}$/.test(charRaw) ? charRaw : undefined;
+  const enemyId = enemyRaw && /^[a-zA-Z0-9_-]{2,32}$/.test(enemyRaw) ? enemyRaw : undefined;
+  const reactorSpec = reactorRaw && /^[\d,:;]{1,256}$/.test(reactorRaw) ? reactorRaw : undefined;
+  const wlNum = wlRaw ? Number(wlRaw) : NaN;
+  const worldLevel = Number.isInteger(wlNum) && wlNum >= 1 && wlNum <= 7 ? wlNum : undefined;
+  const tab = tabRaw && VALID_TABS.has(tabRaw)
+    ? (tabRaw as CombatDeepLinkParams['tab'])
+    : undefined;
+  const anchor = cleanHash && /^[a-zA-Z0-9_-]{1,32}$/.test(cleanHash) ? cleanHash : undefined;
+
+  if (!charId && !enemyId && !reactorSpec && !tab && !anchor) return null;
+  return {
+    ...(charId ? { charId } : {}),
+    ...(enemyId ? { enemyId } : {}),
+    ...(reactorSpec ? { reactorSpec } : {}),
+    ...(worldLevel !== undefined ? { worldLevel } : {}),
+    ...(tab ? { tab } : {}),
+    ...(anchor ? { anchor } : {}),
+  };
+}
+
+/**
+ * Hydrates a base CombatScenario with parsed Wiki deep-link parameters (`?char=`, `?enemy=`, `?reactor=`).
+ */
+export function applyDeepLinkToScenario(
+  baseScenario: CombatScenario,
+  params: CombatDeepLinkParams,
+  validCharIds: ReadonlySet<string>,
+  validEnemyIds: ReadonlySet<string>,
+): CombatScenario {
+  let next: CombatScenario = baseScenario;
+
+  if (params.reactorSpec) {
+    const equippedByCharacter: Record<string, number[]> = {};
+    const rosterIds: string[] = [];
+    for (const seg of params.reactorSpec.split(';')) {
+      const [cidRaw, codesRaw] = seg.split(':');
+      const cid = (cidRaw ?? '').trim();
+      if (!cid || !validCharIds.has(cid) || rosterIds.includes(cid)) continue;
+      if (rosterIds.length >= 4) break;
+      rosterIds.push(cid);
+      if (codesRaw) {
+        const ids = codesRaw
+          .split(',')
+          .map((c) => Number(c.trim()))
+          .filter((n) => Number.isInteger(n) && n > 0 && n < 1000)
+          .map((n) => REACTOR_CATALYST_PREFIX + n)
+          .slice(0, 3);
+        if (ids.length > 0) equippedByCharacter[cid] = ids;
+      }
+    }
+    if (rosterIds.length > 0) {
+      const maxTeamPower = WORLD_LEVEL_CAPS[Math.min(4, params.worldLevel ?? 4)] ?? 14;
+      next = {
+        ...next,
+        roster: rosterIds.map((cid) => ({
+          characterId: cid,
+          level: 80,
+          constellation: 0,
+          skillLevels: { basic: 1, skill: 1, ult: 1, chain: 1 },
+        })),
+        reactor: {
+          enabled: true,
+          equippedByCharacter,
+          maxTeamPower,
+        },
+        switchCommands: undefined,
+        commands: [],
+      };
+    }
+  } else if (params.charId && validCharIds.has(params.charId)) {
+    const existingIdx = next.roster.findIndex((r) => r.characterId === params.charId);
+    if (existingIdx !== 0) {
+      const targetMember: RosterLoadout =
+        existingIdx > 0
+          ? next.roster[existingIdx]!
+          : {
+              characterId: params.charId,
+              level: 80,
+              constellation: 0,
+              skillLevels: { basic: 1, skill: 1, ult: 1, chain: 1 },
+            };
+      const others = next.roster.filter((r) => r.characterId !== params.charId).slice(0, 3);
+      next = {
+        ...next,
+        roster: [targetMember, ...others],
+        switchCommands: undefined,
+        commands: [],
+      };
+    }
+  }
+
+  if (params.enemyId && validEnemyIds.has(params.enemyId)) {
+    next = {
+      ...next,
+      enemy: {
+        ...next.enemy,
+        enemyId: params.enemyId,
+        scenarioKey: 'default',
+        statMode: undefined,
+        elementResOverride: undefined,
+      },
+      enemyScript: undefined,
+      environment: next.environment
+        ? { ...next.environment, stagePresetId: undefined }
+        : undefined,
+    };
+  }
+
+  return next;
 }

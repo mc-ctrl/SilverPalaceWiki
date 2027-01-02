@@ -1,0 +1,2232 @@
+{
+  "schemaVersion": "1.0",
+  "gameBuild": "1.0.0.46",
+  "updatedAt": "2026-12-29",
+  "entries": [
+    {
+      "id": "curated_f2p_zero_gold_hypo",
+      "titleZh": "0金平民四星循环队 · 假想实验",
+      "titleEn": "0-Gold F2P Loop Squad · Hypothetical Lab",
+      "author": "Silver Palace Wiki Team",
+      "version": "1.0.0.46",
+      "tags": [
+        "0金",
+        "平民",
+        "循环轴",
+        "假想实验"
+      ],
+      "stagePresetId": "hypothetical_exp_max_neutral",
+      "rotationMode": "repeatable",
+      "notesZh": "主角雾宁配全四星阵容与四星动机，0金投入即可稳定闭环循环，适合开荒与低造价基准对比。",
+      "notesEn": "Protagonist Munin with 4-star supports and 4-star motives achieving a closed repeatable loop at 0-gold cost.",
+      "scenario": {
+        "schemaVersion": "1.0.0",
+        "packHash": "b31dc15659cd51f71ce922e6632bc857b7e63c55b2b344b5fe5fd16bf0e791b3",
+        "clockMode": "engine_tick",
+        "fps": 60,
+        "rngMode": "deterministic",
+        "critPolicy": "expected_value",
+        "seed": 20261229,
+        "durationMs": 30000,
+        "resourcePolicy": "strict",
+        "roster": [
+          {
+            "characterId": "1001",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12041001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1006",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12042001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1011",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12044001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1013",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12042001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          }
+        ],
+        "enemy": {
+          "enemyId": "74001",
+          "scenarioKey": "default",
+          "level": 110,
+          "statMode": "dummy",
+          "atkOverride": 90.44,
+          "defenseOverride": 1300,
+          "maxHp": 1091086,
+          "elementResOverride": 0.1,
+          "resonanceResOverride": 1,
+          "maxStunOverride": 9000,
+          "stunTimeMsOverride": 5000,
+          "lockOneHp": false,
+          "abnormalThreshold": 2000,
+          "staticWeakenDurationMsOverride": 11000
+        },
+        "environment": {
+          "stagePresetId": "hypothetical_exp_max_neutral",
+          "initialFullUlt": true
+        },
+        "rotationMode": "repeatable",
+        "switchCommands": [
+          {
+            "timeMs": 1617,
+            "toCharacterId": "1006"
+          },
+          {
+            "timeMs": 3150,
+            "toCharacterId": "1013"
+          },
+          {
+            "timeMs": 3550,
+            "toCharacterId": "1011"
+          },
+          {
+            "timeMs": 7300,
+            "toCharacterId": "1001"
+          }
+        ],
+        "commands": [
+          {
+            "id": "ms_1",
+            "characterId": "1001",
+            "skillId": "10011011",
+            "anchor": {
+              "type": "world",
+              "timeMs": 0
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_2",
+            "characterId": "1001",
+            "skillId": "10011021",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_1",
+              "localFrame": 22
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_3",
+            "characterId": "1001",
+            "skillId": "10011031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_2",
+              "localFrame": 28
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_4",
+            "characterId": "1001",
+            "skillId": "10014002",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_3",
+              "localFrame": 18
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_5",
+            "characterId": "1006",
+            "skillId": "10062004",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 3100
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_6",
+            "characterId": "1013",
+            "skillId": "10132001",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 3150
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_7",
+            "characterId": "1011",
+            "skillId": "10111011",
+            "anchor": {
+              "type": "world",
+              "timeMs": 3550
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_8",
+            "characterId": "1011",
+            "skillId": "10111021",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_7",
+              "localFrame": 34
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_9",
+            "characterId": "1011",
+            "skillId": "10111031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_8",
+              "localFrame": 60
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_10",
+            "characterId": "1011",
+            "skillId": "10111041",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_9",
+              "localFrame": 75
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_11",
+            "characterId": "1001",
+            "skillId": "10011011",
+            "anchor": {
+              "type": "world",
+              "timeMs": 22983
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_12",
+            "characterId": "1001",
+            "skillId": "10011021",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_11",
+              "localFrame": 22
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_13",
+            "characterId": "1001",
+            "skillId": "10011031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_12",
+              "localFrame": 28
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_14",
+            "characterId": "1001",
+            "skillId": "10014002",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_13",
+              "localFrame": 18
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          }
+        ]
+      }
+    },
+    {
+      "id": "curated_std_direct_boss80",
+      "titleZh": "常驻单核直伤循环 · Lv80首领木桩",
+      "titleEn": "Standard Hypercarry Direct Loop · Lv80 Boss",
+      "author": "Silver Palace Wiki Team",
+      "version": "1.0.0.46",
+      "tags": [
+        "常驻2金",
+        "直伤",
+        "单靶",
+        "循环轴"
+      ],
+      "stagePresetId": "standard_boss_80",
+      "rotationMode": "repeatable",
+      "notesZh": "常驻五星库拉蒂配常驻五星动机与四星拐，2常驻金（0限定金）标准闭环轴。",
+      "notesEn": "Standard 5-star Gratia with standard 5-star motive and 4-star supports (2 Standard / 0 Limited Gold).",
+      "scenario": {
+        "schemaVersion": "1.0.0",
+        "packHash": "b31dc15659cd51f71ce922e6632bc857b7e63c55b2b344b5fe5fd16bf0e791b3",
+        "clockMode": "engine_tick",
+        "fps": 60,
+        "rngMode": "deterministic",
+        "critPolicy": "expected_value",
+        "seed": 20261229,
+        "durationMs": 30000,
+        "resourcePolicy": "strict",
+        "roster": [
+          {
+            "characterId": "1502",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12052001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1006",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12042001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1013",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12042001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1001",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12041001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          }
+        ],
+        "enemy": {
+          "enemyId": "custom_dummy",
+          "scenarioKey": "default",
+          "level": 80,
+          "statMode": "dummy",
+          "atkOverride": 100,
+          "defenseOverride": 1000,
+          "maxHp": 455000,
+          "elementResOverride": 0.1,
+          "resonanceResOverride": 0.5,
+          "maxStunOverride": 8000,
+          "stunTimeMsOverride": 5000,
+          "lockOneHp": false,
+          "abnormalThreshold": 1500,
+          "staticWeakenDurationMsOverride": 11000
+        },
+        "environment": {
+          "stagePresetId": "standard_boss_80"
+        },
+        "rotationMode": "repeatable",
+        "switchCommands": [
+          {
+            "timeMs": 0,
+            "toCharacterId": "1006"
+          },
+          {
+            "timeMs": 417,
+            "toCharacterId": "1013"
+          },
+          {
+            "timeMs": 817,
+            "toCharacterId": "1001"
+          },
+          {
+            "timeMs": 2450,
+            "toCharacterId": "1006"
+          },
+          {
+            "timeMs": 8300,
+            "toCharacterId": "1013"
+          },
+          {
+            "timeMs": 8700,
+            "toCharacterId": "1502"
+          },
+          {
+            "timeMs": 12500,
+            "toCharacterId": "1001"
+          },
+          {
+            "timeMs": 29900,
+            "toCharacterId": "1006"
+          }
+        ],
+        "commands": [
+          {
+            "id": "ms_1",
+            "characterId": "1006",
+            "skillId": "10062001",
+            "anchor": {
+              "type": "world",
+              "timeMs": 50
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_2",
+            "characterId": "1013",
+            "skillId": "10132001",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 433
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_3",
+            "characterId": "1001",
+            "skillId": "10011011",
+            "anchor": {
+              "type": "world",
+              "timeMs": 833
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_4",
+            "characterId": "1001",
+            "skillId": "10011021",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_3",
+              "localFrame": 22
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_5",
+            "characterId": "1001",
+            "skillId": "10011031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_4",
+              "localFrame": 28
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_6",
+            "characterId": "1001",
+            "skillId": "10014002",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_5",
+              "localFrame": 18
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_7",
+            "characterId": "1006",
+            "skillId": "10062001",
+            "anchor": {
+              "type": "world",
+              "timeMs": 8250
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_8",
+            "characterId": "1013",
+            "skillId": "10132001",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 8300
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_9",
+            "characterId": "1502",
+            "skillId": "15021011",
+            "anchor": {
+              "type": "world",
+              "timeMs": 8700
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_10",
+            "characterId": "1502",
+            "skillId": "15021021",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_9",
+              "localFrame": 38
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_11",
+            "characterId": "1502",
+            "skillId": "15021031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_10",
+              "localFrame": 70
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_12",
+            "characterId": "1502",
+            "skillId": "15021041",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_11",
+              "localFrame": 40
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_13",
+            "characterId": "1502",
+            "skillId": "15021051",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_12",
+              "localFrame": 30
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_14",
+            "characterId": "1001",
+            "skillId": "10011011",
+            "anchor": {
+              "type": "world",
+              "timeMs": 23083
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_15",
+            "characterId": "1001",
+            "skillId": "10011021",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_14",
+              "localFrame": 22
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_16",
+            "characterId": "1001",
+            "skillId": "10011031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_15",
+              "localFrame": 28
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_17",
+            "characterId": "1001",
+            "skillId": "10014002",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_16",
+              "localFrame": 18
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          }
+        ]
+      }
+    },
+    {
+      "id": "curated_limited_break_burst",
+      "titleZh": "限定破韧爆发轴 · 假想实验(+20%攻击)",
+      "titleEn": "Limited Break-Burst Loop · Hypothetical Lab (+20% ATK)",
+      "author": "Silver Palace Wiki Team",
+      "version": "1.0.0.46",
+      "tags": [
+        "限定",
+        "破韧爆发",
+        "循环轴",
+        "假想实验"
+      ],
+      "stagePresetId": "hypothetical_exp_max_buff",
+      "rotationMode": "repeatable",
+      "notesZh": "围绕破韧虚弱窗口集中倾泻爆发倍率，厄什栗+红蔷薇双五星搭配四星辅助循环闭环。",
+      "notesEn": "Concentrates burst windows around enemy stun/weakness states in Hypothetical Lab (+20% ATK).",
+      "scenario": {
+        "schemaVersion": "1.0.0",
+        "packHash": "b31dc15659cd51f71ce922e6632bc857b7e63c55b2b344b5fe5fd16bf0e791b3",
+        "clockMode": "engine_tick",
+        "fps": 60,
+        "rngMode": "deterministic",
+        "critPolicy": "expected_value",
+        "seed": 20261229,
+        "durationMs": 32000,
+        "resourcePolicy": "strict",
+        "roster": [
+          {
+            "characterId": "1501",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12053002,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1504",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12055001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1006",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12042001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1013",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12042001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          }
+        ],
+        "enemy": {
+          "enemyId": "74001",
+          "scenarioKey": "default",
+          "level": 110,
+          "statMode": "dummy",
+          "atkOverride": 90.44,
+          "defenseOverride": 1300,
+          "maxHp": 1091086,
+          "elementResOverride": 0.1,
+          "resonanceResOverride": 1,
+          "maxStunOverride": 9000,
+          "stunTimeMsOverride": 5000,
+          "lockOneHp": false,
+          "abnormalThreshold": 2000,
+          "staticWeakenDurationMsOverride": 11000
+        },
+        "environment": {
+          "stagePresetId": "hypothetical_exp_max_buff",
+          "envTeamAtkPctBp": 2000,
+          "initialFullUlt": true
+        },
+        "rotationMode": "repeatable",
+        "switchCommands": [
+          {
+            "timeMs": 0,
+            "toCharacterId": "1006"
+          },
+          {
+            "timeMs": 417,
+            "toCharacterId": "1504"
+          },
+          {
+            "timeMs": 3500,
+            "toCharacterId": "1013"
+          },
+          {
+            "timeMs": 3900,
+            "toCharacterId": "1501"
+          },
+          {
+            "timeMs": 13117,
+            "toCharacterId": "1006"
+          },
+          {
+            "timeMs": 13517,
+            "toCharacterId": "1504"
+          },
+          {
+            "timeMs": 13917,
+            "toCharacterId": "1013"
+          },
+          {
+            "timeMs": 14317,
+            "toCharacterId": "1501"
+          },
+          {
+            "timeMs": 31900,
+            "toCharacterId": "1006"
+          }
+        ],
+        "commands": [
+          {
+            "id": "ms_1",
+            "characterId": "1006",
+            "skillId": "10062001",
+            "anchor": {
+              "type": "world",
+              "timeMs": 50
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_2",
+            "characterId": "1504",
+            "skillId": "15043001",
+            "anchor": {
+              "type": "world",
+              "timeMs": 433
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_4",
+            "characterId": "1013",
+            "skillId": "10132001",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 3500
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_5",
+            "characterId": "1501",
+            "skillId": "15013001",
+            "anchor": {
+              "type": "world",
+              "timeMs": 9767
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_10",
+            "characterId": "1006",
+            "skillId": "10062001",
+            "anchor": {
+              "type": "world",
+              "timeMs": 13133
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_11",
+            "characterId": "1504",
+            "skillId": "15044002",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 13533
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_12",
+            "characterId": "1013",
+            "skillId": "10132001",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 13933
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_13",
+            "characterId": "1501",
+            "skillId": "15012001",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 14333
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_14",
+            "characterId": "1501",
+            "skillId": "15011031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_13",
+              "localFrame": 50
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_15",
+            "characterId": "1501",
+            "skillId": "15011041",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_14",
+              "localFrame": 36
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_16",
+            "characterId": "1501",
+            "skillId": "15014103",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_15",
+              "localFrame": 41
+            },
+            "contactPolicy": "first_valid_frame"
+          }
+        ]
+      }
+    },
+    {
+      "id": "curated_assist_dual_target",
+      "titleZh": "进攻辅助省心双靶轴 · 头脑风暴6层",
+      "titleEn": "Offensive Assist Dual-Target Loop · Brainstorm 6",
+      "author": "Silver Palace Wiki Team",
+      "version": "1.0.0.46",
+      "tags": [
+        "进攻辅助",
+        "双靶",
+        "自动连招",
+        "头脑风暴"
+      ],
+      "stagePresetId": "abyss_200601",
+      "rotationMode": "repeatable",
+      "offensiveAssist": true,
+      "notesZh": "开启进攻辅助（单次命中×0.96），严格遵循 A/E 自动派生链的双目标省心循环轴。",
+      "notesEn": "Strict Offensive Assist (-4% per-hit factor) rotation compliant with A/E forward chains on dual targets.",
+      "scenario": {
+        "schemaVersion": "1.0.0",
+        "packHash": "b31dc15659cd51f71ce922e6632bc857b7e63c55b2b344b5fe5fd16bf0e791b3",
+        "clockMode": "engine_tick",
+        "fps": 60,
+        "rngMode": "deterministic",
+        "critPolicy": "expected_value",
+        "seed": 20261229,
+        "durationMs": 30000,
+        "resourcePolicy": "strict",
+        "roster": [
+          {
+            "characterId": "1501",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12053002,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1504",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12045001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1509",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12052002,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1006",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12042001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          }
+        ],
+        "enemy": {
+          "enemyId": "custom_dummy",
+          "scenarioKey": "default",
+          "level": 100,
+          "statMode": "dummy",
+          "atkOverride": 556.89,
+          "defenseOverride": 1200,
+          "maxHp": 375946,
+          "elementResOverride": 0.1,
+          "resonanceResOverride": 1,
+          "maxStunOverride": 2250,
+          "stunTimeMsOverride": 5000,
+          "lockOneHp": false,
+          "abnormalThreshold": 1000,
+          "staticWeakenDurationMsOverride": 11000
+        },
+        "environment": {
+          "stagePresetId": "abyss_200601",
+          "initialFullUlt": true,
+          "roomAffixId": "61011"
+        },
+        "rotationMode": "repeatable",
+        "offensiveAssist": true,
+        "extraTargets": [
+          {
+            "targetId": "target_2",
+            "label": "Target 2",
+            "defenseOverride": 1200,
+            "maxHp": 375946,
+            "lockOneHp": false,
+            "elementResOverride": 0.1,
+            "resonanceResOverride": 1,
+            "maxStun": 2250,
+            "stunTimeMs": 5000,
+            "abnormalThreshold": 1000,
+            "staticWeakenDurationMsOverride": 11000
+          }
+        ],
+        "switchCommands": [
+          {
+            "timeMs": 2700,
+            "toCharacterId": "1504"
+          },
+          {
+            "timeMs": 5767,
+            "toCharacterId": "1509"
+          },
+          {
+            "timeMs": 6167,
+            "toCharacterId": "1006"
+          },
+          {
+            "timeMs": 18067,
+            "toCharacterId": "1501"
+          }
+        ],
+        "commands": [
+          {
+            "id": "ms_1",
+            "characterId": "1501",
+            "skillId": "15012001",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 0
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_2",
+            "characterId": "1501",
+            "skillId": "15011031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_1",
+              "localFrame": 50
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_3",
+            "characterId": "1501",
+            "skillId": "15011041",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_2",
+              "localFrame": 36
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_4",
+            "characterId": "1501",
+            "skillId": "15014103",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_3",
+              "localFrame": 41
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_5",
+            "characterId": "1504",
+            "skillId": "15043001",
+            "anchor": {
+              "type": "world",
+              "timeMs": 2700
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_12",
+            "characterId": "1509",
+            "skillId": "15091011",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 5783
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_13",
+            "characterId": "1509",
+            "skillId": "15094011",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_12",
+              "localFrame": 1
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_14",
+            "characterId": "1006",
+            "skillId": "10063001",
+            "anchor": {
+              "type": "world",
+              "timeMs": 15400
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_15",
+            "characterId": "1006",
+            "skillId": "10062004",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 18017
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_16",
+            "characterId": "1501",
+            "skillId": "15012001",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 18083
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_17",
+            "characterId": "1501",
+            "skillId": "15011031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_16",
+              "localFrame": 50
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_18",
+            "characterId": "1501",
+            "skillId": "15011041",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_17",
+              "localFrame": 36
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_19",
+            "characterId": "1501",
+            "skillId": "15014103",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_18",
+              "localFrame": 41
+            },
+            "contactPolicy": "first_valid_frame"
+          }
+        ]
+      }
+    },
+    {
+      "id": "curated_ttk_speedkill_boss80",
+      "titleZh": "有限血量速杀竞速轴 · 斩杀TTK",
+      "titleEn": "Finite-HP Speedkill Showcase · Kill TTK",
+      "author": "Silver Palace Wiki Team",
+      "version": "1.0.0.46",
+      "tags": [
+        "竞速",
+        "有限血量",
+        "斩杀线"
+      ],
+      "stagePresetId": "abyss_100702",
+      "rotationMode": "kill",
+      "notesZh": "开启有限血量斩杀评估模式（Kill Mode），实测常驻深渊关卡的实战击杀耗时与伤害溢出率。",
+      "notesEn": "Finite-HP Kill Mode showcase measuring exact Time-to-Kill (TTK) and overkill percentage on a real Abyss stage.",
+      "scenario": {
+        "schemaVersion": "1.0.0",
+        "packHash": "b31dc15659cd51f71ce922e6632bc857b7e63c55b2b344b5fe5fd16bf0e791b3",
+        "clockMode": "engine_tick",
+        "fps": 60,
+        "rngMode": "deterministic",
+        "critPolicy": "expected_value",
+        "seed": 20261229,
+        "durationMs": 30000,
+        "resourcePolicy": "strict",
+        "roster": [
+          {
+            "characterId": "1502",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12052001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 1,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1501",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12053002,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 2,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1006",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12042001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 3,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          },
+          {
+            "characterId": "1001",
+            "level": 80,
+            "breakLevel": 6,
+            "constellation": 0,
+            "skillLevels": {
+              "basic": 10,
+              "skill": 10,
+              "ult": 10,
+              "chain": 10
+            },
+            "motive": {
+              "motiveId": 12041001,
+              "level": 80,
+              "breakLevel": 7,
+              "refineLevel": 1
+            },
+            "equipment": {
+              "subs": [
+                {
+                  "slot": 1,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 2,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 3,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                },
+                {
+                  "slot": 4,
+                  "suitId": 4,
+                  "level": 80,
+                  "rarity": 5,
+                  "refineLevel": 15
+                }
+              ]
+            }
+          }
+        ],
+        "enemy": {
+          "enemyId": "custom_dummy",
+          "scenarioKey": "default",
+          "level": 65,
+          "statMode": "dummy",
+          "atkOverride": 58.53,
+          "defenseOverride": 850,
+          "maxHp": 34116,
+          "elementResOverride": 0.1,
+          "resonanceResOverride": 1,
+          "maxStunOverride": 2250,
+          "stunTimeMsOverride": 5000,
+          "lockOneHp": false,
+          "abnormalThreshold": 1000,
+          "staticWeakenDurationMsOverride": 11000
+        },
+        "environment": {
+          "stagePresetId": "abyss_100702",
+          "initialFullUlt": true,
+          "roomAffixId": "61001"
+        },
+        "rotationMode": "kill",
+        "switchCommands": [
+          {
+            "timeMs": 0,
+            "toCharacterId": "1001"
+          },
+          {
+            "timeMs": 1667,
+            "toCharacterId": "1502"
+          },
+          {
+            "timeMs": 6250,
+            "toCharacterId": "1501"
+          },
+          {
+            "timeMs": 14250,
+            "toCharacterId": "1006"
+          },
+          {
+            "timeMs": 15350,
+            "toCharacterId": "1001"
+          }
+        ],
+        "commands": [
+          {
+            "id": "ms_1",
+            "characterId": "1001",
+            "skillId": "10011011",
+            "anchor": {
+              "type": "world",
+              "timeMs": 50
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_2",
+            "characterId": "1001",
+            "skillId": "10011021",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_1",
+              "localFrame": 22
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_3",
+            "characterId": "1001",
+            "skillId": "10011031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_2",
+              "localFrame": 28
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_4",
+            "characterId": "1001",
+            "skillId": "10014002",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_3",
+              "localFrame": 18
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_5",
+            "characterId": "1502",
+            "skillId": "15021011",
+            "anchor": {
+              "type": "world",
+              "timeMs": 3217
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_6",
+            "characterId": "1502",
+            "skillId": "15021021",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_5",
+              "localFrame": 38
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_7",
+            "characterId": "1502",
+            "skillId": "15021031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_6",
+              "localFrame": 70
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_8",
+            "characterId": "1502",
+            "skillId": "15021041",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_7",
+              "localFrame": 40
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_9",
+            "characterId": "1502",
+            "skillId": "15021051",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_8",
+              "localFrame": 30
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_10",
+            "characterId": "1501",
+            "skillId": "15012001",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 12083
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_11",
+            "characterId": "1501",
+            "skillId": "15011031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_10",
+              "localFrame": 50
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_12",
+            "characterId": "1501",
+            "skillId": "15011041",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_11",
+              "localFrame": 36
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_13",
+            "characterId": "1501",
+            "skillId": "15014103",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_12",
+              "localFrame": 41
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_14",
+            "characterId": "1006",
+            "skillId": "10062004",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "world",
+              "timeMs": 15300
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          },
+          {
+            "id": "ms_15",
+            "characterId": "1001",
+            "skillId": "10011011",
+            "anchor": {
+              "type": "world",
+              "timeMs": 15350
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_16",
+            "characterId": "1001",
+            "skillId": "10011021",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_15",
+              "localFrame": 22
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_17",
+            "characterId": "1001",
+            "skillId": "10011031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_16",
+              "localFrame": 28
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_18",
+            "characterId": "1001",
+            "skillId": "10014002",
+            "trigger": "Hold",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_17",
+              "localFrame": 1
+            },
+            "contactPolicy": "first_valid_frame",
+            "holdDurationMs": 400
+          }
+        ]
+      }
+    }
+  ]
+}

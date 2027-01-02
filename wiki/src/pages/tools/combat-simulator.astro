@@ -27,6 +27,7 @@ const shardUrls: CombatShardUrlMap = {
   manifest: combatUrls.manifest,
   core: combatUrls.core,
   affixIr: combatUrls.affixIr,
+  ...(combatUrls.forwardChains ? { forwardChains: combatUrls.forwardChains } : {}),
   chars: combatUrls.chars,
   enemies: combatUrls.enemies,
 };
@@ -43,6 +44,7 @@ const shardUrls: CombatShardUrlMap = {
     client:only="preact"
     shardUrls={shardUrls}
     catalogUrl={combatUrls.catalog}
+    curatedRotationsUrl={combatUrls.curatedRotations ?? undefined}
     initialGameBuild={combatUrls.gameBuild ?? undefined}
     initialPackHash={combatUrls.packHash ?? undefined}
   />

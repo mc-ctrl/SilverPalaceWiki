@@ -997,6 +997,22 @@ export class ResonanceLedgerManager {
     }
   }
 
+  getTargetGaugesSnapshot(
+    targetId: string,
+  ): Readonly<Record<string, { readonly current: number; readonly threshold: number }>> {
+    const bucket = this.buckets.get(targetId);
+    if (!bucket) return {};
+    const out: Record<string, { current: number; threshold: number }> = {};
+    for (const [el, ch] of bucket.channels.entries()) {
+      if (ch.total <= 1e-6) continue;
+      out[el] = {
+        current: Math.round(ch.total * 100) / 100,
+        threshold: bucket.threshold,
+      };
+    }
+    return out;
+  }
+
   buildSummary(): ResonanceLedgerSummary {
     const procsByElement: Record<string, number> = {};
     const procsByOwner: Record<string, number> = {};

@@ -160,6 +160,7 @@ export function resolveHitTargets(
 
 export class SummonPoolManager {
   private readonly active: ActiveSummonEntity[] = [];
+  private readonly tickScratch: ActiveSummonEntity[] = [];
   private nextInstanceId: number = 1;
   private totalSpawned: number = 0;
   private totalTicks: number = 0;
@@ -170,6 +171,7 @@ export class SummonPoolManager {
 
   reset(): void {
     this.active.length = 0;
+    this.tickScratch.length = 0;
     this.nextInstanceId = 1;
     this.totalSpawned = 0;
     this.totalTicks = 0;
@@ -276,11 +278,17 @@ export class SummonPoolManager {
     ownerDtF64?: Float64Array | null,
     actorIdxById?: ReadonlyMap<string, number> | null,
   ): void {
-    if (this.active.length === 0) return;
-    let writeIdx = 0;
     const snapshotLen = this.active.length;
+    if (snapshotLen === 0) return;
+    const scratch = this.tickScratch;
+    scratch.length = snapshotLen;
     for (let i = 0; i < snapshotLen; i++) {
-      const ent = this.active[i]!;
+      scratch[i] = this.active[i]!;
+    }
+    for (let i = 0; i < snapshotLen; i++) {
+      const ent = scratch[i]!;
+      // Re-entrancy guard: skip if a prior callback in this frame already detonated or evicted `ent`
+      if (this.active.indexOf(ent) === -1) continue;
       let dt = worldDt;
       if (ent.def.affectedByOwnerHitStop) {
         if (ownerDtF64 != null && actorIdxById != null) {
@@ -317,7 +325,7 @@ export class SummonPoolManager {
       const maxHits = def.maxHits > 0 ? def.maxHits : 0;
       const lifeSec = def.lifeTimeSec > 0 ? def.lifeTimeSec : 0;
       const intervalSec = def.intervalSec;
-      if (ent.hitsDone < maxHits) {
+      if (ent.hitsDone < maxHits && this.active.indexOf(ent) !== -1) {
         let nextTick = f64[1]!;
         while (
           ent.hitsDone < maxHits &&
@@ -329,6 +337,7 @@ export class SummonPoolManager {
           ent.ageSec = ageSec;
           ent.nextTickAgeSec = nextTick;
           callbacks.onTick(ent, ent.hitsDone);
+          if (this.active.indexOf(ent) === -1) break;
           if (intervalSec > 1e-6) {
             nextTick += intervalSec;
             f64[1] = nextTick;
@@ -339,21 +348,16 @@ export class SummonPoolManager {
       }
 
       if (ageSec + TIME_EPS >= lifeSec) {
-        ent.ageSec = ageSec;
-        this.totalDespawned += 1;
-        callbacks.onDespawn(ent, 'expired');
-      } else {
-        if (writeIdx !== i) this.active[writeIdx] = ent;
-        writeIdx += 1;
+        const curIdx = this.active.indexOf(ent);
+        if (curIdx !== -1) {
+          this.active.splice(curIdx, 1);
+          ent.ageSec = ageSec;
+          this.totalDespawned += 1;
+          callbacks.onDespawn(ent, 'expired');
+        }
       }
     }
-    if (writeIdx !== snapshotLen) {
-      // Preserve any summons newly spawned during tick callbacks (appended after snapshotLen)
-      for (let i = snapshotLen; i < this.active.length; i++) {
-        this.active[writeIdx++] = this.active[i]!;
-      }
-      this.active.length = writeIdx;
-    }
+    scratch.length = 0;
   }
 
   /**

@@ -261,7 +261,7 @@ export interface CombatSimStrings {
   resonancePendingBadge: string;
   resonancePendingHint: string;
 
-  // Reactor Catalysts Optional Plugin (M3c)
+  // Reactor Catalysts Optional Plugin (M3c + Phase A1)
   reactorHeading: string;
   reactorEnableToggle: string;
   reactorDisabledHint: string;
@@ -269,6 +269,87 @@ export interface CombatSimStrings {
   reactorSynergyActive: string;
   reactorAddCatalyst: string;
   reactorNone: string;
+  reactorPowerUsedFmt: string;
+  reactorPowerCapLabel: string;
+  reactorPowerUnlimited: string;
+  reactorPowerWlFmt: string;
+  reactorNextSlotCostFmt: string;
+  reactorPowerExceededHint: string;
+  reactorMissingPrereqBadge: string;
+  reactorEquippedElsewhereHint: string;
+
+  // Practical Stage Presets & Environment Modifiers (Phase A2)
+  stagePresetHeading: string;
+  stagePresetSelectLabel: string;
+  stagePresetCustom: string;
+  stageGroupFeatured: string;
+  stageGroupBrainstorm: string;
+  stageGroupLongterm: string;
+  stageEnvHeading: string;
+  stageEnvAtkPctLabel: string;
+  stageEnvInitUltLabel: string;
+  stageEnvRoomAffixLabel: string;
+  stageEnvRoomAffixNone: string;
+  stageDummyMoveShellHint: string;
+
+  // Panel Provenance Modal (Phase A3)
+  panelInspectBtnHint: string;
+  panelModalTitleFmt: string;
+  panelModalFormulaLabel: string;
+  panelModalFinalValue: string;
+  panelModalDisplayFloor: string;
+  panelModalGroupBase: string;
+  panelModalGroupPct: string;
+  panelModalGroupFlat: string;
+  panelModalGroupRate: string;
+  panelModalNoSources: string;
+  panelModalClose: string;
+
+  // Resource Ledger Tab (Phase A3)
+  panelTabResources: string;
+  resLedgerFilterActorAll: string;
+  resLedgerFilterPoolAll: string;
+  resLedgerPoolLiquid: string;
+  resLedgerPoolPersonal: string;
+  resLedgerPoolShared: string;
+  resLedgerColTime: string;
+  resLedgerColPool: string;
+  resLedgerColRecipient: string;
+  resLedgerColSource: string;
+  resLedgerColRawMult: string;
+  resLedgerColApplied: string;
+  resLedgerColBalance: string;
+  resLedgerEmpty: string;
+
+  // Contribution Summary & Min ER% Tab (Phase A4)
+  panelTabContribution: string;
+  contribTeamTotalDmg: string;
+  contribTeamDps: string;
+  contribTeamStunWindow: string;
+  contribTeamResonance: string;
+  contribExcludeStunToggle: string;
+  contribActionModeShare: string;
+  contribActionModeRate: string;
+  contribExportCsvBtn: string;
+  contribColCharacter: string;
+  contribColFieldSec: string;
+  contribColDamage: string;
+  contribColShare: string;
+  contribColDps: string;
+  contribColStun: string;
+  contribColResonance: string;
+  contribColErMin: string;
+  contribActionHeadingFmt: string;
+  contribColAction: string;
+  contribColCasts: string;
+  contribColRateOrShare: string;
+  contribErSingleShort: string;
+  contribErLoopShort: string;
+  contribErCurrentShort: string;
+  contribErImpossible: string;
+  contribErUnused: string;
+  contribErShortBadge: string;
+  contribEmpty: string;
 
   // Bidirectional Text DSL (M3c)
   dslHeading: string;
@@ -455,6 +536,326 @@ export interface CombatSimStrings {
   optObjDamage: string;
   optObjDps: string;
   optObjPoise: string;
+  optObjKillTime: string;
+  optObjRepeatableDps: string;
+
+  // Phase B1: 4-View Workbench Navigation & Squad Reorder
+  viewTabBuild: string;
+  viewTabTimeline: string;
+  viewTabRanking: string;
+  viewTabWarehouse: string;
+  viewLoading: string;
+  slotMoveLeftBtn: string;
+  slotMoveRightBtn: string;
+  slotPositionBadgeFmt: string;
+  buildViewQuickRankHeading: string;
+  inspectorDrawerOpenBtn: string;
+  inspectorDrawerCloseBtn: string;
+
+  // Phase B2: Live Combat HUD, On-Lane Legal Insert & Action Detail Modal
+  hudHeading: string;
+  hudCursorTimeFmt: string;
+  hudCursorPinnedTag: string;
+  hudCursorResetBtn: string;
+  hudEnemyHpFmt: string;
+  hudEnemyStunFmt: string;
+  hudEnemyWeakRemainFmt: string;
+  hudEnemyExecutable: string;
+  hudEnemyDead: string;
+  hudTeamStaminaFmt: string;
+  hudSwitchCdFmt: string;
+  hudSwitchReady: string;
+  hudFrontBadge: string;
+  hudUltLabel: string;
+  hudReactorLabel: string;
+  hudSharedReactorFmt: string;
+  hudBuffCountFmt: string;
+  hudRawScaleToggle: string;
+  hudRawScaleHint: string;
+  hudBuffExpandTitle: string;
+  hudBuffPermanent: string;
+  hudInternalTag: string;
+  quickInsertTitleFmt: string;
+  quickInsertLoading: string;
+  quickInsertLegalHeading: string;
+  quickInsertUnavailableHeading: string;
+  quickInsertChainSwitchBtnFmt: string;
+  quickInsertAutoSwitchHintFmt: string;
+  quickInsertSwitchBlockedFmt: string;
+  quickInsertCancelSnapFmt: string;
+  quickInsertNoLegal: string;
+  quickInsertClose: string;
+  actionModalTitleFmt: string;
+  actionModalTotalDmg: string;
+  actionModalHitCount: string;
+  actionModalStunRes: string;
+  actionModalHitsHeading: string;
+  actionModalBuffsHeading: string;
+  actionModalResourcesHeading: string;
+  actionModalQuickEditHeading: string;
+  actionModalJumpLedgerBtn: string;
+  actionModalDeleteBtn: string;
+  multiSelectBadgeFmt: string;
+  multiSelectDeleteBtn: string;
+  multiSelectClearBtn: string;
+
+  // Phase B3: Timeline Visual Semantics (Time-Stop, Dual Clock, Switch Marks, Cycle Split)
+  timelineSwitchMarksToggle: string;
+  legendTimeStop: string;
+  legendUnswitchable: string;
+  legendOffFieldPoint: string;
+  legendCycleSplit: string;
+  cycleSplitSetHereBtn: string;
+  cycleSplitLabelFmt: string;
+
+  // Phase B4: Rotation Evaluation Modes (Single / Repeatable / Opening+Cycle / Kill TTK)
+  rotModeLabel: string;
+  rotModeSingle: string;
+  rotModeRepeatable: string;
+  rotModeOpeningCycle: string;
+  rotModeKill: string;
+  rotModeCarryReactorLabel: string;
+  rotModeCycleStartLabel: string;
+  rotModeSustainableOk: string;
+  rotModeSustainableFail: string;
+  rotModeLoopsVerifiedFmt: string;
+  rotModeConvergedFmt: string;
+  rotModeFirstFailFmt: string;
+  rotModeResourceDeltasHeading: string;
+  rotModeOpeningHeading: string;
+  rotModeCycleHeading: string;
+  rotModeHandoffOk: string;
+  rotModeHandoffFailFmt: string;
+  rotModeKillSuccessFmt: string;
+  rotModeKillNotDeadFmt: string;
+  rotModeKillLockOneHpWarn: string;
+  rotModeKillOverkillFmt: string;
+  rotModeKillEffectiveDps: string;
+
+  // Phase B5: Single-Character Loadout Ranking & Team Catalyst Optimizer
+  rankHeading: string;
+  rankTargetCharLabel: string;
+  rankMotiveRefineLabel: string;
+  rankKeepCurrentRefine: string;
+  rankMainRarityLabel: string;
+  rankRunBtn: string;
+  rankRunningFmt: string;
+  rankCatMotive: string;
+  rankCatSuit: string;
+  rankCatMain: string;
+  rankCatEnchant: string;
+  rankColItem: string;
+  rankColTeamDps: string;
+  rankColTeamDelta: string;
+  rankColPersonalDelta: string;
+  rankColStatus: string;
+  rankColAction: string;
+  rankCurrentBadge: string;
+  rankMixedBadge: string;
+  rankCycleBrokenBadge: string;
+  rankRejectBadgeFmt: string;
+  rankApplyBtn: string;
+  rankPreviewBtn: string;
+  rankApplyCombinedBtn: string;
+  rankCombinedSummaryFmt: string;
+  rankMcVerifyBtn: string;
+  rankMcBadgeFmt: string;
+  rankEmptyHint: string;
+  catOptHeading: string;
+  catOptRunBtn: string;
+  catOptRunning: string;
+  catOptSummaryFmt: string;
+  catOptPowerFmt: string;
+  catOptApplyBtn: string;
+  catOptPreviewBtn: string;
+  catOptEmptyHint: string;
+
+  // Phase B1 View 4: Local Snapshots & Plaza Hub
+  warehouseHeading: string;
+  warehouseSaveTitlePlaceholder: string;
+  warehouseSaveBtn: string;
+  warehouseLoadBtn: string;
+  warehouseDeleteBtn: string;
+  warehousePinAbBtn: string;
+  warehouseEmpty: string;
+  warehouseRoadmapNote: string;
+
+  // Phase C1: Offensive Assist & 21-Character Combo Macro Library
+  oaToggleLabel: string;
+  oaBadgeCompliant: string;
+  oaBadgeMismatchFmt: string;
+  oaCompareBtn: string;
+  oaComparingBtn: string;
+  oaCompareSummaryFmt: string;
+  oaPreviewAssistBtn: string;
+  macroInspectorHeading: string;
+  macroModeFull: string;
+  macroModeSwapCancel: string;
+  macroLoading: string;
+  macroColName: string;
+  macroColRole: string;
+  macroColDuration: string;
+  macroColDps: string;
+  macroColScalePs: string;
+  macroColStunPs: string;
+  macroColResPs: string;
+  macroColUltPs: string;
+
+  // Phase C2: Whole-Rotation Macro Smart Search (30-60s)
+  macroSearchHeading: string;
+  macroStrategyStandard: string;
+  macroStrategyBurstStun: string;
+  macroStrategyAssist: string;
+  macroQualityFast: string;
+  macroQualityDeep: string;
+  macroDurationLabel: string;
+  macroSwapBackToggle: string;
+  macroCompactToggle: string;
+  macroRunBtn: string;
+  macroStopBtn: string;
+  macroProgressFmt: string;
+  macroLiveBestFmt: string;
+  macroSummaryFmt: string;
+  macroColTemplate: string;
+  macroColRepDps: string;
+  macroColCycle: string;
+  macroColCompact: string;
+  macroErNoteFmt: string;
+  macroEmptyHint: string;
+
+  // Phase C3: Local Player Warehouse (IndexedDB) & Single / Abyss Dual-Team Solver
+  whTabBox: string;
+  whTabSolver: string;
+  whTabSaved: string;
+  boxProfileLabel: string;
+  boxNewProfileBtn: string;
+  boxDeleteProfileBtn: string;
+  boxExportBtn: string;
+  boxImportBtn: string;
+  boxImportErrorFmt: string;
+  boxModeQuick: string;
+  boxModeExact: string;
+  boxSeedExactBtn: string;
+  boxInitC0S1Btn: string;
+  boxImportSquadBtn: string;
+  boxGlobalCapsHeading: string;
+  boxCapLevel: string;
+  boxCapConst: string;
+  boxCapSkill: string;
+  boxCapMotiveRef: string;
+  boxCapSuitStar: string;
+  boxCapSuitLv: string;
+  boxCapPower: string;
+  boxOwnedCountFmt: string;
+  boxDefaultProfileName: string;
+  boxNumberedProfilePrefix: string;
+  boxRenameProfileBtn: string;
+  boxRenameSaveBtn: string;
+  boxSearchPlaceholder: string;
+  boxSelectAllBtn: string;
+  boxClearAllBtn: string;
+  boxDuplicateInstanceBtn: string;
+  boxTabChars: string;
+  boxTabMotives: string;
+  boxTabEquipment: string;
+  boxTabCatalysts: string;
+  topbarMoreMenuBtn: string;
+  rankingScopeBarLabel: string;
+  charTabGrowth: string;
+  charTabGear: string;
+  charTabStats: string;
+  pickerOpenBtn: string;
+  boxQuickEquipHeading: string;
+  boxExactMotivesHeading: string;
+  boxExactMainsHeading: string;
+  boxExactSubsHeading: string;
+  boxAddInstanceBtn: string;
+  boxNoInstances: string;
+  solverHeading: string;
+  solverModeSingle: string;
+  solverModeDual: string;
+  solverStageALabel: string;
+  solverStageBLabel: string;
+  solverRequireSustain: string;
+  solverOptimizeCats: string;
+  solverRequiredChars: string;
+  solverBannedChars: string;
+  solverRunBtn: string;
+  solverStopBtn: string;
+  solverProgressFmt: string;
+  solverSummaryFmt: string;
+  solverHarmonicMeanFmt: string;
+  solverExclusivityOk: string;
+  solverLoadTeamBtn: string;
+  solverLoadTeamABtn: string;
+  solverLoadTeamBBtn: string;
+  solverUpgradeHintsHeading: string;
+  solverIdleReplaceHeading: string;
+  solverIdleSwapFmt: string;
+  solverEmptyHint: string;
+
+  // Phase D1–D4: PNG Exporter, Curated Plaza, Mechanics Notes, SP1 Storage & Deep-Links
+  closeBtn: string;
+  exportCardBtn: string;
+  exportModalTitle: string;
+  exportThemeDark: string;
+  exportThemeLight: string;
+  exportIncludeFooterLabel: string;
+  exportDownloadPngBtn: string;
+  exportDownloadedToast: string;
+  exportCopyShorthandBtn: string;
+  exportCopyCodeBtn: string;
+  exportCopiedToast: string;
+  exportShorthandLabel: string;
+  exportGoldBreakdownLabel: string;
+  exportLimitedGoldShort: string;
+  exportStandardGoldShort: string;
+  exportActionsSummaryLabel: string;
+  exportTimelineStripTitle: string;
+  exportDeterministicBadge: string;
+  exportWatermarkNote: string;
+  equipSuitLabel: string;
+  reactorPanelTitle: string;
+  whTabPlaza: string;
+  plazaIntro: string;
+  plazaRecomputingBadge: string;
+  plazaLiveVerifiedBadge: string;
+  plazaFilterChar: string;
+  plazaFilterElement: string;
+  plazaFilterStage: string;
+  plazaFilterMode: string;
+  plazaFilterAll: string;
+  plazaModeAssist: string;
+  plazaMaxTotalGoldFmt: string;
+  plazaMaxLimitedGoldFmt: string;
+  plazaEmptyMatch: string;
+  plazaLiveDpsLabel: string;
+  warehouseImportCodePlaceholder: string;
+  warehouseImportCodeBtn: string;
+  warehouseAuthorPlaceholder: string;
+  warehouseTagsPlaceholder: string;
+  warehouseNotePlaceholder: string;
+  warehouseOverwriteBtn: string;
+  notesOpenBtn: string;
+  notesDialogTitle: string;
+  notesDialogIntro: string;
+  notesCoverageTitle: string;
+  notesPlayableCharsLabel: string;
+  notesEnemiesLabel: string;
+  notesFidelityBreakdownLabel: string;
+  notesCompiledAttacksLabel: string;
+  notesAnomalousAttacksLabel: string;
+  notesUnresolvedAttacksLabel: string;
+  notesAnomalyExplainFmt: string;
+  notesCalibrationHeading: string;
+  notesStatusToggleReady: string;
+  notesStatusPendingCapture: string;
+  notesNoindexStatusNote: string;
+  deepLinkCharTestBuild: string;
+  deepLinkCharMacros: string;
+  deepLinkEnemyTarget: string;
+  deepLinkOpenFromReactor: string;
+  wikiDetailLinkLabel: string;
   optAllowSwitchLabel: string;
   optAllowSwitchNeedTwo: string;
   optSkillPoolSummaryFmt: string;
@@ -578,6 +979,40 @@ export interface CombatSimStrings {
   targetHitsDmgFmt: string;
   targetBreakLossFmt: string;
   detailClose: string;
+
+  // Phase V4: Canvas2D Timeline, 1200px PNG Export Card & Secondary Views i18n
+  timelineRulerWorldCombat: string;
+  timelineRulerFrame: string;
+  canvasDamageShort: string;
+  canvasShieldShort: string;
+  timelineSummonMetaFmt: string;
+  exportClockEngineTickShort: string;
+  exportClockIdeal60Short: string;
+  exportCombatSecFmt: string;
+  exportLoopDpsFmt: string;
+  exportTtkFmt: string;
+  exportHitsFmt: string;
+  exportSwRejFmt: string;
+  exportPendingRunNote: string;
+  exportSeedLabel: string;
+  exportCritPolicyLabel: string;
+  exportPackLabel: string;
+  exportCodeLabel: string;
+  exportMcRangeFmt: string;
+  exportStatAtkShort: string;
+  exportStatCrShort: string;
+  exportStatCdShort: string;
+  exportStatErShort: string;
+  exportBrandHeaderFmt: string;
+  analyticsOpenRankingBtn: string;
+  energyBarLabel: string;
+  liquidBarLabel: string;
+  cmdCountUnitFmt: string;
+  macroCandMetaFmt: string;
+  critPolicyForcedNonCrit: string;
+  critPolicyForcedCrit: string;
+  critPolicyExpected: string;
+  critPolicyRng: string;
 
   // Rejection Reason Human Labels (sanitized)
   reasons: Readonly<Record<string, string>>;
@@ -838,6 +1273,83 @@ const ZH_STRINGS: CombatSimStrings = {
   reactorSynergyActive: '羁绊激活',
   reactorAddCatalyst: '+ 添加催化剂',
   reactorNone: '选择催化剂…',
+  reactorPowerUsedFmt: '全队反应釜功率 {used} / {max}',
+  reactorPowerCapLabel: '世界等级功率上限',
+  reactorPowerUnlimited: '不限功率（自由试算）',
+  reactorPowerWlFmt: '世界等级 {wl}（上限 {max}）',
+  reactorNextSlotCostFmt: '下槽位 +{cost} 功率',
+  reactorPowerExceededHint: '剩余功率不足，请先卸下其他催化剂或调高上限',
+  reactorMissingPrereqBadge: '缺少核心前置',
+  reactorEquippedElsewhereHint: '同队其余角色已装配的催化剂自动隐藏（全队唯一）',
+
+  stagePresetHeading: '实战关卡预设与环境增益',
+  stagePresetSelectLabel: '选择关卡预设',
+  stagePresetCustom: '自定义靶桩（未套用预设）',
+  stageGroupFeatured: '推荐基准与假想实验最高层',
+  stageGroupBrainstorm: '头脑风暴（双队高层）',
+  stageGroupLongterm: '长期课题',
+  stageEnvHeading: '关卡环境参数',
+  stageEnvAtkPctLabel: '环境全队攻击加成 (%)',
+  stageEnvInitUltLabel: '开局满绝技充能',
+  stageEnvRoomAffixLabel: '房间专属词缀',
+  stageEnvRoomAffixNone: '无房间词缀',
+  stageDummyMoveShellHint: '该关卡敌人使用标准木桩出招壳，生命 / 防御 / 抗性 / 失衡与谐振阈值已按对应关卡精确载入。',
+
+  panelInspectBtnHint: '点击查看该面板属性的逐项来源拆解',
+  panelModalTitleFmt: '{actor} · {attr} 面板来源拆解',
+  panelModalFormulaLabel: '结算公式',
+  panelModalFinalValue: '精确面板原值',
+  panelModalDisplayFloor: '界面取整显示',
+  panelModalGroupBase: '白值基础（角色 + 动机）',
+  panelModalGroupPct: '百分比加成池',
+  panelModalGroupFlat: '固定数值加成池',
+  panelModalGroupRate: '直算比率 / 词条来源',
+  panelModalNoSources: '无额外来源条目',
+  panelModalClose: '关闭',
+
+  panelTabResources: '资源充能明细',
+  resLedgerFilterActorAll: '全部角色',
+  resLedgerFilterPoolAll: '全部资源池',
+  resLedgerPoolLiquid: '绝技充能（常驻银液）',
+  resLedgerPoolPersonal: '个人反应釜能量',
+  resLedgerPoolShared: '全队共享反应釜',
+  resLedgerColTime: '时刻',
+  resLedgerColPool: '资源池',
+  resLedgerColRecipient: '归属 / 来源单位',
+  resLedgerColSource: '获取 / 消耗来源',
+  resLedgerColRawMult: '原始值 × 系数',
+  resLedgerColApplied: '净变化',
+  resLedgerColBalance: '结余',
+  resLedgerEmpty: '当前排轴内无资源充能或消耗记录',
+
+  panelTabContribution: '贡献统计',
+  contribTeamTotalDmg: '团队总伤害',
+  contribTeamDps: '团队 DPS',
+  contribTeamStunWindow: '失衡窗口伤害 / 时长',
+  contribTeamResonance: '谐振伤害 / 积蓄',
+  contribExcludeStunToggle: '失衡外口径（扣除失衡窗）',
+  contribActionModeShare: '按占比 (%)',
+  contribActionModeRate: '按效率 (/s)',
+  contribExportCsvBtn: '导出 CSV',
+  contribColCharacter: '角色',
+  contribColFieldSec: '站场时长',
+  contribColDamage: '伤害（直伤 / 谐振）',
+  contribColShare: '占比',
+  contribColDps: '站场 DPS',
+  contribColStun: '失衡 / 效率',
+  contribColResonance: '谐振积蓄',
+  contribColErMin: '最低充能（单轮 / 循环）',
+  contribActionHeadingFmt: '{actor} · 分招式贡献拆解',
+  contribColAction: '招式 / 来源',
+  contribColCasts: '施放 / 命中',
+  contribColRateOrShare: '占比 / 效率',
+  contribErSingleShort: '单轮',
+  contribErLoopShort: '循环',
+  contribErCurrentShort: '当前',
+  contribErImpossible: '无法满足',
+  contribErUnused: '未施放绝技',
+  contribErShortBadge: '充能不足',
+  contribEmpty: '运行一次有效排轴后将在此显示角色与招式贡献统计。',
 
   dslHeading: '双向文本排轴 DSL',
   dslHint: '实时双向同步：修改下方文本立即重算并重绘时间轴，拖拽画布或编辑指令也会实时回写 DSL。',
@@ -1019,6 +1531,263 @@ const ZH_STRINGS: CombatSimStrings = {
   optObjDamage: '总跳字伤害（期望暴击）',
   optObjDps: '有效 DPS（按实际耗时）',
   optObjPoise: '破韧效率（削韧 / 破韧提前）',
+  optObjKillTime: '有限血量最短击杀（TTK）',
+  optObjRepeatableDps: '可循环稳态 DPS（闭环）',
+
+  // Phase B1: 4-View Workbench Navigation & Squad Reorder
+  viewTabBuild: '配装工作台',
+  viewTabTimeline: '排轴时间轴',
+  viewTabRanking: '排行与寻优',
+  viewTabWarehouse: '仓库与广场',
+  viewLoading: '正在按需加载工作台视图…',
+  slotMoveLeftBtn: '前移顺位',
+  slotMoveRightBtn: '后移顺位',
+  slotPositionBadgeFmt: '{n}号位',
+  buildViewQuickRankHeading: '单角色配装排行（展开速览）',
+  inspectorDrawerOpenBtn: '指令精修 / DSL',
+  inspectorDrawerCloseBtn: '收起侧栏',
+
+  // Phase B2: Live Combat HUD, On-Lane Legal Insert & Action Detail Modal
+  hudHeading: '实时战斗状态 HUD',
+  hudCursorTimeFmt: '游标 W {world}s / C {combat}s',
+  hudCursorPinnedTag: '已定格',
+  hudCursorResetBtn: '回到末尾',
+  hudEnemyHpFmt: '生命 {hp} / {max}',
+  hudEnemyStunFmt: '韧性 {cur} / {max}',
+  hudEnemyWeakRemainFmt: '虚弱剩余 {sec}s',
+  hudEnemyExecutable: '可处决',
+  hudEnemyDead: '已击杀',
+  hudTeamStaminaFmt: '团队耐力 {cur}/{max}',
+  hudSwitchCdFmt: '切人 CD {ms}ms',
+  hudSwitchReady: '切人就绪',
+  hudFrontBadge: '前台',
+  hudUltLabel: '绝技',
+  hudReactorLabel: '反应釜',
+  hudSharedReactorFmt: '共享釜 {val} (T{tier})',
+  hudBuffCountFmt: '{n} 状态',
+  hudRawScaleToggle: '底层刻度',
+  hudRawScaleHint: '显示引擎原始仓库刻度与内部辅助槽',
+  hudBuffExpandTitle: '点击展开或收起生效状态列表',
+  hudBuffPermanent: '常驻',
+  hudInternalTag: '内部',
+  quickInsertTitleFmt: '{actor} · {ms}ms 就地插招',
+  quickInsertLoading: '正在用引擎门控探测合法招式…',
+  quickInsertLegalHeading: '当前合法可放动作',
+  quickInsertUnavailableHeading: '暂不可用动作（{n}）',
+  quickInsertChainSwitchBtnFmt: '满釜切入并发动奇袭：{skill} (@{ms}ms)',
+  quickInsertAutoSwitchHintFmt: '自动配对切人指令 @{ms}ms',
+  quickInsertSwitchBlockedFmt: '当前不可切人（{reason}），将自动顺延至 {ms}ms',
+  quickInsertCancelSnapFmt: '吸附最早取消帧 F{frame}',
+  quickInsertNoLegal: '当前时刻暂无可直接释放的合法招式',
+  quickInsertClose: '关闭',
+  actionModalTitleFmt: '{actor} · {skill} ({cmdId})',
+  actionModalTotalDmg: '聚合跳字总伤',
+  actionModalHitCount: '关联命中段数',
+  actionModalStunRes: '削韧 / 谐振累积',
+  actionModalHitsHeading: '逐段命中与四层乘区拆解',
+  actionModalBuffsHeading: '起手生效状态',
+  actionModalResourcesHeading: '期间资源与能量变动',
+  actionModalQuickEditHeading: '快速精修参数',
+  actionModalJumpLedgerBtn: '跳至事件账本',
+  actionModalDeleteBtn: '删除此指令',
+  multiSelectBadgeFmt: '已多选 {n} 条指令（拖动整体平移）',
+  multiSelectDeleteBtn: '批量删除',
+  multiSelectClearBtn: '取消选择',
+
+  // Phase B3: Timeline Visual Semantics
+  timelineSwitchMarksToggle: '切人标记',
+  legendTimeStop: '全局时停',
+  legendUnswitchable: '禁切锁',
+  legendOffFieldPoint: '最早脱手点',
+  legendCycleSplit: '循环起点',
+  cycleSplitSetHereBtn: '设此处为循环起点',
+  cycleSplitLabelFmt: '循环起点 {sec}s',
+
+  // Phase B4: Rotation Evaluation Modes
+  rotModeLabel: '排轴目标口径',
+  rotModeSingle: '单轮自由试算',
+  rotModeRepeatable: '可循环单轮（跨轮自检）',
+  rotModeOpeningCycle: '首轮 + 循环轮',
+  rotModeKill: '有限血量击杀（TTK）',
+  rotModeCarryReactorLabel: '跨轮结转个人反应釜',
+  rotModeCycleStartLabel: '循环起点 (ms)',
+  rotModeSustainableOk: '可持续循环',
+  rotModeSustainableFail: '循环中断',
+  rotModeLoopsVerifiedFmt: '已跨轮重放校验 {n} 轮',
+  rotModeConvergedFmt: '第 {n} 轮状态收敛闭环',
+  rotModeFirstFailFmt: '第 {loop} 轮首个异常：{cmd} ({reason})',
+  rotModeResourceDeltasHeading: '单轮起末资源净变化',
+  rotModeOpeningHeading: '启动轮 (Opening)',
+  rotModeCycleHeading: '稳态循环轮 (Cycle)',
+  rotModeHandoffOk: '尾部续跑衔接通过',
+  rotModeHandoffFailFmt: '尾部续跑检出 {n} 处异常',
+  rotModeKillSuccessFmt: '击杀耗时 {combat}s（墙钟 {world}s）',
+  rotModeKillNotDeadFmt: '尚未击杀（已击杀 {killed}/{total} 目标）',
+  rotModeKillLockOneHpWarn: '当前目标开启了「锁 1 血」，请关闭锁血以测算真实击杀耗时。',
+  rotModeKillOverkillFmt: '有效总伤 {eff}（截断过量 {over}）',
+  rotModeKillEffectiveDps: '有效击杀 DPS',
+
+  // Phase B5: Single-Character Loadout Ranking & Team Catalyst Optimizer
+  rankHeading: '单角色配装排行实验室（多核并行）',
+  rankTargetCharLabel: '评测角色',
+  rankMotiveRefineLabel: '动机共感档位',
+  rankKeepCurrentRefine: '沿用当前共感',
+  rankMainRarityLabel: '启示星级',
+  rankRunBtn: '开始全量配装排行',
+  rankRunningFmt: '多核并行评测中（{done}/{total}）…',
+  rankCatMotive: '动机排行',
+  rankCatSuit: '行装套装排行',
+  rankCatMain: '启示排行',
+  rankCatEnchant: '启示附记排行',
+  rankColItem: '方案',
+  rankColTeamDps: '全队 DPS',
+  rankColTeamDelta: '全队增幅',
+  rankColPersonalDelta: '个人伤害变化',
+  rankColStatus: '自检状态',
+  rankColAction: '操作',
+  rankCurrentBadge: '当前',
+  rankMixedBadge: '2+2',
+  rankCycleBrokenBadge: '断循环',
+  rankRejectBadgeFmt: '{n} 拒绝',
+  rankApplyBtn: '应用',
+  rankPreviewBtn: 'A/B',
+  rankApplyCombinedBtn: '一键应用综合最优组合',
+  rankCombinedSummaryFmt: '综合最优全队 DPS {dps}（{delta}）· 已选：{items}',
+  rankMcVerifyBtn: 'Top-3 MC 复核',
+  rankMcBadgeFmt: 'MC 均值 {mean} (P5–P95: {p5}–{p95})',
+  rankEmptyHint: '固定当前队伍与排轴，一键并行评测该角色全部动机、套装、启示与 22 条附记的实战期望收益。',
+  catOptHeading: '液银反应釜 · 催化剂全队一键择优',
+  catOptRunBtn: '一键寻优催化剂组合',
+  catOptRunning: '多核束搜索催化剂组合中…',
+  catOptSummaryFmt: '最优组合全队 DPS {dps}（{delta}）· 功率 {power}/{cap} · 评估 {evals} 次 ({ms}ms)',
+  catOptPowerFmt: '功率 {used}/{cap}',
+  catOptApplyBtn: '载入此催化剂方案',
+  catOptPreviewBtn: '送入 A/B 对照',
+  catOptEmptyHint: '在「队内唯一 + 总功率预算 + 强化前置」硬约束下，基于当前排轴自动搜索最优全队催化剂分配。',
+
+  // Phase B1 View 4: Local Snapshots & Plaza Hub
+  warehouseHeading: '本地方案收藏库（浏览器持久化）',
+  warehouseSaveTitlePlaceholder: '输入方案标题（如：假想实验满层 48s 循环）',
+  warehouseSaveBtn: '保存当前方案',
+  warehouseLoadBtn: '载入',
+  warehouseDeleteBtn: '删除',
+  warehousePinAbBtn: '设为 A/B 基准',
+  warehouseEmpty: '暂未保存本地方案；可将常用配装与排轴收藏于浏览器本地 IndexedDB 随时对比复用。',
+  warehouseRoadmapNote: '纯静态零后端本地持久化（IndexedDB）：支持快速/精确双模式玩家仓库、单队与深渊互斥双队寻优及多方案本地收藏。',
+
+  // Phase C1
+  oaToggleLabel: '进攻辅助 (-4%)',
+  oaBadgeCompliant: '官方链合规',
+  oaBadgeMismatchFmt: '首处不符 {cmd}（建议 {sug}）',
+  oaCompareBtn: '对比进攻辅助基线',
+  oaComparingBtn: '对比计算中…',
+  oaCompareSummaryFmt: '手操 {manual} vs 进攻辅助 {assist}（手操 {pct}）',
+  oaPreviewAssistBtn: 'A/B 预览辅助轴',
+  macroInspectorHeading: '角色连招宏效率试算（实时引擎）',
+  macroModeFull: '完整打完',
+  macroModeSwapCancel: '合轴脱手',
+  macroLoading: '正在计算连招宏效率…',
+  macroColName: '连招宏',
+  macroColRole: '定位',
+  macroColDuration: '站场(s)',
+  macroColDps: 'DPS',
+  macroColScalePs: '倍率/s',
+  macroColStunPs: '削韧/s',
+  macroColResPs: '谐振/s',
+  macroColUltPs: '回能/s',
+
+  // Phase C2
+  macroSearchHeading: '宏观整轮智能排轴（30–60s + 60FPS 微观压榨）',
+  macroStrategyStandard: '标准整轮输出',
+  macroStrategyBurstStun: '晕眩爆发留资源',
+  macroStrategyAssist: '进攻辅助 (-4%)',
+  macroQualityFast: '快速 (<4s)',
+  macroQualityDeep: '深度 (<12s)',
+  macroDurationLabel: '整轮目标时长',
+  macroSwapBackToggle: '允许脱手后切回续段',
+  macroCompactToggle: '自动 60FPS 取消帧压榨',
+  macroRunBtn: '生成整轮智能排轴',
+  macroStopBtn: '中止生成',
+  macroProgressFmt: '阶段 {stage} · {done}/{total} · 已评估 {evals} 次（{ms} ms）',
+  macroLiveBestFmt: '当前最优草稿：{label} · 循环 DPS {dps}',
+  macroSummaryFmt: '共评估 {evals} 次 · 耗时 {ms} ms · 产出 {n} 套整轮候选',
+  macroColTemplate: '战术方案',
+  macroColRepDps: '循环 / 有效 DPS',
+  macroColCycle: '循环闭环',
+  macroColCompact: '压榨帧数',
+  macroErNoteFmt: '{char}: 当前 {cur}% -> 需 ≥{req}%',
+  macroEmptyHint: '点击「生成整轮智能排轴」，引擎将组合全队连招宏、合轴切人与破韧处决分支，并自动压榨至 60 FPS 合法帧。',
+
+  // Phase C3
+  whTabBox: '玩家仓库',
+  whTabSolver: '单队 / 深渊双队寻优',
+  whTabSaved: '本地收藏方案',
+  boxProfileLabel: '仓库存档',
+  boxNewProfileBtn: '新建存档',
+  boxDeleteProfileBtn: '删除存档',
+  boxExportBtn: '导出 JSON',
+  boxImportBtn: '导入 JSON',
+  boxImportErrorFmt: '仓库 JSON 解析失败：{err}',
+  boxModeQuick: '快速估测模式',
+  boxModeExact: '精确逐件模式',
+  boxSeedExactBtn: '由快速配置生成初始逐件实例',
+  boxInitC0S1Btn: '一键初始化（全0命+全动机共感1）',
+  boxImportSquadBtn: '同步当前工作台阵容',
+  boxGlobalCapsHeading: '全局练度与装备统一档位',
+  boxCapLevel: '角色等级',
+  boxCapConst: '默认本性',
+  boxCapSkill: '技能等级',
+  boxCapMotiveRef: '动机共感',
+  boxCapSuitStar: '行装星级',
+  boxCapSuitLv: '行装等级',
+  boxCapPower: '反应釜功率上限',
+  boxOwnedCountFmt: '已持有 {chars} 名角色 · {motives} 动机 · {cats} 催化剂',
+  boxDefaultProfileName: '默认仓库（0命1精）',
+  boxNumberedProfilePrefix: '仓库',
+  boxRenameProfileBtn: '重命名',
+  boxRenameSaveBtn: '保存名称',
+  boxSearchPlaceholder: '按名称搜索…',
+  boxSelectAllBtn: '全选',
+  boxClearAllBtn: '全不选',
+  boxDuplicateInstanceBtn: '复制一份',
+  boxTabChars: '角色',
+  boxTabMotives: '动机',
+  boxTabEquipment: '行装与启示',
+  boxTabCatalysts: '反应炉催化剂',
+  topbarMoreMenuBtn: '更多',
+  rankingScopeBarLabel: '当前寻优计算口径',
+  charTabGrowth: '养成与本性',
+  charTabGear: '动机与行装',
+  charTabStats: '面板与覆写',
+  pickerOpenBtn: '图鉴选择',
+  boxQuickEquipHeading: '统一套装与启示档位',
+  boxExactMotivesHeading: '精确动机实例（跨队严格独占）',
+  boxExactMainsHeading: '精确启示实例（4 槽附记 · 跨队独占）',
+  boxExactSubsHeading: '精确行装单件实例（4 部位 · 跨队独占）',
+  boxAddInstanceBtn: '新增实例',
+  boxNoInstances: '当前尚无精确实例，可点击「由快速配置生成初始逐件实例」一键初始化或手动添加。',
+  solverHeading: '本地仓库配队求解器（三阶段剪枝）',
+  solverModeSingle: '单队 Top-K',
+  solverModeDual: '深渊双队互斥（调和平均 DPS）',
+  solverStageALabel: '上半 / 单队关卡',
+  solverStageBLabel: '下半关卡（双队）',
+  solverRequireSustain: '强制每队至少 1 名生存位',
+  solverOptimizeCats: '联动反应釜催化剂择优',
+  solverRequiredChars: '必带角色',
+  solverBannedChars: '禁用角色',
+  solverRunBtn: '开始仓库配队寻优',
+  solverStopBtn: '中止寻优',
+  solverProgressFmt: '求解阶段 {stage} · {done}/{total} · 累计评估 {evals} 次（{ms} ms）',
+  solverSummaryFmt: '粗排 {coarse} 队 -> 精排 {refined} 队 · 评估 {evals} 次 · 耗时 {ms} ms',
+  solverHarmonicMeanFmt: '双队调和平均 DPS {hmean}（总和 {sum}）',
+  solverExclusivityOk: '跨队角色/装备/催化剂 0 复用已验',
+  solverLoadTeamBtn: '载入到工作台',
+  solverLoadTeamABtn: '载入 A 队',
+  solverLoadTeamBBtn: '载入 B 队',
+  solverUpgradeHintsHeading: '性价比养成升级提示',
+  solverIdleReplaceHeading: '低贡献位替换对照',
+  solverIdleSwapFmt: '替换 {from} → {to}',
+  solverEmptyHint: '在「玩家仓库」确认持有角色与练度后，点击「开始仓库配队寻优」自动计算最优单队或深渊互斥双队。',
   optAllowSwitchLabel: '允许切人协同（自动合法插入切人）',
   optAllowSwitchNeedTwo: '至少上阵 2 名角色后才可开启切人协同',
   optSkillPoolSummaryFmt: '候选技能池（已勾选 {selected}/{total}）',
@@ -1141,6 +1910,101 @@ const ZH_STRINGS: CombatSimStrings = {
   targetHitsDmgFmt: '{hits} 击 · 跳字 {dmg}',
   targetBreakLossFmt: '防御损耗 {loss}%',
   detailClose: '收起',
+
+  closeBtn: '关闭',
+  exportCardBtn: '导出长图',
+  exportModalTitle: '练度与排轴长图导出（1200px @2x PNG）',
+  exportThemeDark: '暗色主题',
+  exportThemeLight: '亮色主题',
+  exportIncludeFooterLabel: '附带 MC 区间 / 轨迹指纹与分享码页脚',
+  exportDownloadPngBtn: '下载高清 PNG',
+  exportDownloadedToast: '已开始下载 PNG',
+  exportCopyShorthandBtn: '复制社区排轴速记',
+  exportCopyCodeBtn: '复制 SP1 分享码',
+  exportCopiedToast: '已复制',
+  exportShorthandLabel: '社区文本速记预览（可直接粘贴至攻略 / 论坛）',
+  exportGoldBreakdownLabel: '全队造价（金数）',
+  exportLimitedGoldShort: '限',
+  exportStandardGoldShort: '常',
+  exportActionsSummaryLabel: '受理指令 / 切人',
+  exportTimelineStripTitle: '紧缩时间轴缩略轨',
+  exportDeterministicBadge: '确定性口径',
+  exportWatermarkNote: '白银之城 Wiki 战斗排轴模拟器 · 静态数据与双时钟引擎推演',
+  equipSuitLabel: '套装',
+  reactorPanelTitle: '反应炉',
+  whTabPlaza: '精选排轴广场',
+  plazaIntro: '所有精选轴均在浏览器本地实时按当前引擎版本重算 DPS，绝不展示过期截图数据。',
+  plazaRecomputingBadge: '实时重算中…',
+  plazaLiveVerifiedBadge: '当前版本实时重算',
+  plazaFilterChar: '包含角色',
+  plazaFilterElement: '属性',
+  plazaFilterStage: '关卡环境',
+  plazaFilterMode: '排轴模式',
+  plazaFilterAll: '全部',
+  plazaModeAssist: '进攻辅助(-4%)',
+  plazaMaxTotalGoldFmt: '总金上限 ≤ {n}',
+  plazaMaxLimitedGoldFmt: '限定金上限 ≤ {n}',
+  plazaEmptyMatch: '当前筛选条件下暂无匹配的精选排轴，请放宽金数或角色筛选。',
+  plazaLiveDpsLabel: '实时 DPS',
+  warehouseImportCodePlaceholder: '粘贴 SP1- 分享码、#s= 短链或 JSON 快速导入…',
+  warehouseImportCodeBtn: '解码载入',
+  warehouseAuthorPlaceholder: '作者（可选）',
+  warehouseTagsPlaceholder: '标签（逗号分隔，如：循环轴,低金）',
+  warehouseNotePlaceholder: '备注说明（可选）',
+  warehouseOverwriteBtn: '覆盖更新',
+  notesOpenBtn: '机制边界说明',
+  notesDialogTitle: '机制边界、数据覆盖率与实机待校准清单',
+  notesDialogIntro: '本页透明公示当前静态战斗数据包覆盖情况，以及仍待实机录屏校准的 R01–R05 细节边界。',
+  notesCoverageTitle: '当前数据包覆盖与保真度统计',
+  notesPlayableCharsLabel: '可操作角色',
+  notesEnemiesLabel: '已建档敌人',
+  notesFidelityBreakdownLabel: '角色保真层级',
+  notesCompiledAttacksLabel: '已编译攻击段',
+  notesAnomalousAttacksLabel: '异常倍率护栏项',
+  notesUnresolvedAttacksLabel: '未解析引用项',
+  notesAnomalyExplainFmt: '当前共检测到 {anomalous} 条异常高倍率字段已加装安全护栏，{unresolved} 条冷门引用段暂未直接映射，不影响常规排轴计算。',
+  notesCalibrationHeading: '待实机录屏校准清单（R01–R05）',
+  notesStatusToggleReady: '已提供可切换开关',
+  notesStatusPendingCapture: '待实机录屏校准',
+  notesNoindexStatusNote: '提示：在完成实机录屏逐帧校准前，本工具保持试运行直链开放状态（未纳入搜索引擎公开索引）。',
+  deepLinkCharTestBuild: '在战斗模拟器中测试练度 ↗',
+  deepLinkCharMacros: '查看角色标准连招宏 ↗',
+  deepLinkEnemyTarget: '作为目标载入战斗模拟器 ↗',
+  deepLinkOpenFromReactor: '导入战斗模拟器实战测算 ↗',
+  wikiDetailLinkLabel: '图鉴',
+
+  timelineRulerWorldCombat: '世界/战斗(s)',
+  timelineRulerFrame: '帧数',
+  canvasDamageShort: '伤害',
+  canvasShieldShort: '护盾',
+  timelineSummonMetaFmt: '{spawned} 召 · {ticks} 跳',
+  exportClockEngineTickShort: '引擎步进',
+  exportClockIdeal60Short: '理想 60Hz',
+  exportCombatSecFmt: '{sec}s 战斗',
+  exportLoopDpsFmt: '循环：{dps} DPS',
+  exportTtkFmt: '击杀耗时：{sec}s',
+  exportHitsFmt: '{n} 击',
+  exportSwRejFmt: '{sw} 切人 · {rej} 拒绝',
+  exportPendingRunNote: '待运算',
+  exportSeedLabel: '种子',
+  exportCritPolicyLabel: '暴击口径',
+  exportPackLabel: '数据包',
+  exportCodeLabel: '分享码',
+  exportMcRangeFmt: '蒙特卡洛 ({n}次)：P5 {p5} · 中位 {med} · P95 {p95} DPS',
+  exportStatAtkShort: '攻击',
+  exportStatCrShort: '暴击',
+  exportStatCdShort: '暴伤',
+  exportStatErShort: '充能',
+  exportBrandHeaderFmt: '白银之城 Wiki · {title} · 版本 {build}',
+  analyticsOpenRankingBtn: '前往排行与寻优 ↗',
+  energyBarLabel: '反应釜',
+  liquidBarLabel: '绝技',
+  cmdCountUnitFmt: '{n} 条指令',
+  macroCandMetaFmt: '{cmds} 指令 · {sw} 切人 · {sec}s',
+  critPolicyForcedNonCrit: '强制不暴击',
+  critPolicyForcedCrit: '强制暴击',
+  critPolicyExpected: '期望暴击',
+  critPolicyRng: '随机抽样',
 
   reasons: {
     OK: '受理通过',
@@ -1420,6 +2284,83 @@ const EN_STRINGS: CombatSimStrings = {
   reactorSynergyActive: 'Synergy Active',
   reactorAddCatalyst: '+ Add Catalyst',
   reactorNone: 'Select catalyst…',
+  reactorPowerUsedFmt: 'Team Reactor Power {used} / {max}',
+  reactorPowerCapLabel: 'World Level Power Cap',
+  reactorPowerUnlimited: 'Unlimited (Sandbox)',
+  reactorPowerWlFmt: 'World Lv.{wl} (Cap {max})',
+  reactorNextSlotCostFmt: 'Next slot +{cost} power',
+  reactorPowerExceededHint: 'Insufficient remaining team power; remove another catalyst or raise cap',
+  reactorMissingPrereqBadge: 'Missing Core Prereq',
+  reactorEquippedElsewhereHint: 'Catalysts equipped by teammates are hidden (unique per team)',
+
+  stagePresetHeading: 'Practical Stage Presets & Environment',
+  stagePresetSelectLabel: 'Stage Preset',
+  stagePresetCustom: 'Custom Target (No Stage Preset)',
+  stageGroupFeatured: 'Featured Benchmarks & Thought Experiment Max',
+  stageGroupBrainstorm: 'Brainstorm (Endgame Rooms)',
+  stageGroupLongterm: 'Ongoing Project',
+  stageEnvHeading: 'Stage Environment Modifiers',
+  stageEnvAtkPctLabel: 'Stage Team ATK Bonus (%)',
+  stageEnvInitUltLabel: 'Start with Full Ultimate Charge',
+  stageEnvRoomAffixLabel: 'Stage Room Affix',
+  stageEnvRoomAffixNone: 'No Room Affix',
+  stageDummyMoveShellHint: 'This stage uses the standard target move shell while loading exact stage HP, DEF, RES, Stun, and Resonance thresholds.',
+
+  panelInspectBtnHint: 'Click to inspect exact per-source stat breakdown',
+  panelModalTitleFmt: '{actor} · {attr} Stat Provenance',
+  panelModalFormulaLabel: 'Formula',
+  panelModalFinalValue: 'Exact Raw Stat',
+  panelModalDisplayFloor: 'In-Game Floor Display',
+  panelModalGroupBase: 'Base Stats (Character + Motive)',
+  panelModalGroupPct: 'Percentage Pool',
+  panelModalGroupFlat: 'Flat Additive Pool',
+  panelModalGroupRate: 'Direct Rate / Stat Sources',
+  panelModalNoSources: 'No source entries recorded',
+  panelModalClose: 'Close',
+
+  panelTabResources: 'Resource Ledger',
+  resLedgerFilterActorAll: 'All Characters',
+  resLedgerFilterPoolAll: 'All Pools',
+  resLedgerPoolLiquid: 'Ultimate Charge (Permanent Liquid)',
+  resLedgerPoolPersonal: 'Personal Reactor Energy',
+  resLedgerPoolShared: 'Shared Team Reactor',
+  resLedgerColTime: 'Time',
+  resLedgerColPool: 'Pool',
+  resLedgerColRecipient: 'Recipient / Actor',
+  resLedgerColSource: 'Source',
+  resLedgerColRawMult: 'Raw × Mult',
+  resLedgerColApplied: 'Net Delta',
+  resLedgerColBalance: 'Balance',
+  resLedgerEmpty: 'No resource gain or deduction entries recorded in this run',
+
+  panelTabContribution: 'Contribution',
+  contribTeamTotalDmg: 'Team Total DMG',
+  contribTeamDps: 'Team DPS',
+  contribTeamStunWindow: 'Break Window DMG / Time',
+  contribTeamResonance: 'Resonance DMG / Gauge',
+  contribExcludeStunToggle: 'Exclude Break Window',
+  contribActionModeShare: 'Share (%)',
+  contribActionModeRate: 'Rate (/s)',
+  contribExportCsvBtn: 'Export CSV',
+  contribColCharacter: 'Character',
+  contribColFieldSec: 'Field Time',
+  contribColDamage: 'Damage (Direct / Res.)',
+  contribColShare: 'Share',
+  contribColDps: 'Field DPS',
+  contribColStun: 'Stun / Rate',
+  contribColResonance: 'Res. Gauge',
+  contribColErMin: 'Min ER% (Single / Loop)',
+  contribActionHeadingFmt: '{actor} · Per-Action Breakdown',
+  contribColAction: 'Action / Source',
+  contribColCasts: 'Casts / Hits',
+  contribColRateOrShare: 'Share / Rate',
+  contribErSingleShort: '1-Rot',
+  contribErLoopShort: 'Loop',
+  contribErCurrentShort: 'Now',
+  contribErImpossible: 'Impossible',
+  contribErUnused: 'No Ult Cast',
+  contribErShortBadge: 'ER Short',
+  contribEmpty: 'Run a valid rotation to view character and action contribution analytics.',
 
   dslHeading: 'Bidirectional Text Rotation DSL',
   dslHint: 'Live 1:1 sync: editing text immediately updates the timeline, and dragging canvas bars updates the DSL.',
@@ -1601,6 +2542,263 @@ const EN_STRINGS: CombatSimStrings = {
   optObjDamage: 'Total Popup DMG (Expected Crit)',
   optObjDps: 'Effective DPS (Active Span)',
   optObjPoise: 'Poise Efficiency (Stun / Break)',
+  optObjKillTime: 'Finite-HP Shortest Kill (TTK)',
+  optObjRepeatableDps: 'Repeatable Loop DPS (Sustainable)',
+
+  // Phase B1: 4-View Workbench Navigation & Squad Reorder
+  viewTabBuild: 'Build Workbench',
+  viewTabTimeline: 'Rotation Timeline',
+  viewTabRanking: 'Ranking & Optimizer',
+  viewTabWarehouse: 'Library & Plaza',
+  viewLoading: 'Loading workbench view…',
+  slotMoveLeftBtn: 'Move Earlier',
+  slotMoveRightBtn: 'Move Later',
+  slotPositionBadgeFmt: 'Slot {n}',
+  buildViewQuickRankHeading: 'Single-Character Loadout Ranking (Quick Foldout)',
+  inspectorDrawerOpenBtn: 'Commands / DSL',
+  inspectorDrawerCloseBtn: 'Hide Drawer',
+
+  // Phase B2: Live Combat HUD, On-Lane Legal Insert & Action Detail Modal
+  hudHeading: 'Live Combat HUD',
+  hudCursorTimeFmt: 'Cursor W {world}s / C {combat}s',
+  hudCursorPinnedTag: 'Pinned',
+  hudCursorResetBtn: 'End of Run',
+  hudEnemyHpFmt: 'HP {hp} / {max}',
+  hudEnemyStunFmt: 'Poise {cur} / {max}',
+  hudEnemyWeakRemainFmt: 'Weak {sec}s left',
+  hudEnemyExecutable: 'Executable',
+  hudEnemyDead: 'Defeated',
+  hudTeamStaminaFmt: 'Stamina {cur}/{max}',
+  hudSwitchCdFmt: 'Switch CD {ms}ms',
+  hudSwitchReady: 'Switch Ready',
+  hudFrontBadge: 'Front',
+  hudUltLabel: 'Ult',
+  hudReactorLabel: 'Reactor',
+  hudSharedReactorFmt: 'Shared {val} (T{tier})',
+  hudBuffCountFmt: '{n} Buffs',
+  hudRawScaleToggle: 'Raw Scale',
+  hudRawScaleHint: 'Show raw engine depot values & internal helper gauges',
+  hudBuffExpandTitle: 'Click to expand or collapse active buffs',
+  hudBuffPermanent: 'Perm',
+  hudInternalTag: 'INT',
+  quickInsertTitleFmt: '{actor} · Insert at {ms}ms',
+  quickInsertLoading: 'Probing legal actions through engine gates…',
+  quickInsertLegalHeading: 'Legal Actions Now',
+  quickInsertUnavailableHeading: 'Unavailable ({n})',
+  quickInsertChainSwitchBtnFmt: 'Full Reactor Chain Switch: {skill} (@{ms}ms)',
+  quickInsertAutoSwitchHintFmt: 'Auto-pairs switch @{ms}ms',
+  quickInsertSwitchBlockedFmt: 'Switch blocked ({reason}); auto-shifts to {ms}ms',
+  quickInsertCancelSnapFmt: 'Snaps to earliest cancel F{frame}',
+  quickInsertNoLegal: 'No immediately legal skills at this timestamp',
+  quickInsertClose: 'Close',
+  actionModalTitleFmt: '{actor} · {skill} ({cmdId})',
+  actionModalTotalDmg: 'Aggregated Popup DMG',
+  actionModalHitCount: 'Attributed Hits',
+  actionModalStunRes: 'Poise / Resonance',
+  actionModalHitsHeading: 'Per-Hit 4-Tier Multiplier Breakdown',
+  actionModalBuffsHeading: 'Active Buffs at Cast',
+  actionModalResourcesHeading: 'Resource & Energy Ledger Entries',
+  actionModalQuickEditHeading: 'Quick Parameter Edits',
+  actionModalJumpLedgerBtn: 'Jump to Ledger',
+  actionModalDeleteBtn: 'Delete Command',
+  multiSelectBadgeFmt: '{n} commands selected (drag to shift together)',
+  multiSelectDeleteBtn: 'Delete Selected',
+  multiSelectClearBtn: 'Clear Selection',
+
+  // Phase B3: Timeline Visual Semantics
+  timelineSwitchMarksToggle: 'Switch Marks',
+  legendTimeStop: 'Time Stop',
+  legendUnswitchable: 'Switch Lock',
+  legendOffFieldPoint: 'Earliest Off-Field',
+  legendCycleSplit: 'Cycle Start',
+  cycleSplitSetHereBtn: 'Set Cycle Start Here',
+  cycleSplitLabelFmt: 'Cycle Start {sec}s',
+
+  // Phase B4: Rotation Evaluation Modes
+  rotModeLabel: 'Rotation Mode',
+  rotModeSingle: 'Single Pass',
+  rotModeRepeatable: 'Repeatable Loop',
+  rotModeOpeningCycle: 'Opening + Cycle',
+  rotModeKill: 'Finite-HP Kill (TTK)',
+  rotModeCarryReactorLabel: 'Carry Personal Reactor Across Loops',
+  rotModeCycleStartLabel: 'Cycle Start (ms)',
+  rotModeSustainableOk: 'Sustainable',
+  rotModeSustainableFail: 'Loop Broken',
+  rotModeLoopsVerifiedFmt: '{n} loop(s) verified',
+  rotModeConvergedFmt: 'State converged at loop {n}',
+  rotModeFirstFailFmt: 'Loop {loop} first failure: {cmd} ({reason})',
+  rotModeResourceDeltasHeading: 'Single-Loop Resource Net Deltas',
+  rotModeOpeningHeading: 'Opening Segment',
+  rotModeCycleHeading: 'Steady Cycle Segment',
+  rotModeHandoffOk: 'Tail Handoff Verified',
+  rotModeHandoffFailFmt: 'Tail handoff flagged {n} issue(s)',
+  rotModeKillSuccessFmt: 'TTK {combat}s (Wall {world}s)',
+  rotModeKillNotDeadFmt: 'Target Alive ({killed}/{total} defeated)',
+  rotModeKillLockOneHpWarn: 'Disable "Lock 1 HP" on target to evaluate finite-HP Time-to-Kill.',
+  rotModeKillOverkillFmt: 'Effective {eff} (Overkill {over} truncated)',
+  rotModeKillEffectiveDps: 'Effective Kill DPS',
+
+  // Phase B5: Single-Character Loadout Ranking & Team Catalyst Optimizer
+  rankHeading: 'Single-Character Loadout Ranking Lab (Multi-Core)',
+  rankTargetCharLabel: 'Character',
+  rankMotiveRefineLabel: 'Motive Refine',
+  rankKeepCurrentRefine: 'Keep Current',
+  rankMainRarityLabel: 'Epiphany Rarity',
+  rankRunBtn: 'Run Full Loadout Ranking',
+  rankRunningFmt: 'Evaluating in parallel ({done}/{total})…',
+  rankCatMotive: 'Motives',
+  rankCatSuit: '4pc / 2+2 Suits',
+  rankCatMain: 'Epiphanies',
+  rankCatEnchant: 'Enchants (22)',
+  rankColItem: 'Candidate',
+  rankColTeamDps: 'Team DPS',
+  rankColTeamDelta: 'Team Δ%',
+  rankColPersonalDelta: 'Personal Δ%',
+  rankColStatus: 'Check',
+  rankColAction: 'Action',
+  rankCurrentBadge: 'Current',
+  rankMixedBadge: '2+2',
+  rankCycleBrokenBadge: 'Loop Break',
+  rankRejectBadgeFmt: '{n} Rej',
+  rankApplyBtn: 'Apply',
+  rankPreviewBtn: 'A/B',
+  rankApplyCombinedBtn: 'Apply Combined Optimal Loadout',
+  rankCombinedSummaryFmt: 'Combined Best DPS {dps} ({delta}) · {items}',
+  rankMcVerifyBtn: 'Verify Top-3 (MC)',
+  rankMcBadgeFmt: 'MC Mean {mean} (P5–P95: {p5}–{p95})',
+  rankEmptyHint: 'Evaluates all compatible motives, suits, epiphanies, and 22 enchants for one character in parallel under the active squad and rotation.',
+  catOptHeading: 'Liquid Silver Reactor · Team Catalyst Optimizer',
+  catOptRunBtn: 'Optimize Team Catalysts',
+  catOptRunning: 'Searching catalyst allocations across workers…',
+  catOptSummaryFmt: 'Best DPS {dps} ({delta}) · Power {power}/{cap} · {evals} evals ({ms}ms)',
+  catOptPowerFmt: 'Power {used}/{cap}',
+  catOptApplyBtn: 'Apply Allocation',
+  catOptPreviewBtn: 'Preview A/B',
+  catOptEmptyHint: 'Beam-searches optimal team-wide catalyst assignments under uniqueness, team power budget, and core prerequisite constraints.',
+
+  // Phase B1 View 4: Local Snapshots & Plaza Hub
+  warehouseHeading: 'Local Saved Builds & Rotations (Browser Storage)',
+  warehouseSaveTitlePlaceholder: 'Title (e.g. Hypothetical Exp 48s Loop)',
+  warehouseSaveBtn: 'Save Current',
+  warehouseLoadBtn: 'Load',
+  warehouseDeleteBtn: 'Delete',
+  warehousePinAbBtn: 'Pin as A/B',
+  warehouseEmpty: 'No saved snapshots yet. Save frequent squads & rotations into browser IndexedDB for one-click reuse and A/B comparison.',
+  warehouseRoadmapNote: 'Zero-backend local persistence (IndexedDB): Quick & Exact player warehouse, single-team & Abyss dual-team mutually exclusive solver, and saved rotation library.',
+
+  // Phase C1
+  oaToggleLabel: 'Offensive Assist (-4%)',
+  oaBadgeCompliant: 'Forward Chain OK',
+  oaBadgeMismatchFmt: 'Mismatch @ {cmd} (suggest {sug})',
+  oaCompareBtn: 'Compare vs Assist Baseline',
+  oaComparingBtn: 'Comparing…',
+  oaCompareSummaryFmt: 'Manual {manual} vs Assist {assist} ({pct})',
+  oaPreviewAssistBtn: 'Preview Assist A/B',
+  macroInspectorHeading: 'Character Combo Macro Efficiency (Live Engine)',
+  macroModeFull: 'Full Anim',
+  macroModeSwapCancel: 'Swap-Cancel',
+  macroLoading: 'Evaluating combo macros…',
+  macroColName: 'Macro',
+  macroColRole: 'Role',
+  macroColDuration: 'Field(s)',
+  macroColDps: 'DPS',
+  macroColScalePs: 'Scale/s',
+  macroColStunPs: 'Stun/s',
+  macroColResPs: 'Res/s',
+  macroColUltPs: 'Ult/s',
+
+  // Phase C2
+  macroSearchHeading: 'Whole-Rotation Macro Smart Search (30–60s + 60FPS Micro Compaction)',
+  macroStrategyStandard: 'Standard Cycle',
+  macroStrategyBurstStun: 'Hold Burst for Stun',
+  macroStrategyAssist: 'Offensive Assist (-4%)',
+  macroQualityFast: 'Fast (<4s)',
+  macroQualityDeep: 'Deep (<12s)',
+  macroDurationLabel: 'Target Cycle',
+  macroSwapBackToggle: 'Allow Swap-Back Follow-up',
+  macroCompactToggle: 'Auto 60FPS Cancel Compaction',
+  macroRunBtn: 'Generate Full Rotation',
+  macroStopBtn: 'Stop Search',
+  macroProgressFmt: 'Stage {stage} · {done}/{total} · {evals} evals ({ms} ms)',
+  macroLiveBestFmt: 'Best draft: {label} · Cycle DPS {dps}',
+  macroSummaryFmt: '{evals} evals · {ms} ms · {n} candidate(s)',
+  macroColTemplate: 'Tactical Plan',
+  macroColRepDps: 'Cycle / Eff. DPS',
+  macroColCycle: 'Loop Closure',
+  macroColCompact: 'Compacted',
+  macroErNoteFmt: '{char}: {cur}% -> need ≥{req}%',
+  macroEmptyHint: 'Run whole-rotation search to compose legal multi-character macros, coaxial swaps, break execute branches, and 60 FPS frame compaction.',
+
+  // Phase C3
+  whTabBox: 'Player Box',
+  whTabSolver: 'Single / Dual-Team Solver',
+  whTabSaved: 'Saved Rotations',
+  boxProfileLabel: 'Box Profile',
+  boxNewProfileBtn: 'New Profile',
+  boxDeleteProfileBtn: 'Delete Profile',
+  boxExportBtn: 'Export JSON',
+  boxImportBtn: 'Import JSON',
+  boxImportErrorFmt: 'Box JSON import failed: {err}',
+  boxModeQuick: 'Quick Estimation',
+  boxModeExact: 'Exact Per-Piece',
+  boxSeedExactBtn: 'Seed Exact Instances from Quick Box',
+  boxInitC0S1Btn: 'Quick Init (All C0 + All Motives S1)',
+  boxImportSquadBtn: 'Sync from Current Squad',
+  boxGlobalCapsHeading: 'Global Investment & Gear Caps',
+  boxCapLevel: 'Char Lv',
+  boxCapConst: 'Nature',
+  boxCapSkill: 'Skill Lv',
+  boxCapMotiveRef: 'Motive S',
+  boxCapSuitStar: 'Suit ★',
+  boxCapSuitLv: 'Suit Lv',
+  boxCapPower: 'Reactor Power Cap',
+  boxOwnedCountFmt: '{chars} chars · {motives} motives · {cats} catalysts owned',
+  boxDefaultProfileName: 'Default Box (C0/S1)',
+  boxNumberedProfilePrefix: 'Box',
+  boxRenameProfileBtn: 'Rename',
+  boxRenameSaveBtn: 'Save',
+  boxSearchPlaceholder: 'Search by name…',
+  boxSelectAllBtn: 'Select All',
+  boxClearAllBtn: 'Clear All',
+  boxDuplicateInstanceBtn: 'Duplicate',
+  boxTabChars: 'Characters',
+  boxTabMotives: 'Motives',
+  boxTabEquipment: 'Gear & Epiphanies',
+  boxTabCatalysts: 'Catalysts',
+  topbarMoreMenuBtn: 'More',
+  rankingScopeBarLabel: 'Optimizer Simulation Scope',
+  charTabGrowth: 'Growth & Persona',
+  charTabGear: 'Motive & Gear',
+  charTabStats: 'Stats & Overrides',
+  pickerOpenBtn: 'Browse',
+  boxQuickEquipHeading: 'Unified Suit & Epiphany Tier',
+  boxExactMotivesHeading: 'Exact Motive Instances (Strictly Exclusive)',
+  boxExactMainsHeading: 'Exact Epiphany Instances (4 Enchants · Exclusive)',
+  boxExactSubsHeading: 'Exact Sub-Gear Pieces (4 Slots · Exclusive)',
+  boxAddInstanceBtn: 'Add Instance',
+  boxNoInstances: 'No exact instances yet. Seed them from Quick Mode or add individual pieces below.',
+  solverHeading: 'Local Box Team Solver (3-Stage Pruned Search)',
+  solverModeSingle: 'Single Team Top-K',
+  solverModeDual: 'Abyss Dual Team (Harmonic Mean DPS)',
+  solverStageALabel: 'Stage A / Single Stage',
+  solverStageBLabel: 'Stage B (Second Half)',
+  solverRequireSustain: 'Require ≥1 Sustain per Team',
+  solverOptimizeCats: 'Optimize Reactor Catalysts',
+  solverRequiredChars: 'Required',
+  solverBannedChars: 'Banned',
+  solverRunBtn: 'Solve Best Teams',
+  solverStopBtn: 'Stop Solver',
+  solverProgressFmt: 'Stage {stage} · {done}/{total} · {evals} evals ({ms} ms)',
+  solverSummaryFmt: 'Coarse {coarse} -> Refined {refined} · {evals} evals · {ms} ms',
+  solverHarmonicMeanFmt: 'Harmonic Mean DPS {hmean} (Sum {sum})',
+  solverExclusivityOk: '0 Shared Chars / Gear / Catalysts Verified',
+  solverLoadTeamBtn: 'Load into Workbench',
+  solverLoadTeamABtn: 'Load Team A',
+  solverLoadTeamBBtn: 'Load Team B',
+  solverUpgradeHintsHeading: 'Cost-Effective Upgrade Hints',
+  solverIdleReplaceHeading: 'Low-Contribution Slot Replacements',
+  solverIdleSwapFmt: 'Swap {from} → {to}',
+  solverEmptyHint: 'Configure your owned roster in Player Box, then run the solver to find optimal single or mutually exclusive Abyss dual teams.',
   optAllowSwitchLabel: 'Allow Team Switching (auto-insert legal switches)',
   optAllowSwitchNeedTwo: 'Requires at least 2 roster characters',
   optSkillPoolSummaryFmt: 'Skill Pool Filter ({selected}/{total} selected)',
@@ -1723,6 +2921,101 @@ const EN_STRINGS: CombatSimStrings = {
   targetHitsDmgFmt: '{hits} hit(s) · Popup {dmg}',
   targetBreakLossFmt: 'Break Loss {loss}%',
   detailClose: 'Close',
+
+  closeBtn: 'Close',
+  exportCardBtn: 'Export Card',
+  exportModalTitle: 'Build & Rotation Card Exporter (1200px @2x PNG)',
+  exportThemeDark: 'Dark Theme',
+  exportThemeLight: 'Light Theme',
+  exportIncludeFooterLabel: 'Include MC CI / Fingerprint & Share Code footer',
+  exportDownloadPngBtn: 'Download HD PNG',
+  exportDownloadedToast: 'PNG Download Started',
+  exportCopyShorthandBtn: 'Copy Shorthand Text',
+  exportCopyCodeBtn: 'Copy SP1 Code',
+  exportCopiedToast: 'Copied',
+  exportShorthandLabel: 'Community Shorthand Preview (ready to paste in guides / chats)',
+  exportGoldBreakdownLabel: 'Squad Investment',
+  exportLimitedGoldShort: 'Ltd',
+  exportStandardGoldShort: 'Std',
+  exportActionsSummaryLabel: 'Accepted Cmds / Sw',
+  exportTimelineStripTitle: 'Compact Timeline Strip',
+  exportDeterministicBadge: 'Deterministic Run',
+  exportWatermarkNote: 'Silver Palace Wiki Combat Simulator · Static Data & Dual-Clock Engine',
+  equipSuitLabel: 'Suit',
+  reactorPanelTitle: 'Reactor',
+  whTabPlaza: 'Curated Plaza',
+  plazaIntro: 'Every curated rotation is recomputed LIVE in your browser by the active engine so displayed DPS is never stale.',
+  plazaRecomputingBadge: 'Recomputing Live…',
+  plazaLiveVerifiedBadge: 'Live Engine Verified',
+  plazaFilterChar: 'Character',
+  plazaFilterElement: 'Element',
+  plazaFilterStage: 'Stage',
+  plazaFilterMode: 'Mode',
+  plazaFilterAll: 'All',
+  plazaModeAssist: 'Offensive Assist (-4%)',
+  plazaMaxTotalGoldFmt: 'Max Total Gold ≤ {n}',
+  plazaMaxLimitedGoldFmt: 'Max Limited Gold ≤ {n}',
+  plazaEmptyMatch: 'No curated rotations match the current filters. Try relaxing gold or character limits.',
+  plazaLiveDpsLabel: 'Live DPS',
+  warehouseImportCodePlaceholder: 'Paste SP1- share code, #s= link, or JSON to import…',
+  warehouseImportCodeBtn: 'Decode & Load',
+  warehouseAuthorPlaceholder: 'Author (optional)',
+  warehouseTagsPlaceholder: 'Tags (comma-separated)',
+  warehouseNotePlaceholder: 'Note (optional)',
+  warehouseOverwriteBtn: 'Overwrite',
+  notesOpenBtn: 'Mechanics Notes',
+  notesDialogTitle: 'Mechanics Boundaries, Coverage & Calibration Checklist',
+  notesDialogIntro: 'Transparent overview of compiled combat pack coverage and the R01–R05 runtime behaviors pending live-gameplay capture calibration.',
+  notesCoverageTitle: 'Compiled Pack Coverage & Fidelity Summary',
+  notesPlayableCharsLabel: 'Playable Characters',
+  notesEnemiesLabel: 'Compiled Enemies',
+  notesFidelityBreakdownLabel: 'Fidelity Tiers',
+  notesCompiledAttacksLabel: 'Compiled Attacks',
+  notesAnomalousAttacksLabel: 'Anomalous Guards',
+  notesUnresolvedAttacksLabel: 'Unresolved Refs',
+  notesAnomalyExplainFmt: '{anomalous} anomalous high-multiplier entries are guarded automatically and {unresolved} niche references remain unresolved without affecting standard rotations.',
+  notesCalibrationHeading: 'Pending Live-Capture Calibration Checklist (R01–R05)',
+  notesStatusToggleReady: 'Toggle Ready',
+  notesStatusPendingCapture: 'Pending Live Capture',
+  notesNoindexStatusNote: 'Note: Until live-gameplay frame calibration completes, this simulator remains in direct-link pilot mode (excluded from search engine indexing).',
+  deepLinkCharTestBuild: 'Test Build in Combat Sim ↗',
+  deepLinkCharMacros: 'Inspect Combo Macros ↗',
+  deepLinkEnemyTarget: 'Load Target in Combat Sim ↗',
+  deepLinkOpenFromReactor: 'Open in Combat Simulator ↗',
+  wikiDetailLinkLabel: 'Wiki',
+
+  timelineRulerWorldCombat: 'W / C (s)',
+  timelineRulerFrame: 'Frame',
+  canvasDamageShort: 'DMG',
+  canvasShieldShort: 'SHD',
+  timelineSummonMetaFmt: '{spawned} spw · {ticks} tk',
+  exportClockEngineTickShort: 'Engine Tick',
+  exportClockIdeal60Short: 'Ideal 60Hz',
+  exportCombatSecFmt: '{sec}s combat',
+  exportLoopDpsFmt: 'Loop: {dps} DPS',
+  exportTtkFmt: 'TTK: {sec}s',
+  exportHitsFmt: '{n} hits',
+  exportSwRejFmt: '{sw} sw · {rej} rej',
+  exportPendingRunNote: 'pending run',
+  exportSeedLabel: 'Seed',
+  exportCritPolicyLabel: 'Crit Policy',
+  exportPackLabel: 'Pack',
+  exportCodeLabel: 'Code',
+  exportMcRangeFmt: 'MC ({n}x): P5 {p5} · Median {med} · P95 {p95} DPS',
+  exportStatAtkShort: 'ATK',
+  exportStatCrShort: 'CR',
+  exportStatCdShort: 'CD',
+  exportStatErShort: 'ER',
+  exportBrandHeaderFmt: 'SILVER PALACE WIKI · {title} · BUILD {build}',
+  analyticsOpenRankingBtn: 'Ranking & Optimizer ↗',
+  energyBarLabel: 'Reactor',
+  liquidBarLabel: 'Ult',
+  cmdCountUnitFmt: '{n} cmds',
+  macroCandMetaFmt: '{cmds} cmds · {sw} sw · {sec}s',
+  critPolicyForcedNonCrit: 'Force Non-Crit',
+  critPolicyForcedCrit: 'Force Crit',
+  critPolicyExpected: 'Expected Crit',
+  critPolicyRng: 'Seeded RNG',
 
   reasons: {
     OK: 'Accepted',

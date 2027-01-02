@@ -14,10 +14,12 @@ import {
   type AffixIrPack,
   type CharacterCombatShard,
   type CombatCore,
+  type CombatForwardChainsPack,
   type CombatManifest,
   type CombatScenario,
   type EnemyCombatShard,
   type LoadedCombatPack,
+  type RosterLoadout,
   type ValidationIssue,
 } from './contracts.ts';
 import { CRIT_POLICY } from './damage.ts';
@@ -29,13 +31,18 @@ import {
   runMonteCarloSimulation,
   summarizeBreaks,
   runSimulation,
+  type ActionProbeResult,
   type ActorPanelSummary,
+  type ClockSamplePoint,
   type CommandOutcome,
   type DamageLedgerEntry,
   type EnemyEffectiveStatsSummary,
   type EnemyStateSummary,
+  type GlobalTimeStopSpan,
+  type HudKeyframeSnapshot,
   type MonteCarloSummary,
   type PlayerSurvivalSummary,
+  type ResourceLedgerEntry,
   type SimEvent,
   type SimEventKind,
   type SimMetrics,
@@ -43,8 +50,16 @@ import {
   type TargetSlotSummary,
   type TraceDiff,
 } from './runtime.ts';
+import {
+  runRotationWithMode,
+  type RotationModeReport,
+} from './rotation-modes.ts';
 import type { ResonanceLedgerSummary } from './resonance.ts';
 import type { SummonStatsSummary } from './summons.ts';
+import {
+  buildRotationContributionSummary,
+  type RotationContributionSummary,
+} from './analytics.ts';
 import {
   compactRotationTimings,
   extractCandidateEvalMetric,
@@ -55,6 +70,29 @@ import {
   type OptimizerSkillMetadata,
   type RotationCompactionResult,
 } from './optimizer.ts';
+import {
+  previewAllCharacterMacros,
+  type ComboMacroDef,
+  type ComboMacroPreviewMetrics,
+} from './combo-macros.ts';
+import {
+  compareManualVsOffensiveAssist,
+  validateOffensiveAssistRotation,
+  type OffensiveAssistAuditReport,
+  type OffensiveAssistComparison,
+} from './offensive-assist.ts';
+import {
+  runMacroRotationSearch,
+  type MacroSearchOptions,
+  type MacroSearchProgress,
+  type MacroSearchResult,
+} from './macro-search.ts';
+import {
+  solveRosterFromBox,
+  type RosterSolverOptions,
+  type RosterSolverProgress,
+  type RosterSolverResult,
+} from './roster-solver.ts';
 
 export type { CandidateEvalMetric };
 
@@ -62,6 +100,7 @@ export interface CombatShardUrlMap {
   readonly manifest: string;
   readonly core: string;
   readonly affixIr: string;
+  readonly forwardChains?: string;
   readonly chars: Readonly<Record<string, string>>;
   readonly enemies: Readonly<Record<string, string>>;
 }
@@ -79,6 +118,8 @@ export interface TimelineCastBar {
   readonly cancelWindowEndMs: number | null;
   readonly coaxialStartMs: number | null;
   readonly coaxialEndMs: number | null;
+  readonly earliestCoaxialMs: number | null;
+  readonly unSwitchableSpans: readonly { readonly startMs: number; readonly endMs: number }[];
   readonly offFieldAfterMs: number | null;
   readonly hitWorldMs: readonly number[];
   readonly hitStopWindows: readonly { readonly startMs: number; readonly endMs: number }[];
@@ -143,6 +184,8 @@ export interface TimelineVisualData {
   readonly summonSpans: readonly TimelineSummonSpan[];
   readonly weakSpans: readonly { readonly startMs: number; readonly endMs: number }[];
   readonly resonanceMarkers: readonly TimelineResonanceMarker[];
+  readonly globalTimeStopSpans: readonly GlobalTimeStopSpan[];
+  readonly clockSamples: readonly ClockSamplePoint[];
 }
 
 export interface TelemetryColumns {
@@ -188,10 +231,30 @@ export interface EventDetailPayload {
   readonly neighbors: readonly SimEvent[];
 }
 
+export interface CommandDetailPayload {
+  readonly runId: number;
+  readonly commandId: string;
+  readonly characterId: string;
+  readonly skillId: string;
+  readonly outcome: CommandOutcome | null;
+  readonly startMs: number | null;
+  readonly endMs: number | null;
+  readonly totalPopupDamage: number;
+  readonly totalDamageRaw: number;
+  readonly totalStunApplied: number;
+  readonly totalResonanceGain: number;
+  readonly hits: readonly DamageLedgerEntry[];
+  readonly activeBuffIdsAtCast: readonly number[];
+  readonly actorPanel: ActorPanelSummary | null;
+  readonly resourceEntries: readonly ResourceLedgerEntry[];
+  readonly firstEventSeq: number | null;
+}
+
 export interface AbComparisonSummary {
   readonly label: string;
   readonly baselineFingerprint: string;
   readonly baselineMetrics: SimMetrics;
+  readonly baselineContribution?: RotationContributionSummary;
   readonly deltaPopupDamage: number;
   readonly deltaDps: number;
   readonly deltaHitStops: number;
@@ -228,6 +291,11 @@ export interface WorkerRunPayload {
   readonly sharedReactorTier?: 1 | 2 | 3;
   readonly sharedReactorElements?: Readonly<Record<string, number>>;
   readonly finalTeamResources: Readonly<Record<string, number>>;
+  readonly resourceLedger?: readonly ResourceLedgerEntry[];
+  readonly contribution?: RotationContributionSummary;
+  readonly hudSnapshots?: readonly HudKeyframeSnapshot[];
+  readonly modeReport?: RotationModeReport;
+  readonly offensiveAssistAudit?: OffensiveAssistAuditReport;
   readonly mcSummary: MonteCarloSummary | null;
   /** Number of workers used to compute `mcSummary` (1 for single-worker, 2..4 for parallel pool). */
   readonly mcWorkerCount?: number;
@@ -242,6 +310,7 @@ export interface CombatPackSnapshot {
   readonly manifest?: CombatManifest;
   readonly core?: CombatCore;
   readonly affixIr?: AffixIrPack;
+  readonly forwardChains?: CombatForwardChainsPack;
   readonly chars: Readonly<Record<string, CharacterCombatShard>>;
   readonly enemies: Readonly<Record<string, EnemyCombatShard>>;
 }
@@ -377,6 +446,45 @@ export type WorkerRequest =
       readonly reqId: number;
       readonly runId: number;
       readonly eventSeq: number;
+    }
+  | {
+      readonly type: 'GET_COMMAND_DETAIL';
+      readonly reqId: number;
+      readonly runId: number;
+      readonly commandId: string;
+    }
+  | {
+      readonly type: 'PROBE_LEGAL_ACTIONS_AT_MS';
+      readonly reqId: number;
+      readonly scenario: CombatScenario;
+      readonly worldMs: number;
+      readonly characterId: string;
+    }
+  | {
+      readonly type: 'GET_CHAR_MACROS';
+      readonly reqId: number;
+      readonly characterId: string;
+      readonly loadout?: RosterLoadout;
+      readonly offensiveAssist?: boolean;
+      readonly scenarioForAudit?: CombatScenario;
+    }
+  | {
+      readonly type: 'COMPARE_OFFENSIVE_ASSIST';
+      readonly reqId: number;
+      readonly scenario: CombatScenario;
+    }
+  | {
+      readonly type: 'RUN_MACRO_SEARCH';
+      readonly reqId: number;
+      readonly jobId: number;
+      readonly scenario: CombatScenario;
+      readonly options?: Omit<MacroSearchOptions, 'signal' | 'onProgress' | 'forwardChains'>;
+    }
+  | {
+      readonly type: 'RUN_ROSTER_SOLVER';
+      readonly reqId: number;
+      readonly jobId: number;
+      readonly options: Omit<RosterSolverOptions, 'signal' | 'onProgress' | 'forwardChains'>;
     };
 
 export type WorkerResponse =
@@ -472,6 +580,52 @@ export type WorkerResponse =
       readonly type: 'EVENT_DETAIL';
       readonly reqId: number;
       readonly detail: EventDetailPayload | null;
+    }
+  | {
+      readonly type: 'COMMAND_DETAIL';
+      readonly reqId: number;
+      readonly detail: CommandDetailPayload | null;
+    }
+  | {
+      readonly type: 'LEGAL_ACTIONS_PROBED';
+      readonly reqId: number;
+      readonly probe: ActionProbeResult;
+    }
+  | {
+      readonly type: 'CHAR_MACROS_RESULT';
+      readonly reqId: number;
+      readonly characterId: string;
+      readonly entries: readonly { readonly macro: ComboMacroDef; readonly preview: ComboMacroPreviewMetrics }[];
+      readonly offensiveAssistAudit?: OffensiveAssistAuditReport;
+    }
+  | {
+      readonly type: 'OFFENSIVE_ASSIST_COMPARE_RESULT';
+      readonly reqId: number;
+      readonly comparison: OffensiveAssistComparison;
+    }
+  | {
+      readonly type: 'MACRO_SEARCH_PROGRESS';
+      readonly reqId: number;
+      readonly jobId: number;
+      readonly progress: MacroSearchProgress;
+    }
+  | {
+      readonly type: 'MACRO_SEARCH_RESULT';
+      readonly reqId: number;
+      readonly jobId: number;
+      readonly result: MacroSearchResult;
+    }
+  | {
+      readonly type: 'ROSTER_SOLVER_PROGRESS';
+      readonly reqId: number;
+      readonly jobId: number;
+      readonly progress: RosterSolverProgress;
+    }
+  | {
+      readonly type: 'ROSTER_SOLVER_RESULT';
+      readonly reqId: number;
+      readonly jobId: number;
+      readonly result: RosterSolverResult;
     }
   | {
       readonly type: 'ERROR';
@@ -757,11 +911,38 @@ export function buildTimelineVisualData(
 
     let coaxStart: number | null = null;
     let coaxEnd: number | null = null;
+    let earliestCoaxialMs: number | null = null;
     const cws = entryState?.cancelGates?.coaxialWindows;
     if (cws && cws.length > 0) {
       const cw = cws[0]!;
       coaxStart = actualStart + ((cw.startFrame ?? 0) / fps) * 1000;
       coaxEnd = actualStart + ((cw.endFrame ?? entryState!.horizon) / fps) * 1000;
+      for (const w of cws) {
+        const wMs = actualStart + ((w.startFrame ?? 0) / fps) * 1000;
+        if (earliestCoaxialMs === null || wMs < earliestCoaxialMs) {
+          earliestCoaxialMs = wMs;
+        }
+      }
+    }
+
+    const unSwitchableSpans: { startMs: number; endMs: number }[] = [];
+    const unsw = entryState?.cancelGates?.unSwitchable;
+    if (unsw && unsw.length > 0) {
+      for (let ui = 0; ui < unsw.length; ui++) {
+        const [sf, ef] = unsw[ui]!;
+        const sMs = actualStart + (sf / fps) * 1000;
+        const eMs = Math.min(Math.max(actualStart + 30, actualEnd), actualStart + (ef / fps) * 1000);
+        if (eMs > sMs + 0.5) {
+          unSwitchableSpans.push({ startMs: sMs, endMs: eMs });
+        }
+      }
+    }
+    // If no explicit coaxial window exists, earliest switchable point after initial unSwitchable lock is a helpful off-field hint
+    if (earliestCoaxialMs === null && unSwitchableSpans.length > 0) {
+      const firstLock = unSwitchableSpans[0]!;
+      if (firstLock.startMs <= actualStart + 25 && firstLock.endMs < actualEnd - 15) {
+        earliestCoaxialMs = firstLock.endMs;
+      }
     }
 
     casts.push({
@@ -777,6 +958,8 @@ export function buildTimelineVisualData(
       cancelWindowEndMs: cancelEnd,
       coaxialStartMs: coaxStart,
       coaxialEndMs: coaxEnd,
+      earliestCoaxialMs,
+      unSwitchableSpans,
       offFieldAfterMs: castId !== null ? (offFieldByCastId.get(castId) ?? null) : null,
       hitWorldMs: castId !== null ? (hitsByCastId.get(castId) ?? []) : [],
       hitStopWindows: castId !== null ? (hitStopsByCastId.get(castId) ?? []) : [],
@@ -828,6 +1011,8 @@ export function buildTimelineVisualData(
     summonSpans,
     weakSpans,
     resonanceMarkers,
+    globalTimeStopSpans: result.globalTimeStopSpans ?? [],
+    clockSamples: result.clockSamples ?? [],
   };
 }
 
@@ -884,6 +1069,11 @@ export class EventDetailRingBuffer {
       readonly events: readonly SimEvent[];
       readonly eventIndexBySeq: Map<number, number>;
       readonly damageBySeq: Map<number, DamageLedgerEntry>;
+      readonly damageLedger: readonly DamageLedgerEntry[];
+      readonly commandOutcomes: Readonly<Record<string, CommandOutcome>>;
+      readonly actorPanels: Readonly<Record<string, ActorPanelSummary>>;
+      readonly resourceLedger: readonly ResourceLedgerEntry[];
+      readonly hudSnapshots: readonly HudKeyframeSnapshot[];
     }
   >();
 
@@ -912,6 +1102,11 @@ export class EventDetailRingBuffer {
       events: result.events,
       eventIndexBySeq,
       damageBySeq,
+      damageLedger: result.damageLedger,
+      commandOutcomes: result.commandOutcomes,
+      actorPanels: result.actorPanels,
+      resourceLedger: result.resourceLedger ?? [],
+      hudSnapshots: result.hudSnapshots ?? [],
     });
   }
 
@@ -926,6 +1121,82 @@ export class EventDetailRingBuffer {
     const end = Math.min(entry.events.length, idx + 3);
     const neighbors = entry.events.slice(start, end);
     return { runId, event, damageEntry, neighbors };
+  }
+
+  getCommandDetail(runId: number, commandId: string): CommandDetailPayload | null {
+    const entry = this.runs.get(runId);
+    if (!entry) return null;
+    const outcome = entry.commandOutcomes[commandId] ?? null;
+    let characterId = '';
+    let skillId = '';
+    let startMs: number | null = outcome?.worldMs ?? null;
+    let endMs: number | null = null;
+    let firstEventSeq: number | null = null;
+    for (let i = 0; i < entry.events.length; i++) {
+      const ev = entry.events[i]!;
+      if (ev.commandId === commandId || (outcome?.castId !== null && outcome?.castId !== undefined && ev.castId === outcome.castId)) {
+        if (firstEventSeq === null) firstEventSeq = ev.seq;
+        if (!characterId) characterId = ev.actorId;
+        if (!skillId && ev.skillId) skillId = ev.skillId;
+        if (ev.kind === SIM_EVENT_KIND.CastStart && startMs === null) startMs = ev.worldMs;
+        if (ev.kind === SIM_EVENT_KIND.CastExit) endMs = ev.worldMs;
+      }
+    }
+    const hits = entry.damageLedger.filter((d) => d.commandId === commandId);
+    let totalPopupDamage = 0;
+    let totalDamageRaw = 0;
+    let totalStunApplied = 0;
+    let totalResonanceGain = 0;
+    for (let i = 0; i < hits.length; i++) {
+      const h = hits[i]!;
+      if (!characterId) characterId = h.actorId;
+      if (!skillId) skillId = h.skillId;
+      totalPopupDamage += h.breakdown.popupDamage;
+      totalDamageRaw += h.breakdown.finalDamageRaw;
+      totalStunApplied += h.stunApplied ?? 0;
+      totalResonanceGain += h.resonanceGain ?? 0;
+      if (firstEventSeq === null) firstEventSeq = h.eventSeq;
+    }
+    // Find active buff IDs at cast start from closest HUD snapshot
+    let activeBuffIdsAtCast: readonly number[] = [];
+    if (startMs !== null && entry.hudSnapshots.length > 0 && characterId) {
+      let bestSnap = entry.hudSnapshots[0]!;
+      for (let i = 1; i < entry.hudSnapshots.length; i++) {
+        if (entry.hudSnapshots[i]!.worldMs <= startMs + 2) {
+          bestSnap = entry.hudSnapshots[i]!;
+        } else {
+          break;
+        }
+      }
+      activeBuffIdsAtCast = bestSnap.actors[characterId]?.activeBuffIds ?? [];
+    }
+    // Filter resource ledger entries during [startMs, endMs] for this skill/actor
+    const winStart = startMs ?? 0;
+    const winEnd = endMs ?? (hits.length > 0 ? hits[hits.length - 1]!.worldMs + 50 : winStart + 500);
+    const resourceEntries = entry.resourceLedger.filter(
+      (r) =>
+        r.worldMs >= winStart - 2 &&
+        r.worldMs <= winEnd + 2 &&
+        (r.skillId === skillId || r.actorId === characterId),
+    );
+    return {
+      runId,
+      commandId,
+      characterId,
+      skillId,
+      outcome,
+      startMs,
+      endMs,
+      totalPopupDamage,
+      totalDamageRaw: Math.round(totalDamageRaw * 100) / 100,
+      totalStunApplied: Math.round(totalStunApplied * 100) / 100,
+      totalResonanceGain: Math.round(totalResonanceGain * 100) / 100,
+      hits,
+      activeBuffIdsAtCast,
+      actorPanel: characterId ? (entry.actorPanels[characterId] ?? null) : null,
+      resourceEntries,
+      firstEventSeq,
+    };
   }
 
   hasRun(runId: number): boolean {
@@ -946,10 +1217,19 @@ export function buildWorkerRunPayload(
   mcSummary: MonteCarloSummary | null = null,
   abComparison: AbComparisonSummary | null = null,
   mcWorkerCount?: number,
+  modeReport?: RotationModeReport,
 ): { readonly payload: WorkerRunPayload; readonly transferList: ArrayBuffer[] } {
   const { columns, transferList } = packTelemetryColumns(scenario, result);
   const timeline = buildTimelineVisualData(scenario, pack, result);
   const eventRows = buildCompactEventRows(result);
+  const contribution =
+    result.status === 'ok'
+      ? buildRotationContributionSummary(scenario, result, pack)
+      : undefined;
+  const offensiveAssistAudit =
+    scenario.offensiveAssist && pack.forwardChains
+      ? validateOffensiveAssistRotation(scenario, pack, pack.forwardChains)
+      : undefined;
   const payload: WorkerRunPayload = {
     runId,
     elapsedMs: Math.round(elapsedMs * 100) / 100,
@@ -980,6 +1260,11 @@ export function buildWorkerRunPayload(
     ...(result.sharedReactorTier !== undefined ? { sharedReactorTier: result.sharedReactorTier } : {}),
     ...(result.sharedReactorElements ? { sharedReactorElements: result.sharedReactorElements } : {}),
     finalTeamResources: result.finalTeamResources,
+    ...(result.resourceLedger ? { resourceLedger: result.resourceLedger } : {}),
+    ...(contribution ? { contribution } : {}),
+    ...(result.hudSnapshots ? { hudSnapshots: result.hudSnapshots } : {}),
+    ...(modeReport ? { modeReport } : {}),
+    ...(offensiveAssistAudit ? { offensiveAssistAudit } : {}),
     mcSummary,
     ...(mcWorkerCount !== undefined ? { mcWorkerCount } : {}),
     abComparison,
@@ -1059,11 +1344,13 @@ export class LazyShardPackManager {
   private manifest: CombatManifest | null = null;
   private core: CombatCore | null = null;
   private affixIr: AffixIrPack | null = null;
+  private forwardChains: CombatForwardChainsPack | null = null;
   private chars: Record<string, CharacterCombatShard> = {};
   private enemies: Record<string, EnemyCombatShard> = {};
   private loadedPackView: LoadedCombatPack | null = null;
   private readonly inFlightChars = new Map<string, Promise<CharacterCombatShard>>();
   private readonly inFlightEnemies = new Map<string, Promise<EnemyCombatShard>>();
+  private inFlightForwardChains: Promise<CombatForwardChainsPack | null> | null = null;
 
   constructor(fetchJson: <T>(url: string, expectedSha?: string) => Promise<T>) {
     this.fetchJson = fetchJson;
@@ -1134,8 +1421,10 @@ export class LazyShardPackManager {
     this.affixIr = affixIr;
     this.chars = {};
     this.enemies = {};
+    this.forwardChains = null;
     this.inFlightChars.clear();
     this.inFlightEnemies.clear();
+    this.inFlightForwardChains = null;
     this.loadedPackView = {
       manifest: this.manifest,
       core: this.core,
@@ -1230,6 +1519,32 @@ export class LazyShardPackManager {
     };
   }
 
+  async ensureForwardChains(): Promise<CombatForwardChainsPack | null> {
+    if (this.forwardChains) return this.forwardChains;
+    if (!this.urls?.forwardChains || !this.manifest || !this.loadedPackView) return null;
+    if (!this.inFlightForwardChains) {
+      const expectedSha = this.manifest.optionalShards?.forwardChains?.sha256;
+      this.inFlightForwardChains = this.fetchJson<CombatForwardChainsPack>(
+        this.urls.forwardChains,
+        expectedSha,
+      )
+        .then((fc) => {
+          this.forwardChains = fc;
+          this.loadedPackView = {
+            ...this.loadedPackView!,
+            forwardChains: fc,
+          };
+          this.inFlightForwardChains = null;
+          return fc;
+        })
+        .catch(() => {
+          this.inFlightForwardChains = null;
+          return null;
+        });
+    }
+    return this.inFlightForwardChains;
+  }
+
   /**
    * Exports already-fetched pack objects (full base or shard delta) so auxiliary
    * pool workers can be hydrated with zero duplicate HTTP requests (M5b).
@@ -1269,11 +1584,13 @@ export class LazyShardPackManager {
           manifest: this.manifest,
           core: this.core,
           affixIr: this.affixIr,
+          ...(this.forwardChains ? { forwardChains: this.forwardChains } : {}),
           chars,
           enemies,
         }
       : {
           packHash: this.manifest.packHash,
+          ...(this.forwardChains ? { forwardChains: this.forwardChains } : {}),
           chars,
           enemies,
         };
@@ -1339,6 +1656,13 @@ export class LazyShardPackManager {
     }
     for (const [eid, sh] of Object.entries(snapshot.enemies)) {
       this.enemies[eid] = sh;
+    }
+    if (snapshot.forwardChains && this.loadedPackView) {
+      this.forwardChains = snapshot.forwardChains;
+      this.loadedPackView = {
+        ...this.loadedPackView,
+        forwardChains: snapshot.forwardChains,
+      };
     }
 
     return {
@@ -1665,12 +1989,15 @@ export function createCandidateEvalBatchStepper(
       const limit = Math.min(total, cursor + Math.max(1, Math.trunc(maxItems)));
       for (; cursor < limit; cursor++) {
         const sc = scenarios[cursor]!;
+        const needCarry = sc.rotationMode === 'repeatable';
         const r = runSimulation(
           sc,
           pack,
-          sharedOpts ?? { collectTrace: false, skipValidation: false },
+          sharedOpts
+            ? { ...sharedOpts, collectCarryOver: needCarry }
+            : { collectTrace: false, skipValidation: false, collectCarryOver: needCarry },
         );
-        results[cursor] = extractCandidateEvalMetric(sc, r);
+        results[cursor] = extractCandidateEvalMetric(sc, r, pack);
       }
       if (cursor >= total) {
         return {
@@ -1721,6 +2048,7 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
   const detailRing = new EventDetailRingBuffer(deps.ringCapacity ?? 8);
   const cancelledJobs = new Set<number>();
   const cancelledOrder: number[] = [];
+  const jobAbortControllers = new Map<number, AbortController>();
   const yieldSlice =
     deps.scheduleYield ??
     ((fn: () => void) => {
@@ -1728,6 +2056,11 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
     });
 
   const markCancelled = (jobId: number): void => {
+    const ac = jobAbortControllers.get(jobId);
+    if (ac) {
+      ac.abort();
+      jobAbortControllers.delete(jobId);
+    }
     if (!cancelledJobs.has(jobId)) {
       cancelledJobs.add(jobId);
       cancelledOrder.push(jobId);
@@ -1833,6 +2166,45 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
     if (req.type === 'GET_EVENT_DETAIL') {
       const detail = detailRing.getDetail(req.runId, req.eventSeq);
       deps.postMessage({ type: 'EVENT_DETAIL', reqId: req.reqId, detail });
+      return;
+    }
+
+    if (req.type === 'GET_COMMAND_DETAIL') {
+      const detail = detailRing.getCommandDetail(req.runId, req.commandId);
+      deps.postMessage({ type: 'COMMAND_DETAIL', reqId: req.reqId, detail });
+      return;
+    }
+
+    if (req.type === 'PROBE_LEGAL_ACTIONS_AT_MS') {
+      if (!packManager.isInitialized()) {
+        postErr(req.reqId, 'PACK_NOT_INITIALIZED', 'Combat pack has not been loaded yet');
+        return;
+      }
+      const needed = collectScenarioShardIds(req.scenario);
+      packManager
+        .ensureShards(needed.charIds, needed.enemyIds)
+        .then(() => {
+          const cachedPack = packManager.getPack();
+          if (!cachedPack) {
+            throw new Error('Combat pack not available after shard fetch');
+          }
+          const res = runSimulation(req.scenario, cachedPack, {
+            collectTrace: false,
+            probeAtWorldMs: {
+              worldMs: req.worldMs,
+              characterId: req.characterId,
+            },
+          });
+          if (!res.actionProbe) {
+            throw new Error('Failed to capture legal action probe');
+          }
+          deps.postMessage({
+            type: 'LEGAL_ACTIONS_PROBED',
+            reqId: req.reqId,
+            probe: res.actionProbe,
+          });
+        })
+        .catch((err) => postErr(req.reqId, 'ACTION_PROBE_FAILED', err));
       return;
     }
 
@@ -2018,8 +2390,10 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
       const needed = collectScenarioShardIds(req.scenario);
       const validCharIds = needed.charIds.filter((cid) => cid in manifestChars);
       const validEnemyIds = needed.enemyIds.filter((eid) => eid in manifestEnemies);
-      packManager
-        .ensureShards(validCharIds, validEnemyIds)
+      const fcTask = req.scenario.offensiveAssist
+        ? packManager.ensureForwardChains()
+        : Promise.resolve(null);
+      Promise.all([packManager.ensureShards(validCharIds, validEnemyIds), fcTask])
         .then(() => {
           const cachedPack = packManager.getPack();
           if (!cachedPack) {
@@ -2049,15 +2423,17 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
       const needed = collectScenarioShardIds(req.scenario, req.compareScenario);
       const validCharIds = needed.charIds.filter((cid) => cid in manifestChars);
       const validEnemyIds = needed.enemyIds.filter((eid) => eid in manifestEnemies);
-      packManager
-        .ensureShards(validCharIds, validEnemyIds)
+      const fcTask = req.scenario.offensiveAssist
+        ? packManager.ensureForwardChains()
+        : Promise.resolve(null);
+      Promise.all([packManager.ensureShards(validCharIds, validEnemyIds), fcTask])
         .then(() => {
           const cachedPack = packManager.getPack();
           if (!cachedPack) {
             throw new Error('Combat pack not available after shard fetch');
           }
           const t0 = performance.now();
-          const result = runSimulation(req.scenario, cachedPack);
+          const { result, modeReport } = runRotationWithMode(req.scenario, cachedPack);
           detailRing.store(req.runId, result);
 
           let mcSummary: MonteCarloSummary | null = null;
@@ -2079,10 +2455,15 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
           if (result.status === 'ok' && req.compareScenario) {
             const baseRes = runSimulation(req.compareScenario, cachedPack);
             const diff = diffSimulationRuns(baseRes, result);
+            const baselineContribution =
+              baseRes.status === 'ok'
+                ? buildRotationContributionSummary(req.compareScenario, baseRes, cachedPack)
+                : undefined;
             abComparison = {
               label: req.compareLabel ?? 'A/B',
               baselineFingerprint: baseRes.fingerprint,
               baselineMetrics: baseRes.metrics,
+              ...(baselineContribution ? { baselineContribution } : {}),
               deltaPopupDamage: result.metrics.totalPopupDamage - baseRes.metrics.totalPopupDamage,
               deltaDps: result.metrics.dps - baseRes.metrics.dps,
               deltaHitStops: result.metrics.hitStopCount - baseRes.metrics.hitStopCount,
@@ -2100,10 +2481,186 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
             mcSummary,
             abComparison,
             mcWorkerCount,
+            modeReport,
           );
           deps.postMessage({ type: 'RUN_RESULT', reqId: req.reqId, payload }, transferList);
         })
         .catch((err) => postErr(req.reqId, 'SIMULATION_CRASHED', err));
+      return;
+    }
+
+    if (req.type === 'GET_CHAR_MACROS') {
+      if (!packManager.isInitialized()) {
+        postErr(req.reqId, 'PACK_NOT_INITIALIZED', 'Combat pack has not been loaded yet');
+        return;
+      }
+      const neededChars = new Set<string>([req.characterId]);
+      const neededEnemies = new Set<string>(['custom_dummy']);
+      if (req.scenarioForAudit) {
+        const sIds = collectScenarioShardIds(req.scenarioForAudit);
+        for (const c of sIds.charIds) neededChars.add(c);
+        for (const e of sIds.enemyIds) neededEnemies.add(e);
+      }
+      const packBefore = packManager.getPack();
+      const manifestChars = packBefore?.manifest.shards.chars ?? {};
+      const manifestEnemies = packBefore?.manifest.shards.enemies ?? {};
+      const validChars = Array.from(neededChars).filter((c) => c in manifestChars);
+      const validEnemies = Array.from(neededEnemies).filter((e) => e in manifestEnemies);
+      Promise.all([packManager.ensureShards(validChars, validEnemies), packManager.ensureForwardChains()])
+        .then(() => {
+          const cachedPack = packManager.getPack();
+          if (!cachedPack) throw new Error('Combat pack not available');
+          const entries = previewAllCharacterMacros(req.characterId, cachedPack, {
+            loadout: req.loadout,
+            offensiveAssist: req.offensiveAssist,
+          });
+          const offensiveAssistAudit = req.scenarioForAudit
+            ? validateOffensiveAssistRotation(req.scenarioForAudit, cachedPack)
+            : undefined;
+          deps.postMessage({
+            type: 'CHAR_MACROS_RESULT',
+            reqId: req.reqId,
+            characterId: req.characterId,
+            entries,
+            ...(offensiveAssistAudit ? { offensiveAssistAudit } : {}),
+          });
+        })
+        .catch((err) => postErr(req.reqId, 'CHAR_MACROS_FAILED', err));
+      return;
+    }
+
+    if (req.type === 'COMPARE_OFFENSIVE_ASSIST') {
+      if (!packManager.isInitialized()) {
+        postErr(req.reqId, 'PACK_NOT_INITIALIZED', 'Combat pack has not been loaded yet');
+        return;
+      }
+      const packBefore = packManager.getPack();
+      const manifestChars = packBefore?.manifest.shards.chars ?? {};
+      const manifestEnemies = packBefore?.manifest.shards.enemies ?? {};
+      const needed = collectScenarioShardIds(req.scenario);
+      const validChars = needed.charIds.filter((c) => c in manifestChars);
+      const validEnemies = needed.enemyIds.filter((e) => e in manifestEnemies);
+      Promise.all([packManager.ensureShards(validChars, validEnemies), packManager.ensureForwardChains()])
+        .then(() => {
+          const cachedPack = packManager.getPack();
+          if (!cachedPack) throw new Error('Combat pack not available');
+          const comparison = compareManualVsOffensiveAssist(req.scenario, cachedPack);
+          deps.postMessage({
+            type: 'OFFENSIVE_ASSIST_COMPARE_RESULT',
+            reqId: req.reqId,
+            comparison,
+          });
+        })
+        .catch((err) => postErr(req.reqId, 'OFFENSIVE_ASSIST_COMPARE_FAILED', err));
+      return;
+    }
+
+    if (req.type === 'RUN_MACRO_SEARCH') {
+      if (!packManager.isInitialized()) {
+        postErr(req.reqId, 'PACK_NOT_INITIALIZED', 'Combat pack has not been loaded yet');
+        return;
+      }
+      const ac = new AbortController();
+      if (cancelledJobs.has(req.jobId)) {
+        ac.abort();
+      } else {
+        jobAbortControllers.set(req.jobId, ac);
+      }
+      const packBefore = packManager.getPack();
+      const manifestChars = packBefore?.manifest.shards.chars ?? {};
+      const manifestEnemies = packBefore?.manifest.shards.enemies ?? {};
+      const needed = collectScenarioShardIds(req.scenario);
+      const validChars = needed.charIds.filter((c) => c in manifestChars);
+      const validEnemies = Array.from(
+        new Set([...needed.enemyIds, 'custom_dummy']),
+      ).filter((e) => e in manifestEnemies);
+      Promise.all([packManager.ensureShards(validChars, validEnemies), packManager.ensureForwardChains()])
+        .then(async () => {
+          const cachedPack = packManager.getPack();
+          if (!cachedPack) throw new Error('Combat pack not available');
+          const result = await runMacroRotationSearch(req.scenario, cachedPack, {
+            ...req.options,
+            signal: ac.signal,
+            onProgress: (progress) => {
+              deps.postMessage({
+                type: 'MACRO_SEARCH_PROGRESS',
+                reqId: req.reqId,
+                jobId: req.jobId,
+                progress,
+              });
+            },
+          });
+          jobAbortControllers.delete(req.jobId);
+          deps.postMessage({
+            type: 'MACRO_SEARCH_RESULT',
+            reqId: req.reqId,
+            jobId: req.jobId,
+            result,
+          });
+        })
+        .catch((err) => {
+          jobAbortControllers.delete(req.jobId);
+          postErr(req.reqId, 'MACRO_SEARCH_FAILED', err);
+        });
+      return;
+    }
+
+    if (req.type === 'RUN_ROSTER_SOLVER') {
+      if (!packManager.isInitialized()) {
+        postErr(req.reqId, 'PACK_NOT_INITIALIZED', 'Combat pack has not been loaded yet');
+        return;
+      }
+      const ac = new AbortController();
+      if (cancelledJobs.has(req.jobId)) {
+        ac.abort();
+      } else {
+        jobAbortControllers.set(req.jobId, ac);
+      }
+      const packBefore = packManager.getPack();
+      const manifestChars = packBefore?.manifest.shards.chars ?? {};
+      const manifestEnemies = packBefore?.manifest.shards.enemies ?? {};
+      const ownedCharIds = Object.values(req.options.box.characters)
+        .filter((c) => c.owned && c.characterId in manifestChars)
+        .map((c) => c.characterId);
+      const enemyIds = Array.from(
+        new Set([
+          req.options.stageA.enemy.enemyId,
+          ...(req.options.stageB ? [req.options.stageB.enemy.enemyId] : []),
+          'custom_dummy',
+        ]),
+      ).filter((e) => e in manifestEnemies);
+      Promise.all([packManager.ensureShards(ownedCharIds, enemyIds), packManager.ensureForwardChains()])
+        .then(async () => {
+          const cachedPack = packManager.getPack();
+          if (!cachedPack) throw new Error('Combat pack not available');
+          const result = await solveRosterFromBox(
+            {
+              ...req.options,
+              signal: ac.signal,
+              onProgress: (progress) => {
+                deps.postMessage({
+                  type: 'ROSTER_SOLVER_PROGRESS',
+                  reqId: req.reqId,
+                  jobId: req.jobId,
+                  progress,
+                });
+              },
+            },
+            cachedPack,
+          );
+          jobAbortControllers.delete(req.jobId);
+          deps.postMessage({
+            type: 'ROSTER_SOLVER_RESULT',
+            reqId: req.reqId,
+            jobId: req.jobId,
+            result,
+          });
+        })
+        .catch((err) => {
+          jobAbortControllers.delete(req.jobId);
+          postErr(req.reqId, 'ROSTER_SOLVER_FAILED', err);
+        });
+      return;
     }
   };
 

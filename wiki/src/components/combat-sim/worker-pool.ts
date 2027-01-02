@@ -22,6 +22,7 @@ import {
   partitionMonteCarloJobs,
   resolveBrowserPoolConcurrency,
   verifyCandidatesWithMonteCarlo,
+  type ActionProbeResult,
   type BeamSearchOptions,
   type BeamSearchProgress,
   type BeamSearchResult,
@@ -30,14 +31,24 @@ import {
   type CombatPackSnapshot,
   type CombatScenario,
   type CombatShardUrlMap,
+  type ComboMacroDef,
+  type ComboMacroPreviewMetrics,
+  type CommandDetailPayload,
   type CompactionOptions,
   type EvaluatedRotationCandidate,
   type EventDetailPayload,
   type ExtractPaletteOptions,
+  type MacroSearchOptions,
+  type MacroSearchResult,
   type MonteCarloChunkResult,
   type MonteCarloSummary,
+  type OffensiveAssistAuditReport,
+  type OffensiveAssistComparison,
   type OptimizerSkillMetadata,
   type PoolConcurrencyEnv,
+  type RosterLoadout,
+  type RosterSolverOptions,
+  type RosterSolverResult,
   type RotationCompactionResult,
   type ValidationReport,
   type WorkerRequest,
@@ -124,7 +135,10 @@ export interface CombatWorkerPoolOptions {
   readonly onStatusChange?: (status: PoolStatusSnapshot) => void;
 }
 
-type ProgressMsg = Extract<WorkerResponse, { readonly type: 'JOB_PROGRESS' }>;
+type ProgressMsg = Extract<
+  WorkerResponse,
+  { readonly type: 'JOB_PROGRESS' | 'MACRO_SEARCH_PROGRESS' | 'ROSTER_SOLVER_PROGRESS' }
+>;
 
 interface PendingSlotRequest {
   readonly resolve: (res: WorkerResponse) => void;
@@ -235,7 +249,11 @@ export class CombatWorkerPoolClient {
       if (!msg || typeof msg !== 'object') return;
       const entry = slot.pending.get(msg.reqId);
       if (!entry) return;
-      if (msg.type === 'JOB_PROGRESS') {
+      if (
+        msg.type === 'JOB_PROGRESS' ||
+        msg.type === 'MACRO_SEARCH_PROGRESS' ||
+        msg.type === 'ROSTER_SOLVER_PROGRESS'
+      ) {
         entry.onProgress?.(msg);
         return;
       }
@@ -668,7 +686,7 @@ export class CombatWorkerPoolClient {
             },
             [seedsCopy.buffer as ArrayBuffer],
             (prog) => {
-              if (jobRecord.cancelled || auxFailedEarly) return;
+              if (prog.type !== 'JOB_PROGRESS' || jobRecord.cancelled || auxFailedEarly) return;
               completedByChunk[job.chunkIndex] = prog.completed;
               let doneSum = 0;
               for (let k = 0; k < completedByChunk.length; k++) doneSum += completedByChunk[k]!;
@@ -764,6 +782,7 @@ export class CombatWorkerPoolClient {
               retryJobId,
               options?.progressStep,
               (prog) => {
+                if (prog.type !== 'JOB_PROGRESS') return;
                 if (jobRecord.cancelled || retryRec.cancelled) {
                   this.fireCancelToSlot(this.primary, retryJobId);
                   return;
@@ -954,7 +973,7 @@ export class CombatWorkerPoolClient {
               },
               undefined,
               (prog) => {
-                if (jobRecord.cancelled || auxFailedEarly) return;
+                if (prog.type !== 'JOB_PROGRESS' || jobRecord.cancelled || auxFailedEarly) return;
                 completedBySlice[slice.chunkIndex] = prog.completed;
                 let doneSum = 0;
                 for (let k = 0; k < completedBySlice.length; k++) doneSum += completedBySlice[k]!;
@@ -1202,6 +1221,42 @@ export class CombatWorkerPoolClient {
     return res.detail;
   }
 
+  async getCommandDetail(runId: number, commandId: string): Promise<CommandDetailPayload | null> {
+    const reqId = this.nextReqId++;
+    const res = await this.sendToSlot(this.primary, {
+      type: 'GET_COMMAND_DETAIL',
+      reqId,
+      runId,
+      commandId,
+    });
+    if (res.type !== 'COMMAND_DETAIL') {
+      throw new Error(`Unexpected response to GET_COMMAND_DETAIL: ${res.type}`);
+    }
+    return res.detail;
+  }
+
+  async probeLegalActionsAtMs(
+    scenario: CombatScenario,
+    worldMs: number,
+    characterId: string,
+  ): Promise<ActionProbeResult> {
+    const reqId = this.nextReqId++;
+    const res = await this.sendToSlot(this.primary, {
+      type: 'PROBE_LEGAL_ACTIONS_AT_MS',
+      reqId,
+      scenario,
+      worldMs,
+      characterId,
+    });
+    const used = collectScenarioShardIds(scenario);
+    for (const cid of used.charIds) this.primaryLoadedChars.add(cid);
+    for (const eid of used.enemyIds) this.primaryLoadedEnemies.add(eid);
+    if (res.type !== 'LEGAL_ACTIONS_PROBED') {
+      throw new Error(`Unexpected response to PROBE_LEGAL_ACTIONS_AT_MS: ${res.type}`);
+    }
+    return res.probe;
+  }
+
   /**
    * Executes Phase 1 legal cancel-frame compaction asynchronously on Primary Worker.
    */
@@ -1394,6 +1449,124 @@ export class CombatWorkerPoolClient {
       );
     } finally {
       options?.signal?.removeEventListener('abort', onAbort);
+    }
+  }
+
+  async getCharacterMacros(
+    characterId: string,
+    opts?: {
+      readonly loadout?: RosterLoadout;
+      readonly offensiveAssist?: boolean;
+      readonly scenarioForAudit?: CombatScenario;
+    },
+  ): Promise<{
+    readonly entries: readonly { readonly macro: ComboMacroDef; readonly preview: ComboMacroPreviewMetrics }[];
+    readonly offensiveAssistAudit?: OffensiveAssistAuditReport;
+  }> {
+    const reqId = this.nextReqId++;
+    const res = await this.sendToSlot(this.primary, {
+      type: 'GET_CHAR_MACROS',
+      reqId,
+      characterId,
+      loadout: opts?.loadout,
+      offensiveAssist: opts?.offensiveAssist,
+      scenarioForAudit: opts?.scenarioForAudit,
+    });
+    if (res.type !== 'CHAR_MACROS_RESULT') {
+      throw new Error(`Unexpected response to GET_CHAR_MACROS: ${res.type}`);
+    }
+    return {
+      entries: res.entries,
+      offensiveAssistAudit: res.offensiveAssistAudit,
+    };
+  }
+
+  async compareOffensiveAssist(scenario: CombatScenario): Promise<OffensiveAssistComparison> {
+    const reqId = this.nextReqId++;
+    const res = await this.sendToSlot(this.primary, {
+      type: 'COMPARE_OFFENSIVE_ASSIST',
+      reqId,
+      scenario,
+    });
+    if (res.type !== 'OFFENSIVE_ASSIST_COMPARE_RESULT') {
+      throw new Error(`Unexpected response to COMPARE_OFFENSIVE_ASSIST: ${res.type}`);
+    }
+    return res.comparison;
+  }
+
+  async runMacroSearch(
+    scenario: CombatScenario,
+    options?: Omit<MacroSearchOptions, 'forwardChains'>,
+  ): Promise<MacroSearchResult> {
+    const jobId = this.nextJobId++;
+    const reqId = this.nextReqId++;
+    this.activeJobs.set(jobId, { slots: new Set([this.primary]), cancelled: false });
+    const onAbort = (): void => {
+      this.cancelJob(jobId);
+    };
+    options?.signal?.addEventListener('abort', onAbort, { once: true });
+    const { signal: _sig, onProgress, ...workerOpts } = options ?? {};
+    try {
+      const res = await this.sendToSlot(
+        this.primary,
+        {
+          type: 'RUN_MACRO_SEARCH',
+          reqId,
+          jobId,
+          scenario,
+          options: workerOpts,
+        },
+        undefined,
+        (msg) => {
+          if (msg.type === 'MACRO_SEARCH_PROGRESS') {
+            onProgress?.(msg.progress);
+          }
+        },
+      );
+      if (res.type !== 'MACRO_SEARCH_RESULT') {
+        throw new Error(`Unexpected response to RUN_MACRO_SEARCH: ${res.type}`);
+      }
+      return res.result;
+    } finally {
+      this.activeJobs.delete(jobId);
+      options?.signal?.removeEventListener('abort', onAbort);
+    }
+  }
+
+  async runRosterSolver(
+    options: Omit<RosterSolverOptions, 'forwardChains'>,
+  ): Promise<RosterSolverResult> {
+    const jobId = this.nextJobId++;
+    const reqId = this.nextReqId++;
+    this.activeJobs.set(jobId, { slots: new Set([this.primary]), cancelled: false });
+    const onAbort = (): void => {
+      this.cancelJob(jobId);
+    };
+    options.signal?.addEventListener('abort', onAbort, { once: true });
+    const { signal: _sig, onProgress, ...workerOpts } = options;
+    try {
+      const res = await this.sendToSlot(
+        this.primary,
+        {
+          type: 'RUN_ROSTER_SOLVER',
+          reqId,
+          jobId,
+          options: workerOpts,
+        },
+        undefined,
+        (msg) => {
+          if (msg.type === 'ROSTER_SOLVER_PROGRESS') {
+            onProgress?.(msg.progress);
+          }
+        },
+      );
+      if (res.type !== 'ROSTER_SOLVER_RESULT') {
+        throw new Error(`Unexpected response to RUN_ROSTER_SOLVER: ${res.type}`);
+      }
+      return res.result;
+    } finally {
+      this.activeJobs.delete(jobId);
+      options.signal?.removeEventListener('abort', onAbort);
     }
   }
 

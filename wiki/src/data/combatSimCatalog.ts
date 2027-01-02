@@ -14,6 +14,8 @@ import type {
   CharacterCombatShard,
   CombatCore,
   CombatManifest,
+  CombatStagesPack,
+  CoreReactorWorldLevelCap,
   EnemyCombatShard,
 } from '../combat/contracts.ts';
 import type { FidelityTier } from '../combat/customizers.ts';
@@ -51,6 +53,9 @@ export interface SimMotiveOption {
   readonly motiveId: number;
   readonly rarity: number;
   readonly names: LocaleNameMap;
+  readonly icon?: string | null;
+  readonly surface?: string | null;
+  readonly identityId?: number | null;
   readonly maxBreakLevel: number;
   readonly maxRefineLevel: number;
   readonly baseAtk: number;
@@ -91,16 +96,53 @@ export interface SimConstellationTierOption {
   readonly affixIds: readonly string[];
 }
 
+export interface SimElementDef {
+  readonly id: number;
+  readonly key: string;
+  readonly names: LocaleNameMap;
+  readonly icon: string | null;
+  readonly colorIcon: string | null;
+  readonly color: string | null;
+}
+
+export interface SimIdentityDef {
+  readonly id: number;
+  readonly names: LocaleNameMap;
+  readonly icon: string | null;
+  readonly whiteIcon: string | null;
+}
+
+export interface SimPersonaBadgePair {
+  readonly normal: string | null;
+  readonly selected: string | null;
+}
+
+export type SimResourceDisplayMode = 'bar' | 'pips' | 'timer';
+
+export interface SimCharacterResourceMeta {
+  readonly id: string;
+  readonly names: LocaleNameMap;
+  readonly displayMode: SimResourceDisplayMode;
+  readonly displayMax?: number;
+  readonly unit?: string;
+  readonly thresholds?: readonly number[];
+  readonly isInternal?: boolean;
+}
+
 export interface SimCharacterCatalogEntry {
   readonly characterId: string;
   readonly names: LocaleNameMap;
   readonly avatar: string | null;
+  readonly hudBust?: string | null;
+  readonly portrait?: string | null;
   readonly elementId: number | null;
+  readonly identityId?: number | null;
   readonly rarity: number | null;
   readonly permanentLiquidMax: number;
   readonly ultimateCostLiquid: number;
   readonly fidelity: FidelityTier;
   readonly whitelisted: boolean;
+  readonly skillIcons?: Readonly<Record<number, string | null>>;
   readonly skills: readonly SimSkillOption[];
   readonly motives: readonly SimMotiveOption[];
   readonly passiveSkillName?: LocaleNameMap | null;
@@ -114,6 +156,7 @@ export interface SimCharacterCatalogEntry {
 export interface SimEnemyCatalogEntry {
   readonly elementResistancesBp?: Readonly<Record<string, number>>;
   readonly enemyId: string;
+  readonly icon?: string | null;
   readonly isCustomDummy: boolean;
   readonly monsterType: string;
   readonly isBoss: boolean;
@@ -161,11 +204,59 @@ export interface SimReactorSynergyOption {
   readonly catalystIds: readonly number[];
 }
 
+export interface SimReactorGemTypeDef {
+  readonly id: number;
+  readonly key: string;
+  readonly color: string | null;
+  readonly icon: string | null;
+  readonly names: LocaleNameMap;
+}
+
 export interface SimReactorCatalog {
   readonly maxPerCharacter: number;
   readonly slotCosts: readonly number[];
+  readonly maxTeamPower: number;
+  readonly worldLevelCaps: readonly CoreReactorWorldLevelCap[];
+  readonly prerequisites: Readonly<Record<string, number>>;
+  readonly gemTypes?: readonly SimReactorGemTypeDef[];
   readonly synergyGroups: readonly SimReactorSynergyOption[];
   readonly catalysts: readonly SimReactorCatalystOption[];
+}
+
+export interface SimRoomAffixOption {
+  readonly affixId: string;
+  readonly labelZh: string;
+  readonly labelEn: string;
+  readonly descZh: string;
+  readonly descEn: string;
+}
+
+export interface SimStagePresetOption {
+  readonly id: string;
+  readonly category: 'featured' | 'benchmark' | 'brainstorm' | 'long_term';
+  readonly featured: boolean;
+  readonly names: LocaleNameMap;
+  readonly abyssId?: number;
+  readonly roomId?: number;
+  readonly layerIndex?: number;
+  readonly half?: number;
+  readonly primaryEnemyId: string;
+  readonly sourceArchetypeId: string;
+  readonly hasEnemyMoveShard: boolean;
+  readonly targetCount: number;
+  readonly level: number;
+  readonly maxHp: number;
+  readonly atk: number;
+  readonly defense: number;
+  readonly elementRes: number;
+  readonly resonanceRes: number;
+  readonly abnormalThreshold: number;
+  readonly maxStun: number;
+  readonly stunTimeMs: number;
+  readonly staticWeakenDurationMs: number;
+  readonly envTeamAtkPctBp: number;
+  readonly initialFullUlt: boolean;
+  readonly roomAffixId?: string;
 }
 
 export interface SimEquipSuitOption {
@@ -245,12 +336,14 @@ export interface SimEquipAttrLabel {
   readonly zh: string;
   readonly en: string;
   readonly isFlat: boolean;
+  readonly icon?: string | null;
 }
 
 export interface SimEquipmentCatalog {
   readonly slots: Readonly<Record<number, LocaleNameMap>>;
   readonly suits: readonly SimEquipSuitOption[];
   readonly mainGroups: readonly SimMainEquipGroupOption[];
+  readonly subIconsByKey?: Readonly<Record<string, string | null>>;
   readonly enchants: readonly SimEnchantOption[];
   readonly autoWear: Readonly<
     Record<string, { readonly suitIds: readonly number[]; readonly mainIds: readonly number[] }>
@@ -274,10 +367,16 @@ export interface CombatSimEntityCatalog {
   readonly packHash: string;
   readonly schemaVersion: string;
   readonly gameBuild: string;
+  readonly elements?: readonly SimElementDef[];
+  readonly identities?: readonly SimIdentityDef[];
+  readonly personaBadges?: Readonly<Record<string, SimPersonaBadgePair>>;
+  readonly characterResources?: Readonly<Record<string, readonly SimCharacterResourceMeta[]>>;
   readonly characters: readonly SimCharacterCatalogEntry[];
   readonly enemies: readonly SimEnemyCatalogEntry[];
   readonly equipment: SimEquipmentCatalog;
   readonly reactor: SimReactorCatalog;
+  readonly stages?: readonly SimStagePresetOption[];
+  readonly roomAffixes?: readonly SimRoomAffixOption[];
   readonly buffLabels?: Readonly<Record<string, SimBuffLabel>>;
 }
 
@@ -833,12 +932,146 @@ function labelForActionSlug(
   return fmt(`${cls.zh} · ${cleanEn}`, `${cls.en} · ${cleanEn}`);
 }
 
+const ELEMENT_KEY_BY_ID: Readonly<Record<number, string>> = {
+  1: 'Fire',
+  2: 'Ice',
+  3: 'Thunder',
+  4: 'Gravity',
+  5: 'Radiation',
+  6: 'Silver',
+  7: 'BlackIron',
+};
+
+const ELEMENT_ATTR_TO_ID: Readonly<Record<string, number>> = {
+  ATK_FireDamage_Add_Rate: 1,
+  ATK_IceDamage_Add_Rate: 2,
+  ATK_ThunderDamage_Add_Rate: 3,
+  ATK_GravityDamage_Add_Rate: 4,
+  ATK_RadiationDamage_Add_Rate: 5,
+  ATK_SilverDamage_Add_Rate: 6,
+  ATK_BlackIronDamage_Add_Rate: 7,
+};
+
+function buildCharacterResourceCatalog(): Readonly<Record<string, readonly SimCharacterResourceMeta[]>> {
+  const mk = (
+    id: string,
+    zh: string,
+    en: string,
+    displayMode: SimResourceDisplayMode,
+    displayMax?: number,
+    extra?: { readonly unit?: string; readonly thresholds?: readonly number[]; readonly isInternal?: boolean },
+  ): SimCharacterResourceMeta => ({
+    id,
+    names: toLocaleMap({ zh, zhtw: zh, en }, zh),
+    displayMode,
+    ...(displayMax !== undefined ? { displayMax } : {}),
+    ...(extra?.unit ? { unit: extra.unit } : {}),
+    ...(extra?.thresholds ? { thresholds: extra.thresholds } : {}),
+    ...(extra?.isInternal ? { isInternal: true } : {}),
+  });
+
+  return {
+    '1001': [
+      mk('ammo', '子弹', 'Ammunition', 'pips', 6),
+      mk('gravity_overdrive', '重力势能', 'Gravity Overdrive', 'bar', 100),
+    ],
+    '1002': [
+      mk('ammo', '子弹', 'Ammunition', 'pips', 6),
+      mk('gravity_overdrive', '重力势能', 'Gravity Overdrive', 'bar', 100),
+    ],
+    '1003': [
+      mk('special_serum', '特制针剂', 'Special Serum', 'bar', 18),
+      mk('depot_window', '针剂状态仓', 'Serum Window', 'bar', 10, { isInternal: true }),
+    ],
+    '1004': [
+      mk('special_ammo', '专属弹药', 'Special Ammo', 'pips', 6),
+      mk('reserve_ammo', '备用弹药', 'Reserve Ammo', 'pips', 6),
+      mk('flame_fuel', '烈焰余量', 'Flame Fuel', 'bar', 4),
+    ],
+    '1005': [
+      mk('first_hand_intel', '一手情报', 'First-Hand Intel', 'bar', 60),
+      mk('camera_batteries', '相机电池', 'Camera Batteries', 'pips', 3),
+      mk('derive_energy', '派生计数', 'Derived Counter', 'bar', 10, { isInternal: true }),
+    ],
+    '1006': [
+      mk('street_smarts', '街头经验', 'Street Smarts', 'bar', 60),
+      mk('combat_instinct', '战斗本能', 'Combat Instinct', 'pips', 2),
+    ],
+    '1007': [
+      mk('champagne_bubbles', '香槟泡沫', 'Champagne Bubbles', 'pips', 6),
+    ],
+    '1008': [
+      mk('funds', '资金', 'Funds', 'bar', 80, { thresholds: [40] }),
+      mk('liquid_assets', '流动资产', 'Liquid Assets', 'pips', 6),
+    ],
+    '1009': [
+      mk('pressure', '压力值', 'Pressure', 'bar', 90),
+      mk('max_current', '气泵电量', 'Maximum Current', 'bar', 60),
+    ],
+    '1010': [
+      mk('short_darts', '短镖', 'Short Darts', 'pips', 6),
+    ],
+    '1011': [
+      mk('chainsaw_speed', '链锯转速', 'Chainsaw Speed', 'bar', 120, { thresholds: [40, 80] }),
+    ],
+    '1013': [
+      mk('single_delivery', '单点送递', 'Single Delivery', 'pips', 6),
+      mk('multi_delivery', '多线送递', 'Multi-Line Delivery', 'pips', 2),
+      mk('joint_delivery', '联合送递', 'Joint Delivery', 'pips', 1),
+    ],
+    '1014': [
+      mk('languor', '慵懒感', 'Languor', 'bar', 120),
+      mk('snooze', '小憩时间', 'Snooze', 'bar', 120),
+    ],
+    '1016': [
+      mk('working_hypothesis', '理论构想', 'Working Hypothesis', 'bar', 300),
+      mk('intellectual_zeal', '学术热忱', 'Intellectual Zeal', 'bar', 300),
+      mk('research_findings', '研究结论', 'Research Findings', 'bar', 300),
+    ],
+    '1501': [
+      mk('vengeful_flame', '复仇之火', 'Vengeful Flame', 'bar', 80),
+      mk('overheat', '热能', 'Overheat', 'bar', 120, { thresholds: [60] }),
+      mk('blazing_ash', '烈焰灰烟', 'Blazing Ash', 'bar', 102),
+      mk('quenched_timer', '淬火状态', 'Quenched', 'timer', 12, { unit: 's' }),
+      mk('flare_pause_lock', '停表锁', 'Timer Lock', 'bar', 1, { isInternal: true }),
+    ],
+    '1502': [
+      mk('frostshield', '霜盾耐久', 'Frostshield', 'bar'),
+      mk('muscle_memory', '肌肉记忆', 'Muscle Memory', 'bar', 100),
+      mk('stalwart_fury', '守护之力', 'Stalwart Fury', 'bar', 100),
+    ],
+    '1503': [
+      mk('rage', '怒意', 'Rage', 'bar', 120, { thresholds: [60] }),
+      mk('volt_charge', '电能', 'Volt Charge', 'pips', 1),
+    ],
+    '1504': [
+      mk('rose_petals', '玫瑰花瓣', 'Rose Petals', 'pips', 6),
+      mk('bright_rhythm', '明快节律', 'Bright Rhythm', 'timer', 10, { unit: 's' }),
+    ],
+    '1505': [
+      mk('sweetness', '糖分', 'Sweetness', 'bar', 100),
+      mk('fluffiness', '蓬松度', 'Fluffiness', 'bar', 100),
+      mk('qte_dial', '转盘计数', 'QTE Dial', 'bar', 100, { isInternal: true }),
+    ],
+    '1507': [
+      mk('thoughts', '思绪', 'Thoughts', 'bar', 150),
+      mk('torment', '苦痛', 'Torment', 'pips', 10),
+    ],
+    '1509': [
+      mk('triple_steel_shot', '三发钢弹', 'Triple Steel Shot', 'pips', 3),
+      mk('piercing_gaze', '弱点击破', 'Piercing Gaze', 'bar', 20, { thresholds: [12] }),
+    ],
+  };
+}
+
 interface RawWikiChar {
   id: number;
   names?: Partial<Record<Locale, string>>;
-  avatar?: string | null;
+  identity_id?: number | null;
+  icons?: Readonly<Record<string, string | null>> | null;
   skills?: {
     skill_type?: number;
+    icon?: string | null;
     name?: Partial<Record<Locale, string>>;
     type_names?: Partial<Record<Locale, string>>;
     brief_intro?: Partial<Record<Locale, string>>;
@@ -851,10 +1084,28 @@ interface RawWikiChar {
   }[];
 }
 
+interface RawWikiElement {
+  id: number;
+  names?: Partial<Record<Locale, string>>;
+  icon?: string | null;
+  element_icon_color?: string | null;
+  color?: string | null;
+}
+
+interface RawWikiIdentity {
+  id: number;
+  names?: Partial<Record<Locale, string>>;
+  icon?: string | null;
+  white_icon?: string | null;
+}
+
 interface RawWikiMotive {
   ID: number;
   Rare: number;
+  Identity?: number;
   Name?: Partial<Record<Locale, string>>;
+  IconPath?: string | null;
+  SurfacePath?: string | null;
   MaxBreakLevel?: number;
   MaxRefineLevel?: number;
   AllowedRefineLevels?: readonly number[];
@@ -869,6 +1120,7 @@ interface RawWikiMotive {
 interface RawWikiEnemy {
   id: number;
   names?: Partial<Record<Locale, string>>;
+  icon?: string | null;
 }
 
 function resolveWikiOutputDir(): string {
@@ -898,7 +1150,12 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
 
   const rawChars = JSON.parse(
     readFileSync(path.join(wikiOutDir, 'characters.json'), 'utf-8'),
-  ) as { characters?: RawWikiChar[] };
+  ) as {
+    characters?: RawWikiChar[];
+    elements?: RawWikiElement[];
+    identities?: RawWikiIdentity[];
+    persona_badges?: Readonly<Record<string, { normal?: string | null; selected?: string | null }>>;
+  };
   const rawMotives = JSON.parse(
     readFileSync(path.join(wikiOutDir, 'motives.json'), 'utf-8'),
   ) as { motives?: RawWikiMotive[] };
@@ -909,6 +1166,13 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
   const rawReactor = existsSync(rawReactorPath)
     ? (JSON.parse(readFileSync(rawReactorPath, 'utf-8')) as {
         config?: { max_per_character?: number; slot_costs?: number[] };
+        gem_types?: {
+          id: number;
+          key: string;
+          color?: string | null;
+          icon?: string | null;
+          names?: Partial<Record<Locale, string>>;
+        }[];
         synergy_groups?: {
           key: string;
           names?: Partial<Record<Locale, string>>;
@@ -937,6 +1201,11 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
       SuitID: number;
       Name?: Partial<Record<Locale, string>>;
       Description?: Partial<Record<Locale, string>>;
+      Icon?: string | null;
+    }[];
+    SubEquipment?: {
+      SuitID: number;
+      Slot: number;
       Icon?: string | null;
     }[];
     MainEquipment?: {
@@ -973,11 +1242,41 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
           string,
           {
             format?: string;
+            icon?: string | null;
             names?: Partial<Record<Locale, string>>;
           }
         >;
       })
     : {};
+
+  const elementsList: SimElementDef[] = (rawChars.elements ?? [])
+    .map((el) => ({
+      id: el.id,
+      key: ELEMENT_KEY_BY_ID[el.id] ?? `Element${el.id}`,
+      names: toLocaleMap(el.names, ELEMENT_KEY_BY_ID[el.id] ?? `Element #${el.id}`),
+      icon: toWebpIcon(el.icon),
+      colorIcon: toWebpIcon(el.element_icon_color),
+      color: el.color ?? null,
+    }))
+    .sort((a, b) => a.id - b.id);
+  const elementColorIconById = new Map(elementsList.map((e) => [e.id, e.colorIcon]));
+
+  const identitiesList: SimIdentityDef[] = (rawChars.identities ?? [])
+    .map((idDef) => ({
+      id: idDef.id,
+      names: toLocaleMap(idDef.names, `Identity #${idDef.id}`),
+      icon: toWebpIcon(idDef.icon),
+      whiteIcon: toWebpIcon(idDef.white_icon),
+    }))
+    .sort((a, b) => a.id - b.id);
+
+  const personaBadges: Record<string, SimPersonaBadgePair> = {};
+  for (const [tierKey, pair] of Object.entries(rawChars.persona_badges ?? {})) {
+    personaBadges[tierKey] = {
+      normal: toWebpIcon(pair?.normal),
+      selected: toWebpIcon(pair?.selected),
+    };
+  }
   const FALLBACK_ATTR_LABELS: Readonly<Record<string, SimEquipAttrLabel>> = {
     ATK_IgnoreTargetDefence: { zh: '无视防御', en: 'Ignore DEF', isFlat: false },
     ATK_NonBreakDamage: { zh: '破势伤害', en: 'Non-Break DMG', isFlat: false },
@@ -1014,13 +1313,33 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
   for (const [k, r] of Object.entries(rawAttrRules.rules ?? {})) {
     const zh = r.names?.zh?.trim();
     const en = r.names?.en?.trim() || zh;
+    const elemIdForAttr = ELEMENT_ATTR_TO_ID[k];
+    const resolvedIcon =
+      (elemIdForAttr !== undefined ? elementColorIconById.get(elemIdForAttr) : undefined) ??
+      toWebpIcon(r.icon);
     if (zh && en) {
       attrLabels[k] = {
         zh,
         en,
         isFlat: r.format === 'flat' || /_(Add|ADD|Value)$/.test(k) || k === 'ATK_Pursue_BreakDEF',
+        ...(resolvedIcon ? { icon: resolvedIcon } : {}),
       };
+    } else if (attrLabels[k] && resolvedIcon) {
+      attrLabels[k] = { ...attrLabels[k]!, icon: resolvedIcon };
     }
+  }
+  // Ensure common fallback alias keys inherit icons from their canonical counterparts
+  if (attrLabels.ATK?.icon && !attrLabels.ATK_ADD?.icon) {
+    attrLabels.ATK_ADD = { ...attrLabels.ATK_ADD!, icon: attrLabels.ATK.icon };
+  }
+  if (attrLabels.ATK?.icon && !attrLabels.ATK_Multi_Temp?.icon) {
+    attrLabels.ATK_Multi_Temp = { ...attrLabels.ATK_Multi_Temp!, icon: attrLabels.ATK.icon };
+  }
+  if (attrLabels.ATK_CriticalDamage?.icon && !attrLabels.ATK_CriticalDamage_Add?.icon) {
+    attrLabels.ATK_CriticalDamage_Add = {
+      ...attrLabels.ATK_CriticalDamage_Add!,
+      icon: attrLabels.ATK_CriticalDamage.icon,
+    };
   }
   const resolveAttrLabel = (attrType: string): SimEquipAttrLabel => {
     const exact = attrLabels[attrType];
@@ -1113,6 +1432,9 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
         motiveId: m.ID,
         rarity: m.Rare,
         names: toLocaleMap(m.Name, `Motive #${m.ID}`),
+        icon: toWebpIcon(m.IconPath),
+        surface: toWebpIcon(m.SurfacePath),
+        ...(typeof m.Identity === 'number' ? { identityId: m.Identity } : {}),
         maxBreakLevel,
         maxRefineLevel,
         baseAtk: coreM?.baseAtk ?? m.BaseStats?.ATK ?? 0,
@@ -1211,16 +1533,29 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
       },
     );
 
+    const skillIcons: Record<number, string | null> = {};
+    for (const sk of wikiChar?.skills ?? []) {
+      if (typeof sk.skill_type === 'number' && sk.icon) {
+        skillIcons[sk.skill_type] = toWebpIcon(sk.icon);
+      }
+    }
+
     charEntries.push({
       characterId: cid,
       names: toLocaleMap(wikiChar?.names, `Character #${cid}`),
-      avatar: toWebpIcon(wikiChar?.avatar),
+      avatar: toWebpIcon(
+        wikiChar?.icons?.head ?? wikiChar?.icons?.team_head ?? wikiChar?.icons?.card ?? null,
+      ),
+      hudBust: toWebpIcon(wikiChar?.icons?.team_head ?? wikiChar?.icons?.head ?? null),
+      portrait: toWebpIcon(wikiChar?.icons?.portrait ?? wikiChar?.icons?.card ?? null),
       elementId: shard.elementId,
+      identityId: wikiChar?.identity_id ?? null,
       rarity: shard.rarity,
       permanentLiquidMax: shard.permanentLiquidMax,
       ultimateCostLiquid: shard.ultimateCostLiquid ?? shard.permanentLiquidMax,
       fidelity,
       whitelisted,
+      ...(Object.keys(skillIcons).length > 0 ? { skillIcons } : {}),
       skills,
       motives: annotatedMotives,
       passiveSkillName,
@@ -1245,6 +1580,7 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
     );
     enemyEntries.push({
       enemyId: eid,
+      icon: isCustomDummy ? null : toWebpIcon(wikiEnemy?.icon),
       isCustomDummy,
       monsterType: shard.monsterType ?? (isCustomDummy ? 'Dummy' : 'Normal'),
       isBoss: Boolean(shard.isBoss),
@@ -1351,12 +1687,147 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
       catalystIds: sg.catalyst_ids,
     }),
   );
+  const reactorGemTypes: SimReactorGemTypeDef[] = (rawReactor.gem_types ?? [])
+    .map((gt) => ({
+      id: gt.id,
+      key: gt.key,
+      color: gt.color ?? null,
+      icon: toWebpIcon(gt.icon),
+      names: toLocaleMap(gt.names, gt.key),
+    }))
+    .sort((a, b) => a.id - b.id);
   const reactorCatalog: SimReactorCatalog = {
-    maxPerCharacter: rawReactor.config?.max_per_character ?? 3,
-    slotCosts: rawReactor.config?.slot_costs ?? [3, 6, 9],
+    maxPerCharacter: corePack.reactor?.maxPerCharacter ?? rawReactor.config?.max_per_character ?? 3,
+    slotCosts: corePack.reactor?.slotCosts ?? rawReactor.config?.slot_costs ?? [1, 2, 4],
+    maxTeamPower: corePack.reactor?.maxTeamPower ?? 14,
+    worldLevelCaps: corePack.reactor?.worldLevelCaps ?? [
+      { worldLevel: 1, maxPower: 1 },
+      { worldLevel: 2, maxPower: 3 },
+      { worldLevel: 3, maxPower: 7 },
+      { worldLevel: 4, maxPower: 14 },
+      { worldLevel: 5, maxPower: 14 },
+      { worldLevel: 6, maxPower: 14 },
+      { worldLevel: 7, maxPower: 14 },
+    ],
+    prerequisites: corePack.reactor?.prerequisites ?? {},
+    ...(reactorGemTypes.length > 0 ? { gemTypes: reactorGemTypes } : {}),
     synergyGroups: reactorSynergies,
     catalysts: reactorCatalysts,
   };
+
+  // Build 12-locale practical endgame Stage Presets & Room Affix catalog (Phase A2)
+  const stagesPath = path.join(combatDir, 'stages.json');
+  const rawStagesPack = existsSync(stagesPath)
+    ? (JSON.parse(readFileSync(stagesPath, 'utf-8')) as CombatStagesPack)
+    : null;
+  const abyssPath = path.join(wikiOutDir, 'abyss_wiki_data.json');
+  const rawAbyss = existsSync(abyssPath)
+    ? (JSON.parse(readFileSync(abyssPath, 'utf-8')) as {
+        Tabs?: {
+          Abysses?: {
+            ID?: number;
+            Name?: Partial<Record<Locale, string>>;
+          }[];
+        }[];
+      })
+    : null;
+  const abyssNamesById = new Map<number, Partial<Record<Locale, string>>>();
+  for (const tab of rawAbyss?.Tabs ?? []) {
+    for (const ab of tab.Abysses ?? []) {
+      if (typeof ab.ID === 'number' && ab.Name) {
+        abyssNamesById.set(ab.ID, ab.Name);
+      }
+    }
+  }
+  const FEATURED_STAGE_NAMES: Readonly<Record<string, Partial<Record<Locale, string>>>> = {
+    hypothetical_exp_max_neutral: {
+      zh: '假想实验最高层 · 无环境增益（Lv.110）',
+      en: 'Thought Experiment Max · Neutral (Lv.110)',
+    },
+    hypothetical_exp_max_buff: {
+      zh: '假想实验最高层 · +20% 攻击（Lv.110）',
+      en: 'Thought Experiment Max · +20% ATK (Lv.110)',
+    },
+    standard_boss_80: {
+      zh: '标准 Lv.80 首领木桩（DEF 1000）',
+      en: 'Standard Lv.80 Boss Target (DEF 1000)',
+    },
+  };
+  const enemyNameById = new Map((rawEnemies.enemies ?? []).map((e) => [e.id, e.names]));
+  const stagePresets: SimStagePresetOption[] = (rawStagesPack?.stages ?? []).map((st) => {
+    let names: LocaleNameMap;
+    const presetOverride = FEATURED_STAGE_NAMES[st.id];
+    if (presetOverride) {
+      names = toLocaleMap(presetOverride, st.id);
+    } else {
+      const abRaw = st.abyssId !== undefined ? abyssNamesById.get(st.abyssId) : undefined;
+      const enemyRaw = enemyNameById.get(Number(st.sourceArchetypeId));
+      const built = {} as Record<Locale, string>;
+      for (const loc of LOCALES) {
+        const abLabel =
+          abRaw?.[loc]?.trim() ||
+          abRaw?.en?.trim() ||
+          abRaw?.zh?.trim() ||
+          (loc === 'zh' ? '假想实验' : 'Thought Experiment');
+        const enLabel =
+          enemyRaw?.[loc]?.trim() ||
+          enemyRaw?.en?.trim() ||
+          enemyRaw?.zh?.trim() ||
+          `#${st.sourceArchetypeId}`;
+        const layerPart =
+          st.layerIndex !== undefined
+            ? st.half !== undefined
+              ? `${st.layerIndex}-${st.half}`
+              : `${st.layerIndex}`
+            : String(st.roomId ?? st.id);
+        const countPart = st.targetCount > 1 ? ` ×${st.targetCount}` : '';
+        built[loc] = `${abLabel} ${layerPart} · ${enLabel}${countPart} (Lv.${st.level})`;
+      }
+      names = built;
+    }
+    return {
+      ...st,
+      names,
+    };
+  });
+
+  const roomAffixes: SimRoomAffixOption[] = [
+    {
+      affixId: '61001',
+      labelZh: '长期课题 · 全队攻击 +30%（60s）',
+      labelEn: 'Ongoing Project · Team ATK +30% (60s)',
+      descZh: '战斗开始后，全队攻击力提升 30%，持续 60 秒。',
+      descEn: 'When battle starts, all team members gain +30% ATK for 60s.',
+    },
+    {
+      affixId: '61011',
+      labelZh: '头脑风暴 I · 奇袭后全伤 +100%（20s）',
+      labelEn: 'Brainstorm I · Chain Skill DMG +100% (20s)',
+      descZh: '释放奇袭技后，伤害增加 100%，持续 20 秒。',
+      descEn: 'After casting a Tactical Assault (Chain Skill), DMG increases by 100% for 20s.',
+    },
+    {
+      affixId: '61012',
+      labelZh: '头脑风暴 I · 暴击降敌燃抗 -45%（20s）',
+      labelEn: 'Brainstorm I · Crit -45% Burn RES (20s)',
+      descZh: '对敌人造成暴击时，减少敌人 45% 燃烧属性抗性，持续 20 秒。',
+      descEn: 'Landing a CRIT reduces enemy Burn (Fire) RES by 45% for 20s.',
+    },
+    {
+      affixId: '161013',
+      labelZh: '头脑风暴 II · 高血量攻击 +100%',
+      labelEn: 'Brainstorm II · HP > 80% ATK +100%',
+      descZh: '生命值在 80% 以上时，攻击力提升 100%。',
+      descEn: 'Increases ATK by 100% while HP is above 80%.',
+    },
+    {
+      affixId: '161014',
+      labelZh: '头脑风暴 II · 绝技后燃伤 +120%（20s）',
+      labelEn: 'Brainstorm II · Ult Burn DMG +120% (20s)',
+      descZh: '释放绝技后，燃烧伤害增加 120%，持续 20 秒。',
+      descEn: 'Increases Burn (Fire) DMG by 120% for 20s after using an Ultimate.',
+    },
+  ];
 
   // Build 12-locale equipment catalog from WikiOutput/equipment.json + core.equipment
   const coreEq = corePack.equipment;
@@ -1614,16 +2085,29 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
     }
   }
 
+  const subIconsByKey: Record<string, string | null> = {};
+  for (const se of rawEquip.SubEquipment ?? []) {
+    const k = `${se.SuitID}:${se.Slot}`;
+    if (!subIconsByKey[k] && se.Icon) {
+      subIconsByKey[k] = toWebpIcon(se.Icon);
+    }
+  }
+
   return {
     packHash: manifest.packHash,
     schemaVersion: manifest.schemaVersion,
     gameBuild: manifest.gameBuild,
+    ...(elementsList.length > 0 ? { elements: elementsList } : {}),
+    ...(identitiesList.length > 0 ? { identities: identitiesList } : {}),
+    ...(Object.keys(personaBadges).length > 0 ? { personaBadges } : {}),
+    characterResources: buildCharacterResourceCatalog(),
     characters: charEntries,
     enemies: enemyEntries,
     equipment: {
       slots: slotsMap,
       suits,
       mainGroups,
+      ...(Object.keys(subIconsByKey).length > 0 ? { subIconsByKey } : {}),
       enchants,
       autoWear,
       customStats: CUSTOM_STAT_OPTIONS,
@@ -1638,6 +2122,8 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
         : {}),
     },
     reactor: reactorCatalog,
+    stages: stagePresets,
+    roomAffixes,
     buffLabels,
   };
 }

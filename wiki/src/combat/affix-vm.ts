@@ -937,6 +937,10 @@ export class AffixVm {
     newValue?: number;
   }[] = [];
   private readonly namedTimerScratch: [string, NamedAffixTimer][] = [];
+  private readonly conditionalAttrState: Map<
+    string,
+    { readonly targetId: string; readonly attr: string; value: number }[]
+  > = new Map();
 
   constructor(ir: AffixIrPack) {
     this.ir = ir;
@@ -993,6 +997,7 @@ export class AffixVm {
     this.namedTimers.clear();
     this.dynamicAttackAdds.clear();
     this.dynamicAttackScales.clear();
+    this.conditionalAttrState.clear();
     this.issues.length = 0;
     this.reportedUnimplementedOps.clear();
     this.recursionDepth = 0;
@@ -1152,6 +1157,30 @@ export class AffixVm {
 
   getDepotState(actorId: string, depotId: number): { readonly count: number; readonly energy: number } {
     return this.depots.get(actorId)?.get(depotId) ?? EMPTY_DEPOT_STATE;
+  }
+
+  getAllDepotStatesSnapshot(): Readonly<
+    Record<string, Readonly<Record<number, { readonly count: number; readonly energy: number }>>>
+  > {
+    const out: Record<string, Record<number, { count: number; energy: number }>> = {};
+    for (const [aid, map] of this.depots.entries()) {
+      if (map.size === 0) continue;
+      const inner: Record<number, { count: number; energy: number }> = {};
+      for (const [did, st] of map.entries()) {
+        inner[did] = { count: st.count, energy: st.energy };
+      }
+      out[aid] = inner;
+    }
+    return out;
+  }
+
+  seedDepotState(actorId: string, depotId: number, count: number, energy: number): void {
+    let map = this.depots.get(actorId);
+    if (!map) {
+      map = new Map();
+      this.depots.set(actorId, map);
+    }
+    map.set(depotId, { count, energy });
   }
 
   getTaskLayerEnabled(actorId: string, layerId: number): boolean {
@@ -1316,6 +1345,19 @@ export class AffixVm {
         const br = atom.compiledBranches[bi]!;
         cdHolder.maxCdMs = -1;
         if (!this.evalTokensAsBool(br.cond, atom, ev, host, 'cond', bi, cdHolder)) {
+          // Revert any stateful ConditionalAddAttribute (30002) previously applied by this branch
+          if (this.conditionalAttrState.size > 0) {
+            const activeCond = this.conditionalAttrState.get(br.cdKey);
+            if (activeCond && activeCond.length > 0) {
+              for (let ci = 0; ci < activeCond.length; ci++) {
+                const entry = activeCond[ci]!;
+                if (entry.value !== 0) {
+                  this.applyAttributeDelta(entry.targetId, entry.attr, -entry.value, 'in', host);
+                }
+              }
+              this.conditionalAttrState.delete(br.cdKey);
+            }
+          }
           // Condition1 gates Condition2..5 chained follow-ups (verified on 41710/41712, 300190, 162530)
           if (bi === 0) break;
           continue;
@@ -2501,14 +2543,58 @@ export class AffixVm {
       }
 
       // ── 30xxx / 31036 / 38001 Behaviors / Actions ─────────────────────────
-      case 30001: // OnceAddAttribute(actors, attr, val)
-      case 30002: {
-        // ConditionalAddAttribute(actors, attr, val, ...)
+      case 30001: {
+        // OnceAddAttribute(actors, attr, val)
         const ids = asActors(args[0]);
         const attr = asStr(args[1]);
         const val = asNum(args[2]);
         for (const tid of ids) {
           this.applyAttributeDelta(tid, attr, val, 'in', host);
+        }
+        return ONE_VAL;
+      }
+      case 30002: {
+        // ConditionalAddAttribute(actors, attr, val, ...)
+        const ids = asActors(args[0]);
+        const attr = asStr(args[1]);
+        const val = asNum(args[2]);
+        // Only periodic Timer (10003) branches need stateful idempotent toggle tracking;
+        // non-timer branches stay strictly zero-allocation on the hot Monte Carlo path.
+        if (ev.kind !== 'Timer') {
+          for (let i = 0; i < ids.length; i++) {
+            this.applyAttributeDelta(ids[i]!, attr, val, 'in', host);
+          }
+          return ONE_VAL;
+        }
+        const br = atom.compiledBranches[branchIndex];
+        const cdKey = br ? br.cdKey : `${atom.ownerId}:${atom.affixId}:${atom.atomId}:${branchIndex}`;
+        let list = this.conditionalAttrState.get(cdKey);
+        if (!list) {
+          list = [];
+          this.conditionalAttrState.set(cdKey, list);
+        }
+        for (let i = 0; i < ids.length; i++) {
+          const tid = ids[i]!;
+          let existing: { readonly targetId: string; readonly attr: string; value: number } | undefined;
+          for (let j = 0; j < list.length; j++) {
+            const item = list[j]!;
+            if (item.targetId === tid && item.attr === attr) {
+              existing = item;
+              break;
+            }
+          }
+          if (existing) {
+            const delta = val - existing.value;
+            if (delta !== 0) {
+              this.applyAttributeDelta(tid, attr, delta, 'in', host);
+              existing.value = val;
+            }
+          } else {
+            list.push({ targetId: tid, attr, value: val });
+            if (val !== 0) {
+              this.applyAttributeDelta(tid, attr, val, 'in', host);
+            }
+          }
         }
         return ONE_VAL;
       }

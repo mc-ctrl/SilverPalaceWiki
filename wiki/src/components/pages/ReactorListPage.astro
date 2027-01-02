@@ -20,6 +20,7 @@ import {
   type ReactorCatalyst,
 } from '../../data/reactor';
 import { REACTOR_STRINGS } from '../../data/reactorStrings';
+import { COMBAT_SIM_STRINGS } from '../../data/combatSimStrings';
 import { characters } from '../../data/characters';
 import { commissions } from '../../data/commissions';
 import { stripRichText } from '../../data/richText';
@@ -30,6 +31,7 @@ import {
   hotelListHref,
   moduleIcon,
   reactorHref,
+  withBase,
 } from '../../data/paths';
 
 interface Props {
@@ -78,6 +80,7 @@ const simPowerUsageBind = p.tf((l) => REACTOR_STRINGS[l].simPowerUsage);
 const simQuickEquipBind = p.tf((l) => REACTOR_STRINGS[l].simQuickEquip);
 const simClearAllBind = p.tf((l) => REACTOR_STRINGS[l].simClearAll);
 const simCopyLinkBind = p.tf((l) => REACTOR_STRINGS[l].simCopyLink);
+const simOpenCombatBind = p.tf((l) => COMBAT_SIM_STRINGS[l].deepLinkOpenFromReactor);
 const simActiveSynBind = p.tf((l) => REACTOR_STRINGS[l].simActiveSynergies);
 const simActiveEffBind = p.tf((l) => REACTOR_STRINGS[l].simActiveEffects);
 
@@ -490,6 +493,13 @@ p.setTitle((l) => `${UI[l].reactorTitle} · ${UI[l].siteTitle}`);
           <button type="button" id="rx-sim-copy" class="rx-btn">
             <span {...simCopyLinkBind.attrs}>{simCopyLinkBind.text}</span>
           </button>
+          <a
+            id="rx-sim-open-combat"
+            class="rx-btn"
+            href={withBase('/tools/combat-simulator/?tab=build')}
+          >
+            <span {...simOpenCombatBind.attrs}>{simOpenCombatBind.text}</span>
+          </a>
           <button type="button" id="rx-sim-clear" class="rx-btn rx-btn--ghost">
             <span {...simClearAllBind.attrs}>{simClearAllBind.text}</span>
           </button>

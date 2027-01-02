@@ -5,30 +5,33 @@
  * so all other Wiki routes remain 0 KB JS overhead.
  */
 
+import type { ComponentType } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  CLOCK_MODE,
   COMBAT_PRESET_LIST,
-  CRIT_POLICY,
-  RNG_MODE,
-  type ClockMode,
   type CombatShardUrlMap,
-  type SupportedFps,
 } from '../../combat/index.ts';
 import type { CombatSimEntityCatalog } from '../../data/combatSimCatalog';
-import { AnalyticsPanel } from './AnalyticsPanel';
-import { ConfigDrawer } from './ConfigDrawer';
-import { TimelineCanvas } from './TimelineCanvas';
+import { BuildExportModal } from './panels/BuildExportModal';
+import { MechanicsNotesDialog } from './panels/MechanicsNotesDialog';
+import { TimelineView } from './views/TimelineView';
 import {
   createCombatWorkbenchStore,
-  type AbCompareMode,
-  type McPrecisionLevel,
+  type CombatWorkbenchStore,
+  type WorkbenchViewId,
 } from './store';
+
+type LazyViewComp = ComponentType<{
+  readonly store: CombatWorkbenchStore;
+  readonly catalog: CombatSimEntityCatalog;
+  readonly curatedRotationsUrl?: string;
+}>;
 
 export interface CombatWorkbenchProps {
   readonly shardUrls: CombatShardUrlMap;
   readonly catalog?: CombatSimEntityCatalog;
   readonly catalogUrl?: string;
+  readonly curatedRotationsUrl?: string;
   readonly initialGameBuild?: string;
   readonly initialPackHash?: string;
 }
@@ -37,6 +40,7 @@ export default function CombatWorkbench({
   shardUrls,
   catalog,
   catalogUrl,
+  curatedRotationsUrl,
   initialGameBuild,
   initialPackHash,
 }: CombatWorkbenchProps) {
@@ -48,11 +52,36 @@ export default function CombatWorkbench({
   const [loadedCatalog, setLoadedCatalog] = useState<CombatSimEntityCatalog | null>(
     catalog ?? null,
   );
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [notesDialogOpen, setNotesDialogOpen] = useState(false);
   const [catalogErr, setCatalogErr] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [lazyViews, setLazyViews] = useState<{
+    build?: LazyViewComp;
+    ranking?: LazyViewComp;
+    warehouse?: LazyViewComp;
+  }>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const savedScrollYRef = useRef<number>(0);
   const wasNarrowRef = useRef<boolean>(initialNarrow);
+
+  const activeView: WorkbenchViewId = store.activeView.value;
+
+  useEffect(() => {
+    if (activeView === 'build' && !lazyViews.build) {
+      void import('./views/BuildView').then((mod) =>
+        setLazyViews((prev) => ({ ...prev, build: mod.BuildView })),
+      );
+    } else if (activeView === 'ranking' && !lazyViews.ranking) {
+      void import('./views/RankingOptimizerView').then((mod) =>
+        setLazyViews((prev) => ({ ...prev, ranking: mod.RankingOptimizerView })),
+      );
+    } else if (activeView === 'warehouse' && !lazyViews.warehouse) {
+      void import('./views/WarehousePlazaView').then((mod) =>
+        setLazyViews((prev) => ({ ...prev, warehouse: mod.WarehousePlazaView })),
+      );
+    }
+  }, [activeView, lazyViews.build, lazyViews.ranking, lazyViews.warehouse]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -167,23 +196,12 @@ export default function CombatWorkbench({
   const toast = store.toast.value;
   const mismatch = store.packMismatchScenario.value;
   const staleDraft = store.staleDraftState.value;
-  const scenarioValid = store.scenarioValid.value;
   const abMode = store.abMode.value;
   const previewSc = store.previewScenario.value;
   const runRes = store.runResult.value;
   const poolSt = store.poolStatus.value;
-  const mcIter = store.mcIterations.value;
-  const compacting = store.compacting.value;
   const compRes = store.compactionResult.value;
   const compMode = store.compactionMode.value;
-
-  const rngUiValue = (() => {
-    if (!sc) return 'non_crit';
-    if (sc.rngMode === RNG_MODE.MonteCarlo1000) return 'mc_1000';
-    if (sc.rngMode === RNG_MODE.SingleSeed) return 'single_seed';
-    if (sc.critPolicy === CRIT_POLICY.ExpectedValue) return 'expected';
-    return sc.critPolicy === CRIT_POLICY.ForcedCrit ? 'force_crit' : 'non_crit';
-  })();
 
   const activePresetId = store.activePresetId.value;
   const basePresetId = store.basePresetId.value;
@@ -310,8 +328,8 @@ export default function CombatWorkbench({
         </div>
       </header>
 
-      {/* C01: Mobile / Narrow Quick Summary Strip (visible <= 1180px right below masthead) */}
-      {!loading && !loadErr && !catalogErr && loadedCatalog && sc && (
+      {/* C01 / V3.2: Mobile / Narrow Quick Summary Strip (strictly on Timeline view) */}
+      {!loading && !loadErr && !catalogErr && loadedCatalog && sc && activeView === 'timeline' && (
         <section
           class="csim-card csim-mobile-quick-strip"
           aria-label="Quick summary"
@@ -523,8 +541,50 @@ export default function CombatWorkbench({
 
       {!loading && !loadErr && !catalogErr && loadedCatalog && sc && (
         <>
-          {/* Top Control Bar */}
-          <section class="csim-card csim-topbar" aria-label="Simulation controls">
+          {/* Phase B1 / V3.2: Slim Global Navigation + Global Utility Topbar */}
+          <nav
+            class="csim-card csim-view-nav"
+            role="tablist"
+            aria-label="Workbench views"
+            data-testid="workbench-view-tabs"
+          >
+            {(
+              [
+                ['build', s.viewTabBuild, 'M4 5h16M4 12h16M4 19h10'],
+                ['timeline', s.viewTabTimeline, 'M3 6h18M7 12h10M5 18h14'],
+                ['ranking', s.viewTabRanking, 'M4 18V11m6 7V6m6 12v-5m4 5H2'],
+                ['warehouse', s.viewTabWarehouse, 'M3 7l9-4 9 4v10l-9 4-9-4V7z'],
+              ] as const
+            ).map(([vid, label, iconPath]) => (
+              <button
+                key={vid}
+                type="button"
+                role="tab"
+                aria-selected={activeView === vid}
+                class={`csim-view-nav__btn ${activeView === vid ? 'is-active' : ''}`}
+                data-testid={`view-tab-${vid}`}
+                onClick={() => store.setActiveView(vid)}
+              >
+                <svg
+                  class="csim-view-nav__icon"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.9"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d={iconPath} />
+                </svg>
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+
+          <section class="csim-card csim-topbar csim-topbar--slim" aria-label="Global workbench controls" data-testid="global-topbar">
             <div class="csim-topbar__group">
               <label class="csim-field csim-field--preset">
                 <span class="csim-row-gap">
@@ -563,166 +623,9 @@ export default function CombatWorkbench({
                   ))}
                 </select>
               </label>
-
-              <label class="csim-field">
-                <span>{s.clockModeLabel}</span>
-                <select
-                  value={sc.clockMode}
-                  data-testid="clock-mode-select"
-                  onChange={(e) => {
-                    const cm = (e.target as HTMLSelectElement).value as ClockMode;
-                    store.updateScenario((prev) => ({ ...prev, clockMode: cm }));
-                  }}
-                >
-                  <option value={CLOCK_MODE.EngineTick}>{s.clockEngineTick}</option>
-                  <option value={CLOCK_MODE.Ideal60Hz}>{s.clockIdeal60}</option>
-                </select>
-              </label>
-
-              <label class="csim-field csim-field--compact">
-                <span>{s.fpsLabel}</span>
-                <select
-                  value={sc.fps}
-                  disabled={sc.clockMode === CLOCK_MODE.Ideal60Hz}
-                  onChange={(e) => {
-                    const fps = Number((e.target as HTMLSelectElement).value) as SupportedFps;
-                    store.updateScenario((prev) => ({ ...prev, fps }));
-                  }}
-                >
-                  <option value={30}>30</option>
-                  <option value={60}>60</option>
-                  <option value={120}>120</option>
-                </select>
-              </label>
-
-              <label class="csim-field">
-                <span>{s.rngModeLabel}</span>
-                <select
-                  value={rngUiValue}
-                  data-testid="rng-mode-select"
-                  onChange={(e) => {
-                    const val = (e.target as HTMLSelectElement).value;
-                    store.updateScenario((prev) => {
-                      if (val === 'mc_1000') {
-                        return { ...prev, rngMode: RNG_MODE.MonteCarlo1000, critPolicy: CRIT_POLICY.Roll };
-                      }
-                      if (val === 'single_seed') {
-                        return { ...prev, rngMode: RNG_MODE.SingleSeed, critPolicy: CRIT_POLICY.Roll };
-                      }
-                      if (val === 'expected') return { ...prev, rngMode: RNG_MODE.Deterministic, critPolicy: CRIT_POLICY.ExpectedValue };
-                      if (val === 'force_crit') {
-                        return { ...prev, rngMode: RNG_MODE.Deterministic, critPolicy: CRIT_POLICY.ForcedCrit };
-                      }
-                      return { ...prev, rngMode: RNG_MODE.Deterministic, critPolicy: CRIT_POLICY.ForcedNonCrit };
-                    });
-                  }}
-                >
-                  <option value="non_crit">{s.rngNonCrit}</option>
-                  <option value="expected">{s.rngExpected}</option>
-                  <option value="force_crit">{s.rngForceCrit}</option>
-                  <option value="single_seed">{s.rngSingleSeed}</option>
-                  <option value="mc_1000">{s.rngMonteCarlo}</option>
-                </select>
-              </label>
-
-              {(rngUiValue === 'single_seed' || rngUiValue === 'mc_1000') && (
-                <label class="csim-field csim-field--compact">
-                  <span>{s.seedLabel}</span>
-                  <input
-                    type="number"
-                    step={1}
-                    value={sc.seed}
-                    data-testid="rng-seed-input"
-                    onChange={(e) => {
-                      const nextSeed = Math.trunc(Number((e.target as HTMLInputElement).value));
-                      if (!Number.isFinite(nextSeed)) return;
-                      store.updateScenario((prev) => ({ ...prev, seed: nextSeed }));
-                    }}
-                  />
-                </label>
-              )}
-
-              <label class="csim-checkbox">
-                <input
-                  type="checkbox"
-                  data-testid="r02-speed"
-                  checked={Boolean(sc.applyAttackSpeed)}
-                  onChange={(e) => {
-                    const applyAttackSpeed = e.currentTarget.checked;
-                    store.updateScenario((prev) => ({ ...prev, applyAttackSpeed }));
-                  }}
-                />
-                <span>{s.r02SpeedToggle}</span>
-              </label>
-              {rngUiValue === 'mc_1000' && (
-                <label class="csim-field">
-                  <span>{s.mcPrecisionLabel}</span>
-                  <select
-                    value={mcIter}
-                    data-testid="mc-precision-select"
-                    onChange={(e) => {
-                      const val = Number((e.target as HTMLSelectElement).value) as McPrecisionLevel;
-                      store.setMcIterations(val === 5000 ? 5000 : 1000);
-                    }}
-                  >
-                    <option value={1000}>{s.mcPrecision1000}</option>
-                    <option value={5000}>{s.mcPrecision5000}</option>
-                  </select>
-                </label>
-              )}
-
-              <label class="csim-field csim-field--compact">
-                <span>{s.durationLabel}</span>
-                <input
-                  type="number"
-                  min={500}
-                  max={60000}
-                  step={200}
-                  value={sc.durationMs}
-                  onChange={(e) => {
-                    const dur = Math.max(500, Math.min(60000, Number((e.target as HTMLInputElement).value) || 3000));
-                    store.updateScenario((prev) => ({ ...prev, durationMs: dur }));
-                  }}
-                />
-              </label>
-
-              <label class="csim-field">
-                <span>{s.abCompareBtn}</span>
-                <select
-                  value={abMode}
-                  disabled={!scenarioValid}
-                  data-testid="ab-compare-select"
-                  onChange={(e) => store.setAbMode((e.target as HTMLSelectElement).value as AbCompareMode)}
-                >
-                  <option value="off">{s.abCompareOff}</option>
-                  <option value="ideal60">{s.abVsIdeal60}</option>
-                  <option value="pinned">{s.abPinBaseline}</option>
-                  {abMode === 'preview' && (
-                    <option value="preview">{store.previewLabel.value ?? s.optPreviewLabel}</option>
-                  )}
-                </select>
-              </label>
             </div>
 
             <div class="csim-topbar__actions">
-              <button
-                type="button"
-                class="csim-btn csim-btn--sm"
-                aria-expanded={drawerOpen}
-                data-testid="toggle-config-drawer-btn"
-                onClick={() => handleToggleDrawer()}
-              >
-                {drawerOpen ? s.configCollapse : s.configExpand}
-              </button>
-              <button
-                type="button"
-                class="csim-btn csim-btn--sm csim-btn--brass"
-                disabled={compacting || !scenarioValid || sc.commands.length < 2}
-                onClick={() => void store.runOneClickCompaction()}
-                data-testid="compact-rotation-btn"
-              >
-                {compacting ? s.optCompactRunning : s.optCompactBtn}
-              </button>
               <button
                 type="button"
                 class="csim-btn csim-btn--sm"
@@ -756,31 +659,52 @@ export default function CombatWorkbench({
               </button>
               <button
                 type="button"
-                class="csim-btn csim-btn--sm"
-                onClick={handleExportJson}
-                title={s.shareSanitizedHint}
-                data-testid="export-json-btn"
-                data-export-filename={exportFilename}
+                class="csim-btn csim-btn--sm csim-btn--brass"
+                onClick={() => setExportModalOpen(true)}
+                data-testid="export-card-btn"
               >
-                {s.exportJsonBtn}
+                {s.exportCardBtn}
               </button>
-              {rawBackup && (
-                <button
-                  type="button"
-                  class="csim-btn csim-btn--sm csim-btn--ghost"
-                  onClick={handleExportRawBackup}
-                  data-testid="export-raw-backup-btn"
-                >
-                  {s.exportRawBackupBtn}
-                </button>
-              )}
               <button
                 type="button"
                 class="csim-btn csim-btn--sm"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => setNotesDialogOpen(true)}
+                data-testid="mechanics-notes-btn"
               >
-                {s.importJsonBtn}
+                {s.notesOpenBtn}
               </button>
+              <details class="csim-more-menu" data-testid="topbar-more-menu">
+                <summary class="csim-btn csim-btn--sm">{s.topbarMoreMenuBtn} ▾</summary>
+                <div class="csim-more-menu__pop csim-card">
+                  <button
+                    type="button"
+                    class="csim-btn csim-btn--sm"
+                    onClick={handleExportJson}
+                    title={s.shareSanitizedHint}
+                    data-testid="export-json-btn"
+                    data-export-filename={exportFilename}
+                  >
+                    {s.exportJsonBtn}
+                  </button>
+                  <button
+                    type="button"
+                    class="csim-btn csim-btn--sm"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    {s.importJsonBtn}
+                  </button>
+                  {rawBackup && (
+                    <button
+                      type="button"
+                      class="csim-btn csim-btn--sm csim-btn--ghost"
+                      onClick={handleExportRawBackup}
+                      data-testid="export-raw-backup-btn"
+                    >
+                      {s.exportRawBackupBtn}
+                    </button>
+                  )}
+                </div>
+              </details>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -913,14 +837,51 @@ export default function CombatWorkbench({
             </section>
           )}
 
-          {/* Primary Workspace Grid */}
-          <div class={`csim-workspace ${drawerOpen ? '' : 'is-collapsed'}`}>
-            {drawerOpen && <ConfigDrawer store={store} catalog={loadedCatalog} />}
-            <div class="csim-stage" id="csim-timeline-anchor">
-              <TimelineCanvas store={store} catalog={loadedCatalog} />
-              <AnalyticsPanel store={store} catalog={loadedCatalog} />
-            </div>
-          </div>
+          {/* Active Workbench View (Single Route · 4 Full-Width Lazy Views) */}
+          {activeView === 'timeline' && (
+            <TimelineView
+              store={store}
+              catalog={loadedCatalog}
+              drawerOpen={drawerOpen}
+              onToggleDrawer={handleToggleDrawer}
+            />
+          )}
+          {activeView === 'build' &&
+            (lazyViews.build ? (
+              <lazyViews.build store={store} catalog={loadedCatalog} />
+            ) : (
+              <div class="csim-card csim-loading" role="status">{s.viewLoading}</div>
+            ))}
+          {activeView === 'ranking' &&
+            (lazyViews.ranking ? (
+              <lazyViews.ranking store={store} catalog={loadedCatalog} />
+            ) : (
+              <div class="csim-card csim-loading" role="status">{s.viewLoading}</div>
+            ))}
+          {activeView === 'warehouse' &&
+            (lazyViews.warehouse ? (
+              <lazyViews.warehouse
+                store={store}
+                catalog={loadedCatalog}
+                curatedRotationsUrl={curatedRotationsUrl}
+              />
+            ) : (
+              <div class="csim-card csim-loading" role="status">{s.viewLoading}</div>
+            ))}
+
+          <BuildExportModal
+            open={exportModalOpen}
+            onClose={() => setExportModalOpen(false)}
+            store={store}
+            catalog={loadedCatalog}
+          />
+          <MechanicsNotesDialog
+            open={notesDialogOpen}
+            onClose={() => setNotesDialogOpen(false)}
+            manifestUrl={shardUrls.manifest}
+            store={store}
+            catalog={loadedCatalog}
+          />
         </>
       )}
     </div>

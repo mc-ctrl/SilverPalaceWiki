@@ -6,8 +6,10 @@
  */
 
 import type {
+  ActionProbeResult,
   CombatScenario,
   CombatShardUrlMap,
+  CommandDetailPayload,
   EventDetailPayload,
   LoadedCombatPack,
   ValidationReport,
@@ -186,6 +188,34 @@ export class CombatWorkerClient {
       throw new Error(`Unexpected response to GET_EVENT_DETAIL: ${res.type}`);
     }
     return res.detail;
+  }
+
+  async getCommandDetail(runId: number, commandId: string): Promise<CommandDetailPayload | null> {
+    const reqId = this.nextReqId++;
+    const res = await this.send({ type: 'GET_COMMAND_DETAIL', reqId, runId, commandId });
+    if (res.type !== 'COMMAND_DETAIL') {
+      throw new Error(`Unexpected response to GET_COMMAND_DETAIL: ${res.type}`);
+    }
+    return res.detail;
+  }
+
+  async probeLegalActionsAtMs(
+    scenario: CombatScenario,
+    worldMs: number,
+    characterId: string,
+  ): Promise<ActionProbeResult> {
+    const reqId = this.nextReqId++;
+    const res = await this.send({
+      type: 'PROBE_LEGAL_ACTIONS_AT_MS',
+      reqId,
+      scenario,
+      worldMs,
+      characterId,
+    });
+    if (res.type !== 'LEGAL_ACTIONS_PROBED') {
+      throw new Error(`Unexpected response to PROBE_LEGAL_ACTIONS_AT_MS: ${res.type}`);
+    }
+    return res.probe;
   }
 
   getLatestRunId(): number {

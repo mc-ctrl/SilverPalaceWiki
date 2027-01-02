@@ -61,6 +61,53 @@ export interface PanelProvenanceEntry {
   readonly totalAddFloat: number;
 }
 
+export type PanelSourceKind =
+  | 'char_base'
+  | 'motive_base'
+  | 'motive_sub'
+  | 'main_equip_main'
+  | 'main_equip_sub'
+  | 'main_equip_affix'
+  | 'enchant'
+  | 'sub_equip_main'
+  | 'sub_equip_sub'
+  | 'custom_substat'
+  | 'talent'
+  | 'constellation'
+  | 'extra'
+  | 'stage_env'
+  | 'override';
+
+export interface PanelSourceEntry {
+  readonly kind: PanelSourceKind;
+  readonly pool: 'base' | 'pct' | 'flat' | 'rate';
+  /** Decimal float for core 'base'/'flat'; basis points (int) for 'pct'/'rate'. */
+  readonly value: number;
+  readonly refId?: string;
+  readonly meta?: number;
+}
+
+export interface PanelAttributeBreakdown {
+  readonly attr: string;
+  readonly isCoreScaled: boolean;
+  readonly rawFixed: number;
+  readonly rawFloat: number;
+  readonly displayFloor: number;
+  readonly baseFloat: number;
+  readonly totalPctBp: number;
+  readonly totalFlatFloat: number;
+  readonly sources: readonly PanelSourceEntry[];
+}
+
+export type PanelContributionRecorder = (
+  attr: string,
+  pool: 'base' | 'pct' | 'flat' | 'rate',
+  value: number,
+  kind: PanelSourceKind,
+  refId?: string,
+  meta?: number,
+) => void;
+
 export class AttributeGraph {
   private readonly pools: Map<string, AttributePoolState> = new Map();
   private readonly poolKeys: string[] = [];
@@ -851,6 +898,42 @@ export function applyEquipmentStatToGraph(
   }
 }
 
+function applyEquipmentStatTracked(
+  graph: AttributeGraph,
+  attrType: string,
+  value: number,
+  record: PanelContributionRecorder | undefined,
+  kind: PanelSourceKind,
+  refId?: string,
+  meta?: number,
+): void {
+  if (!attrType || !Number.isFinite(value) || value === 0) return;
+  if (!record) {
+    applyEquipmentStatToGraph(graph, attrType, value);
+    return;
+  }
+  const norm = normalizeAttributeModifier(attrType, 'out');
+  if (norm.kind === 'addOut') {
+    graph.addFlatWithBackProp(norm.baseAttr, 'out', value);
+    record(norm.baseAttr, 'flat', roundToFixed10000(value) / FIXED_SCALE, kind, refId, meta);
+  } else if (norm.kind === 'addIso') {
+    graph.addFlatWithBackProp(norm.baseAttr, 'iso', value);
+    record(norm.baseAttr, 'flat', roundToFixed10000(value) / FIXED_SCALE, kind, refId, meta);
+  } else if (norm.kind === 'pctOut') {
+    const bp = Math.trunc(value);
+    graph.addPctOutBp(norm.baseAttr, bp);
+    if (bp !== 0) record(norm.baseAttr, 'pct', bp, kind, refId, meta);
+  } else if (norm.kind === 'pctIso') {
+    const bp = Math.trunc(value);
+    graph.addPctIsoBp(norm.baseAttr, bp);
+    if (bp !== 0) record(norm.baseAttr, 'pct', bp, kind, refId, meta);
+  } else {
+    const bp = Math.trunc(value);
+    graph.addDirectRateBp(norm.baseAttr, bp);
+    if (bp !== 0) record(norm.baseAttr, 'rate', bp, kind, refId, meta);
+  }
+}
+
 function getRefineScale(
   eqPack: CoreEquipmentPack,
   refineId: number,
@@ -879,6 +962,7 @@ export function resolveEquipmentLoadout(
   equipment: CharacterEquipmentLoadout | undefined,
   eqPack: CoreEquipmentPack | undefined,
   graph?: AttributeGraph,
+  record?: PanelContributionRecorder,
 ): ResolvedEquipmentResult {
   const activeSuitIds: number[] = [];
   const affixIds: string[] = [];
@@ -905,8 +989,9 @@ export function resolveEquipmentLoadout(
   if (equipment.main && eqPack) {
     const mDef = eqPack.mains[String(equipment.main.equipId)];
     if (mDef) {
+      const mRef = String(mDef.id);
       if (graph && mDef.main[0]) {
-        applyEquipmentStatToGraph(graph, mDef.main[0], mDef.main[1]);
+        applyEquipmentStatTracked(graph, mDef.main[0], mDef.main[1], record, 'main_equip_main', mRef);
       }
       const rLevels = equipment.main.refineLevels ?? [];
       for (let i = 0; i < mDef.subs.length; i++) {
@@ -914,11 +999,20 @@ export function resolveEquipmentLoadout(
         const rLv = rLevels[i] ?? 0;
         const scale = getRefineScale(eqPack, sRefId, rLv);
         const scaledVal = scaleEquipmentValue(sType, sBase, scale);
-        if (graph) applyEquipmentStatToGraph(graph, sType, scaledVal);
+        if (graph) {
+          applyEquipmentStatTracked(graph, sType, scaledVal, record, 'main_equip_sub', mRef, rLv);
+        }
       }
       // Static AffixAttribute bonus (EquipmentData.lua L541-555)
       if (graph && mDef.affixAttr && mDef.affixAttr[0]) {
-        applyEquipmentStatToGraph(graph, mDef.affixAttr[0], mDef.affixAttr[1]);
+        applyEquipmentStatTracked(
+          graph,
+          mDef.affixAttr[0],
+          mDef.affixAttr[1],
+          record,
+          'main_equip_affix',
+          mRef,
+        );
       }
       // Combat AffixID
       addAffix(mDef.affixId);
@@ -935,7 +1029,15 @@ export function resolveEquipmentLoadout(
         if (graph) {
           for (const [eType, eVal] of eDef.attrs) {
             const effVal = Math.floor((eVal * factor) / FIXED_SCALE);
-            applyEquipmentStatToGraph(graph, eType, effVal);
+            applyEquipmentStatTracked(
+              graph,
+              eType,
+              effVal,
+              record,
+              'enchant',
+              String(slot.enchantId),
+              lvIdx,
+            );
           }
         }
         if (eDef.skillBonuses) {
@@ -967,18 +1069,20 @@ export function resolveEquipmentLoadout(
       const profile = pIdx !== undefined ? eqPack.subProfiles[pIdx] : undefined;
       if (profile && graph) {
         const [mType, mBase, mScaleId, sType, sBase, sRefId] = profile;
+        const subRef = `${sub.suitId}:${sub.slot}`;
         const mainScale =
           eqPack.subMainScale[String(mScaleId)]?.[String(sub.rarity)]?.[String(sub.level)] ??
           FIXED_SCALE;
         const mainVal = scaleEquipmentValue(mType, mBase, mainScale);
-        applyEquipmentStatToGraph(graph, mType, mainVal);
+        applyEquipmentStatTracked(graph, mType, mainVal, record, 'sub_equip_main', subRef, sub.level);
 
         const effSubType = sub.subAttrOverride?.type ?? sType;
         const effSubBase = sub.subAttrOverride?.baseValue ?? sBase;
         const effSubRefId = sub.subAttrOverride?.refineId ?? sRefId;
-        const refScale = getRefineScale(eqPack, effSubRefId, sub.refineLevel ?? 0);
+        const refLv = sub.refineLevel ?? 0;
+        const refScale = getRefineScale(eqPack, effSubRefId, refLv);
         const subVal = scaleEquipmentValue(effSubType, effSubBase, refScale);
-        applyEquipmentStatToGraph(graph, effSubType, subVal);
+        applyEquipmentStatTracked(graph, effSubType, subVal, record, 'sub_equip_sub', subRef, refLv);
       }
     }
 
@@ -1000,7 +1104,7 @@ export function resolveEquipmentLoadout(
   // 3. Free-form custom sub-stat pool
   if (graph && equipment.customSubStats) {
     for (const entry of equipment.customSubStats) {
-      applyEquipmentStatToGraph(graph, entry.type, entry.value);
+      applyEquipmentStatTracked(graph, entry.type, entry.value, record, 'custom_substat', entry.type);
     }
   }
 
@@ -1276,6 +1380,8 @@ export interface BuildCharacterGraphInput {
   readonly extraPctOutBp?: Readonly<Record<string, number>>;
   readonly extraFlatOut?: Readonly<Record<string, number>>;
   readonly extraRatesBp?: Readonly<Record<string, number>>;
+  /** Optional stage/environment team-wide ATK% bonus in basis points (e.g. 2000 = +20% ATK). */
+  readonly envTeamAtkPctBp?: number;
   /** Direct final panel overrides (e.g. { ATK: 1664.3586 }) for exact screenshot regression. */
   readonly panelOverrides?: Readonly<Record<string, number>>;
 }
@@ -1305,11 +1411,19 @@ function findMotiveGrowth(
   return table[table.length - 1] ?? { breakLevel: 0, level: 1, scaleMaxHp: 10000, scaleAtk: 10000 };
 }
 
-/**
- * Constructs a character's AttributeGraph from base growth + optional curated motive +
- * equipment bonuses + optional direct panel overrides.
- */
-export function buildCharacterAttributeGraph(input: BuildCharacterGraphInput): AttributeGraph {
+const DEFAULT_BREAKDOWN_ATTRS: readonly string[] = [
+  'ATK',
+  'MAXHP',
+  'DEF',
+  'ATK_CriticalChance',
+  'ATK_CriticalDamage',
+  'Liquid_AbsorbRate',
+];
+
+function buildCharacterAttributeGraphInternal(
+  input: BuildCharacterGraphInput,
+  record?: PanelContributionRecorder,
+): AttributeGraph {
   const graph = new AttributeGraph();
   // DataEnumTypeConfig.Attr_Enum (attribute_parse_rules.json).
   for (const [name, id] of Object.entries({ MAXHP: 101, ATK: 102, DEF: 103, ATK_CriticalChance: 104, ATK_CriticalDamage: 105 })) {
@@ -1330,6 +1444,12 @@ export function buildCharacterAttributeGraph(input: BuildCharacterGraphInput): A
   let totalBaseAtkFixed = charAtkFixed;
   const totalBaseDefFixed = charDefFixed;
 
+  if (record) {
+    if (charHpFixed !== 0) record('MAXHP', 'base', charHpFixed / FIXED_SCALE, 'char_base', undefined, input.level);
+    if (charAtkFixed !== 0) record('ATK', 'base', charAtkFixed / FIXED_SCALE, 'char_base', undefined, input.level);
+    if (charDefFixed !== 0) record('DEF', 'base', charDefFixed / FIXED_SCALE, 'char_base', undefined, input.level);
+  }
+
   // Motive white stats + scaled sub-attribute
   if (input.motive) {
     const mg = findMotiveGrowth(
@@ -1337,14 +1457,21 @@ export function buildCharacterAttributeGraph(input: BuildCharacterGraphInput): A
       input.motive.level,
       input.motive.breakLevel,
     );
-    totalBaseHpFixed += mulDiv10000Trunc(
+    const motHpFixed = mulDiv10000Trunc(
       roundToFixed10000(input.motive.def.baseMaxHp),
       mg.scaleMaxHp,
     );
-    totalBaseAtkFixed += mulDiv10000Trunc(
+    const motAtkFixed = mulDiv10000Trunc(
       roundToFixed10000(input.motive.def.baseAtk),
       mg.scaleAtk,
     );
+    totalBaseHpFixed += motHpFixed;
+    totalBaseAtkFixed += motAtkFixed;
+    const motRef = String(input.motive.def.id);
+    if (record) {
+      if (motHpFixed !== 0) record('MAXHP', 'base', motHpFixed / FIXED_SCALE, 'motive_base', motRef, input.motive.level);
+      if (motAtkFixed !== 0) record('ATK', 'base', motAtkFixed / FIXED_SCALE, 'motive_base', motRef, input.motive.level);
+    }
 
     const refIdx = Math.max(
       0,
@@ -1353,10 +1480,19 @@ export function buildCharacterAttributeGraph(input: BuildCharacterGraphInput): A
     const refScaleBp = input.motive.def.refineScales[refIdx] ?? 10000;
     for (const sa of input.motive.def.subAttrs) {
       const scaledBp = mulDiv10000Trunc(sa.value, refScaleBp);
-      if (sa.type === 'ATK_Multi') graph.addPctOutBp('ATK', scaledBp);
-      else if (sa.type === 'MAXHP_Multi') graph.addPctOutBp('MAXHP', scaledBp);
-      else if (sa.type === 'DEF_Multi') graph.addPctOutBp('DEF', scaledBp);
-      else graph.addDirectRateBp(sa.type, scaledBp);
+      if (sa.type === 'ATK_Multi') {
+        graph.addPctOutBp('ATK', scaledBp);
+        if (scaledBp !== 0) record?.('ATK', 'pct', scaledBp, 'motive_sub', motRef, input.motive.refineLevel);
+      } else if (sa.type === 'MAXHP_Multi') {
+        graph.addPctOutBp('MAXHP', scaledBp);
+        if (scaledBp !== 0) record?.('MAXHP', 'pct', scaledBp, 'motive_sub', motRef, input.motive.refineLevel);
+      } else if (sa.type === 'DEF_Multi') {
+        graph.addPctOutBp('DEF', scaledBp);
+        if (scaledBp !== 0) record?.('DEF', 'pct', scaledBp, 'motive_sub', motRef, input.motive.refineLevel);
+      } else {
+        graph.addDirectRateBp(sa.type, scaledBp);
+        if (scaledBp !== 0) record?.(sa.type, 'rate', scaledBp, 'motive_sub', motRef, input.motive.refineLevel);
+      }
     }
   }
 
@@ -1367,7 +1503,9 @@ export function buildCharacterAttributeGraph(input: BuildCharacterGraphInput): A
   // Non-scaled base rates (crit chance 500bp, crit dmg 5000bp, resonance crit 500bp / 5000bp, etc.)
   for (const [k, v] of Object.entries(input.baseStats)) {
     if (CORE_SCALED_ATTRS.has(k)) continue;
-    graph.addDirectRateBp(k, Math.trunc(v));
+    const bp = Math.trunc(v);
+    graph.addDirectRateBp(k, bp);
+    if (bp !== 0) record?.(k, 'rate', bp, 'char_base');
   }
 
   // Attribute talent nodes (nodes 6..17: pctOut for ATK/MAXHP/DEF, direct rates, and flat Break Exploit points)
@@ -1375,7 +1513,7 @@ export function buildCharacterAttributeGraph(input: BuildCharacterGraphInput): A
     const selectedSet = new Set(input.selectedTalentNodes);
     for (const node of input.talentAttrNodes) {
       if (!selectedSet.has(node.nodeId)) continue;
-      applyEquipmentStatToGraph(graph, node.attr, node.value);
+      applyEquipmentStatTracked(graph, node.attr, node.value, record, 'talent', String(node.nodeId));
     }
   }
 
@@ -1385,28 +1523,50 @@ export function buildCharacterAttributeGraph(input: BuildCharacterGraphInput): A
       input.constellationTiers,
       input.constellation,
     )) {
-      applyEquipmentStatToGraph(graph, entry.attr, entry.value);
+      applyEquipmentStatTracked(
+        graph,
+        entry.attr,
+        entry.value,
+        record,
+        'constellation',
+        String(entry.tier),
+        entry.tier,
+      );
     }
   }
 
   // Full M3a equipment contributions (1 MainEquipment + 4 SubEquipment + Enchants + custom sub-stats)
   if (input.equipment) {
-    resolveEquipmentLoadout(input.equipment, input.coreEquipment, graph);
+    resolveEquipmentLoadout(input.equipment, input.coreEquipment, graph, record);
   }
 
   if (input.extraPctOutBp) {
     for (const [attr, bp] of Object.entries(input.extraPctOutBp)) {
-      graph.addPctOutBp(attr, bp);
+      const tBp = Math.trunc(bp);
+      graph.addPctOutBp(attr, tBp);
+      if (tBp !== 0) record?.(attr, 'pct', tBp, 'extra');
     }
   }
   if (input.extraFlatOut) {
     for (const [attr, val] of Object.entries(input.extraFlatOut)) {
       graph.addFlatWithBackProp(attr, 'out', val);
+      if (val !== 0) record?.(attr, 'flat', roundToFixed10000(val) / FIXED_SCALE, 'extra');
     }
   }
   if (input.extraRatesBp) {
     for (const [attr, bp] of Object.entries(input.extraRatesBp)) {
-      graph.addDirectRateBp(attr, bp);
+      const tBp = Math.trunc(bp);
+      graph.addDirectRateBp(attr, tBp);
+      if (tBp !== 0) record?.(attr, 'rate', tBp, 'extra');
+    }
+  }
+
+  // Phase A2: Stage / environment team-wide ATK% bonus (out-of-combat ATK% pool)
+  if (input.envTeamAtkPctBp && Number.isFinite(input.envTeamAtkPctBp)) {
+    const envBp = Math.trunc(input.envTeamAtkPctBp);
+    if (envBp !== 0) {
+      graph.addPctOutBp('ATK', envBp);
+      record?.('ATK', 'pct', envBp, 'stage_env');
     }
   }
 
@@ -1414,21 +1574,88 @@ export function buildCharacterAttributeGraph(input: BuildCharacterGraphInput): A
   if (input.panelOverrides) {
     for (const [attr, val] of Object.entries(input.panelOverrides)) {
       if (CORE_SCALED_ATTRS.has(attr)) {
-        const fresh = new AttributeGraph();
-        void fresh;
-        // Overwrite by locking or resetting pool to exact override fixed value
-        graph.setBaseFixed(attr, roundToFixed10000(val));
-        // Clear pct/add for overridden core stat so final equals exact override
-        const curFixed = graph.getCombatFixed(attr);
+        const prevBaseFixed = record ? Math.round(graph.getProvenance(attr).baseFloat * FIXED_SCALE) : 0;
         const targetFixed = roundToFixed10000(val);
+        graph.setBaseFixed(attr, targetFixed);
+        if (record && targetFixed !== prevBaseFixed) {
+          record(attr, 'base', (targetFixed - prevBaseFixed) / FIXED_SCALE, 'override');
+        }
+        const curFixed = graph.getCombatFixed(attr);
         if (curFixed !== targetFixed) {
-          graph.addFlatWithBackProp(attr, 'direct', (targetFixed - curFixed) / FIXED_SCALE);
+          const deltaFloat = (targetFixed - curFixed) / FIXED_SCALE;
+          graph.addFlatWithBackProp(attr, 'direct', deltaFloat);
+          if (record) {
+            record(attr, 'flat', roundToFixed10000(deltaFloat) / FIXED_SCALE, 'override');
+          }
         }
       } else {
-        graph.setDirectRateBp(attr, Math.trunc(val));
+        const prevBp = record ? graph.getRateBp(attr) : 0;
+        const nextBp = Math.trunc(val);
+        graph.setDirectRateBp(attr, nextBp);
+        if (record && nextBp !== prevBp) {
+          record(attr, 'rate', nextBp - prevBp, 'override');
+        }
       }
     }
   }
 
   return graph;
+}
+
+/**
+ * Constructs a character's AttributeGraph from base growth + optional curated motive +
+ * equipment bonuses + stage environment ATK% + optional direct panel overrides.
+ * Zero breakdown allocations on the hot Monte Carlo path.
+ */
+export function buildCharacterAttributeGraph(input: BuildCharacterGraphInput): AttributeGraph {
+  return buildCharacterAttributeGraphInternal(input, undefined);
+}
+
+/**
+ * Trace-path variant returning both the AttributeGraph and per-attribute source provenance
+ * breakdowns (for the Panel Provenance Inspector UI in Phase A3).
+ */
+export function buildCharacterAttributeGraphWithBreakdown(input: BuildCharacterGraphInput): {
+  readonly graph: AttributeGraph;
+  readonly breakdowns: Readonly<Record<string, PanelAttributeBreakdown>>;
+} {
+  const byAttr = new Map<string, PanelSourceEntry[]>();
+  const record: PanelContributionRecorder = (attr, pool, value, kind, refId, meta) => {
+    if (!Number.isFinite(value) || value === 0) return;
+    let list = byAttr.get(attr);
+    if (!list) {
+      list = [];
+      byAttr.set(attr, list);
+    }
+    list.push({
+      kind,
+      pool,
+      value,
+      ...(refId !== undefined ? { refId } : {}),
+      ...(meta !== undefined ? { meta } : {}),
+    });
+  };
+
+  const graph = buildCharacterAttributeGraphInternal(input, record);
+  const allAttrs = new Set<string>(DEFAULT_BREAKDOWN_ATTRS);
+  for (const attr of byAttr.keys()) allAttrs.add(attr);
+
+  const breakdowns: Record<string, PanelAttributeBreakdown> = {};
+  for (const attr of allAttrs) {
+    const prov = graph.getProvenance(attr);
+    const isCoreScaled = CORE_SCALED_ATTRS.has(attr);
+    breakdowns[attr] = {
+      attr,
+      isCoreScaled,
+      rawFixed: prov.rawFixed,
+      rawFloat: prov.rawFloat,
+      displayFloor: prov.displayFloor,
+      baseFloat: prov.baseFloat,
+      totalPctBp: prov.totalPctBp,
+      totalFlatFloat: prov.totalAddFloat,
+      sources: byAttr.get(attr) ?? [],
+    };
+  }
+
+  return { graph, breakdowns };
 }

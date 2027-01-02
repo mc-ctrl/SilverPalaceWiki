@@ -493,6 +493,10 @@ export class EnemyPoiseWeakTracker {
     return this.currentStun;
   }
 
+  get totalStunAddedValue(): number {
+    return this.totalStunAdded;
+  }
+
   get hasPendingStaggerNodes(): boolean {
     return this.pendingStaggerNodes.length > 0;
   }

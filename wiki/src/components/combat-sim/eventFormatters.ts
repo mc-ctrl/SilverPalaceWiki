@@ -13,12 +13,14 @@ import {
   type CombatScenario,
   type CompactEventRow,
   type DamageLedgerEntry,
+  type PanelSourceEntry,
+  type ResourceLedgerEntry,
   type SimEvent,
   type TimelineVisualData,
   type TraceDiff,
   type ValidationIssue,
 } from '../../combat/index.ts';
-import type { CombatSimEntityCatalog } from '../../data/combatSimCatalog';
+import type { CombatSimEntityCatalog, SimCharacterCatalogEntry } from '../../data/combatSimCatalog';
 import type { CombatSimStrings } from '../../data/combatSimStrings';
 import type { Locale } from '../../data/i18n';
 
@@ -31,7 +33,7 @@ export interface FormatterContext {
 }
 
 export function isZhLocale(locale: Locale): boolean {
-  return locale === 'zh';
+  return locale === 'zh' || locale === 'zhtw';
 }
 
 export function formatActorDisplayName(
@@ -122,19 +124,19 @@ export function formatElementName(element: string | undefined, locale: Locale): 
   const zh = isZhLocale(locale);
   switch (element) {
     case 'Fire':
-      return zh ? '燃烧' : 'Burn';
+      return zh ? '燃烧' : 'Ignis';
     case 'Ice':
-      return zh ? '凝结' : 'Frost';
+      return zh ? '凝结' : 'Glacies';
     case 'Thunder':
-      return zh ? '电激' : 'Shock';
+      return zh ? '电激' : 'Fulmen';
     case 'Gravity':
-      return zh ? '重力' : 'Gravity';
+      return zh ? '重力' : 'Gravitas';
     case 'Radiation':
-      return zh ? '辐射' : 'Radiation';
+      return zh ? '辐射' : 'Radiatio';
     case 'Silver':
-      return zh ? '纯化' : 'Purify';
+      return zh ? '纯化' : 'Alba';
     case 'BlackIron':
-      return zh ? '腐化' : 'Corrode';
+      return zh ? '腐化' : 'Ferrugo';
     case 'Physical':
       return zh ? '物理' : 'Physical';
     default:
@@ -909,6 +911,34 @@ export function formatValidationIssueHuman(
       return zh
         ? '指令指定的目标槽位不存在，请重新选择目标槽。'
         : 'A command targets a missing target slot.';
+    case 'REACTOR_DUPLICATE_CATALYST': {
+      const catM = issue.message.match(/catalyst\s+(\d+)/i);
+      const cat = catM ? ctx.catalog.reactor.catalysts.find((c) => String(c.id) === catM[1]) : undefined;
+      const cname = cat ? (cat.names[ctx.locale] ?? cat.names.zh) : (catM ? `#${catM[1]}` : '');
+      return zh
+        ? `催化剂「${cname}」在全队范围内只能装配一次，请移除重复装配。`
+        : `Catalyst "${cname}" is unique per team and cannot be equipped on multiple characters.`;
+    }
+    case 'REACTOR_POWER_EXCEEDED': {
+      const numM = issue.message.match(/(\d+)\s*exceeds\s*cap\s*(\d+)/i);
+      return zh
+        ? `全队液银反应釜功率（${numM?.[1] ?? '?'}）超出当前上限（${numM?.[2] ?? '14'}），请减少槽位或调整功率上限。`
+        : `Team Liquid Silver Reactor power (${numM?.[1] ?? '?'}) exceeds cap (${numM?.[2] ?? '14'}). Remove a catalyst or adjust the power cap.`;
+    }
+    case 'REACTOR_MISSING_PREREQUISITE': {
+      const idsM = issue.message.match(/catalyst\s+(\d+).*core\s+(\d+)/i);
+      const enh = idsM ? ctx.catalog.reactor.catalysts.find((c) => String(c.id) === idsM[1]) : undefined;
+      const core = idsM ? ctx.catalog.reactor.catalysts.find((c) => String(c.id) === idsM[2]) : undefined;
+      const enhName = enh ? (enh.names[ctx.locale] ?? enh.names.zh) : `#${idsM?.[1] ?? '?'}`;
+      const coreName = core ? (core.names[ctx.locale] ?? core.names.zh) : `#${idsM?.[2] ?? '?'}`;
+      return zh
+        ? `强化型催化剂「${enhName}」需要同角色同时装配核心「${coreName}」方可发挥协同前置效果。`
+        : `Enhancer catalyst "${enhName}" requires core catalyst "${coreName}" on the same character.`;
+    }
+    case 'UNKNOWN_ROOM_AFFIX':
+      return zh
+        ? '所选关卡房间词缀在当前数据包中不存在，已自动忽略。'
+        : 'Selected stage room affix was not found in the current data pack and was skipped.';
     default:
       if (path.startsWith('scenario.commands')) {
         return zh
@@ -1128,4 +1158,472 @@ export function formatTraceDiffHuman(
     displayLeftEvent: diff.leftEvent,
     displayRightEvent: diff.rightEvent,
   };
+}
+
+export function formatResourcePoolLabel(
+  pool: ResourceLedgerEntry['pool'],
+  strings: CombatSimStrings,
+): string {
+  if (pool === 'permanent_liquid') return strings.resLedgerPoolLiquid;
+  if (pool === 'reactor_shared') return strings.resLedgerPoolShared;
+  return strings.resLedgerPoolPersonal;
+}
+
+export function formatResourceSourceLabel(
+  source: ResourceLedgerEntry['source'],
+  locale: Locale,
+): string {
+  const zh = isZhLocale(locale);
+  switch (source) {
+    case 'direct_hit':
+      return zh ? '招式命中回复' : 'Direct Hit Gain';
+    case 'customizer_hit':
+      return zh ? '专属机制命中' : 'Special Hit Gain';
+    case 'summon_hit':
+      return zh ? '召唤物命中' : 'Summon Hit Gain';
+    case 'bonus_30035_hit':
+      return zh ? '追加攻击命中' : 'Bonus Strike Gain';
+    case 'skill_recover_node':
+      return zh ? '招式固定回能' : 'Skill Recover Node';
+    case 'kill_drop':
+      return zh ? '击杀掉落回复' : 'Kill Drop Gain';
+    case 'parry_bleed':
+      return zh ? '弹反 / 招架回复' : 'Parry Gain';
+    case 'affix_direct':
+      return zh ? '词缀 / 被动回复' : 'Passive / Affix Gain';
+    case 'cast_deduct':
+      return zh ? '施放消耗' : 'Cast Deduction';
+    default:
+      return source;
+  }
+}
+
+export function formatPanelSourceLabel(
+  entry: PanelSourceEntry,
+  catalog: CombatSimEntityCatalog,
+  locale: Locale,
+): string {
+  const zh = isZhLocale(locale);
+  switch (entry.kind) {
+    case 'char_base':
+      return entry.meta !== undefined
+        ? (zh ? `角色基础成长（Lv.${entry.meta}）` : `Character Base (Lv.${entry.meta})`)
+        : (zh ? '角色初始基础' : 'Character Base');
+    case 'motive_base': {
+      const m = catalog.characters
+        .flatMap((c) => c.motives)
+        .find((x) => String(x.motiveId) === entry.refId);
+      const name = m ? (m.names[locale] ?? m.names.zh) : (zh ? '动机' : 'Motive');
+      return zh ? `动机白值 · ${name}` : `Motive Base · ${name}`;
+    }
+    case 'motive_sub': {
+      const m = catalog.characters
+        .flatMap((c) => c.motives)
+        .find((x) => String(x.motiveId) === entry.refId);
+      const name = m ? (m.names[locale] ?? m.names.zh) : (zh ? '动机' : 'Motive');
+      const refStr = entry.meta !== undefined ? ` R${entry.meta}` : '';
+      return zh ? `动机副属性 · ${name}${refStr}` : `Motive Sub · ${name}${refStr}`;
+    }
+    case 'main_equip_main':
+      return zh ? '主装备（启示）主属性' : 'Main Epiphany Main Stat';
+    case 'main_equip_sub':
+      return zh
+        ? `主装备副词条${entry.meta !== undefined ? ` (+${entry.meta})` : ''}`
+        : `Main Epiphany Sub${entry.meta !== undefined ? ` (+${entry.meta})` : ''}`;
+    case 'main_equip_affix':
+      return zh ? '主装备固有词条' : 'Main Epiphany Passive Stat';
+    case 'enchant': {
+      const ench = catalog.equipment.enchants.find((e) => String(e.enchantId) === entry.refId);
+      const lbl = ench ? (zh ? ench.labelZh : ench.labelEn) : `#${entry.refId ?? ''}`;
+      return zh
+        ? `附魔 · ${lbl}${entry.meta !== undefined ? ` (Lv.${entry.meta})` : ''}`
+        : `Enchant · ${lbl}${entry.meta !== undefined ? ` (Lv.${entry.meta})` : ''}`;
+    }
+    case 'sub_equip_main':
+    case 'sub_equip_sub': {
+      const [suitStr, slotStr] = (entry.refId ?? '').split(':');
+      const slotNum = Number(slotStr);
+      const slotName =
+        catalog.equipment.slots[slotNum]?.[locale] ??
+        catalog.equipment.slots[slotNum]?.zh ??
+        (zh ? `槽位 ${slotStr}` : `Slot ${slotStr}`);
+      const suit = catalog.equipment.suits.find((s) => String(s.suitId) === suitStr);
+      const suitName = suit ? (suit.names[locale] ?? suit.names.zh) : '';
+      const isMain = entry.kind === 'sub_equip_main';
+      return zh
+        ? `${slotName}${suitName ? `（${suitName}）` : ''} · ${isMain ? '主属性' : `副词条${entry.meta !== undefined ? ` +${entry.meta}` : ''}`}`
+        : `${slotName}${suitName ? ` (${suitName})` : ''} · ${isMain ? 'Main' : `Sub${entry.meta !== undefined ? ` +${entry.meta}` : ''}`}`;
+    }
+    case 'custom_substat':
+      return zh ? '自由词条补录' : 'Custom Sub-Stat';
+    case 'talent':
+      return zh ? `属性天赋节点 #${entry.refId ?? ''}` : `Attribute Talent Node #${entry.refId ?? ''}`;
+    case 'constellation':
+      return zh ? `命座 ${entry.meta ?? entry.refId ?? ''} 阶常驻属性` : `Constellation C${entry.meta ?? entry.refId ?? ''} Permanent`;
+    case 'stage_env':
+      return zh ? '关卡环境全队攻击增益' : 'Stage Environment ATK Bonus';
+    case 'extra':
+      return zh ? '额外预设 / 外部加成' : 'Extra Preset Bonus';
+    case 'override':
+      return zh ? '手动面板覆盖校准' : 'Manual Panel Override';
+    default:
+      return entry.kind;
+  }
+}
+
+/* ============================================================================
+ * Phase V4: Official Element Colors, Skill Icons, Summon/Move/Stage/Role Labels
+ * ============================================================================ */
+
+const ELEMENT_HEX_DARK: Readonly<Record<number, string>> = {
+  1: '#c43d2b', // Ignis / Fire
+  2: '#2c969e', // Glacies / Ice
+  3: '#c99022', // Fulmen / Thunder
+  4: '#825cb8', // Gravitas / Gravity
+  5: '#329e52', // Radiatio / Radiation
+  6: '#636eb8', // Alba / Silver
+  7: '#a83350', // Ferrugo / BlackIron
+};
+
+const ELEMENT_HEX_LIGHT: Readonly<Record<number, string>> = {
+  1: '#9e2214',
+  2: '#177278',
+  3: '#9c6a0c',
+  4: '#562b94',
+  5: '#177d34',
+  6: '#3d4596',
+  7: '#7a1430',
+};
+
+const ELEMENT_KEY_TO_ID: Readonly<Record<string, number>> = {
+  fire: 1,
+  ignis: 1,
+  ice: 2,
+  glacies: 2,
+  thunder: 3,
+  fulmen: 3,
+  gravity: 4,
+  gravitas: 4,
+  radiation: 5,
+  radiatio: 5,
+  silver: 6,
+  alba: 6,
+  blackiron: 7,
+  ferrugo: 7,
+};
+
+export function resolveElementIdFromKey(elementKey: string | number | null | undefined): number | null {
+  if (typeof elementKey === 'number' && elementKey >= 1 && elementKey <= 7) return elementKey;
+  if (typeof elementKey === 'string') {
+    return ELEMENT_KEY_TO_ID[elementKey.trim().toLowerCase()] ?? null;
+  }
+  return null;
+}
+
+export function getElementHexColor(
+  elementIdOrKey: number | string | null | undefined,
+  isLight: boolean,
+): string {
+  const id = resolveElementIdFromKey(elementIdOrKey);
+  const map = isLight ? ELEMENT_HEX_LIGHT : ELEMENT_HEX_DARK;
+  return (id ? map[id] : undefined) ?? (isLight ? '#8e6a2c' : '#c7a262');
+}
+
+export function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return `rgba(199, 162, 98, ${alpha})`;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/** Shifts hex brightness cleanly when 2+ characters in a squad share the same element. */
+export function shadeElementHex(hex: string, variantIndex: number, isLight: boolean): string {
+  if (variantIndex <= 0) return hex;
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return hex;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const shifts = isLight ? [0, -0.22, 0.24, -0.35] : [0, 0.26, -0.22, 0.38];
+  const delta = shifts[variantIndex % shifts.length] ?? 0;
+  const adjust = (ch: number) =>
+    delta >= 0
+      ? Math.round(ch + (255 - ch) * delta)
+      : Math.round(ch * (1 + delta));
+  const toHex = (n: number) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+  return `#${toHex(adjust(r))}${toHex(adjust(g))}${toHex(adjust(b))}`;
+}
+
+export function formatElementShortBadge(elementKey: string, locale: Locale): string {
+  const id = resolveElementIdFromKey(elementKey);
+  const zh = isZhLocale(locale);
+  switch (id) {
+    case 1: return zh ? '燃' : 'IGN';
+    case 2: return zh ? '凝' : 'GLA';
+    case 3: return zh ? '电' : 'FUL';
+    case 4: return zh ? '重' : 'GRV';
+    case 5: return zh ? '辐' : 'RAD';
+    case 6: return zh ? '纯' : 'ALB';
+    case 7: return zh ? '腐' : 'FER';
+    default: return elementKey.slice(0, 3).toUpperCase();
+  }
+}
+
+export function resolveSkillIconPath(
+  charEntry: SimCharacterCatalogEntry | undefined,
+  skillId: string | undefined,
+): string | null {
+  if (!charEntry?.skillIcons || !skillId) return null;
+  const sk = charEntry.skills.find((x) => x.skillId === skillId);
+  const icons = charEntry.skillIcons;
+  if (sk) {
+    switch (sk.primarySkillType) {
+      case 'SkillType_Ultimate':
+        return icons[3] ?? icons[2] ?? icons[1] ?? null;
+      case 'SkillType_ChainSkill':
+        return icons[4] ?? icons[2] ?? icons[1] ?? null;
+      case 'SkillType_Skill':
+        return icons[2] ?? icons[1] ?? null;
+      case 'SkillType_Execution':
+        return icons[4] ?? icons[3] ?? icons[2] ?? icons[1] ?? null;
+      case 'SkillType_BaseAttack':
+      case 'SkillType_FocusAttack':
+      case 'SkillType_PerfectDodgeAttack':
+      case 'SkillType_CounterAttack':
+        return icons[1] ?? null;
+      default:
+        break;
+    }
+  }
+  const digit = skillId.length >= 5 ? Number(skillId[4]) : 0;
+  if (digit === 3) return icons[3] ?? icons[1] ?? null;
+  if (digit === 4) return icons[4] ?? icons[2] ?? icons[1] ?? null;
+  if (digit === 2) return icons[2] ?? icons[1] ?? null;
+  return icons[1] ?? icons[2] ?? null;
+}
+
+export function formatShortRejectionReason(
+  reasonCode: string | null | undefined,
+  strings: CombatSimStrings,
+  locale: Locale,
+): string {
+  if (!reasonCode) return '';
+  const zh = isZhLocale(locale);
+  const shortMapZh: Record<string, string> = {
+    GATE_CANCEL_DENIED: '取消禁令',
+    GATE_INOPERABLE: '硬直锁定',
+    GATE_GROUP_LOCKED: '招式组锁',
+    GATE_SPACE_MISMATCH: '姿态不符',
+    GATE_MISSING_NEED_TAG: '缺前置态',
+    GATE_PRESKILL_MISMATCH: '连段不符',
+    GATE_PROTECT_WINDOW: '施放保护',
+    GATE_INSUFFICIENT_RESOURCE: '资源不足',
+    GATE_COOLDOWN_NOT_READY: '冷却未就绪',
+    GATE_COOLDOWN_ACTIVE: '冷却中',
+    SWITCH_BLOCKED_UNSWITCHABLE: '禁切人窗',
+    SWITCH_COOLDOWN_ACTIVE: '切人冷却',
+    GATE_ULTIMATE_LIQUID_INSUFFICIENT: '绝技不足',
+    GATE_REACTOR_ENERGY_INSUFFICIENT: '反应釜不足',
+    GATE_DERIVED_STATE_REQUIRED: '需派生态',
+    GATE_OFF_FIELD_NOT_FRONT: '后台不可放',
+    PARENT_COMMAND_FAILED: '前序未过',
+    UNREACHED_WITHIN_DURATION: '超时未触',
+  };
+  const shortMapEn: Record<string, string> = {
+    GATE_CANCEL_DENIED: 'Cancel Gate',
+    GATE_INOPERABLE: 'Inoperable',
+    GATE_GROUP_LOCKED: 'Group Locked',
+    GATE_SPACE_MISMATCH: 'Space Gate',
+    GATE_MISSING_NEED_TAG: 'Need State',
+    GATE_PRESKILL_MISMATCH: 'Combo Gate',
+    GATE_PROTECT_WINDOW: 'Protect Win',
+    GATE_INSUFFICIENT_RESOURCE: 'Low Resource',
+    GATE_COOLDOWN_NOT_READY: 'On CD',
+    GATE_COOLDOWN_ACTIVE: 'On CD',
+    SWITCH_BLOCKED_UNSWITCHABLE: 'No Switch',
+    SWITCH_COOLDOWN_ACTIVE: 'Switch CD',
+    GATE_ULTIMATE_LIQUID_INSUFFICIENT: 'Low Ult',
+    GATE_REACTOR_ENERGY_INSUFFICIENT: 'Low Reactor',
+    GATE_DERIVED_STATE_REQUIRED: 'Need Form',
+    GATE_OFF_FIELD_NOT_FRONT: 'Off-Field',
+    PARENT_COMMAND_FAILED: 'Parent Skip',
+    UNREACHED_WITHIN_DURATION: 'Unreached',
+  };
+  const hit = zh ? shortMapZh[reasonCode] : shortMapEn[reasonCode];
+  if (hit) return hit;
+  return strings.reasons[reasonCode] ?? (zh ? '条件未满' : 'Blocked');
+}
+
+export function formatEnemyMoveShortName(
+  enemyId: string,
+  skillTagId: string | number,
+  catalog: CombatSimEntityCatalog,
+  locale: Locale,
+): string {
+  const tagStr = String(skillTagId);
+  const en = catalog.enemies.find((e) => e.enemyId === enemyId);
+  const mv = en?.moves.find((m) => String(m.skillTagId) === tagStr);
+  const zh = isZhLocale(locale);
+  if (mv) {
+    const raw = zh ? mv.labels.zh : mv.labels.en;
+    return raw.replace(/\s*\([^)]*\)\s*$/, '').trim() || (zh ? '敌方招式' : 'Enemy Move');
+  }
+  return zh ? `敌方招式 #${tagStr.slice(-2)}` : `Move #${tagStr.slice(-2)}`;
+}
+
+const EXACT_SUMMON_NAMES: Readonly<Record<string, readonly [string, string]>> = {
+  ArgosRogue: ['尔阔·奇袭召唤', 'Argos Chain Summon'],
+  ArgosUltimate: ['尔阔·绝技领域', 'Argos Ult Field'],
+  Argos_BuffArea_EnhancedE: ['尔阔·强化增益领域', 'Argos Enhanced Field'],
+  AshleyBurnAll: ['厄什栗·烈焰全燃', 'Ashley Inferno Burst'],
+  AshleyFireRing: ['厄什栗·烈焰火环', 'Ashley Fire Ring'],
+  AshleyUltBoomDamage: ['厄什栗·淬火终爆', 'Ashley Ult Detonation'],
+  Cordelia_Saw: ['考狄莱·回旋电锯', 'Cordelia Sawblade'],
+  Cordelia_SawSingle: ['考狄莱·单体电锯', 'Cordelia Single Saw'],
+  Cynthia_Baguette: ['馨西亚·法棍打击', 'Cynthia Baguette'],
+  Cynthia_BottleFlyer: ['馨西亚·糖瓶飞碟', 'Cynthia Bottle Flyer'],
+  Cynthia_BottleFlyer_3: ['馨西亚·三联糖瓶', 'Cynthia Triple Bottle'],
+  Cynthia_MoonFlyer: ['馨西亚·弯月飞碟', 'Cynthia Moon Flyer'],
+  Cynthia_MoonFlyer_2: ['馨西亚·强化弯月', 'Cynthia Moon Flyer II'],
+  Cynthia_MoonFlyer_Rouge: ['馨西亚·奇袭弯月', 'Cynthia Chain Moon'],
+  Cynthia_MoonFlyer_Rush: ['馨西亚·突进弯月', 'Cynthia Rush Moon'],
+  Cynthia_SlingFlyer_Red: ['馨西亚·红糖弹射', 'Cynthia Red Flyer'],
+  Cynthia_SlingFlyer_TriColor: ['馨西亚·三色弹射', 'Cynthia Tricolor Flyer'],
+  Cynthia_SlingFlyer_Yellow: ['馨西亚·黄糖弹射', 'Cynthia Yellow Flyer'],
+  FaessyGravityField: ['法索·重力场', 'Firtho Gravity Field'],
+  FaessyGrenade: ['法索·重力手雷', 'Firtho Grenade'],
+  FaessyGrenade_Ultimate: ['法索·绝技重雷', 'Firtho Ult Grenade'],
+  GratiaSpear: ['库拉蒂·圣枪投掷', 'Gratia Holy Spear'],
+  GrimmConstellation_3_Boom: ['格林·三命爆破', 'Grimm C3 Detonation'],
+  Grimm_Trap_Grenade: ['格林·陷阱手雷', 'Grimm Trap Grenade'],
+  GunaBullet2: ['古科·特种弹幕', 'Gucia Special Round'],
+  HuginGravityBullet: ['海基·重力弹', 'Hugin Gravity Shot'],
+  HuginGravityField: ['海基·重力场', 'Hugin Gravity Field'],
+  HuginGravityFieldPlus: ['海基·强化重力场', 'Hugin Gravity Field+'],
+  LisaBear: ['阿芙·发条小熊', 'Alf Bear Plush'],
+  Morgane_Ultimate_Tree: ['摩戈·绝技圣树', 'Morgane Sacred Tree'],
+  Morgane_Ultimate_Tree_Rogue: ['摩戈·奇袭圣树', 'Morgane Chain Tree'],
+  MuninGravityBullet: ['雾宁·重力弹', 'Munin Gravity Shot'],
+  MuninGravityField: ['雾宁·重力场', 'Munin Gravity Field'],
+  MuninGravityFieldPlus: ['雾宁·强化重力场', 'Munin Gravity Field+'],
+  RosyFlower: ['红蔷薇·蔷薇花蕊', 'Red Rose Bloom'],
+  Tinsley_ExplodedNail: ['汀思黎·爆裂钉', 'Tinsley Blast Nail'],
+};
+
+export function formatSummonDisplayName(summonId: string, locale: Locale): string {
+  const zh = isZhLocale(locale);
+  const exact = EXACT_SUMMON_NAMES[summonId];
+  if (exact) return zh ? exact[0] : exact[1];
+
+  const enfM = summonId.match(/^Bentham_Enforcer(\d+)$/);
+  if (enfM) return zh ? `边沁·执法官 #${Number(enfM[1])}` : `Bentham Enforcer #${Number(enfM[1])}`;
+  const waveM = summonId.match(/^Bentham_IceWave(\d+)$/);
+  if (waveM) return zh ? `边沁·寒冰波 #${Number(waveM[1])}` : `Bentham Ice Wave #${Number(waveM[1])}`;
+  const dartM = summonId.match(/^Skink_Dart_(\d+)$/);
+  if (dartM) return zh ? `蓝舌·毒镖 #${Number(dartM[1])}` : `Skink Dart #${Number(dartM[1])}`;
+  if (summonId.startsWith('Grimm_Focus_')) {
+    return zh ? '格林·蓄力药瓶' : 'Grimm Focus Flask';
+  }
+  if (summonId.startsWith('Grimm_RushAtk_')) {
+    return zh ? '格林·突进投掷' : 'Grimm Rush Throw';
+  }
+  if (summonId.startsWith('Grimm_ATK')) {
+    return zh ? '格林·普攻投掷' : 'Grimm Projectile';
+  }
+  if (summonId.startsWith('Susan_')) {
+    if (summonId.includes('Ult')) return zh ? '梭闪·绝技刃影' : 'Susan Ult Blade';
+    if (summonId.includes('ChainSkill')) return zh ? '梭闪·奇袭刃影' : 'Susan Chain Blade';
+    if (summonId.includes('ChargeE')) return zh ? '梭闪·蓄力战技刃' : 'Susan Charged Blade';
+    if (summonId.includes('NormalE')) return zh ? '梭闪·战技刃影' : 'Susan Skill Blade';
+    if (summonId.includes('Focus')) return zh ? '梭闪·蓄力刃影' : 'Susan Focus Blade';
+    return zh ? '梭闪·刃影投射' : 'Susan Blade';
+  }
+  return zh ? '召唤物' : 'Summon';
+}
+
+export function formatMacroRoleLabel(role: string, locale: Locale): string {
+  const zh = isZhLocale(locale);
+  switch (role) {
+    case 'opener': return zh ? '起手' : 'Opener';
+    case 'burst': return zh ? '爆发' : 'Burst';
+    case 'loop': return zh ? '循环' : 'Loop';
+    case 'stun': return zh ? '破韧' : 'Breaker';
+    case 'execute': return zh ? '处决' : 'Execute';
+    case 'assist_chain': return zh ? '进攻辅助链' : 'Assist Chain';
+    default: return role;
+  }
+}
+
+export function formatCharRoleLabel(role: string, locale: Locale): string {
+  const zh = isZhLocale(locale);
+  switch (role) {
+    case 'dps': return zh ? '主C输出' : 'DPS';
+    case 'breaker': return zh ? '破韧' : 'Breaker';
+    case 'resonance': return zh ? '谐振' : 'Resonance';
+    case 'support': return zh ? '辅助' : 'Support';
+    case 'sustain': return zh ? '生存' : 'Sustain';
+    default: return role;
+  }
+}
+
+export function formatSearchStageLabel(stage: string, locale: Locale): string {
+  const zh = isZhLocale(locale);
+  switch (stage) {
+    case 'analyzing': return zh ? '分析连招' : 'Analyzing';
+    case 'generating': return zh ? '生成候选' : 'Generating';
+    case 'coarse': return zh ? '粗排初筛' : 'Coarse Screening';
+    case 'refining': return zh ? '精细推演' : 'Refining';
+    case 'compacting': return zh ? '60FPS 压榨' : '60FPS Compacting';
+    case 'pairing': return zh ? '双队互斥配对' : 'Dual Pairing';
+    case 'hints': return zh ? '养成建议分析' : 'Upgrade Analysis';
+    case 'done': return zh ? '已完成' : 'Done';
+    default: return stage;
+  }
+}
+
+export function formatMissingResourceKind(kind: string | undefined, locale: Locale): string {
+  const zh = isZhLocale(locale);
+  switch (kind) {
+    case 'PermanentLiquid': return zh ? '绝技充能' : 'Ult Charge';
+    case 'ReactorEnergy': return zh ? '反应釜能量' : 'Reactor Energy';
+    case 'TeamStamina': return zh ? '团队耐力' : 'Team Stamina';
+    case 'Depot': return zh ? '专属资源' : 'Special Resource';
+    default: return '';
+  }
+}
+
+export function formatCritPolicyLabel(
+  critPolicy: string | undefined,
+  strings: CombatSimStrings,
+): string {
+  switch (critPolicy) {
+    case 'forced_non_crit': return strings.critPolicyForcedNonCrit;
+    case 'forced_crit': return strings.critPolicyForcedCrit;
+    case 'expected_value': return strings.critPolicyExpected;
+    case 'rng': return strings.critPolicyRng;
+    default: return strings.critPolicyForcedNonCrit;
+  }
+}
+
+export function formatClockModeShort(
+  clockMode: string | undefined,
+  strings: CombatSimStrings,
+): string {
+  return clockMode === 'ideal_60hz'
+    ? strings.exportClockIdeal60Short
+    : strings.exportClockEngineTickShort;
+}
+
+export function formatRotationModeShort(
+  rotationMode: string | undefined,
+  strings: CombatSimStrings,
+): string {
+  switch (rotationMode) {
+    case 'repeatable': return strings.rotModeRepeatable;
+    case 'opening_cycle': return strings.rotModeOpeningCycle;
+    case 'kill': return strings.rotModeKill;
+    default: return strings.rotModeSingle;
+  }
 }

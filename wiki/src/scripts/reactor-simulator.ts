@@ -171,6 +171,7 @@ export function initReactorPage(): void {
   const toastEl = document.getElementById('rx-sim-toast');
   const quickBtn = document.getElementById('rx-sim-quick');
   const copyBtn = document.getElementById('rx-sim-copy');
+  const openCombatLink = document.getElementById('rx-sim-open-combat') as HTMLAnchorElement | null;
   const clearBtn = document.getElementById('rx-sim-clear');
 
   const dialog = document.getElementById('rx-picker-dialog') as HTMLDialogElement | null;
@@ -539,6 +540,21 @@ export function initReactorPage(): void {
           )
           .join('');
       }
+    }
+
+    if (openCombatLink) {
+      const parts = team
+        .filter((s) => s.charId)
+        .map((s) => {
+          const codes = s.gems.filter((g): g is number => Boolean(g)).map((g) => g - CATALYST_ID_PREFIX);
+          return codes.length > 0 ? `${s.charId}:${codes.join(',')}` : `${s.charId}`;
+        });
+      const baseHref = openCombatLink.getAttribute('href')?.split('?')[0] || '/tools/combat-simulator/';
+      const qs = new URLSearchParams();
+      if (parts.length > 0) qs.set('reactor', parts.join(';'));
+      qs.set('wl', String(worldLevel));
+      qs.set('tab', 'build');
+      openCombatLink.setAttribute('href', `${baseHref}?${qs.toString()}`);
     }
   };
 

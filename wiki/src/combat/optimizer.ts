@@ -37,6 +37,10 @@ import {
 } from './contracts.ts';
 import { CRIT_POLICY, type CritPolicy } from './damage.ts';
 import {
+  evaluateKillMode,
+  evaluateRepeatableMode,
+} from './rotation-modes.ts';
+import {
   buildPrecomputedSimOptions,
   runSimulation,
   type MonteCarloSummary,
@@ -75,6 +79,14 @@ export interface CandidateEvalMetric {
   readonly weakEnterCount?: number;
   readonly firstWeakWorldMs?: number | null;
   readonly poiseEfficiency?: number;
+  readonly damageByActor?: Readonly<Record<string, number>>;
+  readonly killed?: boolean;
+  readonly killWorldMs?: number | null;
+  readonly killCombatMs?: number | null;
+  readonly effectiveKillDamage?: number;
+  readonly cycleSustainable?: boolean;
+  readonly cycleFirstWarningCode?: string | null;
+  readonly repeatableDps?: number;
 }
 
 function getLastAcceptedCommandWorldMs(res: SimRunResult): number {
@@ -95,6 +107,7 @@ function getLastAcceptedCommandWorldMs(res: SimRunResult): number {
 export function extractCandidateEvalMetric(
   scenario: CombatScenario,
   r: SimRunResult,
+  pack?: LoadedCombatPack,
 ): CandidateEvalMetric {
   const lastCmdMs = getLastAcceptedCommandWorldMs(r);
   const lastActivityWorldMs = r.metrics.lastActivityWorldMs ?? 0;
@@ -161,6 +174,28 @@ export function extractCandidateEvalMetric(
     ? Math.round((stunPerSec + weakEnterCount * 1000 + weakLeadBonus) * 100) / 100
     : 0;
 
+  let killed: boolean | undefined;
+  let killWorldMs: number | null | undefined;
+  let killCombatMs: number | null | undefined;
+  let effectiveKillDamage: number | undefined;
+  if (scenario.rotationMode === 'kill' || r.targetSummaries.some((t) => t.isDead)) {
+    const km = evaluateKillMode(scenario, r);
+    killed = km.killed;
+    killWorldMs = km.killWorldMs;
+    killCombatMs = km.killCombatMs;
+    effectiveKillDamage = km.effectiveDamage;
+  }
+
+  let cycleSustainable: boolean | undefined;
+  let cycleFirstWarningCode: string | null | undefined;
+  let repeatableDps: number | undefined;
+  if (scenario.rotationMode === 'repeatable' && pack && r.status === 'ok') {
+    const cyc = evaluateRepeatableMode(scenario, pack, r, 6);
+    cycleSustainable = cyc.sustainable;
+    cycleFirstWarningCode = cyc.firstWarning?.reasonCode ?? null;
+    repeatableDps = cyc.repeatableDps;
+  }
+
   return {
     totalPopupDamage: r.metrics.totalPopupDamage,
     totalDamageRaw: r.metrics.totalDamageRaw,
@@ -185,6 +220,11 @@ export function extractCandidateEvalMetric(
     weakEnterCount,
     firstWeakWorldMs,
     poiseEfficiency,
+    ...(r.damageByActor ? { damageByActor: r.damageByActor } : {}),
+    ...(killed !== undefined ? { killed, killWorldMs, killCombatMs, effectiveKillDamage } : {}),
+    ...(cycleSustainable !== undefined
+      ? { cycleSustainable, cycleFirstWarningCode, repeatableDps }
+      : {}),
   };
 }
 
@@ -946,7 +986,9 @@ export type BeamSearchObjective =
   | 'totalPopupDamage'
   | 'totalDamageRaw'
   | 'dps'
-  | 'poiseEfficiency';
+  | 'poiseEfficiency'
+  | 'killTime'
+  | 'repeatableDps';
 
 export interface BeamSearchProgress {
   readonly ply: number;
@@ -1162,6 +1204,17 @@ export function scoreCandidateMetric(
     rawMetric = metric.effectiveDps ?? metric.dps;
   } else if (objective === 'poiseEfficiency') {
     rawMetric = metric.poiseEfficiency ?? 0;
+  } else if (objective === 'killTime') {
+    // Prefer confirmed kill (1e7 base bonus) and minimize kill time (shorter = higher score),
+    // falling back to effective damage dealt when target is not yet dead.
+    if (metric.killed && metric.killCombatMs !== null && metric.killCombatMs !== undefined) {
+      rawMetric = 1e7 - metric.killCombatMs;
+    } else {
+      rawMetric = metric.effectiveKillDamage ?? metric.totalPopupDamage;
+    }
+  } else if (objective === 'repeatableDps') {
+    const baseDps = metric.repeatableDps ?? metric.effectiveDps ?? metric.dps;
+    rawMetric = metric.cycleSustainable === false ? baseDps - rejectPenalty * 0.5 : baseDps;
   } else if (objective === 'totalDamageRaw') {
     rawMetric = metric.totalDamageRaw;
   } else {
