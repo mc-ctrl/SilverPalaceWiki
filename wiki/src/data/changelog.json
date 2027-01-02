@@ -6,10 +6,10 @@
       "version": "1.0.0.46",
       "anchor": "v-1-0-0-46",
       "dateFrom": "2026-12-31",
-      "dateTo": "2027-01-01",
+      "dateTo": "2027-01-02",
       "headline": {
-        "zh": "同步公测 1.0.0.46，标明晕眩时间延长机制已启用，更新摩戈技能的反应釜能量、委托步骤、高危人员点位和战斗模拟器数据。",
-        "en": "Updated to Release 1.0.0.46 with stun duration extension, revised Reactor energy for Morgane, updated commission steps and Perilous Personage locations and new combat simulator data."
+        "zh": "同步公测 1.0.0.46，标明晕眩时间延长机制已启用，更新摩戈技能的反应釜能量、委托步骤与高危人员点位，并全面升级战斗排轴模拟器的配装排行、整轮寻优、玩家仓库、精选广场与图标界面。",
+        "en": "Updated to Release 1.0.0.46 with stun duration extension, revised Reactor energy for Morgane, updated commission steps and Perilous Personage locations, and overhauled the combat simulator with loadout ranking, full-rotation search, a Player Box, a Curated Plaza and compendium icons."
       }
     },
     {
@@ -84,6 +84,80 @@
     }
   ],
   "entries": [
+    {
+      "id": "2027-01-02-84d032d",
+      "gameVersion": "1.0.0.46",
+      "date": "2027-01-02",
+      "type": "feature",
+      "modules": [
+        "characters",
+        "enemies",
+        "reactor"
+      ],
+      "title": {
+        "zh": "战斗排轴模拟器升级：新增配装排行、整轮寻优、玩家仓库与视觉改版",
+        "en": "Combat simulator upgrade: loadout ranking, full-rotation search, player box and visual overhaul"
+      },
+      "summary": {
+        "zh": "战斗排轴模拟器扩展为「配装工作台 / 排轴时间轴 / 排行与寻优 / 仓库与广场」四视图，接入站内图鉴图标、全 21 名角色专属资源显示、本地玩家仓库与精选排轴广场，并支持高清长图导出与图鉴页直达联动。",
+        "en": "The combat simulator now spans four views—Build Workbench, Rotation Timeline, Ranking & Optimizer, and Library & Plaza—with official compendium icons, named exclusive resources for all 21 characters, a local Player Box, a live-verified Curated Plaza, HD build card exports, and direct links from Wiki pages."
+      },
+      "highlights": [
+        {
+          "zh": "实时战斗状态栏与时间轴画布升级：全 21 名角色专属资源按游戏内正式名称与刻度显示，并支持点击展开生效状态；时间轴轨道与动作条嵌入角色头像、官方元素色、技能与敌方图标，点击轨道可就地探测合法招式，双击动作条可查看逐段伤害拆解。",
+          "en": "Upgraded Live Combat HUD and timeline canvas: all 21 characters now display officially named exclusive resources and clickable active buff drawers, while timeline lanes and action bars render character busts, element colors, skill icons and enemy icons with on-lane legal skill insertion and double-click damage breakdowns."
+        },
+        {
+          "zh": "配装排行、整轮寻优与多模式评估：新增可循环单轮、首轮加循环与有限血量击杀（TTK）口径，支持单角色动机、套装、启示与附记并行排行、液银反应釜催化剂全队寻优、进攻辅助对照及 30–60 秒整轮智能排轴。",
+          "en": "Added loadout ranking, full-rotation search and evaluation modes: supports Repeatable Loop, Opening + Cycle and finite-HP Time-to-Kill modes, parallel single-character rankings for Motives, Suits, Epiphanies and Enchants, team Reactor catalyst optimization, Offensive Assist comparison, and 30–60s macro rotation search."
+        },
+        {
+          "zh": "玩家仓库、配队求解器与精选排轴广场：按角色、动机、行装与启示、反应炉催化剂四类图鉴卡片管理本地练度（支持快速估测与精确逐件），内置单队及深渊互斥双队配队求解器；精选广场全部方案均在浏览器实时重算 DPS，支持按金数、属性与关卡筛选。",
+          "en": "Added a 4-category Player Box, team solver and Curated Plaza: track Characters, Motives, Gear & Epiphanies and Reactor Catalysts in Quick or Exact per-piece mode, run single-team or mutually exclusive Abyss dual-team searches, and browse curated rotations recomputed live in the browser with gold, element and stage filters."
+        },
+        {
+          "zh": "配装工作台效率、长图导出与图鉴联动：重构 3 分组角色配装卡与可视化图鉴选择器，新增 47 套实战关卡预设、面板属性逐项来源溯源、角色与招式贡献及最低充能统计、1200px 配装与排轴长图导出，并在角色、敌人与反应炉图鉴页加入直达模拟器入口。",
+          "en": "Improved build ergonomics, exports and Wiki links: rebuilt character cards into three compact tabs with visual entity pickers, added 47 practical stage presets, clickable stat provenance breakdowns, per-character contribution and minimum ER% stats, 1200px build & rotation PNG card export, and direct simulator links from Character, Enemy and Reactor pages."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "84d032d883b7d7578a96e2c8ce46a32a481132db",
+          "short": "84d032d",
+          "committedAt": "2027-01-02T17:19:56+08:00"
+        }
+      ],
+      "links": [
+        {
+          "href": "/tools/combat-simulator/",
+          "label": {
+            "zh": "战斗排轴模拟器",
+            "en": "Combat simulator"
+          }
+        },
+        {
+          "href": "/characters/",
+          "label": {
+            "zh": "角色图鉴",
+            "en": "Characters"
+          }
+        },
+        {
+          "href": "/enemies/",
+          "label": {
+            "zh": "敌人图鉴",
+            "en": "Enemies"
+          }
+        },
+        {
+          "href": "/reactor/",
+          "label": {
+            "zh": "液银反应釜",
+            "en": "Liquid Silver Reactor"
+          }
+        }
+      ]
+    },
     {
       "id": "2027-01-01-3bc45c0",
       "gameVersion": "1.0.0.46",
@@ -2538,6 +2612,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "49d14ff40a69fe4d934da7a639aea72d32422c08",
+      "short": "49d14ff",
+      "reason": "Changelog and font subset maintenance only"
+    },
     {
       "hash": "2a87e554f52ef00cf841f77616eee7c2584078b9",
       "short": "2a87e55",
