@@ -1,8 +1,8 @@
 {
   "_meta": {
     "schema_version": "1.2",
-    "game_version": "1.0.0.46",
-    "generated_at": "2026-12-31T16:59:19+0800",
+    "game_version": "1.0.0.47",
+    "generated_at": "2027-01-02T23:00:40+0800",
     "enemy_stats_available": true,
     "enemy_stats_all_available": true,
     "description": "Structured Dungeons (历练) data for Release wiki consumption (12 languages, verified cost/crisis/limit/spawn rules, fixed-point enemy combat stats & layered reward provenance)",

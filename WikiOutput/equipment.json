@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.4",
-    "generated_at": "2026-12-31T16:57:43+0800",
+    "generated_at": "2027-01-02T22:58:24+0800",
     "description": "Structured Equipment data for Release wiki consumption (12 languages, 16-suit authoritative P_SubEquipmentSuitTable + official ensemble icons, sub refine + refine cost config, dual-pool addenda + recycle rate + backstory supplements, client auto-wear priority)",
     "source_files": [
       "Data/TableData/Binary/Client/p/subequipmenttable.json (P_SubEquipmentTable)",
@@ -30,7 +30,7 @@
       "WikiOutput/attribute_parse_rules.json (Attribute Registry v2.0)"
     ],
     "audit": {
-      "known_exceptions_version": "1.0.0.46",
+      "known_exceptions_version": "1.0.0.47",
       "filtered_backstory_enchant_ids": {
         "14": 145
       },
