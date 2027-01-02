@@ -6,10 +6,10 @@
       "version": "1.0.0.47",
       "anchor": "v-1-0-0-47",
       "dateFrom": "2027-01-02",
-      "dateTo": "2027-01-02",
+      "dateTo": "2027-01-03",
       "headline": {
-        "zh": "同步公测 1.0.0.47，新增一项三步探索任务，调整三处巡逻怪群的战场与掉落组。",
-        "en": "Release 1.0.0.47 adds a three-step exploration task and changes the encounters and loot pools for three enemy patrols."
+        "zh": "同步公测 1.0.0.47，新增一项三步探索任务并调整三处巡逻怪群战场与掉落组；同时全面修复并优化战斗排轴模拟器的机制口径、多核并行寻优与取消响应、逐击伤害明细、A/B 对比导出及 12 语界面体验。",
+        "en": "Release 1.0.0.47 adds a three-step exploration task and adjusts three enemy patrol encounters and loot pools, alongside comprehensive combat simulator fixes for combat rule accuracy, multi-core parallel search and cancellation, per-hit breakdowns, A/B comparison exports, and 12-language UI polish."
       }
     },
     {
@@ -94,6 +94,86 @@
     }
   ],
   "entries": [
+    {
+      "id": "2027-01-03-76969e5",
+      "gameVersion": "1.0.0.47",
+      "date": "2027-01-03",
+      "type": "fix",
+      "modules": [
+        "characters",
+        "equipment",
+        "enemies",
+        "reactor"
+      ],
+      "title": {
+        "zh": "战斗排轴模拟器综合修复与优化：规则口径补全、多核并行寻优、逐击明细、A/B 对比与 12 语界面完善",
+        "en": "Combat simulator fixes & improvements: rule accuracy, multi-core search, per-hit details, A/B comparison and 12-language polish"
+      },
+      "summary": {
+        "zh": "系统修复战斗排轴模拟器在机制计算、后台寻优响应、配装排轴交互与多语言界面中的多项问题，新增分页逐击伤害明细、完整 A/B 方案对比与 CSV 导出，并将分享长图升级至 2400px 高清规格。",
+        "en": "Resolved issues across combat calculation rules, parallel background optimization, build and timeline ergonomics, and 12-language UI presentation, while adding paginated per-hit damage tables, full A/B comparison with CSV export, and upgraded 2400px high-resolution PNG card exports."
+      },
+      "highlights": [
+        {
+          "zh": "规则口径与循环核算补全：修正部分角色专属资源、套装与动机条件判定、多段伤害与谐振暴击交互，以及可循环单轮收尾时的能量与资源结转口径，并同步校验精选排轴广场的全部内置方案。",
+          "en": "Combat rules and loop accounting: corrected character-specific resource handling, suit and Motive trigger conditions, multi-hit and Resonance CRIT interactions, and end-of-loop energy/resource carry-over, with all Curated Plaza rotations re-verified."
+        },
+        {
+          "zh": "多核并行寻优与即时取消：优化配装排行、整轮排轴搜索与深渊双队求解的多核并行调度，修复取消或切换任务后后台仍继续预演连招导致的卡顿与超时问题，显著提升重算与交互流畅度。",
+          "en": "Multi-core search and instant cancellation: improved multi-core background scheduling for loadout ranking, full-rotation optimization and Abyss dual-team solving, and fixed cancelled searches continuing to evaluate combos in the background."
+        },
+        {
+          "zh": "逐击伤害明细、完整 A/B 对比与高清导出：新增支持分页与筛选的逐击伤害明细表，完善配装与排轴 A/B 方案的结构化差异对比与 CSV 导出，优化实战关卡预设分组，并将配装与排轴分享长图升级为 2400px 高清导出。",
+          "en": "Per-hit breakdowns, A/B comparison and HD exports: added paginated per-hit damage tables, structured A/B build and rotation comparisons with CSV export, cleaner encounter preset grouping, and crisp 2400px PNG card exports."
+        },
+        {
+          "zh": "12 语界面本地化与画布交互修复：补全全 12 种语言文本并校验全部格式化占位符，消除顶部实时状态栏悬停时的版面抖动，修复时间轴画布聚焦滚动与双击招式详情弹出的稳定性。",
+          "en": "12-language localization and canvas ergonomics: completed translations and placeholder checks across all 12 languages, eliminated hover layout shift in the live HUD bar, and fixed timeline focus scrolling so double-clicking actions reliably opens the breakdown drawer."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "76969e5dbcfb48c00c6a84dcc01eed8c42b4468a",
+          "short": "76969e5",
+          "committedAt": "2027-01-03T00:52:16+08:00"
+        },
+        {
+          "hash": "222a208c61e898c71955c76332073f93f5e383ee",
+          "short": "222a208",
+          "committedAt": "2027-01-02T23:16:41+08:00"
+        }
+      ],
+      "links": [
+        {
+          "href": "/tools/combat-simulator/",
+          "label": {
+            "zh": "战斗排轴模拟器",
+            "en": "Combat simulator"
+          }
+        },
+        {
+          "href": "/characters/",
+          "label": {
+            "zh": "角色图鉴",
+            "en": "Characters"
+          }
+        },
+        {
+          "href": "/enemies/",
+          "label": {
+            "zh": "敌人图鉴",
+            "en": "Enemies"
+          }
+        },
+        {
+          "href": "/reactor/",
+          "label": {
+            "zh": "液银反应釜",
+            "en": "Liquid Silver Reactor"
+          }
+        }
+      ]
+    },
     {
       "id": "2027-01-02-e35efde",
       "gameVersion": "1.0.0.47",
@@ -2657,6 +2737,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "d2da88cda65329cee8cbf65d9c7c3ad62d2ec4d4",
+      "short": "d2da88c",
+      "reason": "Changelog maintenance only"
+    },
     {
       "hash": "c289cb002194329d4273c081b72d6429d84d1632",
       "short": "c289cb0",
