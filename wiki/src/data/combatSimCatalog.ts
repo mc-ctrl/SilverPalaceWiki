@@ -260,6 +260,7 @@ export interface SimStagePresetOption {
 }
 
 export interface SimEquipSuitOption {
+  readonly pieceCounts?: readonly number[];
   readonly suitId: number;
   readonly names: LocaleNameMap;
   readonly descZh: string;
@@ -661,6 +662,19 @@ const CUSTOM_STAT_OPTIONS: readonly SimCustomStatOption[] = [
   { type: 'ATK_SelfSkillDamage_Add_Rate', labelZh: '战技增伤 (%)', labelEn: 'Skill DMG (%)', isFlat: false, step: 100 },
   { type: 'ATK_UltimateDamage_Add_Rate', labelZh: '绝技增伤 (%)', labelEn: 'Ultimate DMG (%)', isFlat: false, step: 100 },
   { type: 'ATK_ChainSkillDamage_Add_Rate', labelZh: '奇袭/连携增伤 (%)', labelEn: 'Chain DMG (%)', isFlat: false, step: 100 },
+  ...[
+    ['ATK_Damage_Extra_Rate', '全伤加深', 'DMG Deepen'],
+    ['ATK_FinalDamage_Add_Rate', '最终伤害', 'Final DMG'],
+    ['ATK_IgnoreTargetDefence', '无视防御', 'Ignore DEF'],
+    ['ATK_NonBreakDamage', '破势', 'Non-break DMG'],
+    ['ATK_Abn_CriticalChance', '谐振暴击率', 'Resonance CRIT Rate'],
+    ['ATK_Abn_CriticalDamage', '谐振暴击伤害', 'Resonance CRIT DMG'],
+    ...Object.entries({ Fire: '燃烧', Ice: '凝结', Thunder: '电激', Gravity: '重力',
+      Radiation: '辐射', Silver: '纯化', BlackIron: '腐化' }).flatMap(([key, name]) => [
+      [`ATK_${key}Damage_Add_Rate`, name + '伤害', key + ' DMG'],
+      [`ATK_${key}Damage_Extra_Rate`, name + '加深', key + ' Deepen'],
+    ]),
+  ].map(([type, zh, en]) => ({ type: type!, labelZh: zh + ' (%)', labelEn: en + ' (%)', isFlat: false, step: 100 })),
   { type: 'ATK_Pursue_BreakDEF', labelZh: '击破增势 (点)', labelEn: 'Break Exploit (pts)', isFlat: true, step: 50 },
   { type: 'Liquid_AbsorbRate', labelZh: '永液吸收效率 (%)', labelEn: 'Liquid Absorb (%)', isFlat: false, step: 100 },
 ];
@@ -1842,6 +1856,7 @@ export function buildCombatSimEntityCatalog(): CombatSimEntityCatalog {
       const coreSuit = coreEq?.suits?.[String(su.SuitID)];
       return {
         suitId: su.SuitID,
+        pieceCounts: coreSuit?.pieceCounts,
         names: toLocaleMap(su.Name, `Suit #${su.SuitID}`),
         descZh: (su.Description?.zh ?? '').trim(),
         descEn: (su.Description?.en ?? su.Description?.zh ?? '').trim(),

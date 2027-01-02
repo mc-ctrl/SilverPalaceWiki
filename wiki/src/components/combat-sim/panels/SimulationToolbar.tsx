@@ -74,7 +74,11 @@ export function SimulationToolbar({ store, mode, drawerOpen, onToggleDrawer }: P
         <div class="csim-row-gap csim-wrap">
           <span class="csim-section-label">{s.rankingScopeBarLabel}</span>
           <span class="csim-badge csim-mono">
-            {sc.clockMode === CLOCK_MODE.Ideal60Hz ? s.clockIdeal60 : `${s.clockEngineTick} · ${sc.fps} FPS`}
+            {sc.clockMode === CLOCK_MODE.Ideal60Hz
+              ? s.clockIdeal60
+              : s.toolbarFpsSummaryFmt
+                  .replace('{clock}', s.clockEngineTick)
+                  .replace('{fps}', String(sc.fps))}
           </span>
           {sc.applyAttackSpeed && <span class="csim-badge csim-badge--brass">{s.r02SpeedToggle}</span>}
         </div>
@@ -138,7 +142,7 @@ export function SimulationToolbar({ store, mode, drawerOpen, onToggleDrawer }: P
   return (
     <section
       class="csim-card csim-context-bar"
-      aria-label="Timeline simulation controls"
+      aria-label={s.ariaTimelineControls}
       data-testid="timeline-context-toolbar"
     >
       <div class="csim-topbar__group">

@@ -109,7 +109,7 @@ export function EnemyStagePanel({ store, catalog }: Props) {
             : s.enemySrcShard;
 
   const activeOverrideLabels: string[] = [];
-  if (sc.enemy.maxHp !== undefined) activeOverrideLabels.push(s.enemyMaxHpLabel.split('（')[0]!);
+  if (sc.enemy.maxHp !== undefined) activeOverrideLabels.push(s.enemyMaxHpLabel.split(/[（(]/)[0]!);
   if (sc.enemy.atkOverride !== undefined) activeOverrideLabels.push(s.enemyAtkLabel);
   if (sc.enemy.defenseOverride !== undefined) activeOverrideLabels.push(s.enemyDefLabel);
   if (sc.enemy.elementResOverride !== undefined) activeOverrideLabels.push(s.enemyResLabel);
@@ -141,16 +141,19 @@ export function EnemyStagePanel({ store, catalog }: Props) {
   };
 
   const monsterTypeLabel = (en: (typeof catalog.enemies)[number]): string => {
-    if (en.isCustomDummy) return isZhLike ? '木桩' : 'Dummy';
-    if (en.isBoss) return isZhLike ? '首领' : 'Boss';
-    if (en.monsterType === 'Elite') return isZhLike ? '精英' : 'Elite';
-    return isZhLike ? '常规' : 'Normal';
+    if (en.isCustomDummy) return s.enemyTypeDummy;
+    if (en.isBoss) return s.enemyTypeBoss;
+    if (en.monsterType === 'Elite') return s.enemyTypeElite;
+    return s.enemyTypeNormal;
   };
 
   const enemyPickerItems: EntityPickerItem[] = catalog.enemies.map((en) => ({
     id: en.enemyId,
     name: en.names[locale],
-    subtitle: `Lv.${sc.enemy.level} · Stun ${en.maxStun} · Thr ${en.resonanceThreshold}`,
+    subtitle: s.enemyPickerSubFmt
+      .replace('{lv}', String(sc.enemy.level))
+      .replace('{stun}', String(en.maxStun))
+      .replace('{thr}', String(en.resonanceThreshold)),
     icon: en.icon,
     rarity: en.isBoss ? 5 : en.monsterType === 'Elite' ? 4 : 3,
     badge: monsterTypeLabel(en),
@@ -165,10 +168,10 @@ export function EnemyStagePanel({ store, catalog }: Props) {
       key: 'tier',
       allLabel: s.plazaFilterAll,
       options: [
-        { value: 'boss', label: isZhLike ? '首领' : 'Boss' },
-        { value: 'elite', label: isZhLike ? '精英' : 'Elite' },
-        { value: 'normal', label: isZhLike ? '常规' : 'Normal' },
-        { value: 'dummy', label: isZhLike ? '木桩' : 'Dummy' },
+        { value: 'boss', label: s.enemyTypeBoss },
+        { value: 'elite', label: s.enemyTypeElite },
+        { value: 'normal', label: s.enemyTypeNormal },
+        { value: 'dummy', label: s.enemyTypeDummy },
       ],
     },
   ];
@@ -182,7 +185,7 @@ export function EnemyStagePanel({ store, catalog }: Props) {
             <h3 class="csim-section-label">{s.stagePresetHeading}</h3>
             {activeStage && (
               <span class="csim-badge csim-badge--brass csim-mono">
-                Lv.{activeStage.level} · DEF {activeStage.defense}
+                Lv.{activeStage.level} · {s.attrDef} {activeStage.defense}
                 {activeStage.targetCount > 1 ? ` · ×${activeStage.targetCount}` : ''}
               </span>
             )}
@@ -233,7 +236,12 @@ export function EnemyStagePanel({ store, catalog }: Props) {
             </select>
           </label>
           {activeStage && !activeStage.hasEnemyMoveShard && (
-            <p class="csim-equip-desc">{s.stageDummyMoveShellHint}</p>
+            <div class="csim-stack csim-stack--tight" data-testid="stage-source-provenance">
+              <p class="csim-equip-desc">{s.stageDummyMoveShellHint}</p>
+              <p class="csim-mono csim-muted csim-subtext">
+                {s.stageSourceArchetypeFmt.replace('{id}', activeStage.sourceArchetypeId)}
+              </p>
+            </div>
           )}
 
           <div class="csim-stage-env-grid" data-testid="stage-env-controls">
@@ -266,7 +274,7 @@ export function EnemyStagePanel({ store, catalog }: Props) {
                 <option value="">{s.stageEnvRoomAffixNone}</option>
                 {(catalog.roomAffixes ?? []).map((ra) => (
                   <option key={ra.affixId} value={ra.affixId}>
-                    {locale === 'zh' ? ra.labelZh : ra.labelEn}
+                    {isZhLike ? ra.labelZh : ra.labelEn}
                   </option>
                 ))}
               </select>
@@ -297,7 +305,7 @@ export function EnemyStagePanel({ store, catalog }: Props) {
           </label>
           {activeRoomAffix && (
             <p class="csim-equip-desc">
-              {locale === 'zh' ? activeRoomAffix.descZh : activeRoomAffix.descEn}
+              {isZhLike ? activeRoomAffix.descZh : activeRoomAffix.descEn}
             </p>
           )}
         </div>
@@ -502,7 +510,7 @@ export function EnemyStagePanel({ store, catalog }: Props) {
           <input
             type="number"
             step={0.05}
-            placeholder={enemyEntry?.isCustomDummy ? '0' : 'auto'}
+            placeholder={enemyEntry?.isCustomDummy ? '0' : s.enemyAutoPlaceholder}
             value={sc.enemy.resonanceResOverride ?? ''}
             onChange={(e) => {
               const raw = (e.target as HTMLInputElement).value.trim();
@@ -558,7 +566,7 @@ export function EnemyStagePanel({ store, catalog }: Props) {
           <input
             type="number"
             step={0.05}
-            placeholder="auto"
+            placeholder={s.enemyAutoPlaceholder}
             value={sc.enemy.normalDmgRedOverride ?? ''}
             onChange={(e) => {
               const raw = (e.target as HTMLInputElement).value.trim();
@@ -577,7 +585,7 @@ export function EnemyStagePanel({ store, catalog }: Props) {
             type="number"
             min={0}
             value={sc.enemy.atkOverride ?? ''}
-            placeholder="auto"
+            placeholder={s.enemyAutoPlaceholder}
             onChange={(e) => {
               const raw = (e.target as HTMLInputElement).value.trim();
               store.updateScenario((prev) => ({
@@ -657,33 +665,33 @@ export function EnemyStagePanel({ store, catalog }: Props) {
           <span class="csim-section-label">{s.enemyEffectiveHeading}</span>
           <div class="csim-enemy-eff-grid csim-mono">
             <span>
-              HP <b>{Math.round(eff.maxHp).toLocaleString()}</b>{' '}
+              {s.attrMaxHp} <b>{Math.round(eff.maxHp).toLocaleString()}</b>{' '}
               <em class={`csim-src-chip is-${eff.maxHpSource}`}>{srcLabel(eff.maxHpSource)}</em>
             </span>
             <span>
-              ATK <b>{eff.atk.toFixed(2).replace(/\.00$/, '')}</b>{' '}
+              {s.attrAtk} <b>{eff.atk.toFixed(2).replace(/\.00$/, '')}</b>{' '}
               <em class={`csim-src-chip is-${eff.atkSource}`}>{srcLabel(eff.atkSource)}</em>
             </span>
             <span>
-              DEF <b>{eff.defense.toFixed(1).replace(/\.0$/, '')}</b>{' '}
+              {s.attrDef} <b>{eff.defense.toFixed(1).replace(/\.0$/, '')}</b>{' '}
               <em class={`csim-src-chip is-${eff.defenseSource}`}>{srcLabel(eff.defenseSource)}</em>
             </span>
             <span>
-              {locale === 'zh' ? '谐振抗' : 'Res RES'}{' '}
+              {s.enemyShortResRes}{' '}
               <b>{(eff.resonanceRes * 100).toFixed(0)}%</b>{' '}
               <em class={`csim-src-chip is-${eff.resonanceResSource}`}>
                 {srcLabel(eff.resonanceResSource)}
               </em>
             </span>
             <span>
-              {locale === 'zh' ? '谐振阈值' : 'Res Thr'}{' '}
+              {s.enemyShortResThr}{' '}
               <b>{eff.abnormalThreshold}</b>{' '}
               <em class={`csim-src-chip is-${eff.abnormalThresholdSource}`}>
                 {srcLabel(eff.abnormalThresholdSource)}
               </em>
             </span>
             <span>
-              {locale === 'zh' ? '破韧上限' : 'MaxStun'}{' '}
+              {s.enemyShortMaxStun}{' '}
               <b>{eff.maxStun}</b>{' '}
               <em class={`csim-src-chip is-${eff.maxStunSource}`}>
                 {srcLabel(eff.maxStunSource)}
@@ -713,7 +721,7 @@ export function EnemyStagePanel({ store, catalog }: Props) {
                   <span>
                     {elemNameLabel(el)} <b>{(info.value * 100).toFixed(0)}%</b> ({srcLabel(info.source)}
                     {info.source === 'override'
-                      ? ` · ${isZhLike ? '资料' : 'Data'} ${(info.shardDefault * 100).toFixed(0)}%`
+                      ? ` · ${s.enemyDataShort} ${(info.shardDefault * 100).toFixed(0)}%`
                       : ''}
                     )
                   </span>
@@ -799,7 +807,7 @@ export function EnemyStagePanel({ store, catalog }: Props) {
                       ...existing,
                       {
                         targetId: candId,
-                        label: `Target ${nextSlotNum}`,
+                        label: s.enemyTargetSlotDefaultFmt.replace('{n}', String(nextSlotNum)),
                         defenseOverride: prev.enemy.defenseOverride ?? 1000,
                         elementResOverride: prev.enemy.elementResOverride,
                         maxHp: prev.enemy.maxHp ?? 1_000_000,
@@ -951,7 +959,7 @@ export function EnemyStagePanel({ store, catalog }: Props) {
             >
               {enemyEntry.moves.map((mv) => (
                 <option key={mv.skillTagId} value={mv.skillTagId}>
-                  {locale === 'zh' ? mv.labels.zh : mv.labels.en}
+                  {isZhLike ? mv.labels.zh : mv.labels.en}
                 </option>
               ))}
             </select>
@@ -963,11 +971,11 @@ export function EnemyStagePanel({ store, catalog }: Props) {
             <div key={em.id} class="csim-script-row">
               <span
                 class="csim-mono csim-truncate"
-                title={mvOpt ? (locale === 'zh' ? mvOpt.labels.zh : mvOpt.labels.en) : String(em.skillTagId)}
+                title={mvOpt ? (isZhLike ? mvOpt.labels.zh : mvOpt.labels.en) : String(em.skillTagId)}
               >
                 {em.skillTagId}
-                {mvOpt?.canClash ? ' [Clash]' : ''}
-                {mvOpt?.hasVulnerableWindow ? ' [Poise]' : ''}
+                {mvOpt?.canClash ? ` ${s.enemyMoveClashTag}` : ''}
+                {mvOpt?.hasVulnerableWindow ? ` ${s.enemyMovePoiseTag}` : ''}
               </span>
               <label class="csim-inline-field">
                 <span>{s.enemyMoveTimeLabel}</span>

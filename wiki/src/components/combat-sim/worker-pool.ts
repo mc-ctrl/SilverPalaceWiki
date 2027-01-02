@@ -16,12 +16,17 @@ import {
   RNG_MODE,
   collectScenarioShardIds,
   collectScenariosShardIds,
+  compareMacroCandidates,
+  compareSolvedDualTeams,
+  compareSolvedTeams,
+  mergeMacroSearchRawOutcomes,
   mergeMonteCarloChunks,
   optimizeRotationBeamSearch,
   partitionCandidateBatch,
   partitionMonteCarloJobs,
   resolveBrowserPoolConcurrency,
   verifyCandidatesWithMonteCarlo,
+  yieldEventLoopSlice,
   type ActionProbeResult,
   type BeamSearchOptions,
   type BeamSearchProgress,
@@ -34,11 +39,16 @@ import {
   type ComboMacroDef,
   type ComboMacroPreviewMetrics,
   type CommandDetailPayload,
+  type CommandDetailQueryOptions,
   type CompactionOptions,
+  type EquipmentShortfallSummary,
   type EvaluatedRotationCandidate,
   type EventDetailPayload,
   type ExtractPaletteOptions,
+  type LoadoutSlotCode,
+  type MacroSearchCandidate,
   type MacroSearchOptions,
+  type MacroSearchRawOutcome,
   type MacroSearchResult,
   type MonteCarloChunkResult,
   type MonteCarloSummary,
@@ -47,9 +57,14 @@ import {
   type OptimizerSkillMetadata,
   type PoolConcurrencyEnv,
   type RosterLoadout,
+  type RosterSolverFailureReason,
   type RosterSolverOptions,
+  type RosterSolverPhase,
   type RosterSolverResult,
   type RotationCompactionResult,
+  type SerializedExclusivePool,
+  type SolvedDualTeamEntry,
+  type SolvedTeamEntry,
   type ValidationReport,
   type WorkerRequest,
   type WorkerResponse,
@@ -103,9 +118,21 @@ export interface ParallelMonteCarloOutcome {
 }
 
 export interface ParallelEvalBatchOptions {
+  readonly forceParallel?: boolean;
+  readonly needForwardChains?: boolean;
+  readonly skipCycleAudit?: boolean;
+  readonly signal?: AbortSignal;
   readonly onProgress?: (progress: PoolProgressEvent) => void;
+  readonly onCancelAck?: (ackAtMs: number) => void;
   readonly progressStep?: number;
   readonly jobId?: number;
+}
+
+export interface ParallelEvalSlotStats {
+  readonly slotId: number;
+  readonly isPrimary: boolean;
+  readonly claimed: number;
+  readonly completed: number;
 }
 
 export interface ParallelEvalBatchOutcome {
@@ -114,6 +141,51 @@ export interface ParallelEvalBatchOutcome {
   readonly workerCountUsed: number;
   readonly elapsedMs: number;
   readonly fallbackTriggered: boolean;
+  readonly slotStats?: readonly ParallelEvalSlotStats[];
+}
+
+export type PoolSearchKind = 'macro_search' | 'roster_solver' | 'compaction';
+
+export interface PoolSlotWorkStats {
+  readonly slotId: number;
+  readonly isPrimary: boolean;
+  readonly coarseClaimed: number;
+  readonly coarseCompleted: number;
+  readonly refineClaimed: number;
+  readonly refineCompleted: number;
+  readonly pairClaimed: number;
+  readonly pairCompleted: number;
+  readonly totalClaimed: number;
+  readonly totalCompleted: number;
+}
+
+export interface PoolCancelTiming {
+  readonly clickedAtMs: number | null;
+  readonly ackAtMs: number | null;
+  readonly computeStoppedAtMs: number | null;
+  readonly nextTaskStartedAtMs: number | null;
+  readonly ackLatencyMs: number | null;
+  readonly stopLatencyMs: number | null;
+  readonly cancelPhase: string | null;
+  readonly preCancelled: boolean;
+  readonly cancelledSlots: number;
+  readonly ackedSlots: number;
+  readonly revokedQueuedTasks: number;
+  readonly lateMessagesDropped: number;
+}
+
+export interface PoolSearchDiagnostics {
+  readonly kind: PoolSearchKind;
+  readonly taskId: number;
+  readonly startedAtMs: number;
+  readonly finishedAtMs: number;
+  readonly workerCountUsed: number;
+  readonly maxActiveWorkersObserved: number;
+  readonly fallbackTriggered: boolean;
+  readonly cancelled: boolean;
+  readonly stagesSeen: readonly string[];
+  readonly slots: readonly PoolSlotWorkStats[];
+  readonly cancel: PoolCancelTiming;
 }
 
 export interface CombatWorkerPoolOptions {
@@ -133,6 +205,8 @@ export interface CombatWorkerPoolOptions {
   readonly evalBatchParallelThreshold?: number;
   /** Reactive callback fired whenever pool worker count or fallback state changes. */
   readonly onStatusChange?: (status: PoolStatusSnapshot) => void;
+  /** Optional callback fired whenever search/cancel diagnostics update. */
+  readonly onDiagnosticsChange?: (diag: PoolSearchDiagnostics) => void;
 }
 
 type ProgressMsg = Extract<
@@ -153,6 +227,7 @@ interface ManagedWorkerSlot {
   readonly pending: Map<number, PendingSlotRequest>;
   alive: boolean;
   hydratedPackHash: string | null;
+  hydratedForwardChains: boolean;
   readonly hydratedCharIds: Set<string>;
   readonly hydratedEnemyIds: Set<string>;
 }
@@ -182,15 +257,28 @@ export class CombatWorkerPoolClient {
   private readonly mcParallelThreshold: number;
   private readonly evalBatchParallelThreshold: number;
   private readonly onStatusChange?: (status: PoolStatusSnapshot) => void;
+  private readonly onDiagnosticsChange?: (diag: PoolSearchDiagnostics) => void;
 
   private readonly primary: ManagedWorkerSlot;
   private auxSlots: ManagedWorkerSlot[] = [];
   private nextSlotId = 1;
   private nextReqId = 1;
   private nextJobId = 1;
+  private autoTaskSeq = 1;
   private latestRunId = 0;
 
+  private readonly lastDiagnosticsByKind = new Map<PoolSearchKind, PoolSearchDiagnostics>();
+  private readonly diagnosticsHistory: PoolSearchDiagnostics[] = [];
+  private readonly pendingCancelClickByKind = new Map<
+    PoolSearchKind,
+    { readonly taskId: number; readonly clickedAtMs: number }
+  >();
+  private readonly pendingNextStartByKind = new Map<PoolSearchKind, number>();
+  private readonly activeLateDropCounters = new Map<string, () => void>();
+
   private primaryPackHash: string | null = null;
+  private readonly primaryAvailableChars = new Set<string>();
+  private readonly primaryAvailableEnemies = new Set<string>();
   private readonly primaryLoadedChars = new Set<string>();
   private readonly primaryLoadedEnemies = new Set<string>();
 
@@ -221,6 +309,7 @@ export class CombatWorkerPoolClient {
       options?.evalBatchParallelThreshold ?? DEFAULT_EVAL_BATCH_PARALLEL_THRESHOLD,
     );
     this.onStatusChange = options?.onStatusChange;
+    this.onDiagnosticsChange = options?.onDiagnosticsChange;
 
     const env = options?.concurrencyEnv ?? detectBrowserConcurrencyEnv();
     this.configuredMaxWorkers = resolveBrowserPoolConcurrency({
@@ -240,6 +329,7 @@ export class CombatWorkerPoolClient {
       pending: new Map(),
       alive: true,
       hydratedPackHash: null,
+      hydratedForwardChains: false,
       hydratedCharIds: new Set(),
       hydratedEnemyIds: new Set(),
     };
@@ -300,6 +390,113 @@ export class CombatWorkerPoolClient {
     return this.latestRunId;
   }
 
+  recordCancelClicked(kind: PoolSearchKind, taskId: number, clickedAtMs = performance.now()): void {
+    this.pendingCancelClickByKind.set(kind, { taskId, clickedAtMs });
+  }
+
+  recordNextTaskStarted(kind: PoolSearchKind, startedAtMs = performance.now()): void {
+    const rounded = Math.round(startedAtMs * 100) / 100;
+    this.pendingNextStartByKind.set(kind, rounded);
+    const prev = this.lastDiagnosticsByKind.get(kind);
+    if (prev && prev.cancelled && prev.cancel.nextTaskStartedAtMs === null) {
+      const updated: PoolSearchDiagnostics = {
+        ...prev,
+        cancel: {
+          ...prev.cancel,
+          nextTaskStartedAtMs: rounded,
+        },
+      };
+      this.lastDiagnosticsByKind.set(kind, updated);
+      const histIdx = this.diagnosticsHistory.lastIndexOf(prev);
+      if (histIdx !== -1) this.diagnosticsHistory[histIdx] = updated;
+      this.pendingNextStartByKind.delete(kind);
+      this.onDiagnosticsChange?.(updated);
+    }
+  }
+
+  recordLateDrop(kind: PoolSearchKind, taskId: number): void {
+    const key = `${kind}:${taskId}`;
+    const fn = this.activeLateDropCounters.get(key);
+    if (fn) {
+      fn();
+      return;
+    }
+    for (let i = this.diagnosticsHistory.length - 1; i >= 0; i--) {
+      const d = this.diagnosticsHistory[i]!;
+      if (d.kind === kind && d.taskId === taskId) {
+        const updated: PoolSearchDiagnostics = {
+          ...d,
+          cancel: {
+            ...d.cancel,
+            lateMessagesDropped: d.cancel.lateMessagesDropped + 1,
+          },
+        };
+        this.diagnosticsHistory[i] = updated;
+        if (this.lastDiagnosticsByKind.get(kind) === d) {
+          this.lastDiagnosticsByKind.set(kind, updated);
+        }
+        this.onDiagnosticsChange?.(updated);
+        break;
+      }
+    }
+  }
+
+  getLastSearchDiagnostics(kind?: PoolSearchKind): PoolSearchDiagnostics | null {
+    if (kind) return this.lastDiagnosticsByKind.get(kind) ?? null;
+    return this.diagnosticsHistory[this.diagnosticsHistory.length - 1] ?? null;
+  }
+
+  getSearchDiagnosticsHistory(): readonly PoolSearchDiagnostics[] {
+    return this.diagnosticsHistory;
+  }
+
+  private saveDiagnostics(diag: PoolSearchDiagnostics): void {
+    let finalDiag = diag;
+    if (diag.cancelled && diag.cancel.nextTaskStartedAtMs === null) {
+      const pendingNext = this.pendingNextStartByKind.get(diag.kind);
+      if (
+        pendingNext !== undefined &&
+        (diag.cancel.clickedAtMs === null || pendingNext >= diag.cancel.clickedAtMs - 0.1)
+      ) {
+        finalDiag = {
+          ...diag,
+          cancel: {
+            ...diag.cancel,
+            nextTaskStartedAtMs: pendingNext,
+          },
+        };
+        this.pendingNextStartByKind.delete(diag.kind);
+      }
+    }
+    this.lastDiagnosticsByKind.set(finalDiag.kind, finalDiag);
+    this.diagnosticsHistory.push(finalDiag);
+    if (this.diagnosticsHistory.length > 32) {
+      this.diagnosticsHistory.shift();
+    }
+    this.onDiagnosticsChange?.(finalDiag);
+  }
+
+  private consumeCancelClickedAt(kind: PoolSearchKind, taskId: number): number | null {
+    const rec = this.pendingCancelClickByKind.get(kind);
+    if (rec && (rec.taskId === taskId || rec.taskId === 0)) {
+      this.pendingCancelClickByKind.delete(kind);
+      return rec.clickedAtMs;
+    }
+    return null;
+  }
+
+  private computeBatchWorkloadUnits(scenarios: readonly CombatScenario[]): number {
+    let total = 0;
+    for (let i = 0; i < scenarios.length; i++) {
+      const sc = scenarios[i]!;
+      const rosterMul = Math.max(1, sc.roster.length);
+      const fpsMul = (sc.fps ?? 60) >= 60 ? 1 : 0.6;
+      const modeMul = sc.rotationMode === 'repeatable' ? 1.5 : 1;
+      total += Math.max(1000, sc.durationMs) * rosterMul * fpsMul * modeMul;
+    }
+    return total;
+  }
+
   private sendToSlot(
     slot: ManagedWorkerSlot,
     req: WorkerRequest,
@@ -327,17 +524,28 @@ export class CombatWorkerPoolClient {
     });
   }
 
-  private fireCancelToSlot(slot: ManagedWorkerSlot, jobId: number): void {
-    if (!slot.alive || this.disposed) return;
+  private fireCancelToSlot(
+    slot: ManagedWorkerSlot,
+    jobId: number,
+    onAck?: (ackAtMs: number) => void,
+  ): boolean {
+    if (!slot.alive || this.disposed) return false;
     try {
       const reqId = this.nextReqId++;
+      if (onAck) {
+        slot.pending.set(reqId, {
+          resolve: () => onAck(performance.now()),
+          reject: () => onAck(performance.now()),
+        });
+      }
       slot.worker.postMessage({
         type: 'CANCEL_JOB',
         reqId,
         jobId,
       } satisfies WorkerRequest);
+      return true;
     } catch {
-      // Ignore best-effort cancel dispatch error on terminating worker
+      return false;
     }
   }
 
@@ -419,6 +627,10 @@ export class CombatWorkerPoolClient {
       this.primaryLoadedEnemies.clear();
     }
     this.primaryPackHash = res.packHash;
+    this.primaryAvailableChars.clear();
+    this.primaryAvailableEnemies.clear();
+    for (const cid of res.charIds ?? []) this.primaryAvailableChars.add(cid);
+    for (const eid of res.enemyIds ?? []) this.primaryAvailableEnemies.add(eid);
     for (const cid of res.loadedCharIds ?? []) this.primaryLoadedChars.add(cid);
     for (const eid of res.loadedEnemyIds ?? []) this.primaryLoadedEnemies.add(eid);
 
@@ -497,8 +709,14 @@ export class CombatWorkerPoolClient {
     neededCharIds: readonly string[],
     neededEnemyIds: readonly string[],
     desiredTotalWorkers: number,
+    needForwardChains = false,
+    isCancelled?: () => boolean,
+    abortSignal?: AbortSignal,
   ): Promise<{ readonly workers: ManagedWorkerSlot[]; readonly fallbackTriggered: boolean }> {
     await this.ensurePrimaryHasShards(neededCharIds, neededEnemyIds);
+    if (isCancelled?.() || abortSignal?.aborted) {
+      return { workers: [this.primary], fallbackTriggered: false };
+    }
 
     const cappedTotal = this.degradedToSingle
       ? 1
@@ -513,12 +731,18 @@ export class CombatWorkerPoolClient {
 
     let fallbackTriggered = false;
     while (this.auxSlots.length < targetAux) {
+      if (isCancelled?.() || abortSignal?.aborted) {
+        return { workers: [this.primary], fallbackTriggered };
+      }
       try {
         const w = this.workerFactory();
         this.auxSlots.push(this.createSlot(w, false));
       } catch {
         fallbackTriggered = true;
         break;
+      }
+      if (this.auxSlots.length < targetAux) {
+        await yieldEventLoopSlice();
       }
     }
 
@@ -554,6 +778,9 @@ export class CombatWorkerPoolClient {
             missingAny = true;
           }
         }
+        if (needForwardChains && !slot.hydratedForwardChains) {
+          missingAny = true;
+        }
         if (missingAny) needDelta.push(slot);
       }
     }
@@ -574,6 +801,7 @@ export class CombatWorkerPoolClient {
             throw new Error(`Unexpected response to HYDRATE_PACK_SNAPSHOT: ${res.type}`);
           }
           slot.hydratedPackHash = res.packHash;
+          if (snapshot.forwardChains) slot.hydratedForwardChains = true;
           slot.hydratedCharIds.clear();
           slot.hydratedEnemyIds.clear();
           for (const cid of res.loadedCharIds) slot.hydratedCharIds.add(cid);
@@ -588,18 +816,66 @@ export class CombatWorkerPoolClient {
       }
     };
 
+    const raceWithCancel = async <R>(promise: Promise<R>): Promise<R | null> => {
+      if (!isCancelled && !abortSignal) return await promise;
+      if (isCancelled?.() || abortSignal?.aborted) return null;
+      return await new Promise<R | null>((resolve, reject) => {
+        let done = false;
+        const finishCancel = () => {
+          if (!done) {
+            done = true;
+            clearInterval(timer);
+            abortSignal?.removeEventListener('abort', finishCancel);
+            resolve(null);
+          }
+        };
+        const timer = setInterval(() => {
+          if (isCancelled?.() || abortSignal?.aborted) finishCancel();
+        }, 2);
+        abortSignal?.addEventListener('abort', finishCancel, { once: true });
+        promise.then(
+          (val) => {
+            if (!done) {
+              done = true;
+              clearInterval(timer);
+              abortSignal?.removeEventListener('abort', finishCancel);
+              resolve(val);
+            }
+          },
+          (err) => {
+            if (!done) {
+              done = true;
+              clearInterval(timer);
+              abortSignal?.removeEventListener('abort', finishCancel);
+              reject(err);
+            }
+          },
+        );
+      });
+    };
+
     if (needFullBase.length > 0) {
-      const fullSnap = await this.getPrimaryPackSnapshot(true, neededCharIds, neededEnemyIds);
-      await hydrateSlots(needFullBase, fullSnap);
+      if (isCancelled?.()) return { workers: [this.primary], fallbackTriggered };
+      const fullSnap = await raceWithCancel(
+        this.getPrimaryPackSnapshot(true, neededCharIds, neededEnemyIds),
+      );
+      if (!fullSnap || isCancelled?.()) return { workers: [this.primary], fallbackTriggered };
+      await raceWithCancel(hydrateSlots(needFullBase, fullSnap));
+      if (isCancelled?.()) return { workers: [this.primary], fallbackTriggered };
     }
 
     if (needDelta.length > 0) {
-      const deltaSnap = await this.getPrimaryPackSnapshot(
-        false,
-        Array.from(deltaCharSet),
-        Array.from(deltaEnemySet),
+      if (isCancelled?.()) return { workers: [this.primary], fallbackTriggered };
+      const deltaSnap = await raceWithCancel(
+        this.getPrimaryPackSnapshot(
+          false,
+          Array.from(deltaCharSet),
+          Array.from(deltaEnemySet),
+        ),
       );
-      await hydrateSlots(needDelta, deltaSnap);
+      if (!deltaSnap || isCancelled?.()) return { workers: [this.primary], fallbackTriggered };
+      await raceWithCancel(hydrateSlots(needDelta, deltaSnap));
+      if (isCancelled?.()) return { workers: [this.primary], fallbackTriggered };
     }
 
     const healthyAux = activeAux.filter((s) => s.alive && s.hydratedPackHash === this.primaryPackHash);
@@ -613,13 +889,17 @@ export class CombatWorkerPoolClient {
     };
   }
 
-  cancelJob(jobId: number): void {
+  cancelJob(jobId: number, onSlotAck?: (ackAtMs: number) => void): number {
     const job = this.activeJobs.get(jobId);
-    if (!job || job.cancelled) return;
+    if (!job || job.cancelled) return 0;
     job.cancelled = true;
+    let notified = 0;
     for (const slot of job.slots) {
-      this.fireCancelToSlot(slot, jobId);
+      if (this.fireCancelToSlot(slot, jobId, onSlotAck)) {
+        notified += 1;
+      }
     }
+    return notified;
   }
 
   cancelActiveJobs(): void {
@@ -930,8 +1210,31 @@ export class CombatWorkerPoolClient {
     let fallbackTriggered = false;
 
     try {
-      const desiredWorkers = n >= this.evalBatchParallelThreshold ? this.configuredMaxWorkers : 1;
-      const ready = await this.ensureAuxPoolReady(needed.charIds, needed.enemyIds, desiredWorkers);
+      let desiredWorkers = 1;
+      if (n >= 2) {
+        if (options?.forceParallel || n >= this.evalBatchParallelThreshold) {
+          desiredWorkers = Math.min(this.configuredMaxWorkers, n);
+        } else {
+          const workload = this.computeBatchWorkloadUnits(scenarios);
+          if (workload >= 50_000) {
+            desiredWorkers = Math.min(
+              this.configuredMaxWorkers,
+              n,
+              Math.max(2, Math.floor(workload / 25_000)),
+            );
+          }
+        }
+      }
+      const needForwardChains =
+        options?.needForwardChains ?? scenarios.some((s) => Boolean(s.offensiveAssist));
+      const ready = await this.ensureAuxPoolReady(
+        needed.charIds,
+        needed.enemyIds,
+        desiredWorkers,
+        needForwardChains,
+        () => jobRecord.cancelled || Boolean(options?.signal?.aborted),
+        options?.signal,
+      );
       if (ready.fallbackTriggered) fallbackTriggered = true;
 
       if (jobRecord.cancelled) {
@@ -941,6 +1244,7 @@ export class CombatWorkerPoolClient {
           workerCountUsed: ready.workers.length,
           elapsedMs: performance.now() - t0,
           fallbackTriggered,
+          slotStats: [],
         };
       }
 
@@ -953,6 +1257,13 @@ export class CombatWorkerPoolClient {
 
       const slices = partitionCandidateBatch(scenarios, wCount);
       const completedBySlice = new Int32Array(slices.length);
+      const slotStatsMut: { slotId: number; isPrimary: boolean; claimed: number; completed: number }[] =
+        slices.map((slice, idx) => ({
+          slotId: selected[idx]!.id,
+          isPrimary: selected[idx]!.isPrimary,
+          claimed: slice.scenarios.length,
+          completed: 0,
+        }));
       options?.onProgress?.({ jobId, completed: 0, total: n, workers: wCount });
 
       let auxFailedEarly = false;
@@ -970,11 +1281,13 @@ export class CombatWorkerPoolClient {
                 chunkIndex: slice.chunkIndex,
                 scenarios: slice.scenarios,
                 progressStep: options?.progressStep,
+                skipCycleAudit: options?.skipCycleAudit,
               },
               undefined,
               (prog) => {
                 if (prog.type !== 'JOB_PROGRESS' || jobRecord.cancelled || auxFailedEarly) return;
                 completedBySlice[slice.chunkIndex] = prog.completed;
+                slotStatsMut[idx]!.completed = prog.completed;
                 let doneSum = 0;
                 for (let k = 0; k < completedBySlice.length; k++) doneSum += completedBySlice[k]!;
                 options?.onProgress?.({
@@ -988,6 +1301,7 @@ export class CombatWorkerPoolClient {
             if (res.type !== 'EVAL_BATCH_DONE') {
               throw new Error(`Unexpected response to RUN_EVAL_BATCH: ${res.type}`);
             }
+            slotStatsMut[idx]!.completed = res.results.length;
             return { slice, res };
           } catch (err) {
             if (!slot.isPrimary && !jobRecord.cancelled && !auxFailedEarly) {
@@ -1031,6 +1345,7 @@ export class CombatWorkerPoolClient {
           workerCountUsed: wCount,
           elapsedMs: performance.now() - t0,
           fallbackTriggered,
+          slotStats: slotStatsMut,
         };
       }
 
@@ -1046,28 +1361,43 @@ export class CombatWorkerPoolClient {
         }
         if (!primaryError && wCount > 1 && this.primary.alive) {
           const retryJobId = this.nextJobId++;
+          const retryRec = { slots: new Set<ManagedWorkerSlot>([this.primary]), cancelled: false };
+          this.activeJobs.set(retryJobId, retryRec);
           const reqId = this.nextReqId++;
           this.lastJobWorkerCount = 1;
           this.emitStatus();
-          const retryRes = await this.sendToSlot(this.primary, {
-            type: 'RUN_EVAL_BATCH',
-            reqId,
-            jobId: retryJobId,
-            chunkIndex: 0,
-            scenarios,
-            progressStep: options?.progressStep,
-          });
-          if (retryRes.type !== 'EVAL_BATCH_DONE') {
-            throw new Error(`Unexpected response to fallback RUN_EVAL_BATCH: ${retryRes.type}`);
+          try {
+            const retryRes = await this.sendToSlot(this.primary, {
+              type: 'RUN_EVAL_BATCH',
+              reqId,
+              jobId: retryJobId,
+              chunkIndex: 0,
+              scenarios,
+              progressStep: options?.progressStep,
+              skipCycleAudit: options?.skipCycleAudit,
+            });
+            if (retryRes.type !== 'EVAL_BATCH_DONE') {
+              throw new Error(`Unexpected response to fallback RUN_EVAL_BATCH: ${retryRes.type}`);
+            }
+            options?.onProgress?.({ jobId, completed: n, total: n, workers: 1 });
+            return {
+              results: retryRes.results,
+              cancelled: retryRes.cancelled || jobRecord.cancelled,
+              workerCountUsed: 1,
+              elapsedMs: performance.now() - t0,
+              fallbackTriggered: true,
+              slotStats: [
+                {
+                  slotId: this.primary.id,
+                  isPrimary: true,
+                  claimed: n,
+                  completed: retryRes.results.length,
+                },
+              ],
+            };
+          } finally {
+            this.activeJobs.delete(retryJobId);
           }
-          options?.onProgress?.({ jobId, completed: n, total: n, workers: 1 });
-          return {
-            results: retryRes.results,
-            cancelled: retryRes.cancelled,
-            workerCountUsed: 1,
-            elapsedMs: performance.now() - t0,
-            fallbackTriggered: true,
-          };
         }
       }
 
@@ -1080,6 +1410,7 @@ export class CombatWorkerPoolClient {
         workerCountUsed: wCount,
         elapsedMs: performance.now() - t0,
         fallbackTriggered,
+        slotStats: slotStatsMut,
       };
     } finally {
       this.activeJobs.delete(jobId);
@@ -1221,13 +1552,18 @@ export class CombatWorkerPoolClient {
     return res.detail;
   }
 
-  async getCommandDetail(runId: number, commandId: string): Promise<CommandDetailPayload | null> {
+  async getCommandDetail(
+    runId: number,
+    commandId: string,
+    query?: CommandDetailQueryOptions,
+  ): Promise<CommandDetailPayload | null> {
     const reqId = this.nextReqId++;
     const res = await this.sendToSlot(this.primary, {
       type: 'GET_COMMAND_DETAIL',
       reqId,
       runId,
       commandId,
+      query,
     });
     if (res.type !== 'COMMAND_DETAIL') {
       throw new Error(`Unexpected response to GET_COMMAND_DETAIL: ${res.type}`);
@@ -1258,23 +1594,107 @@ export class CombatWorkerPoolClient {
   }
 
   /**
-   * Executes Phase 1 legal cancel-frame compaction asynchronously on Primary Worker.
+   * Executes Phase 1 legal cancel-frame compaction asynchronously on Primary Worker
+   * in cooperative slices with `< 50 ms` AbortSignal cancellation and timing telemetry.
    */
   async runCompaction(
     scenario: CombatScenario,
-    options?: Omit<CompactionOptions, 'isCancelled'>,
+    options?: Omit<CompactionOptions, 'isCancelled'> & {
+      readonly signal?: AbortSignal;
+      readonly taskId?: number;
+    },
   ): Promise<RotationCompactionResult> {
+    const startedAtMs = performance.now();
+    const taskId = options?.taskId ?? ++this.autoTaskSeq;
+    const { signal, taskId: _ignoredTaskId, ...workerOpts } = options ?? {};
+    const mode =
+      workerOpts.mode ?? (workerOpts.preserveDamage === false ? 'shortest_time' : 'preserve_damage');
+    this.recordNextTaskStarted('compaction', startedAtMs);
+
+    if (signal?.aborted) {
+      const clickedAtMs = this.consumeCancelClickedAt('compaction', taskId) ?? startedAtMs;
+      const now = performance.now();
+      this.saveDiagnostics({
+        kind: 'compaction',
+        taskId,
+        startedAtMs,
+        finishedAtMs: now,
+        workerCountUsed: 0,
+        maxActiveWorkersObserved: 0,
+        fallbackTriggered: false,
+        cancelled: true,
+        stagesSeen: [],
+        slots: [],
+        cancel: {
+          clickedAtMs: Math.round(clickedAtMs * 100) / 100,
+          ackAtMs: Math.round(now * 100) / 100,
+          computeStoppedAtMs: Math.round(now * 100) / 100,
+          nextTaskStartedAtMs: null,
+          ackLatencyMs: 0,
+          stopLatencyMs: 0,
+          cancelPhase: 'pre_cancelled',
+          preCancelled: true,
+          cancelledSlots: 0,
+          ackedSlots: 0,
+          revokedQueuedTasks: 0,
+          lateMessagesDropped: 0,
+        },
+      });
+      return {
+        scenario,
+        mode,
+        baselineDamage: 0,
+        optimizedDamage: 0,
+        baselineDps: 0,
+        optimizedDps: 0,
+        baselineFinishMs: 0,
+        optimizedFinishMs: 0,
+        totalFramesSaved: 0,
+        switchesCompacted: 0,
+        preservedByDamageGuardCount: 0,
+        evaluationsRun: 0,
+        elapsedMs: 0,
+        cancelled: true,
+        steps: [],
+      };
+    }
+
     const reqId = this.nextReqId++;
     const jobId = this.nextJobId++;
     const jobRec = { slots: new Set<ManagedWorkerSlot>([this.primary]), cancelled: false };
     this.activeJobs.set(jobId, jobRec);
+
+    let clickedAtMs: number | null = null;
+    let ackAtMs: number | null = null;
+    let cancelledSlots = 0;
+    let ackedSlots = 0;
+    let lateMessagesDropped = 0;
+    const lateKey = `compaction:${taskId}`;
+    this.activeLateDropCounters.set(lateKey, () => {
+      lateMessagesDropped += 1;
+    });
+
+    const onAbort = () => {
+      if (clickedAtMs === null) {
+        clickedAtMs = this.consumeCancelClickedAt('compaction', taskId) ?? performance.now();
+      }
+      cancelledSlots += this.cancelJob(jobId, (at) => {
+        ackedSlots += 1;
+        ackAtMs = ackAtMs === null ? at : Math.max(ackAtMs, at);
+      });
+      if (cancelledSlots === 0 && ackAtMs === null) {
+        ackAtMs = performance.now();
+      }
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+
     try {
       const res = await this.sendToSlot(this.primary, {
         type: 'RUN_COMPACTION',
         reqId,
         jobId,
         scenario,
-        options,
+        options: workerOpts,
       });
       const used = collectScenarioShardIds(scenario);
       for (const cid of used.charIds) this.primaryLoadedChars.add(cid);
@@ -1282,9 +1702,63 @@ export class CombatWorkerPoolClient {
       if (res.type !== 'COMPACTION_RESULT') {
         throw new Error(`Unexpected response to RUN_COMPACTION: ${res.type}`);
       }
+      const finishedAtMs = performance.now();
+      const wasCancelled = Boolean(res.result.cancelled || jobRec.cancelled || signal?.aborted);
+      if (wasCancelled && clickedAtMs === null) {
+        clickedAtMs = this.consumeCancelClickedAt('compaction', taskId) ?? finishedAtMs;
+      }
+      const finalAckAt = wasCancelled ? (ackAtMs ?? finishedAtMs) : null;
+      const finalStopAt = wasCancelled ? finishedAtMs : null;
+      this.saveDiagnostics({
+        kind: 'compaction',
+        taskId,
+        startedAtMs,
+        finishedAtMs,
+        workerCountUsed: 1,
+        maxActiveWorkersObserved: 1,
+        fallbackTriggered: false,
+        cancelled: wasCancelled,
+        stagesSeen: ['compacting'],
+        slots: [
+          {
+            slotId: this.primary.id,
+            isPrimary: true,
+            coarseClaimed: 0,
+            coarseCompleted: 0,
+            refineClaimed: 1,
+            refineCompleted: wasCancelled ? 0 : 1,
+            pairClaimed: 0,
+            pairCompleted: 0,
+            totalClaimed: 1,
+            totalCompleted: wasCancelled ? 0 : 1,
+          },
+        ],
+        cancel: {
+          clickedAtMs: clickedAtMs !== null ? Math.round(clickedAtMs * 100) / 100 : null,
+          ackAtMs: finalAckAt !== null ? Math.round(finalAckAt * 100) / 100 : null,
+          computeStoppedAtMs: finalStopAt !== null ? Math.round(finalStopAt * 100) / 100 : null,
+          nextTaskStartedAtMs: null,
+          ackLatencyMs:
+            clickedAtMs !== null && finalAckAt !== null
+              ? Math.round(Math.max(0, finalAckAt - clickedAtMs) * 100) / 100
+              : null,
+          stopLatencyMs:
+            clickedAtMs !== null && finalStopAt !== null
+              ? Math.round(Math.max(0, finalStopAt - clickedAtMs) * 100) / 100
+              : null,
+          cancelPhase: wasCancelled ? 'compacting' : null,
+          preCancelled: false,
+          cancelledSlots,
+          ackedSlots,
+          revokedQueuedTasks: 0,
+          lateMessagesDropped,
+        },
+      });
       return res.result;
     } finally {
       this.activeJobs.delete(jobId);
+      this.activeLateDropCounters.delete(lateKey);
+      signal?.removeEventListener('abort', onAbort);
     }
   }
 
@@ -1494,79 +1968,1360 @@ export class CombatWorkerPoolClient {
     return res.comparison;
   }
 
+  private buildSlotStatsList(
+    statsBySlotId: ReadonlyMap<
+      number,
+      {
+        readonly slotId: number;
+        readonly isPrimary: boolean;
+        coarseClaimed: number;
+        coarseCompleted: number;
+        refineClaimed: number;
+        refineCompleted: number;
+        pairClaimed: number;
+        pairCompleted: number;
+      }
+    >,
+  ): readonly PoolSlotWorkStats[] {
+    return Array.from(statsBySlotId.values())
+      .sort((a, b) => a.slotId - b.slotId)
+      .map((s) => ({
+        slotId: s.slotId,
+        isPrimary: s.isPrimary,
+        coarseClaimed: s.coarseClaimed,
+        coarseCompleted: s.coarseCompleted,
+        refineClaimed: s.refineClaimed,
+        refineCompleted: s.refineCompleted,
+        pairClaimed: s.pairClaimed,
+        pairCompleted: s.pairCompleted,
+        totalClaimed: s.coarseClaimed + s.refineClaimed + s.pairClaimed,
+        totalCompleted: s.coarseCompleted + s.refineCompleted + s.pairCompleted,
+      }));
+  }
+
+  /**
+   * Executes C2 Macro Whole-Rotation Search using the unified worker pool (global max 4)
+   * with main-thread dynamic work-queue dispatch across coarse + refine phases,
+   * 100% deterministic W=1/W=2/W=4 parity, aux crash re-queue fallback, and `< 50 ms` cancel.
+   */
   async runMacroSearch(
     scenario: CombatScenario,
-    options?: Omit<MacroSearchOptions, 'forwardChains'>,
+    options?: Omit<MacroSearchOptions, 'forwardChains'> & { readonly taskId?: number },
   ): Promise<MacroSearchResult> {
+    const startedAtMs = performance.now();
+    const taskId = options?.taskId ?? ++this.autoTaskSeq;
+    const { signal, onProgress, taskId: _ignoredTaskId, ...opts } = options ?? {};
+    const strategy = opts.strategy ?? 'standard_cycle';
+    const quality = opts.quality ?? 'fast';
+    const rawTargetDur =
+      opts.targetDurationMs ??
+      (scenario.durationMs >= 20_000 && scenario.durationMs <= 60_000 ? scenario.durationMs : 50_000);
+    const targetDurationMs = Math.max(15_000, Math.min(60_000, Math.round(rawTargetDur)));
+    const maxCandidates = Math.max(1, Math.min(10, opts.maxCandidates ?? 5));
+
+    this.recordNextTaskStarted('macro_search', startedAtMs);
+
+    const makeCancelledResult = (totalEvaluations = 0): MacroSearchResult => ({
+      strategy,
+      quality,
+      targetDurationMs,
+      totalEvaluations,
+      elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+      cancelled: true,
+      best: null,
+      candidates: [],
+      rejectedDraftCount: 0,
+      failureReasons: [{ code: 'CANCELLED', count: 1, detail: 'Macro search cancelled' }],
+    });
+
+    if (signal?.aborted) {
+      const clickedAtMs = this.consumeCancelClickedAt('macro_search', taskId) ?? startedAtMs;
+      const now = performance.now();
+      this.saveDiagnostics({
+        kind: 'macro_search',
+        taskId,
+        startedAtMs,
+        finishedAtMs: now,
+        workerCountUsed: 0,
+        maxActiveWorkersObserved: 0,
+        fallbackTriggered: false,
+        cancelled: true,
+        stagesSeen: [],
+        slots: [],
+        cancel: {
+          clickedAtMs: Math.round(clickedAtMs * 100) / 100,
+          ackAtMs: Math.round(now * 100) / 100,
+          computeStoppedAtMs: Math.round(now * 100) / 100,
+          nextTaskStartedAtMs: null,
+          ackLatencyMs: 0,
+          stopLatencyMs: 0,
+          cancelPhase: 'pre_cancelled',
+          preCancelled: true,
+          cancelledSlots: 0,
+          ackedSlots: 0,
+          revokedQueuedTasks: 0,
+          lateMessagesDropped: 0,
+        },
+      });
+      return makeCancelledResult(0);
+    }
+
     const jobId = this.nextJobId++;
-    const reqId = this.nextReqId++;
-    this.activeJobs.set(jobId, { slots: new Set([this.primary]), cancelled: false });
-    const onAbort = (): void => {
-      this.cancelJob(jobId);
+    const job = { slots: new Set<ManagedWorkerSlot>([this.primary]), cancelled: false };
+    this.activeJobs.set(jobId, job);
+    let batchId: number | undefined;
+    let activeQueue: number[] | null = null;
+    let currentStage = 'analyzing';
+    const stagesSeen = new Set<string>();
+    const recordStage = (st: string) => {
+      currentStage = st;
+      stagesSeen.add(st);
     };
-    options?.signal?.addEventListener('abort', onAbort, { once: true });
-    const { signal: _sig, onProgress, ...workerOpts } = options ?? {};
-    try {
+
+    const slotStatsMap = new Map<
+      number,
+      {
+        readonly slotId: number;
+        readonly isPrimary: boolean;
+        coarseClaimed: number;
+        coarseCompleted: number;
+        refineClaimed: number;
+        refineCompleted: number;
+        pairClaimed: number;
+        pairCompleted: number;
+      }
+    >();
+    const touchSlot = (slotId: number, isPrimary: boolean) => {
+      let st = slotStatsMap.get(slotId);
+      if (!st) {
+        st = {
+          slotId,
+          isPrimary,
+          coarseClaimed: 0,
+          coarseCompleted: 0,
+          refineClaimed: 0,
+          refineCompleted: 0,
+          pairClaimed: 0,
+          pairCompleted: 0,
+        };
+        slotStatsMap.set(slotId, st);
+      }
+      return st;
+    };
+
+    let clickedAtMs: number | null = null;
+    let ackAtMs: number | null = null;
+    let cancelPhase: string | null = null;
+    let cancelledSlots = 0;
+    let ackedSlots = 0;
+    let revokedQueuedTasks = 0;
+    let lateMessagesDropped = 0;
+    let fallbackTriggered = false;
+    let workerCountUsed = 1;
+    let maxActiveWorkersObserved = 1;
+
+    const lateKey = `macro_search:${taskId}`;
+    this.activeLateDropCounters.set(lateKey, () => {
+      lateMessagesDropped += 1;
+    });
+
+    const onAckSlot = (at: number) => {
+      ackedSlots += 1;
+      ackAtMs = ackAtMs === null ? at : Math.max(ackAtMs, at);
+    };
+
+    const abort = () => {
+      if (clickedAtMs === null) {
+        clickedAtMs = this.consumeCancelClickedAt('macro_search', taskId) ?? performance.now();
+        cancelPhase = currentStage;
+      }
+      if (activeQueue && activeQueue.length > 0) {
+        revokedQueuedTasks += activeQueue.length;
+        activeQueue.length = 0;
+      }
+      let sent = this.cancelJob(jobId, onAckSlot);
+      if (batchId !== undefined) {
+        sent += this.cancelJob(batchId, onAckSlot);
+      }
+      cancelledSlots += sent;
+      if (sent === 0 && ackAtMs === null) {
+        ackAtMs = performance.now();
+      }
+    };
+    signal?.addEventListener('abort', abort, { once: true });
+
+    const finalizeDiagnostics = (cancelled: boolean) => {
+      const finishedAtMs = performance.now();
+      if (cancelled && clickedAtMs === null) {
+        clickedAtMs = this.consumeCancelClickedAt('macro_search', taskId) ?? finishedAtMs;
+        cancelPhase = cancelPhase ?? currentStage;
+      }
+      const finalAckAt = cancelled ? (ackAtMs ?? finishedAtMs) : null;
+      const finalStopAt = cancelled ? finishedAtMs : null;
+      this.saveDiagnostics({
+        kind: 'macro_search',
+        taskId,
+        startedAtMs,
+        finishedAtMs,
+        workerCountUsed,
+        maxActiveWorkersObserved,
+        fallbackTriggered,
+        cancelled,
+        stagesSeen: Array.from(stagesSeen),
+        slots: this.buildSlotStatsList(slotStatsMap),
+        cancel: {
+          clickedAtMs: clickedAtMs !== null ? Math.round(clickedAtMs * 100) / 100 : null,
+          ackAtMs: finalAckAt !== null ? Math.round(finalAckAt * 100) / 100 : null,
+          computeStoppedAtMs: finalStopAt !== null ? Math.round(finalStopAt * 100) / 100 : null,
+          nextTaskStartedAtMs: null,
+          ackLatencyMs:
+            clickedAtMs !== null && finalAckAt !== null
+              ? Math.round(Math.max(0, finalAckAt - clickedAtMs) * 100) / 100
+              : null,
+          stopLatencyMs:
+            clickedAtMs !== null && finalStopAt !== null
+              ? Math.round(Math.max(0, finalStopAt - clickedAtMs) * 100) / 100
+              : null,
+          cancelPhase,
+          preCancelled: false,
+          cancelledSlots,
+          ackedSlots,
+          revokedQueuedTasks,
+          lateMessagesDropped,
+        },
+      });
+    };
+
+    const sendMacroTask = async (
+      slot: ManagedWorkerSlot,
+      taskOpts: Omit<MacroSearchOptions, 'forwardChains' | 'signal' | 'onProgress'>,
+      handleProgress?: (prog: NonNullable<Parameters<NonNullable<MacroSearchOptions['onProgress']>>[0]>) => void,
+    ): Promise<MacroSearchResult> => {
       const res = await this.sendToSlot(
-        this.primary,
+        slot,
         {
           type: 'RUN_MACRO_SEARCH',
-          reqId,
+          reqId: this.nextReqId++,
           jobId,
           scenario,
-          options: workerOpts,
+          options: taskOpts,
         },
         undefined,
         (msg) => {
-          if (msg.type === 'MACRO_SEARCH_PROGRESS') {
-            onProgress?.(msg.progress);
+          if (msg.type !== 'MACRO_SEARCH_PROGRESS') return;
+          if (job.cancelled || signal?.aborted) {
+            lateMessagesDropped += 1;
+            return;
           }
+          handleProgress?.(msg.progress);
         },
       );
       if (res.type !== 'MACRO_SEARCH_RESULT') {
         throw new Error(`Unexpected response to RUN_MACRO_SEARCH: ${res.type}`);
       }
       return res.result;
+    };
+
+    this.cancelIdleTimer();
+    this.activeParallelJobs += 1;
+    let totalEvalCount = 0;
+
+    try {
+      // Single-worker fast path (W=1 or already degraded)
+      if (this.configuredMaxWorkers === 1 || this.degradedToSingle) {
+        const w0 = touchSlot(this.primary.id, true);
+        let coarseSeenTotal = 0;
+        let refineSeenTotal = 0;
+        const singleRes = await sendMacroTask(this.primary, opts, (prog) => {
+          recordStage(prog.stage);
+          if (prog.stage === 'coarse') {
+            coarseSeenTotal = Math.max(coarseSeenTotal, prog.total);
+            w0.coarseClaimed = coarseSeenTotal;
+            w0.coarseCompleted = Math.max(w0.coarseCompleted, prog.completed);
+          } else if (prog.stage === 'refining') {
+            refineSeenTotal = Math.max(refineSeenTotal, prog.total);
+            w0.refineClaimed = refineSeenTotal;
+            w0.refineCompleted = Math.max(w0.refineCompleted, prog.completed);
+          }
+          onProgress?.(prog);
+        });
+        const cancelled = Boolean(singleRes.cancelled || job.cancelled || signal?.aborted);
+        if (!cancelled) {
+          if (coarseSeenTotal > 0) w0.coarseCompleted = coarseSeenTotal;
+          if (singleRes.refineCount) {
+            w0.refineClaimed = singleRes.refineCount;
+            w0.refineCompleted = singleRes.refineCount;
+          }
+        }
+        finalizeDiagnostics(cancelled);
+        return singleRes;
+      }
+
+      // Phase 1: Fast skeleton preparation on Primary Worker (does NOT block Primary on sub-tasks)
+      recordStage('analyzing');
+      const draft = await sendMacroTask(this.primary, { ...opts, prepareOnly: true }, (prog) => {
+        if (prog.stage === 'analyzing') {
+          recordStage(prog.stage);
+          onProgress?.(prog);
+        }
+      });
+      const {
+        prepared,
+        preparedSkeletons,
+        preparedExecHints,
+        refineCount: preparedRefineCount,
+        ...emptyMeta
+      } = draft;
+      if (job.cancelled || signal?.aborted) {
+        finalizeDiagnostics(true);
+        return makeCancelledResult(draft.totalEvaluations);
+      }
+      if (!prepared || prepared.length === 0) {
+        finalizeDiagnostics(Boolean(draft.cancelled));
+        return { ...emptyMeta, cancelled: Boolean(draft.cancelled) };
+      }
+
+      // Phase 2: Parallel coarse evaluation across unified pool (<= 4 workers)
+      recordStage('coarse');
+      onProgress?.({
+        stage: 'coarse',
+        completed: 0,
+        total: prepared.length,
+        evaluated: 0,
+        elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+        bestSoFar: null,
+      });
+      if (job.cancelled || signal?.aborted) {
+        finalizeDiagnostics(true);
+        return makeCancelledResult(totalEvalCount);
+      }
+
+      batchId = this.nextJobId++;
+      const batch = await this.evaluateCandidateBatch(prepared, {
+        jobId: batchId,
+        forceParallel: true,
+        needForwardChains: true,
+        skipCycleAudit: true,
+        signal,
+        progressStep: 1,
+        onProgress: (bp) => {
+          if (job.cancelled || signal?.aborted) {
+            lateMessagesDropped += 1;
+            return;
+          }
+          onProgress?.({
+            stage: 'coarse',
+            completed: bp.completed,
+            total: bp.total,
+            evaluated: bp.completed,
+            elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+            bestSoFar: null,
+          });
+        },
+      });
+      batchId = undefined;
+      if (batch.fallbackTriggered) fallbackTriggered = true;
+      workerCountUsed = Math.max(workerCountUsed, batch.workerCountUsed);
+      maxActiveWorkersObserved = Math.max(maxActiveWorkersObserved, batch.workerCountUsed);
+      for (const ss of batch.slotStats ?? []) {
+        const st = touchSlot(ss.slotId, ss.isPrimary);
+        st.coarseClaimed += ss.claimed;
+        st.coarseCompleted += ss.completed;
+      }
+      totalEvalCount += prepared.length;
+
+      if (batch.cancelled || job.cancelled || signal?.aborted) {
+        finalizeDiagnostics(true);
+        return makeCancelledResult(totalEvalCount);
+      }
+
+      // Phase 3: Main-thread dynamic work-queue refinement across <= 4 pool workers
+      const refineCount = Math.max(
+        1,
+        preparedRefineCount ?? (quality === 'deep' ? Math.min(5, prepared.length) : Math.min(3, prepared.length)),
+      );
+      const ids = collectScenariosShardIds([...prepared, scenario]);
+      const validCharIds = ids.charIds.filter(
+        (c) => this.primaryAvailableChars.size === 0 || this.primaryAvailableChars.has(c),
+      );
+      const validEnemyIds = Array.from(new Set([...ids.enemyIds, 'custom_dummy'])).filter(
+        (e) => this.primaryAvailableEnemies.size === 0 || this.primaryAvailableEnemies.has(e),
+      );
+      const ready = await this.ensureAuxPoolReady(
+        validCharIds,
+        validEnemyIds,
+        Math.min(this.configuredMaxWorkers, refineCount),
+        true,
+        () => job.cancelled || Boolean(signal?.aborted),
+        signal,
+      );
+      if (ready.fallbackTriggered) fallbackTriggered = true;
+      if (job.cancelled || signal?.aborted) {
+        finalizeDiagnostics(true);
+        return makeCancelledResult(totalEvalCount);
+      }
+
+      const activeSlots = ready.workers.slice(0, Math.min(this.configuredMaxWorkers, refineCount));
+      for (const slot of activeSlots) job.slots.add(slot);
+      workerCountUsed = Math.max(workerCountUsed, activeSlots.length);
+      maxActiveWorkersObserved = Math.max(maxActiveWorkersObserved, activeSlots.length);
+      this.lastJobWorkerCount = activeSlots.length;
+      this.emitStatus();
+
+      recordStage('refining');
+      const queue = Array.from({ length: refineCount }, (_, i) => i);
+      activeQueue = queue;
+      const partsByIndex = new Map<number, MacroSearchResult>();
+      let completedRefines = 0;
+      let liveBest: MacroSearchCandidate | null = null;
+
+      const runWorkerLoop = async (slot: ManagedWorkerSlot): Promise<void> => {
+        while (!job.cancelled && !signal?.aborted) {
+          const nextIdx = queue.shift();
+          if (nextIdx === undefined) break;
+          const st = touchSlot(slot.id, slot.isPrimary);
+          st.refineClaimed += 1;
+          try {
+            const part = await sendMacroTask(
+              slot,
+              {
+                ...opts,
+                refineTask: {
+                  indices: [nextIdx],
+                  coarseMetrics: batch.results,
+                  rawPerIndex: true,
+                  preparedSkeletons,
+                  preparedExecHints,
+                },
+              },
+              (prog) => {
+                if (prog.stage === 'done') return;
+                if (prog.stage === 'compacting') {
+                  recordStage('compacting');
+                  onProgress?.({
+                    stage: 'compacting',
+                    completed: completedRefines,
+                    total: refineCount,
+                    evaluated: totalEvalCount + prog.evaluated,
+                    elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+                    bestSoFar: liveBest,
+                  });
+                } else if (prog.stage === 'refining') {
+                  recordStage('refining');
+                  onProgress?.({
+                    stage: 'refining',
+                    completed: completedRefines,
+                    total: refineCount,
+                    evaluated: totalEvalCount + prog.evaluated,
+                    elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+                    bestSoFar: liveBest,
+                  });
+                }
+              },
+            );
+            if (job.cancelled || signal?.aborted || part.cancelled) {
+              break;
+            }
+            st.refineCompleted += 1;
+            completedRefines += 1;
+            totalEvalCount += part.totalEvaluations;
+            partsByIndex.set(nextIdx, part);
+            for (const cand of part.candidates) {
+              if (!liveBest || compareMacroCandidates(cand, liveBest) < 0) {
+                liveBest = cand;
+              }
+            }
+            recordStage('refining');
+            onProgress?.({
+              stage: 'refining',
+              completed: completedRefines,
+              total: refineCount,
+              evaluated: totalEvalCount,
+              elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+              bestSoFar: liveBest,
+            });
+          } catch (err) {
+            if (job.cancelled || signal?.aborted) break;
+            if (!slot.isPrimary) {
+              fallbackTriggered = true;
+              this.removeAuxSlot(slot);
+              if (this.auxSlots.length === 0) {
+                this.degradedToSingle = true;
+                this.emitStatus();
+              }
+              queue.unshift(nextIdx);
+              return;
+            }
+            throw err;
+          }
+        }
+      };
+
+      let emittedRefineStart = false;
+      while (queue.length > 0 && !job.cancelled && !signal?.aborted) {
+        const aliveSlots = activeSlots.filter((s) => s.alive);
+        if (aliveSlots.length === 0) {
+          throw new Error('All combat worker slots terminated during macro search');
+        }
+        const wave = Promise.all(aliveSlots.map((slot) => runWorkerLoop(slot)));
+        if (!emittedRefineStart) {
+          emittedRefineStart = true;
+          onProgress?.({
+            stage: 'refining',
+            completed: 0,
+            total: refineCount,
+            evaluated: totalEvalCount,
+            elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+            bestSoFar: null,
+          });
+        }
+        await wave;
+      }
+      activeQueue = null;
+
+      if (job.cancelled || signal?.aborted || partsByIndex.size < refineCount) {
+        finalizeDiagnostics(true);
+        return makeCancelledResult(totalEvalCount);
+      }
+
+      // Deterministic merge in strict 0..refineCount-1 order -> 100% identical to W=1!
+      const orderedRaw: MacroSearchRawOutcome[] = [];
+      for (let i = 0; i < refineCount; i++) {
+        const part = partsByIndex.get(i);
+        if (part?.rawOutcomes) {
+          for (const raw of part.rawOutcomes) orderedRaw.push(raw);
+        }
+      }
+      const merged = mergeMacroSearchRawOutcomes(orderedRaw, maxCandidates);
+      const elapsedMs = Math.round((performance.now() - startedAtMs) * 10) / 10;
+
+      recordStage('done');
+      onProgress?.({
+        stage: 'done',
+        completed: refineCount,
+        total: refineCount,
+        evaluated: totalEvalCount,
+        elapsedMs,
+        bestSoFar: merged.best,
+      });
+
+      finalizeDiagnostics(false);
+      return {
+        refineCount,
+        strategy,
+        quality,
+        targetDurationMs,
+        totalEvaluations: totalEvalCount,
+        elapsedMs,
+        cancelled: false,
+        best: merged.best,
+        candidates: merged.candidates,
+        drafts: merged.drafts,
+        rejectedDraftCount: merged.rejectedDraftCount,
+        failureReasons: merged.failureReasons,
+      };
+    } catch (error) {
+      abort();
+      finalizeDiagnostics(Boolean(job.cancelled || signal?.aborted));
+      throw error;
     } finally {
+      activeQueue = null;
       this.activeJobs.delete(jobId);
-      options?.signal?.removeEventListener('abort', onAbort);
+      this.activeLateDropCounters.delete(lateKey);
+      signal?.removeEventListener('abort', abort);
+      this.activeParallelJobs = Math.max(0, this.activeParallelJobs - 1);
+      this.scheduleIdleReclaimIfNeeded();
     }
   }
 
+  /**
+   * Executes C3 Roster Solver using the unified worker pool (global max 4) with
+   * main-thread dynamic work-queue dispatch across coarse, Team A refine, and
+   * Abyss dual-team pairing, 100% deterministic W=1/W=2/W=4 parity, aux crash
+   * re-queue fallback, and `< 50 ms` cancel.
+   */
   async runRosterSolver(
-    options: Omit<RosterSolverOptions, 'forwardChains'>,
+    options: Omit<RosterSolverOptions, 'forwardChains'> & { readonly taskId?: number },
   ): Promise<RosterSolverResult> {
-    const jobId = this.nextJobId++;
-    const reqId = this.nextReqId++;
-    this.activeJobs.set(jobId, { slots: new Set([this.primary]), cancelled: false });
-    const onAbort = (): void => {
-      this.cancelJob(jobId);
+    const startedAtMs = performance.now();
+    const taskId = options.taskId ?? ++this.autoTaskSeq;
+    const { signal, onProgress, taskId: _ignoredTaskId, ...opts } = options;
+    const topK = Math.max(1, Math.min(8, opts.topK ?? 5));
+    const requireFullEquipment = Boolean(opts.constraints?.requireFullEquipment);
+    const equipmentPolicy = requireFullEquipment ? 'require_full' : 'allow_empty';
+    const teamSize = Math.max(1, Math.min(4, opts.constraints?.teamSize ?? 4));
+    const requiredMembers = opts.mode === 'abyss_dual_team' ? teamSize * 2 : teamSize;
+
+    this.recordNextTaskStarted('roster_solver', startedAtMs);
+
+    const zeroShortfall: EquipmentShortfallSummary = {
+      requiredMembers,
+      availableBySlot: { M: 0, E: 0, S1: 0, S2: 0, S3: 0, S4: 0 },
+      shortfallBySlot: { M: 0, E: 0, S1: 0, S2: 0, S3: 0, S4: 0 },
+      totalShortfall: 0,
     };
-    options.signal?.addEventListener('abort', onAbort, { once: true });
-    const { signal: _sig, onProgress, ...workerOpts } = options;
-    try {
+
+    const makeCancelledResult = (
+      baseShortfall: EquipmentShortfallSummary = zeroShortfall,
+      coarseCount = 0,
+      refinedCount = 0,
+      totalEvaluations = 0,
+    ): RosterSolverResult => ({
+      mode: opts.mode,
+      boxMode: opts.box.mode,
+      equipmentPolicy,
+      equipmentShortfall: baseShortfall,
+      failureReasons: [{ code: 'CANCELLED', detail: 'Roster solver cancelled' }],
+      coarseCandidateCount: coarseCount,
+      refinedCount,
+      totalEvaluations,
+      elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+      cancelled: true,
+      singleTeams: [],
+      dualTeams: [],
+      upgradeHints: [],
+      idleReplacements: [],
+    });
+
+    if (signal?.aborted) {
+      const clickedAtMs = this.consumeCancelClickedAt('roster_solver', taskId) ?? startedAtMs;
+      const now = performance.now();
+      this.saveDiagnostics({
+        kind: 'roster_solver',
+        taskId,
+        startedAtMs,
+        finishedAtMs: now,
+        workerCountUsed: 0,
+        maxActiveWorkersObserved: 0,
+        fallbackTriggered: false,
+        cancelled: true,
+        stagesSeen: [],
+        slots: [],
+        cancel: {
+          clickedAtMs: Math.round(clickedAtMs * 100) / 100,
+          ackAtMs: Math.round(now * 100) / 100,
+          computeStoppedAtMs: Math.round(now * 100) / 100,
+          nextTaskStartedAtMs: null,
+          ackLatencyMs: 0,
+          stopLatencyMs: 0,
+          cancelPhase: 'pre_cancelled',
+          preCancelled: true,
+          cancelledSlots: 0,
+          ackedSlots: 0,
+          revokedQueuedTasks: 0,
+          lateMessagesDropped: 0,
+        },
+      });
+      return makeCancelledResult();
+    }
+
+    const jobId = this.nextJobId++;
+    const job = { slots: new Set<ManagedWorkerSlot>([this.primary]), cancelled: false };
+    this.activeJobs.set(jobId, job);
+    let batchId: number | undefined;
+    let activeQueue: number[] | null = null;
+    let currentStage = 'generating';
+    const stagesSeen = new Set<string>();
+    const recordStage = (st: string) => {
+      currentStage = st;
+      stagesSeen.add(st);
+    };
+
+    const slotStatsMap = new Map<
+      number,
+      {
+        readonly slotId: number;
+        readonly isPrimary: boolean;
+        coarseClaimed: number;
+        coarseCompleted: number;
+        refineClaimed: number;
+        refineCompleted: number;
+        pairClaimed: number;
+        pairCompleted: number;
+      }
+    >();
+    const touchSlot = (slotId: number, isPrimary: boolean) => {
+      let st = slotStatsMap.get(slotId);
+      if (!st) {
+        st = {
+          slotId,
+          isPrimary,
+          coarseClaimed: 0,
+          coarseCompleted: 0,
+          refineClaimed: 0,
+          refineCompleted: 0,
+          pairClaimed: 0,
+          pairCompleted: 0,
+        };
+        slotStatsMap.set(slotId, st);
+      }
+      return st;
+    };
+
+    let clickedAtMs: number | null = null;
+    let ackAtMs: number | null = null;
+    let cancelPhase: string | null = null;
+    let cancelledSlots = 0;
+    let ackedSlots = 0;
+    let revokedQueuedTasks = 0;
+    let lateMessagesDropped = 0;
+    let fallbackTriggered = false;
+    let workerCountUsed = 1;
+    let maxActiveWorkersObserved = 1;
+
+    const lateKey = `roster_solver:${taskId}`;
+    this.activeLateDropCounters.set(lateKey, () => {
+      lateMessagesDropped += 1;
+    });
+
+    const onAckSlot = (at: number) => {
+      ackedSlots += 1;
+      ackAtMs = ackAtMs === null ? at : Math.max(ackAtMs, at);
+    };
+
+    const abort = () => {
+      if (clickedAtMs === null) {
+        clickedAtMs = this.consumeCancelClickedAt('roster_solver', taskId) ?? performance.now();
+        cancelPhase = currentStage;
+      }
+      if (activeQueue && activeQueue.length > 0) {
+        revokedQueuedTasks += activeQueue.length;
+        activeQueue.length = 0;
+      }
+      let sent = this.cancelJob(jobId, onAckSlot);
+      if (batchId !== undefined) {
+        sent += this.cancelJob(batchId, onAckSlot);
+      }
+      cancelledSlots += sent;
+      if (sent === 0 && ackAtMs === null) {
+        ackAtMs = performance.now();
+      }
+    };
+    signal?.addEventListener('abort', abort, { once: true });
+
+    const finalizeDiagnostics = (cancelled: boolean) => {
+      const finishedAtMs = performance.now();
+      if (cancelled && clickedAtMs === null) {
+        clickedAtMs = this.consumeCancelClickedAt('roster_solver', taskId) ?? finishedAtMs;
+        cancelPhase = cancelPhase ?? currentStage;
+      }
+      const finalAckAt = cancelled ? (ackAtMs ?? finishedAtMs) : null;
+      const finalStopAt = cancelled ? finishedAtMs : null;
+      this.saveDiagnostics({
+        kind: 'roster_solver',
+        taskId,
+        startedAtMs,
+        finishedAtMs,
+        workerCountUsed,
+        maxActiveWorkersObserved,
+        fallbackTriggered,
+        cancelled,
+        stagesSeen: Array.from(stagesSeen),
+        slots: this.buildSlotStatsList(slotStatsMap),
+        cancel: {
+          clickedAtMs: clickedAtMs !== null ? Math.round(clickedAtMs * 100) / 100 : null,
+          ackAtMs: finalAckAt !== null ? Math.round(finalAckAt * 100) / 100 : null,
+          computeStoppedAtMs: finalStopAt !== null ? Math.round(finalStopAt * 100) / 100 : null,
+          nextTaskStartedAtMs: null,
+          ackLatencyMs:
+            clickedAtMs !== null && finalAckAt !== null
+              ? Math.round(Math.max(0, finalAckAt - clickedAtMs) * 100) / 100
+              : null,
+          stopLatencyMs:
+            clickedAtMs !== null && finalStopAt !== null
+              ? Math.round(Math.max(0, finalStopAt - clickedAtMs) * 100) / 100
+              : null,
+          cancelPhase,
+          preCancelled: false,
+          cancelledSlots,
+          ackedSlots,
+          revokedQueuedTasks,
+          lateMessagesDropped,
+        },
+      });
+    };
+
+    const sendSolverTask = async (
+      slot: ManagedWorkerSlot,
+      solverPhase: RosterSolverPhase | undefined,
+      handleProgress?: (prog: NonNullable<Parameters<NonNullable<RosterSolverOptions['onProgress']>>[0]>) => void,
+    ): Promise<RosterSolverResult> => {
       const res = await this.sendToSlot(
-        this.primary,
+        slot,
         {
           type: 'RUN_ROSTER_SOLVER',
-          reqId,
+          reqId: this.nextReqId++,
           jobId,
-          options: workerOpts,
+          options: solverPhase ? { ...opts, solverPhase } : opts,
         },
         undefined,
         (msg) => {
-          if (msg.type === 'ROSTER_SOLVER_PROGRESS') {
-            onProgress?.(msg.progress);
+          if (msg.type !== 'ROSTER_SOLVER_PROGRESS') return;
+          if (job.cancelled || signal?.aborted) {
+            lateMessagesDropped += 1;
+            return;
           }
+          handleProgress?.(msg.progress);
         },
       );
       if (res.type !== 'ROSTER_SOLVER_RESULT') {
         throw new Error(`Unexpected response to RUN_ROSTER_SOLVER: ${res.type}`);
       }
       return res.result;
+    };
+
+    this.cancelIdleTimer();
+    this.activeParallelJobs += 1;
+    let totalEvalCount = 0;
+
+    try {
+      // Single-worker fast path (W=1 or already degraded)
+      if (this.configuredMaxWorkers === 1 || this.degradedToSingle) {
+        const w0 = touchSlot(this.primary.id, true);
+        let coarseTotal = 0;
+        let refineTotal = 0;
+        let pairTotal = 0;
+        const singleRes = await sendSolverTask(this.primary, undefined, (prog) => {
+          recordStage(prog.stage);
+          if (prog.stage === 'coarse') {
+            coarseTotal = Math.max(coarseTotal, prog.total);
+            w0.coarseClaimed = coarseTotal;
+            w0.coarseCompleted = Math.max(w0.coarseCompleted, prog.completed);
+          } else if (prog.stage === 'refining') {
+            refineTotal = Math.max(refineTotal, prog.total);
+            w0.refineClaimed = refineTotal;
+            w0.refineCompleted = Math.max(w0.refineCompleted, prog.completed);
+          } else if (prog.stage === 'pairing') {
+            pairTotal = Math.max(pairTotal, prog.total);
+            w0.pairClaimed = pairTotal;
+            w0.pairCompleted = Math.max(w0.pairCompleted, prog.completed);
+          }
+          onProgress?.(prog);
+        });
+        const cancelled = Boolean(singleRes.cancelled || job.cancelled || signal?.aborted);
+        if (!cancelled) {
+          w0.coarseClaimed = singleRes.coarseCandidateCount;
+          w0.coarseCompleted = singleRes.coarseCandidateCount;
+          if (refineTotal > 0) {
+            w0.refineClaimed = refineTotal;
+            w0.refineCompleted = refineTotal;
+          }
+          if (pairTotal > 0) {
+            w0.pairClaimed = pairTotal;
+            w0.pairCompleted = pairTotal;
+          }
+        }
+        finalizeDiagnostics(cancelled);
+        return singleRes;
+      }
+
+      // Phase 1: Prepare coarse candidates & inventory checks on Primary
+      recordStage('generating');
+      onProgress?.({
+        stage: 'generating',
+        completed: 0,
+        total: 1,
+        evaluated: 0,
+        elapsedMs: 0,
+      });
+      const draft = await sendSolverTask(this.primary, { kind: 'prepare' });
+      const { prepared, phaseMeta: prepMeta, ...emptyBase } = draft;
+      if (job.cancelled || signal?.aborted) {
+        finalizeDiagnostics(true);
+        return makeCancelledResult(draft.equipmentShortfall, draft.coarseCandidateCount, 0, draft.totalEvaluations);
+      }
+      if (!prepared || prepared.length === 0) {
+        finalizeDiagnostics(Boolean(draft.cancelled));
+        return { ...emptyBase, cancelled: Boolean(draft.cancelled) };
+      }
+
+      const failureReasons: RosterSolverFailureReason[] = [...draft.failureReasons];
+      const addFailure = (reason: RosterSolverFailureReason) => {
+        if (!failureReasons.some((f) => f.code === reason.code && f.detail === reason.detail)) {
+          failureReasons.push(reason);
+        }
+      };
+      const observedMinMissing: Partial<Record<LoadoutSlotCode, number>> = {
+        ...(prepMeta?.observedMinMissing ?? {}),
+      };
+      const mergeObservedMissing = (src: Readonly<Partial<Record<LoadoutSlotCode, number>>> | undefined) => {
+        if (!src) return;
+        for (const sl of ['M', 'E', 'S1', 'S2', 'S3', 'S4'] as const) {
+          const val = src[sl];
+          if (val === undefined) continue;
+          const prev = observedMinMissing[sl];
+          observedMinMissing[sl] = prev === undefined ? val : Math.min(prev, val);
+        }
+      };
+
+      // Phase 2: Parallel coarse sweep across unified pool (<= 4 workers)
+      recordStage('coarse');
+      onProgress?.({
+        stage: 'coarse',
+        completed: 0,
+        total: prepared.length,
+        evaluated: totalEvalCount,
+        elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+      });
+      if (job.cancelled || signal?.aborted) {
+        finalizeDiagnostics(true);
+        return makeCancelledResult(draft.equipmentShortfall, prepared.length, 0, totalEvalCount);
+      }
+
+      batchId = this.nextJobId++;
+      const batch = await this.evaluateCandidateBatch(prepared, {
+        jobId: batchId,
+        forceParallel: true,
+        needForwardChains: true,
+        skipCycleAudit: true,
+        signal,
+        progressStep: 1,
+        onProgress: (bp) => {
+          if (job.cancelled || signal?.aborted) {
+            lateMessagesDropped += 1;
+            return;
+          }
+          onProgress?.({
+            stage: 'coarse',
+            completed: bp.completed,
+            total: bp.total,
+            evaluated: bp.completed,
+            elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+          });
+        },
+      });
+      batchId = undefined;
+      if (batch.fallbackTriggered) fallbackTriggered = true;
+      workerCountUsed = Math.max(workerCountUsed, batch.workerCountUsed);
+      maxActiveWorkersObserved = Math.max(maxActiveWorkersObserved, batch.workerCountUsed);
+      for (const ss of batch.slotStats ?? []) {
+        const st = touchSlot(ss.slotId, ss.isPrimary);
+        st.coarseClaimed += ss.claimed;
+        st.coarseCompleted += ss.completed;
+      }
+      totalEvalCount += prepared.length;
+
+      if (batch.cancelled || job.cancelled || signal?.aborted) {
+        finalizeDiagnostics(true);
+        return makeCancelledResult(draft.equipmentShortfall, prepared.length, 0, totalEvalCount);
+      }
+
+      // Hydrate pool with all owned chars + Stage A/B enemies + forwardChains for refine & pairing
+      const refineCount = Math.max(
+        1,
+        prepMeta?.refineLimit ?? Math.min(Math.max(1, Math.min(10, opts.refineTeamLimit ?? 6)), prepared.length),
+      );
+      const ownedCharIds = Object.values(opts.box.characters)
+        .filter((c) => c.owned)
+        .map((c) => c.characterId);
+      const prepIds = collectScenariosShardIds(prepared);
+      const validCharIds = Array.from(new Set([...prepIds.charIds, ...ownedCharIds])).filter(
+        (c) => this.primaryAvailableChars.size === 0 || this.primaryAvailableChars.has(c),
+      );
+      const validEnemyIds = Array.from(
+        new Set([
+          ...prepIds.enemyIds,
+          opts.stageA.enemy.enemyId,
+          ...(opts.stageB ? [opts.stageB.enemy.enemyId] : []),
+          'custom_dummy',
+        ]),
+      ).filter((e) => this.primaryAvailableEnemies.size === 0 || this.primaryAvailableEnemies.has(e));
+
+      const ready = await this.ensureAuxPoolReady(
+        validCharIds,
+        validEnemyIds,
+        Math.min(this.configuredMaxWorkers, refineCount),
+        true,
+        () => job.cancelled || Boolean(signal?.aborted),
+        signal,
+      );
+      if (ready.fallbackTriggered) fallbackTriggered = true;
+      if (job.cancelled || signal?.aborted) {
+        finalizeDiagnostics(true);
+        return makeCancelledResult(draft.equipmentShortfall, prepared.length, 0, totalEvalCount);
+      }
+
+      const activeSlots = ready.workers.slice(0, Math.min(this.configuredMaxWorkers, refineCount));
+      for (const slot of activeSlots) job.slots.add(slot);
+      workerCountUsed = Math.max(workerCountUsed, activeSlots.length);
+      maxActiveWorkersObserved = Math.max(maxActiveWorkersObserved, activeSlots.length);
+      this.lastJobWorkerCount = activeSlots.length;
+      this.emitStatus();
+
+      // Phase 3: Dynamic Work-Queue Team A Refinement (rank globally from preparedRosterIds + coarse batch!)
+      const cachedMacros = prepMeta?.cachedMacros;
+      const preparedRosterIds = prepMeta?.preparedRosterIds;
+      const rankedRosterIds =
+        preparedRosterIds && preparedRosterIds.length === batch.results.length
+          ? preparedRosterIds
+              .map((rosterIds, idx) => ({
+                rosterIds,
+                coarseDps: batch.results[idx]?.effectiveDps ?? batch.results[idx]?.dps ?? 0,
+              }))
+              .sort(
+                (a, b) =>
+                  b.coarseDps - a.coarseDps ||
+                  a.rosterIds.join(',').localeCompare(b.rosterIds.join(',')),
+              )
+              .slice(0, refineCount)
+              .map((x) => x.rosterIds)
+          : null;
+
+      recordStage('refining');
+      const refineQueue = Array.from({ length: refineCount }, (_, i) => i);
+      activeQueue = refineQueue;
+      const refineResultsByIndex = new Map<number, RosterSolverResult>();
+      let completedRefines = 0;
+
+      const runRefineLoop = async (slot: ManagedWorkerSlot): Promise<void> => {
+        while (!job.cancelled && !signal?.aborted) {
+          const nextIdx = refineQueue.shift();
+          if (nextIdx === undefined) break;
+          const st = touchSlot(slot.id, slot.isPrimary);
+          st.refineClaimed += 1;
+          try {
+            const part = await sendSolverTask(
+              slot,
+              rankedRosterIds
+                ? {
+                    kind: 'refine_team_a',
+                    index: nextIdx,
+                    total: refineCount,
+                    rosterIds: rankedRosterIds[nextIdx]!,
+                    cachedMacros,
+                  }
+                : {
+                    kind: 'refine_team_a',
+                    index: nextIdx,
+                    coarseMetrics: batch.results,
+                    cachedMacros,
+                  },
+              (prog) => {
+                if (prog.stage === 'done') return;
+                if (prog.stage === 'compacting') {
+                  recordStage('compacting');
+                  onProgress?.({
+                    stage: 'compacting',
+                    completed: completedRefines,
+                    total: refineCount,
+                    evaluated: totalEvalCount + prog.evaluated,
+                    elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+                  });
+                } else if (prog.stage === 'refining') {
+                  recordStage('refining');
+                }
+              },
+            );
+            if (job.cancelled || signal?.aborted || part.cancelled) {
+              break;
+            }
+            st.refineCompleted += 1;
+            completedRefines += 1;
+            totalEvalCount += part.totalEvaluations;
+            refineResultsByIndex.set(nextIdx, part);
+            recordStage('refining');
+            onProgress?.({
+              stage: 'refining',
+              completed: completedRefines,
+              total: refineCount,
+              evaluated: totalEvalCount,
+              elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+            });
+          } catch (err) {
+            if (job.cancelled || signal?.aborted) break;
+            if (!slot.isPrimary) {
+              fallbackTriggered = true;
+              this.removeAuxSlot(slot);
+              if (this.auxSlots.length === 0) {
+                this.degradedToSingle = true;
+                this.emitStatus();
+              }
+              refineQueue.unshift(nextIdx);
+              return;
+            }
+            throw err;
+          }
+        }
+      };
+
+      let emittedRefineStart = false;
+      while (refineQueue.length > 0 && !job.cancelled && !signal?.aborted) {
+        const alive = activeSlots.filter((s) => s.alive);
+        if (alive.length === 0) {
+          throw new Error('All combat worker slots terminated during roster refinement');
+        }
+        const wave = Promise.all(alive.map((slot) => runRefineLoop(slot)));
+        if (!emittedRefineStart) {
+          emittedRefineStart = true;
+          onProgress?.({
+            stage: 'refining',
+            completed: 0,
+            total: refineCount,
+            evaluated: totalEvalCount,
+            elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+          });
+        }
+        await wave;
+      }
+      activeQueue = null;
+
+      if (job.cancelled || signal?.aborted || refineResultsByIndex.size < refineCount) {
+        finalizeDiagnostics(true);
+        return makeCancelledResult(draft.equipmentShortfall, prepared.length, refineResultsByIndex.size, totalEvalCount);
+      }
+
+      // Deterministic Team A aggregation in strict 0..refineCount-1 order
+      const refinedWithPools: {
+        readonly entry: SolvedTeamEntry;
+        readonly postPool: SerializedExclusivePool;
+      }[] = [];
+      for (let i = 0; i < refineCount; i++) {
+        const part = refineResultsByIndex.get(i)!;
+        for (const fr of part.failureReasons) addFailure(fr);
+        mergeObservedMissing(part.phaseMeta?.observedMinMissing);
+        if (part.phaseMeta?.teamAResult) {
+          refinedWithPools.push(part.phaseMeta.teamAResult);
+        }
+      }
+      refinedWithPools.sort((a, b) => compareSolvedTeams(a.entry, b.entry));
+      const singleTeams: SolvedTeamEntry[] = refinedWithPools.slice(0, topK).map((x, idx) => ({
+        ...x.entry,
+        rank: idx + 1,
+      }));
+
+      // Phase 4: Abyss Dual-Team Mutually Exclusive Pairing Work-Queue (global Top-3 Team A!)
+      let dualTeams: SolvedDualTeamEntry[] = [];
+      let sawStrictTeamBShortfall = false;
+      let equipmentShortfall = draft.equipmentShortfall;
+
+      if (opts.mode === 'abyss_dual_team' && !job.cancelled && !signal?.aborted) {
+        const maxA = Math.min(3, refinedWithPools.length);
+        if (maxA > 0) {
+          recordStage('pairing');
+          const pairQueue = Array.from({ length: maxA }, (_, i) => i);
+          activeQueue = pairQueue;
+          const pairResultsByA = new Map<number, RosterSolverResult>();
+          let completedPairs = 0;
+
+          onProgress?.({
+            stage: 'pairing',
+            completed: 0,
+            total: maxA,
+            evaluated: totalEvalCount,
+            elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+          });
+
+          const pairSlots = activeSlots.filter((s) => s.alive).slice(0, Math.min(this.configuredMaxWorkers, maxA));
+          const runPairLoop = async (slot: ManagedWorkerSlot): Promise<void> => {
+            while (!job.cancelled && !signal?.aborted) {
+              const aIdx = pairQueue.shift();
+              if (aIdx === undefined) break;
+              const teamAWrap = refinedWithPools[aIdx]!;
+              const st = touchSlot(slot.id, slot.isPrimary);
+              st.pairClaimed += 1;
+              try {
+                const part = await sendSolverTask(
+                  slot,
+                  {
+                    kind: 'pair_team_b',
+                    aIdx,
+                    maxA,
+                    teamA: teamAWrap.entry,
+                    postPoolA: teamAWrap.postPool,
+                    cachedMacros,
+                  },
+                  (prog) => {
+                    if (prog.stage === 'done') return;
+                    if (prog.stage === 'compacting') {
+                      recordStage('compacting');
+                      onProgress?.({
+                        stage: 'compacting',
+                        completed: completedPairs,
+                        total: maxA,
+                        evaluated: totalEvalCount + prog.evaluated,
+                        elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+                      });
+                    }
+                  },
+                );
+                if (job.cancelled || signal?.aborted || part.cancelled) {
+                  break;
+                }
+                st.pairCompleted += 1;
+                completedPairs += 1;
+                totalEvalCount += part.totalEvaluations;
+                pairResultsByA.set(aIdx, part);
+                recordStage('pairing');
+                onProgress?.({
+                  stage: 'pairing',
+                  completed: completedPairs,
+                  total: maxA,
+                  evaluated: totalEvalCount,
+                  elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+                });
+              } catch (err) {
+                if (job.cancelled || signal?.aborted) break;
+                if (!slot.isPrimary) {
+                  fallbackTriggered = true;
+                  this.removeAuxSlot(slot);
+                  if (this.auxSlots.length === 0) {
+                    this.degradedToSingle = true;
+                    this.emitStatus();
+                  }
+                  pairQueue.unshift(aIdx);
+                  return;
+                }
+                throw err;
+              }
+            }
+          };
+
+          while (pairQueue.length > 0 && !job.cancelled && !signal?.aborted) {
+            const alive = pairSlots.filter((s) => s.alive);
+            if (alive.length === 0) {
+              throw new Error('All combat worker slots terminated during dual-team pairing');
+            }
+            await Promise.all(alive.map((slot) => runPairLoop(slot)));
+          }
+          activeQueue = null;
+
+          if (job.cancelled || signal?.aborted || pairResultsByA.size < maxA) {
+            finalizeDiagnostics(true);
+            return makeCancelledResult(equipmentShortfall, prepared.length, refinedWithPools.length, totalEvalCount);
+          }
+
+          const collectedDual: SolvedDualTeamEntry[] = [];
+          for (let aIdx = 0; aIdx < maxA; aIdx++) {
+            const part = pairResultsByA.get(aIdx)!;
+            for (const fr of part.failureReasons) addFailure(fr);
+            if (part.phaseMeta?.sawStrictTeamBShortfall) sawStrictTeamBShortfall = true;
+            mergeObservedMissing(part.phaseMeta?.observedMinMissing);
+            for (const d of part.dualTeams) collectedDual.push(d);
+          }
+          collectedDual.sort(compareSolvedDualTeams);
+          dualTeams = collectedDual.slice(0, topK).map((d, idx) => ({ ...d, rank: idx + 1 }));
+        }
+
+        if (dualTeams.length === 0) {
+          if (requireFullEquipment && sawStrictTeamBShortfall) {
+            const baseBySlot = equipmentShortfall.shortfallBySlot;
+            const mergedBySlot: Record<LoadoutSlotCode, number> = {
+              M: Math.max(baseBySlot.M, observedMinMissing.M ?? 0),
+              E: Math.max(baseBySlot.E, observedMinMissing.E ?? 0),
+              S1: Math.max(baseBySlot.S1, observedMinMissing.S1 ?? 0),
+              S2: Math.max(baseBySlot.S2, observedMinMissing.S2 ?? 0),
+              S3: Math.max(baseBySlot.S3, observedMinMissing.S3 ?? 0),
+              S4: Math.max(baseBySlot.S4, observedMinMissing.S4 ?? 0),
+            };
+            const mergedTotal =
+              mergedBySlot.M +
+              mergedBySlot.E +
+              mergedBySlot.S1 +
+              mergedBySlot.S2 +
+              mergedBySlot.S3 +
+              mergedBySlot.S4;
+            equipmentShortfall = {
+              ...equipmentShortfall,
+              shortfallBySlot: mergedBySlot,
+              totalShortfall: mergedTotal,
+            };
+            addFailure({
+              code: 'STRICT_EQUIPMENT_SHORTFALL',
+              detail: `No dual-team pair satisfies strict full-equipment mode (shortfall total=${equipmentShortfall.totalShortfall})`,
+              shortfallBySlot: equipmentShortfall.shortfallBySlot,
+            });
+          } else if (singleTeams.length > 0) {
+            addFailure({
+              code: 'NO_FEASIBLE_TEAM_B',
+              detail: 'Team A succeeded, but no eligible disjoint Team B could be formed for Stage B',
+            });
+          } else if (failureReasons.length === 0) {
+            addFailure({
+              code: 'NO_ELIGIBLE_ROTATION',
+              detail: 'No team met eligibility requirements for Stage A / Stage B',
+            });
+          }
+        }
+      } else if (opts.mode === 'single_team' && singleTeams.length === 0 && failureReasons.length === 0) {
+        addFailure({
+          code: 'NO_ELIGIBLE_ROTATION',
+          detail: 'No candidate team met eligibility requirements',
+        });
+      }
+
+      // Phase 5: Upgrade Hints & Idle Replacements (computed ONCE on global #1 winner)
+      let upgradeHints: RosterSolverResult['upgradeHints'] = [];
+      let idleReplacements: RosterSolverResult['idleReplacements'] = [];
+      const topDual = opts.mode === 'abyss_dual_team' ? dualTeams[0] : undefined;
+      const topTeam = opts.mode === 'abyss_dual_team' ? topDual?.teamA : singleTeams[0];
+
+      if (
+        topTeam &&
+        !job.cancelled &&
+        !signal?.aborted &&
+        (opts.computeUpgradeHints !== false || opts.computeIdleReplacements !== false)
+      ) {
+        recordStage('hints');
+        const hintsRes = await sendSolverTask(
+          this.primary,
+          { kind: 'hints', topTeam, topDual, cachedMacros },
+          (prog) => {
+            if (prog.stage === 'hints') {
+              onProgress?.({
+                ...prog,
+                evaluated: totalEvalCount + prog.evaluated,
+                elapsedMs: Math.round((performance.now() - startedAtMs) * 10) / 10,
+              });
+            }
+          },
+        );
+        totalEvalCount += hintsRes.totalEvaluations;
+        if (hintsRes.cancelled || job.cancelled || signal?.aborted) {
+          finalizeDiagnostics(true);
+          return makeCancelledResult(equipmentShortfall, prepared.length, refinedWithPools.length, totalEvalCount);
+        }
+        upgradeHints = hintsRes.upgradeHints;
+        idleReplacements = hintsRes.idleReplacements;
+      }
+
+      const elapsedMs = Math.round((performance.now() - startedAtMs) * 10) / 10;
+      recordStage('done');
+      onProgress?.({
+        stage: 'done',
+        completed: 1,
+        total: 1,
+        evaluated: totalEvalCount,
+        elapsedMs,
+      });
+
+      finalizeDiagnostics(false);
+      return {
+        mode: opts.mode,
+        boxMode: opts.box.mode,
+        equipmentPolicy,
+        equipmentShortfall,
+        failureReasons,
+        coarseCandidateCount: prepared.length,
+        refinedCount: refinedWithPools.length,
+        totalEvaluations: totalEvalCount,
+        elapsedMs,
+        cancelled: false,
+        singleTeams,
+        dualTeams,
+        upgradeHints,
+        idleReplacements,
+      };
+    } catch (error) {
+      abort();
+      finalizeDiagnostics(Boolean(job.cancelled || signal?.aborted));
+      throw error;
     } finally {
+      activeQueue = null;
       this.activeJobs.delete(jobId);
-      options.signal?.removeEventListener('abort', onAbort);
+      this.activeLateDropCounters.delete(lateKey);
+      signal?.removeEventListener('abort', abort);
+      this.activeParallelJobs = Math.max(0, this.activeParallelJobs - 1);
+      this.scheduleIdleReclaimIfNeeded();
     }
   }
 

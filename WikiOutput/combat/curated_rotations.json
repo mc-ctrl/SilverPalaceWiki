@@ -923,7 +923,7 @@
       "notesEn": "Concentrates burst windows around enemy stun/weakness states in Hypothetical Lab (+20% ATK).",
       "scenario": {
         "schemaVersion": "1.0.0",
-        "packHash": "b31dc15659cd51f71ce922e6632bc857b7e63c55b2b344b5fe5fd16bf0e791b3",
+        "packHash": "f8a01a1e74407ea77eac3208039af516c108671083cd0c82aeda9c398510e505",
         "clockMode": "engine_tick",
         "fps": 60,
         "rngMode": "deterministic",
@@ -1158,46 +1158,44 @@
         "switchCommands": [
           {
             "timeMs": 0,
-            "toCharacterId": "1006"
+            "toCharacterId": "1504"
           },
           {
             "timeMs": 417,
-            "toCharacterId": "1504"
-          },
-          {
-            "timeMs": 3500,
             "toCharacterId": "1013"
           },
           {
-            "timeMs": 3900,
+            "timeMs": 817,
             "toCharacterId": "1501"
           },
           {
-            "timeMs": 13117,
-            "toCharacterId": "1006"
-          },
-          {
-            "timeMs": 13517,
-            "toCharacterId": "1504"
-          },
-          {
-            "timeMs": 13917,
+            "timeMs": 5167,
             "toCharacterId": "1013"
           },
           {
-            "timeMs": 14317,
+            "timeMs": 6300,
             "toCharacterId": "1501"
+          },
+          {
+            "timeMs": 6700,
+            "toCharacterId": "1504"
+          },
+          {
+            "timeMs": 7317,
+            "toCharacterId": "1013"
           },
           {
             "timeMs": 31900,
-            "toCharacterId": "1006"
+            "toCharacterId": "1504"
           }
         ],
         "commands": [
           {
             "id": "ms_1",
-            "characterId": "1006",
-            "skillId": "10062001",
+            "characterId": "1504",
+            "skillId": "15044002",
+            "trigger": "Hold",
+            "holdDurationMs": 400,
             "anchor": {
               "type": "world",
               "timeMs": 50
@@ -1206,8 +1204,10 @@
           },
           {
             "id": "ms_2",
-            "characterId": "1504",
-            "skillId": "15043001",
+            "characterId": "1013",
+            "skillId": "10132001",
+            "trigger": "Hold",
+            "holdDurationMs": 400,
             "anchor": {
               "type": "world",
               "timeMs": 433
@@ -1215,103 +1215,83 @@
             "contactPolicy": "first_valid_frame"
           },
           {
-            "id": "ms_4",
-            "characterId": "1013",
-            "skillId": "10132001",
-            "trigger": "Hold",
-            "anchor": {
-              "type": "world",
-              "timeMs": 3500
-            },
-            "contactPolicy": "first_valid_frame",
-            "holdDurationMs": 400
-          },
-          {
-            "id": "ms_5",
-            "characterId": "1501",
-            "skillId": "15013001",
-            "anchor": {
-              "type": "world",
-              "timeMs": 9767
-            },
-            "contactPolicy": "first_valid_frame"
-          },
-          {
-            "id": "ms_10",
-            "characterId": "1006",
-            "skillId": "10062001",
-            "anchor": {
-              "type": "world",
-              "timeMs": 13133
-            },
-            "contactPolicy": "first_valid_frame"
-          },
-          {
-            "id": "ms_11",
-            "characterId": "1504",
-            "skillId": "15044002",
-            "trigger": "Hold",
-            "anchor": {
-              "type": "world",
-              "timeMs": 13533
-            },
-            "contactPolicy": "first_valid_frame",
-            "holdDurationMs": 400
-          },
-          {
-            "id": "ms_12",
-            "characterId": "1013",
-            "skillId": "10132001",
-            "trigger": "Hold",
-            "anchor": {
-              "type": "world",
-              "timeMs": 13933
-            },
-            "contactPolicy": "first_valid_frame",
-            "holdDurationMs": 400
-          },
-          {
-            "id": "ms_13",
+            "id": "ms_3",
             "characterId": "1501",
             "skillId": "15012001",
             "trigger": "Hold",
+            "holdDurationMs": 400,
             "anchor": {
               "type": "world",
-              "timeMs": 14333
+              "timeMs": 2467
             },
-            "contactPolicy": "first_valid_frame",
-            "holdDurationMs": 400
+            "contactPolicy": "first_valid_frame"
           },
           {
-            "id": "ms_14",
+            "id": "ms_4",
             "characterId": "1501",
             "skillId": "15011031",
             "anchor": {
               "type": "relative",
-              "afterCmdId": "ms_13",
+              "afterCmdId": "ms_3",
               "localFrame": 50
             },
             "contactPolicy": "first_valid_frame"
           },
           {
-            "id": "ms_15",
+            "id": "ms_5",
             "characterId": "1501",
             "skillId": "15011041",
             "anchor": {
               "type": "relative",
-              "afterCmdId": "ms_14",
+              "afterCmdId": "ms_4",
               "localFrame": 36
             },
             "contactPolicy": "first_valid_frame"
           },
           {
-            "id": "ms_16",
+            "id": "ms_6",
             "characterId": "1501",
             "skillId": "15014103",
             "anchor": {
               "type": "relative",
-              "afterCmdId": "ms_15",
+              "afterCmdId": "ms_5",
               "localFrame": 41
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "trial_refresh_ms_2",
+            "characterId": "1013",
+            "skillId": "10132001",
+            "trigger": "Hold",
+            "holdDurationMs": 400,
+            "anchor": {
+              "type": "world",
+              "timeMs": 5183
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_8",
+            "characterId": "1504",
+            "skillId": "15044002",
+            "trigger": "Hold",
+            "holdDurationMs": 400,
+            "anchor": {
+              "type": "world",
+              "timeMs": 7267
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_10",
+            "characterId": "1013",
+            "skillId": "10132001",
+            "trigger": "Hold",
+            "holdDurationMs": 400,
+            "anchor": {
+              "type": "world",
+              "timeMs": 9067
             },
             "contactPolicy": "first_valid_frame"
           }
@@ -1337,7 +1317,7 @@
       "notesEn": "Strict Offensive Assist (-4% per-hit factor) rotation compliant with A/E forward chains on dual targets.",
       "scenario": {
         "schemaVersion": "1.0.0",
-        "packHash": "b31dc15659cd51f71ce922e6632bc857b7e63c55b2b344b5fe5fd16bf0e791b3",
+        "packHash": "f8a01a1e74407ea77eac3208039af516c108671083cd0c82aeda9c398510e505",
         "clockMode": "engine_tick",
         "fps": 60,
         "rngMode": "deterministic",
@@ -1587,134 +1567,215 @@
         ],
         "switchCommands": [
           {
-            "timeMs": 2700,
-            "toCharacterId": "1504"
-          },
-          {
-            "timeMs": 5767,
+            "timeMs": 0,
             "toCharacterId": "1509"
           },
           {
-            "timeMs": 6167,
+            "timeMs": 417,
+            "toCharacterId": "1501"
+          },
+          {
+            "timeMs": 3117,
             "toCharacterId": "1006"
           },
           {
-            "timeMs": 18067,
+            "timeMs": 3517,
+            "toCharacterId": "1504"
+          },
+          {
+            "timeMs": 7000,
+            "toCharacterId": "1006"
+          },
+          {
+            "timeMs": 9867,
+            "toCharacterId": "1504"
+          },
+          {
+            "timeMs": 18760,
+            "toCharacterId": "1509"
+          },
+          {
+            "timeMs": 20027,
             "toCharacterId": "1501"
+          },
+          {
+            "timeMs": 25774,
+            "toCharacterId": "1006"
+          },
+          {
+            "timeMs": 29900,
+            "toCharacterId": "1509"
           }
         ],
         "commands": [
           {
             "id": "ms_1",
-            "characterId": "1501",
-            "skillId": "15012001",
+            "characterId": "1509",
+            "skillId": "15091011",
             "trigger": "Hold",
+            "holdDurationMs": 400,
             "anchor": {
               "type": "world",
-              "timeMs": 0
+              "timeMs": 50
             },
-            "contactPolicy": "first_valid_frame",
-            "holdDurationMs": 400
+            "contactPolicy": "first_valid_frame"
           },
           {
             "id": "ms_2",
-            "characterId": "1501",
-            "skillId": "15011031",
+            "characterId": "1509",
+            "skillId": "15094011",
             "anchor": {
               "type": "relative",
               "afterCmdId": "ms_1",
-              "localFrame": 50
+              "localFrame": 1
             },
             "contactPolicy": "first_valid_frame"
           },
           {
             "id": "ms_3",
             "characterId": "1501",
-            "skillId": "15011041",
+            "skillId": "15012001",
+            "trigger": "Hold",
+            "holdDurationMs": 400,
             "anchor": {
-              "type": "relative",
-              "afterCmdId": "ms_2",
-              "localFrame": 36
+              "type": "world",
+              "timeMs": 433
             },
             "contactPolicy": "first_valid_frame"
           },
           {
             "id": "ms_4",
             "characterId": "1501",
-            "skillId": "15014103",
+            "skillId": "15011031",
             "anchor": {
               "type": "relative",
               "afterCmdId": "ms_3",
-              "localFrame": 41
+              "localFrame": 50
             },
             "contactPolicy": "first_valid_frame"
           },
           {
             "id": "ms_5",
-            "characterId": "1504",
-            "skillId": "15043001",
+            "characterId": "1501",
+            "skillId": "15011041",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_4",
+              "localFrame": 36
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_6",
+            "characterId": "1501",
+            "skillId": "15014103",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_5",
+              "localFrame": 41
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_7",
+            "characterId": "1006",
+            "skillId": "10062004",
+            "trigger": "Hold",
+            "holdDurationMs": 400,
             "anchor": {
               "type": "world",
-              "timeMs": 2700
+              "timeMs": 3200
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_8",
+            "characterId": "1504",
+            "skillId": "15041011",
+            "anchor": {
+              "type": "world",
+              "timeMs": 3767
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_9",
+            "characterId": "1504",
+            "skillId": "15041021",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_8",
+              "localFrame": 27
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_10",
+            "characterId": "1504",
+            "skillId": "15041031",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_9",
+              "localFrame": 35
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_11",
+            "characterId": "1504",
+            "skillId": "15041041",
+            "anchor": {
+              "type": "relative",
+              "afterCmdId": "ms_10",
+              "localFrame": 44
             },
             "contactPolicy": "first_valid_frame"
           },
           {
             "id": "ms_12",
-            "characterId": "1509",
-            "skillId": "15091011",
-            "trigger": "Hold",
+            "characterId": "1504",
+            "skillId": "15041051",
             "anchor": {
-              "type": "world",
-              "timeMs": 5783
+              "type": "relative",
+              "afterCmdId": "ms_11",
+              "localFrame": 60
             },
-            "contactPolicy": "first_valid_frame",
-            "holdDurationMs": 400
+            "contactPolicy": "first_valid_frame"
           },
           {
             "id": "ms_13",
-            "characterId": "1509",
-            "skillId": "15094011",
+            "characterId": "1504",
+            "skillId": "15042002",
             "anchor": {
               "type": "relative",
               "afterCmdId": "ms_12",
-              "localFrame": 1
+              "localFrame": 3
             },
             "contactPolicy": "first_valid_frame"
           },
           {
-            "id": "ms_14",
-            "characterId": "1006",
-            "skillId": "10063001",
-            "anchor": {
-              "type": "world",
-              "timeMs": 15400
-            },
-            "contactPolicy": "first_valid_frame"
-          },
-          {
-            "id": "ms_15",
+            "id": "trial_refresh_ms_7",
             "characterId": "1006",
             "skillId": "10062004",
             "trigger": "Hold",
+            "holdDurationMs": 400,
             "anchor": {
               "type": "world",
-              "timeMs": 18017
+              "timeMs": 7367
             },
-            "contactPolicy": "first_valid_frame",
-            "holdDurationMs": 400
+            "contactPolicy": "first_valid_frame"
           },
           {
             "id": "ms_16",
             "characterId": "1501",
             "skillId": "15012001",
             "trigger": "Hold",
+            "holdDurationMs": 400,
             "anchor": {
               "type": "world",
-              "timeMs": 18083
+              "timeMs": 20077
             },
-            "contactPolicy": "first_valid_frame",
-            "holdDurationMs": 400
+            "contactPolicy": "first_valid_frame"
           },
           {
             "id": "ms_17",
@@ -1746,6 +1807,18 @@
               "type": "relative",
               "afterCmdId": "ms_18",
               "localFrame": 41
+            },
+            "contactPolicy": "first_valid_frame"
+          },
+          {
+            "id": "ms_20",
+            "characterId": "1006",
+            "skillId": "10062004",
+            "trigger": "Hold",
+            "holdDurationMs": 400,
+            "anchor": {
+              "type": "world",
+              "timeMs": 25824
             },
             "contactPolicy": "first_valid_frame"
           }

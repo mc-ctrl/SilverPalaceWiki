@@ -48,8 +48,9 @@ const WIKI_DIR = path.resolve(SCRIPT_DIR, '..');
 const PROJECT_ROOT = path.resolve(WIKI_DIR, '..');
 const COMBAT_DIR = path.join(PROJECT_ROOT, 'WikiOutput', 'combat');
 
+// Rules 1.3.2 transition evidence and first divergence: Docs/CombatSimulatorFixBatch2.md
 const EXPECTED_COMBAT_PACK_HASH =
-  'b31dc15659cd51f71ce922e6632bc857b7e63c55b2b344b5fe5fd16bf0e791b3';
+  'f8a01a1e74407ea77eac3208039af516c108671083cd0c82aeda9c398510e505';
 
 function loadJson<T>(filePath: string): T {
   return JSON.parse(readFileSync(filePath, 'utf-8')) as T;
@@ -237,7 +238,7 @@ test('M5a Bit-Identity Gate: all 33 presets + 60s 4-char stress trace & MC-200 m
   assert.equal(mc200.maxDamage, 415582);
 });
 
-test('M5a Performance & Heap Allocation Gates: < 2.5 MB/run all-GC heap, Trace P95 < 30 ms, MC < 5.5 ms/run', async () => {
+test('M5a Performance & Heap Allocation Gates: < 1.5 MB/run all-GC heap, Trace P95 < 25 ms, MC < 5.5 ms/run', async () => {
   const stress = buildStress60sScenario();
   const stressMc: CombatScenario = {
     ...stress,
@@ -304,11 +305,11 @@ test('M5a Performance & Heap Allocation Gates: < 2.5 MB/run all-GC heap, Trace P
   const mcMsPerRun = (performance.now() - tMc0) / mcN;
 
   console.log(
-    `[M5a Exit Gate] heap=${mbPerRun.toFixed(3)} MB/run (< 2.5) | traceP95=${traceP95.toFixed(2)} ms (< 30) | mc=${mcMsPerRun.toFixed(2)} ms/run (est 1k=${(mcMsPerRun * 1000).toFixed(0)} ms < 5500)`,
+    `[M5a Exit Gate] heap=${mbPerRun.toFixed(3)} MB/run (< 1.5) | traceP95=${traceP95.toFixed(2)} ms (< 25) | mc=${mcMsPerRun.toFixed(2)} ms/run (est 1k=${(mcMsPerRun * 1000).toFixed(0)} ms < 5500)`,
   );
 
-  assert.ok(mbPerRun < 2.5, `Expected all-GC heap < 2.5 MB/run, got ${mbPerRun.toFixed(3)} MB/run`);
-  assert.ok(traceP95 < 30, `Expected stress60s Trace P95 < 30 ms, got ${traceP95.toFixed(2)} ms`);
+  assert.ok(mbPerRun < 1.5, `Expected all-GC heap < 1.5 MB/run, got ${mbPerRun.toFixed(3)} MB/run`);
+  assert.ok(traceP95 < 25, `Expected stress60s Trace P95 < 25 ms, got ${traceP95.toFixed(2)} ms`);
   assert.ok(mcMsPerRun < 5.5, `Expected single-thread MC < 5.5 ms/run, got ${mcMsPerRun.toFixed(2)} ms/run`);
 });
 

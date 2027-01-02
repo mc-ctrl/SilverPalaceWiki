@@ -47,6 +47,71 @@ import {
   type SimRunResult,
 } from './runtime.ts';
 
+// ── 0. Cooperative Event-Loop Slice Yielding (Zero-Clamp Macrotask) ──────────
+
+type YieldMessagePortLike = {
+  postMessage(value: unknown): void;
+  onmessage: (() => void) | null;
+  unref?: () => void;
+};
+
+let sharedYieldPort1: YieldMessagePortLike | null = null;
+let sharedYieldPort2: YieldMessagePortLike | null = null;
+const pendingYieldWaiters: (() => void)[] = [];
+let yieldFlushScheduled = false;
+
+function ensureYieldChannel(): boolean {
+  if (sharedYieldPort1 && sharedYieldPort2) return true;
+  const g = globalThis as {
+    readonly MessageChannel?: new () => {
+      readonly port1: YieldMessagePortLike;
+      readonly port2: YieldMessagePortLike;
+    };
+  };
+  if (typeof g.MessageChannel !== 'function') return false;
+  try {
+    const ch = new g.MessageChannel();
+    ch.port1.unref?.();
+    ch.port2.unref?.();
+    ch.port1.onmessage = () => {
+      yieldFlushScheduled = false;
+      const batch = pendingYieldWaiters.splice(0, pendingYieldWaiters.length);
+      for (let i = 0; i < batch.length; i++) {
+        batch[i]!();
+      }
+    };
+    sharedYieldPort1 = ch.port1;
+    sharedYieldPort2 = ch.port2;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Yields a single macrotask turn without hitting the 4 ms nested `setTimeout(..., 0)`
+ * browser timer clamp, allowing incoming `CANCEL_JOB` worker messages to interleave
+ * within `< 1 ms` while keeping Node.js process exit unblocked.
+ */
+export function yieldEventLoopSlice(): Promise<void> {
+  const g = globalThis as { readonly setImmediate?: (cb: () => void) => unknown };
+  if (typeof g.setImmediate === 'function') {
+    return new Promise<void>((resolve) => {
+      g.setImmediate!(resolve);
+    });
+  }
+  if (ensureYieldChannel() && sharedYieldPort2) {
+    return new Promise<void>((resolve) => {
+      pendingYieldWaiters.push(resolve);
+      if (!yieldFlushScheduled) {
+        yieldFlushScheduled = true;
+        sharedYieldPort2!.postMessage(0);
+      }
+    });
+  }
+  return new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
 // ── 1. Shared Candidate Evaluation Metrics ───────────────────────────────────
 
 export interface CandidateCommandFailure {
@@ -66,6 +131,7 @@ export interface CandidateEvalMetric {
   readonly unreachedCommands?: number;
   readonly expectedCommands?: number;
   readonly acceptedSwitches?: number;
+  readonly coaxialSwitchCount?: number;
   readonly rejectedSwitches?: number;
   readonly expectedSwitches?: number;
   readonly isLegal?: boolean;
@@ -146,6 +212,7 @@ export function extractCandidateEvalMetric(
   const expectedCommands = scenario.commands.length;
   const expectedSwitches = scenario.switchCommands?.length ?? 0;
   const acceptedSwitches = r.metrics.acceptedSwitches ?? 0;
+  const coaxialSwitchCount = r.metrics.coaxialSwitchCount ?? 0;
   const rejectedSwitches = r.metrics.rejectedSwitches ?? 0;
   const isLegal =
     r.status === 'ok' &&
@@ -206,6 +273,7 @@ export function extractCandidateEvalMetric(
     unreachedCommands,
     expectedCommands,
     acceptedSwitches,
+    coaxialSwitchCount,
     rejectedSwitches,
     expectedSwitches,
     isLegal,
@@ -302,11 +370,34 @@ function resolveCompactionEvalCritPolicy(scenario: CombatScenario): CritPolicy {
  *   below baseline (e.g. moving a burst cast earlier before a teammate buff lands),
  *   annotating preserved steps with `reason: 'preserved_for_buff_window'`.
  */
-export function compactRotationTimings(
+export function compactRotationTimings(...args: Parameters<typeof compactSteps>): RotationCompactionResult {
+  const steps = compactSteps(...args);
+  let next = steps.next();
+  while (!next.done) next = steps.next();
+  return next.value;
+}
+
+// Drive the same binary searches cooperatively in Worker jobs so CANCEL can be delivered.
+export async function compactInSlices(
+  ...args: Parameters<typeof compactSteps>
+): Promise<RotationCompactionResult> {
+  const steps = compactSteps(...args);
+  let slice = performance.now();
+  for (;;) {
+    const next = steps.next();
+    if (next.done) return next.value;
+    if (performance.now() - slice >= 2) {
+      await yieldEventLoopSlice();
+      slice = performance.now();
+    }
+  }
+}
+
+function* compactSteps(
   baseScenario: CombatScenario,
   pack: LoadedCombatPack,
   options?: CompactionOptions,
-): RotationCompactionResult {
+): Generator<void, RotationCompactionResult> {
   const t0 = performance.now();
   const minRelFrame = Math.max(0, options?.minRelativeFrame ?? 1);
   const minWorldGapMs = Math.max(0, options?.minWorldGapMs ?? 50);
@@ -315,6 +406,26 @@ export function compactRotationTimings(
   const preserveDamage = mode === 'preserve_damage';
   const compactIdleSwitches = Boolean(options?.compactIdleSwitches);
   const frameMs = 1000 / Math.max(1, baseScenario.fps || 60);
+
+  if (options?.isCancelled?.()) {
+    return {
+      scenario: baseScenario,
+      mode,
+      baselineDamage: 0,
+      optimizedDamage: 0,
+      baselineDps: 0,
+      optimizedDps: 0,
+      baselineFinishMs: 0,
+      optimizedFinishMs: 0,
+      totalFramesSaved: 0,
+      switchesCompacted: 0,
+      preservedByDamageGuardCount: 0,
+      evaluationsRun: 0,
+      elapsedMs: Math.round((performance.now() - t0) * 100) / 100,
+      cancelled: true,
+      steps: [],
+    };
+  }
 
   const evalCritPolicy = resolveCompactionEvalCritPolicy(baseScenario);
   const evalTemplate: CombatScenario = {
@@ -352,6 +463,27 @@ export function compactRotationTimings(
   const baselineDps = baseRes.metrics.dps;
   const baselineFinishMs = getLastAcceptedCommandWorldMs(baseRes);
   const baseRejectedSwitches = baseRes.metrics.rejectedSwitches ?? 0;
+
+  yield;
+  if (options?.isCancelled?.()) {
+    return {
+      scenario: baseScenario,
+      mode,
+      baselineDamage,
+      optimizedDamage: baselineDamage,
+      baselineDps,
+      optimizedDps: baselineDps,
+      baselineFinishMs,
+      optimizedFinishMs: baselineFinishMs,
+      totalFramesSaved: 0,
+      switchesCompacted: 0,
+      preservedByDamageGuardCount: 0,
+      evaluationsRun: evals,
+      elapsedMs: Math.round((performance.now() - t0) * 100) / 100,
+      cancelled: true,
+      steps: [],
+    };
+  }
 
   const baselineAcceptedIds = new Set<string>();
   const baseCmdWorldMs = new Map<string, number>();
@@ -407,13 +539,18 @@ export function compactRotationTimings(
 
   // Helper to optionally compact an idle switch `swIdx` immediately before command `cmdIdx`
   const compactedSwitchSet = new Set<number>();
-  const tryCompactSwitch = (swIdx: number, prevCmdIdx: number): void => {
+  function* tryCompactSwitch(swIdx: number, prevCmdIdx: number): Generator<void> {
     if (!compactIdleSwitches || swIdx < 0 || compactedSwitchSet.has(swIdx)) return;
     compactedSwitchSet.add(swIdx);
     const sw = switches[swIdx]!;
     const prevSwMs = swIdx > 0 ? switches[swIdx - 1]!.timeMs + frameMs : 0;
     let minSwMs = prevSwMs;
     if (prevCmdIdx >= 0) {
+      yield;
+      if (options?.isCancelled?.()) {
+        cancelled = true;
+        return;
+      }
       const prevCmd = commands[prevCmdIdx]!;
       const prevRes = evalRun(commands, switches);
       const prevActualMs = prevRes.commandOutcomes[prevCmd.id]?.worldMs;
@@ -432,6 +569,7 @@ export function compactRotationTimings(
     let bestDmg = currentBestDamage;
 
     while (lo <= hi) {
+      yield;
       if (options?.isCancelled?.()) {
         cancelled = true;
         break;
@@ -463,7 +601,8 @@ export function compactRotationTimings(
   };
 
   for (let i = 1; i < commands.length; i++) {
-    if (options?.isCancelled?.()) {
+    yield;
+      if (options?.isCancelled?.()) {
       cancelled = true;
       break;
     }
@@ -475,7 +614,7 @@ export function compactRotationTimings(
     const origAnchor = cmd.anchor;
     const precSwIdx = precedingSwitchIdx[i]!;
     if (precSwIdx >= 0) {
-      tryCompactSwitch(precSwIdx, i - 1);
+      yield* tryCompactSwitch(precSwIdx, i - 1);
       if (cancelled) break;
     }
 
@@ -504,7 +643,8 @@ export function compactRotationTimings(
       let sawBlockedBySwitchLock = false;
 
       while (lo <= hi) {
-        if (options?.isCancelled?.()) {
+        yield;
+      if (options?.isCancelled?.()) {
           cancelled = true;
           break;
         }
@@ -569,6 +709,7 @@ export function compactRotationTimings(
         damageGuardTriggered: sawAcceptedLowerDamage,
         switchLocked: sawBlockedBySwitchLock,
       });
+      if (cancelled) break;
     } else {
       const sameCharAsPrev = prev.characterId === cmd.characterId;
       const prevTimeMs =
@@ -601,7 +742,8 @@ export function compactRotationTimings(
       let sawAcceptedLowerDamage = false;
 
       while (lo <= hi) {
-        if (options?.isCancelled?.()) {
+        yield;
+      if (options?.isCancelled?.()) {
           cancelled = true;
           break;
         }
@@ -655,14 +797,9 @@ export function compactRotationTimings(
         damageGuardTriggered: sawAcceptedLowerDamage,
         switchLocked: constrainedBySwitch,
       });
+      if (cancelled) break;
     }
   }
-
-  const optimizedScenario: CombatScenario = materializeCandidateScenario(baseScenario, {
-    commands,
-    switchCommands: switches,
-  });
-  const optRes = evalRun(commands, switches);
 
   let totalFramesSaved = 0;
   let preservedByDamageGuardCount = 0;
@@ -671,6 +808,33 @@ export function compactRotationTimings(
     totalFramesSaved += st.framesSaved;
     if (st.damageGuardTriggered) preservedByDamageGuardCount += 1;
   }
+
+  const optimizedScenario: CombatScenario = materializeCandidateScenario(baseScenario, {
+    commands,
+    switchCommands: switches,
+  });
+
+  if (cancelled) {
+    return {
+      scenario: optimizedScenario,
+      mode,
+      baselineDamage,
+      optimizedDamage: currentBestDamage,
+      baselineDps,
+      optimizedDps: baselineDps,
+      baselineFinishMs,
+      optimizedFinishMs: baselineFinishMs,
+      totalFramesSaved,
+      switchesCompacted,
+      preservedByDamageGuardCount,
+      evaluationsRun: evals,
+      elapsedMs: Math.round((performance.now() - t0) * 100) / 100,
+      cancelled: true,
+      steps,
+    };
+  }
+
+  const optRes = evalRun(commands, switches);
 
   return {
     scenario: optimizedScenario,

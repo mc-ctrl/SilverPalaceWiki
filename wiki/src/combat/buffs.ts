@@ -48,22 +48,22 @@ export type BuffLimitRule = (typeof BUFF_LIMIT_RULE)[keyof typeof BUFF_LIMIT_RUL
 const EXPIRY_EPSILON_SEC = 1e-8;
 
 interface AppliedModifierDelta {
-  readonly attr: string;
-  readonly kind: 'pctIn' | 'pctIso' | 'addIn' | 'addIso' | 'rateBp';
+  attr: string;
+  kind: 'pctIn' | 'pctIso' | 'addIn' | 'addIso' | 'rateBp';
   appliedAmount: number;
 }
 
 export interface BuffInstance {
-  readonly instanceId: number;
-  readonly def: BuffDef;
-  readonly buffId: number;
-  readonly level: number;
-  readonly sourceId: string;
-  readonly targetId: string;
-  readonly isInfinite: boolean;
-  readonly fullDurationSec: number;
-  readonly intervalSec: number;
-  readonly appliedAtCombatSec: number;
+  instanceId: number;
+  def: BuffDef;
+  buffId: number;
+  level: number;
+  sourceId: string;
+  targetId: string;
+  isInfinite: boolean;
+  fullDurationSec: number;
+  intervalSec: number;
+  appliedAtCombatSec: number;
   stacks: number;
   remainingSec: number;
   nextTickSec: number;
@@ -181,13 +181,22 @@ function applyBuffModifiersToGraph(
   def: BuffDef,
   stacks: number,
   targetAttrs: AttributeGraph | null | undefined,
+  modListPool?: AppliedModifierDelta[][][],
 ): AppliedModifierDelta[] {
   if (!targetAttrs || def.modifiers.length === 0 || stacks <= 0) return EMPTY_APPLIED_MODS;
   const parsed = getParsedBuffMods(def);
-  if (parsed.length === 0) return EMPTY_APPLIED_MODS;
+  const len = parsed.length;
+  if (len === 0) return EMPTY_APPLIED_MODS;
   const scale = def.gradeScalesValue === false ? 1 : stacks;
-  const applied = new Array<AppliedModifierDelta>(parsed.length);
-  for (let i = 0; i < parsed.length; i++) {
+  let applied: AppliedModifierDelta[] | undefined;
+  if (modListPool !== undefined && len <= 4) {
+    applied = modListPool[len]?.pop();
+  }
+  const reuse = applied !== undefined;
+  if (!applied) {
+    applied = new Array<AppliedModifierDelta>(len);
+  }
+  for (let i = 0; i < len; i++) {
     const pm = parsed[i]!;
     const delta = pm.value * scale;
     if (pm.kind === 'pctIn') {
@@ -201,7 +210,14 @@ function applyBuffModifiersToGraph(
     } else {
       targetAttrs.addDirectRateBp(pm.attr, delta);
     }
-    applied[i] = { attr: pm.attr, kind: pm.kind, appliedAmount: delta };
+    if (reuse) {
+      const slot = applied[i]!;
+      slot.attr = pm.attr;
+      slot.kind = pm.kind;
+      slot.appliedAmount = delta;
+    } else {
+      applied[i] = { attr: pm.attr, kind: pm.kind, appliedAmount: delta };
+    }
   }
   return applied;
 }
@@ -230,6 +246,7 @@ function revertBuffModifiersFromGraph(
 export interface BuffDefCatalog {
   readonly defsByRowId: ReadonlyMap<number, BuffDef>;
   readonly defsByBuffLevel: ReadonlyMap<string, BuffDef>;
+  readonly defsByBuffLevelInt: ReadonlyMap<number, BuffDef>;
   readonly defaultDefByBuffId: ReadonlyMap<number, BuffDef>;
 }
 
@@ -272,28 +289,35 @@ export function hydrateBuffDef(raw: Partial<BuffDef> & Pick<BuffDef, 'id' | 'buf
 export function createBuffDefCatalog(buffDefs: Readonly<Record<string, BuffDef>>): BuffDefCatalog {
   const defsByRowId = new Map<number, BuffDef>();
   const defsByBuffLevel = new Map<string, BuffDef>();
+  const defsByBuffLevelInt = new Map<number, BuffDef>();
   const defaultDefByBuffId = new Map<number, BuffDef>();
   for (const rawDef of Object.values(buffDefs)) {
     const def = hydrateBuffDef(rawDef);
     defsByRowId.set(def.id, def);
     defsByBuffLevel.set(`${def.buffId}:${def.level}`, def);
+    if (def.level >= 0 && def.level < 1024) {
+      defsByBuffLevelInt.set(def.buffId * 1024 + def.level, def);
+    }
     const existing = defaultDefByBuffId.get(def.buffId);
     if (!existing || def.level < existing.level) {
       defaultDefByBuffId.set(def.buffId, def);
     }
   }
-  return { defsByRowId, defsByBuffLevel, defaultDefByBuffId };
+  return { defsByRowId, defsByBuffLevel, defsByBuffLevelInt, defaultDefByBuffId };
 }
 
 export class SPBuffSystem {
   private readonly defsByRowId: Map<number, BuffDef>;
   private readonly defsByBuffLevel: Map<string, BuffDef>;
+  private readonly defsByBuffLevelInt: Map<number, BuffDef>;
   private readonly defaultDefByBuffId: Map<number, BuffDef>;
   private readonly baseCatalog: BuffDefCatalog | null;
   private readonly instances: Map<number, BuffInstance> = new Map();
   private readonly tickableList: BuffInstance[] = [];
   private readonly tickScratchList: BuffInstance[] = [];
   private readonly freeTimers: Float64Array[] = [];
+  private readonly freeInstances: BuffInstance[] = [];
+  private readonly freeModLists: AppliedModifierDelta[][][] = [[], [], [], [], []];
   private readonly instancesByTarget: Map<string, BuffInstance[]> = new Map();
   private readonly attrGraphByActor: Map<string, AttributeGraph> = new Map();
   private readonly coverage: Map<string, CoverageAccumulator> = new Map();
@@ -325,11 +349,13 @@ export class SPBuffSystem {
       this.baseCatalog = buffDefsOrCatalog as BuffDefCatalog;
       this.defsByRowId = new Map();
       this.defsByBuffLevel = new Map();
+      this.defsByBuffLevelInt = new Map();
       this.defaultDefByBuffId = new Map();
     } else {
       this.baseCatalog = null;
       this.defsByRowId = new Map();
       this.defsByBuffLevel = new Map();
+      this.defsByBuffLevelInt = new Map();
       this.defaultDefByBuffId = new Map();
       for (const def of Object.values(buffDefsOrCatalog as Readonly<Record<string, BuffDef>>)) {
         this.registerBuffDef(hydrateBuffDef(def));
@@ -357,16 +383,32 @@ export class SPBuffSystem {
     return t;
   }
 
+  private releaseModList(mods: AppliedModifierDelta[]): void {
+    const len = mods.length;
+    if (len >= 1 && len <= 4 && mods !== EMPTY_APPLIED_MODS) {
+      const bucket = this.freeModLists[len]!;
+      if (bucket.length < 64) bucket.push(mods);
+    }
+  }
+
   resetRunState(): void {
-    for (let i = 0; i < this.tickableList.length; i++) {
-      const t = this.tickableList[i]!._timers;
-      if (t !== undefined && this.freeTimers.length < 64) {
-        this.freeTimers.push(t);
+    for (const inst of this.instances.values()) {
+      if (inst._timers !== undefined && this.freeTimers.length < 64) {
+        this.freeTimers.push(inst._timers);
+        inst._timers = undefined;
+      }
+      this.releaseModList(inst.appliedModifiers);
+      inst.appliedModifiers = EMPTY_APPLIED_MODS;
+      inst.sourceSnapshot = null;
+      if (this.freeInstances.length < 64) {
+        this.freeInstances.push(inst);
       }
     }
     this.instances.clear();
     this.tickableList.length = 0;
-    this.instancesByTarget.clear();
+    for (const list of this.instancesByTarget.values()) {
+      list.length = 0;
+    }
     this.attrGraphByActor.clear();
     this.coverage.clear();
     this.nextInstanceId = 1;
@@ -432,6 +474,9 @@ export class SPBuffSystem {
   registerBuffDef(def: BuffDef): void {
     this.defsByRowId.set(def.id, def);
     this.defsByBuffLevel.set(`${def.buffId}:${def.level}`, def);
+    if (def.level >= 0 && def.level < 1024) {
+      this.defsByBuffLevelInt.set(def.buffId * 1024 + def.level, def);
+    }
     const existing = this.defaultDefByBuffId.get(def.buffId);
     if (!existing || def.level < existing.level) {
       this.defaultDefByBuffId.set(def.buffId, def);
@@ -443,10 +488,20 @@ export class SPBuffSystem {
   }
 
   resolveBuffDef(buffId: number, level: number = 1): BuffDef | null {
-    const key = `${buffId}:${level}`;
+    if (level >= 0 && level < 1024) {
+      const intKey = buffId * 1024 + level;
+      const found =
+        this.defsByBuffLevelInt.get(intKey) ??
+        this.baseCatalog?.defsByBuffLevelInt.get(intKey);
+      if (found !== undefined) return found;
+    } else {
+      const key = `${buffId}:${level}`;
+      const found =
+        this.defsByBuffLevel.get(key) ??
+        this.baseCatalog?.defsByBuffLevel.get(key);
+      if (found !== undefined) return found;
+    }
     return (
-      this.defsByBuffLevel.get(key) ??
-      this.baseCatalog?.defsByBuffLevel.get(key) ??
       this.defaultDefByBuffId.get(buffId) ??
       this.baseCatalog?.defaultDefByBuffId.get(buffId) ??
       this.defsByRowId.get(buffId) ??
@@ -504,6 +559,7 @@ export class SPBuffSystem {
   ): void {
     const targetAttrs = this.attrGraphByActor.get(inst.targetId);
     revertBuffModifiersFromGraph(inst.appliedModifiers, targetAttrs);
+    this.releaseModList(inst.appliedModifiers);
     inst.appliedModifiers = EMPTY_APPLIED_MODS;
     inst._removed = true;
     this.instances.delete(inst.instanceId);
@@ -538,6 +594,10 @@ export class SPBuffSystem {
     } else {
       cb?.onBuffRemoved?.(inst, inst.stacks, reason);
     }
+    inst.sourceSnapshot = null;
+    if (!this.collectCoverage && this.freeInstances.length < 64) {
+      this.freeInstances.push(inst);
+    }
   }
 
   private updateInstanceStacks(inst: BuffInstance, newStacks: number, combatSec: number): void {
@@ -570,8 +630,9 @@ export class SPBuffSystem {
       }
     } else {
       revertBuffModifiersFromGraph(applied, targetAttrs);
+      this.releaseModList(applied);
       inst.stacks = newStacks;
-      inst.appliedModifiers = applyBuffModifiersToGraph(inst.def, newStacks, targetAttrs);
+      inst.appliedModifiers = applyBuffModifiersToGraph(inst.def, newStacks, targetAttrs, this.freeModLists);
     }
     if (this.collectCoverage) {
       const total = this.getBuffStacks(inst.targetId, inst.buffId);
@@ -719,31 +780,56 @@ export class SPBuffSystem {
       return true;
     }
 
-    // 4. Create brand-new instance
+    // 4. Create brand-new instance (or reuse pooled instance in non-coverage MC mode)
     const initStacks = Math.min(maxStacks, stackDelta);
     const initNextTick = intervalSec > 0 ? (def.immediate ? 0 : intervalSec) : Number.POSITIVE_INFINITY;
     const needsTick = !isInfinite || intervalSec > 0 || def.onlyActiveInFront;
     const timers = needsTick ? this.allocTimerPair(fullDurationSec, initNextTick) : undefined;
-    const inst: BuffInstance = {
-      instanceId: this.nextInstanceId++,
-      def,
-      buffId: def.buffId,
-      level: def.level,
-      sourceId: input.sourceId,
-      targetId: input.targetId,
-      isInfinite,
-      fullDurationSec,
-      intervalSec,
-      appliedAtCombatSec: input.combatSec,
-      stacks: initStacks,
-      remainingSec: fullDurationSec,
-      nextTickSec: initNextTick,
-      pausedByBackground: false,
-      sourceSnapshot: needsSnapshot ? srcAttrs!.captureSnapshot() : null,
-      appliedModifiers: EMPTY_APPLIED_MODS,
-      _timers: timers,
-    };
-    inst.appliedModifiers = applyBuffModifiersToGraph(def, initStacks, tgtAttrs);
+    const pooled = !this.collectCoverage ? this.freeInstances.pop() : undefined;
+    let inst: BuffInstance;
+    if (pooled !== undefined) {
+      pooled.instanceId = this.nextInstanceId++;
+      pooled.def = def;
+      pooled.buffId = def.buffId;
+      pooled.level = def.level;
+      pooled.sourceId = input.sourceId;
+      pooled.targetId = input.targetId;
+      pooled.isInfinite = isInfinite;
+      pooled.fullDurationSec = fullDurationSec;
+      pooled.intervalSec = intervalSec;
+      pooled.appliedAtCombatSec = input.combatSec;
+      pooled.stacks = initStacks;
+      pooled.remainingSec = fullDurationSec;
+      pooled.nextTickSec = initNextTick;
+      pooled.pausedByBackground = false;
+      pooled.sourceSnapshot = needsSnapshot ? srcAttrs!.captureSnapshot() : null;
+      pooled.appliedModifiers = EMPTY_APPLIED_MODS;
+      pooled._removed = false;
+      pooled._timers = timers;
+      inst = pooled;
+    } else {
+      inst = {
+        instanceId: this.nextInstanceId++,
+        def,
+        buffId: def.buffId,
+        level: def.level,
+        sourceId: input.sourceId,
+        targetId: input.targetId,
+        isInfinite,
+        fullDurationSec,
+        intervalSec,
+        appliedAtCombatSec: input.combatSec,
+        stacks: initStacks,
+        remainingSec: fullDurationSec,
+        nextTickSec: initNextTick,
+        pausedByBackground: false,
+        sourceSnapshot: needsSnapshot ? srcAttrs!.captureSnapshot() : null,
+        appliedModifiers: EMPTY_APPLIED_MODS,
+        _removed: false,
+        _timers: timers,
+      };
+    }
+    inst.appliedModifiers = applyBuffModifiersToGraph(def, initStacks, tgtAttrs, this.freeModLists);
     this.instances.set(inst.instanceId, inst);
     if (needsTick) {
       this.tickableList.push(inst);

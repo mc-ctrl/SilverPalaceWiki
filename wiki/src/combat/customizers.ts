@@ -118,6 +118,12 @@ export interface ICharacterCustomizer {
   onSkillCastExit?(ctx: CustomizerHookContext, skillId: string): void;
   /** Optional fast guard to avoid allocating substep context when inactive. */
   needsSubStepTick?(activeSkillId: string): boolean;
+  /**
+   * Optional exact wake delta (seconds from current substep) for lossless substep skipping.
+   * Return `< 0` when no future substep event can occur in `(activeSkillId, activeStateId)`,
+   * `0` when every substep must execute, or `> 0` for the exact remaining time until next event.
+   */
+  getNextSubStepWakeDeltaSec?(activeSkillId: string, activeStateId: string): number;
   onSubStepTick?(ctx: CustomizerHookContext): void;
   /** Optional fast guard to skip per-frame context setup & onFrameTick when idle. */
   hasFrameTickWork?(teamStaminaFull?: boolean): boolean;
@@ -2289,7 +2295,23 @@ export function createFaessy1014Customizer(
     }
   };
 
-  const stepFrame = (ctx: CustomizerHookContext, actorDt: number): void => {
+  const stepFrameFromCtx = (ctx: CustomizerHookContext, actorDt: number): void => {
+    flushNapCountEvent(ctx);
+    if (actorDt > 0 && hotF64[3]! > 0) {
+      hotF64[3] = Math.max(0, hotF64[3]! - actorDt);
+    }
+    const stam = ctx.getTeamStamina?.();
+    if (stam) {
+      const isFull = stam.current >= stam.max - 1e-6;
+      if (isFull !== staminaFullActive) {
+        staminaFullActive = isFull;
+        if (isFull) ctx.addActorTag?.(staminaFullTag);
+        else ctx.removeActorTag?.(staminaFullTag);
+      }
+    }
+  };
+  const stepFrameFast = (ctx: CustomizerHookContext): void => {
+    const actorDt = ctx._f64 ? ctx._f64[1]! : ctx.subStepDt;
     flushNapCountEvent(ctx);
     if (actorDt > 0 && hotF64[3]! > 0) {
       hotF64[3] = Math.max(0, hotF64[3]! - actorDt);
@@ -2360,6 +2382,32 @@ export function createFaessy1014Customizer(
         gpSkillSet.has(activeSkillId) ||
         activeSkillId === dodgeAttackSkillId
       );
+    },
+    getNextSubStepWakeDeltaSec(activeSkillId, activeStateId) {
+      if (pendingNapCountEvent !== null) return 0;
+      if (selfAttackSkillSet.has(activeSkillId)) {
+        if (activeStateId === 'State1') {
+          const el = hotF64[0]!;
+          if (!beHitStanceActive && el < 30 / 60 - 1e-6) return 30 / 60 - el;
+          if (el < 41 / 60 - 1e-6) return 41 / 60 - el;
+          return 0;
+        }
+        if (activeStateId === 'State5' || activeStateId === 'State8' || activeStateId === 'State2') {
+          return 0;
+        }
+        return -1;
+      }
+      if (gpSkillSet.has(activeSkillId)) {
+        if (activeStateId !== 'State2' || gpCheckDone) return -1;
+        const rem = 46 / 60 - hotF64[0]!;
+        return rem > 1e-6 ? rem : 0;
+      }
+      if (activeSkillId === dodgeAttackSkillId) {
+        if (activeStateId !== 'State3' || gpCheckDone) return -1;
+        const rem = 46 / 60 - hotF64[0]!;
+        return rem > 1e-6 ? rem : 0;
+      }
+      return -1;
     },
     onSubStepTick(ctx) {
       flushNapCountEvent(ctx);
@@ -2477,10 +2525,8 @@ export function createFaessy1014Customizer(
         (teamStaminaFull !== undefined ? teamStaminaFull !== staminaFullActive : true)
       );
     },
-    onFrameTickFast(ctx) {
-      stepFrame(ctx, ctx._f64 ? ctx._f64[1]! : ctx.subStepDt);
-    },
-    onFrameTick: stepFrame,
+    onFrameTickFast: stepFrameFast,
+    onFrameTick: stepFrameFromCtx,
     onIncomingEnemyHit(ctx, info) {
       if (!beHitStanceActive || info.incomingDamage <= 0 || hotF64[3]! > 1e-6) return;
       const stam = ctx.getTeamStamina?.();
@@ -2615,7 +2661,7 @@ export function createRosy1504Customizer(
     total1835Explosions = 0;
   };
 
-  const stepFrame = (ctx: CustomizerHookContext, actorDt: number): void => {
+  const stepFrameBody = (ctx: CustomizerHookContext, actorDt: number): void => {
     if (actorDt <= 0) return;
 
     const hasStop = ctx._hasStopRecovery !== undefined ? ctx._hasStopRecovery : ctx.activeSkillId !== null;
@@ -2643,6 +2689,43 @@ export function createRosy1504Customizer(
     }
 
     // Ultimate Tag 101 field flower spawner (8 flowers every 0.1s)
+    if (ultFlowersRemaining > 0) {
+      let uTimer = hotF64[4]!;
+      while (ultFlowersRemaining > 0 && uTimer <= 1e-6) {
+        ctx.spawnSummon?.(flowerSummonId);
+        ultFlowersRemaining -= 1;
+        ultFlowersSpawned += 1;
+        uTimer += ultFlowerSpawnIntervalSec;
+      }
+      hotF64[4] = ultFlowersRemaining > 0 ? uTimer - actorDt : uTimer;
+    }
+  };
+  const stepFrameFast = (ctx: CustomizerHookContext): void => {
+    const actorDt = ctx._f64 ? ctx._f64[1]! : ctx.subStepDt;
+    if (actorDt <= 0) return;
+
+    const hasStop = ctx._hasStopRecovery !== undefined ? ctx._hasStopRecovery : ctx.activeSkillId !== null;
+    if (hotF64[0]! > 0 && !(hasStop && ctx.isDepotStopRecovery?.(rhythmDepotId))) {
+      hotF64[0] = Math.max(0, hotF64[0]! - rhythmDecayPerSec * actorDt);
+    }
+    if (hotF64[1]! > 0 && !(hasStop && ctx.isDepotStopRecovery?.(dodgeDepotId))) {
+      hotF64[1] = Math.max(0, hotF64[1]! - actorDt);
+    }
+
+    if (pendingDelayedFlowerCount > 0) {
+      const nextDelay = hotF64[3]! - actorDt;
+      hotF64[3] = nextDelay;
+      if (nextDelay <= 1e-6) {
+        const toSpawn = pendingDelayedFlowerCount;
+        pendingDelayedFlowerCount = 0;
+        hotF64[3] = 0;
+        for (let i = 0; i < toSpawn; i++) {
+          ctx.spawnSummon?.(flowerSummonId);
+          superSelfFlowersSpawned += 1;
+        }
+      }
+    }
+
     if (ultFlowersRemaining > 0) {
       let uTimer = hotF64[4]!;
       while (ultFlowersRemaining > 0 && uTimer <= 1e-6) {
@@ -2695,6 +2778,25 @@ export function createRosy1504Customizer(
         activeSkillId === superSelfSkillId ||
         (activeSkillId === ultSkillId && !ultFieldTriggeredThisCast)
       );
+    },
+    getNextSubStepWakeDeltaSec(activeSkillId, activeStateId) {
+      const el = hotF64[2]!;
+      if (activeSkillId === superSelfSkillId) {
+        if (activeStateId !== 'State1') return -1;
+        if (!superSelfTag100Active) {
+          if (el < 143 / 60 - 1e-6) return 143 / 60 - el;
+          return -1;
+        }
+        // Currently inside [143/60, 154/60]: wake on the frame after 154/60
+        if (el <= 154 / 60 + 1e-6) return Math.max(0, 154 / 60 + 2e-6 - el);
+        return 0;
+      }
+      if (activeSkillId === ultSkillId) {
+        if (ultFieldTriggeredThisCast || activeStateId !== 'State2') return -1;
+        const rem = ultTagStartSec - el;
+        return rem > 1e-6 ? rem : 0;
+      }
+      return -1;
     },
     onSubStepTick(ctx) {
       const el = hotF64[2]! + (ctx._f64 ? ctx._f64[1]! : ctx.subStepDt);
@@ -2776,10 +2878,8 @@ export function createRosy1504Customizer(
         ),
       );
     },
-    onFrameTickFast(ctx) {
-      stepFrame(ctx, ctx._f64 ? ctx._f64[1]! : ctx.subStepDt);
-    },
-    onFrameTick: stepFrame,
+    onFrameTickFast: stepFrameFast,
+    onFrameTick: stepFrameBody,
     onDepotOperation(depotId, op, value, isEnergy) {
       if (depotId === petalDepotId) {
         petalDepotEnergy = applyDepotDelta(petalDepotEnergy, petalDepotMax, op, value, isEnergy);
@@ -2910,7 +3010,7 @@ export function createAshley1501Customizer(
     }
   };
 
-  const stepFrame = (ctx: CustomizerHookContext, actorDt: number): void => {
+  const stepFrameBody = (ctx: CustomizerHookContext, actorDt: number): void => {
     if (actorDt <= 0) return;
 
     const hasStop = ctx._hasStopRecovery !== undefined ? ctx._hasStopRecovery : ctx.activeSkillId !== null;
@@ -2941,6 +3041,49 @@ export function createAshley1501Customizer(
       const nextTimer = Math.max(0, prevTimer - flareTimerConsumePerSec * actorDt);
       hotF64[2] = nextTimer;
       // Emitting 10056 allows 43045 (30048[@1, 2, 3001, 0.2]) to floor timer while 3002 == 1
+      if (Math.abs(nextTimer - prevTimer) > 1e-9) {
+        if (ctx.emitDepotEventFromF64) {
+          ctx.emitDepotEventFromF64(flareTimerDepotId, true, hotF64, 2);
+        } else {
+          ctx.emitDepotEvent?.(flareTimerDepotId, 'energy', nextTimer);
+        }
+      }
+      if (hotF64[2]! <= 1e-6 && flarePauseLockEnergy < 0.5) {
+        exitTransformation(ctx);
+      }
+    }
+  };
+  const stepFrameFast = (ctx: CustomizerHookContext): void => {
+    const actorDt = ctx._f64 ? ctx._f64[1]! : ctx.subStepDt;
+    if (actorDt <= 0) return;
+
+    const hasStop = ctx._hasStopRecovery !== undefined ? ctx._hasStopRecovery : ctx.activeSkillId !== null;
+    if (
+      hotF64[0]! < vengeanceDepotMax &&
+      !(hasStop && ctx.isDepotStopRecovery?.(vengeanceDepotId))
+    ) {
+      hotF64[0] = Math.min(
+        vengeanceDepotMax,
+        hotF64[0]! + vengeanceRecoverPerSec * actorDt,
+      );
+    }
+    if (
+      hotF64[1]! < flareSkillDepotMax &&
+      !(hasStop && ctx.isDepotStopRecovery?.(flareSkillDepotId))
+    ) {
+      const recoverTrig = ctx.getWatchedProperty?.(affixDepotRecoverProp, 0) ?? 0;
+      effectiveFlareSkillRecover =
+        recoverTrig > 0 ? affixDepotRecoverSpeed : flareSkillRecoverPerSec;
+      hotF64[1] = Math.min(
+        flareSkillDepotMax,
+        hotF64[1]! + effectiveFlareSkillRecover * actorDt,
+      );
+    }
+
+    if (inTransformationLocal && !ultPauseActive && !ultTermPaused) {
+      const prevTimer = hotF64[2]!;
+      const nextTimer = Math.max(0, prevTimer - flareTimerConsumePerSec * actorDt);
+      hotF64[2] = nextTimer;
       if (Math.abs(nextTimer - prevTimer) > 1e-9) {
         if (ctx.emitDepotEventFromF64) {
           ctx.emitDepotEventFromF64(flareTimerDepotId, true, hotF64, 2);
@@ -3007,6 +3150,25 @@ export function createAshley1501Customizer(
         (ultTermPending && ultTermInState2 && ultTerminateSet.has(activeSkillId))
       );
     },
+    getNextSubStepWakeDeltaSec(activeSkillId, _activeStateId) {
+      if (activeSkillId === ultSkillId) {
+        const uEl = hotF64[3]!;
+        if (ultSpawnPending) {
+          const rem = ultSpawnSec - uEl;
+          return rem > 1e-6 ? rem : 0;
+        }
+        if (ultPauseActive) {
+          const rem = ultPauseEndSec - uEl;
+          return rem > 1e-6 ? rem : 0;
+        }
+        return -1;
+      }
+      if (ultTermPending && ultTermInState2 && ultTerminateSet.has(activeSkillId)) {
+        const rem = ultTerminateExitSec - hotF64[4]!;
+        return rem > 1e-6 ? rem : 0;
+      }
+      return -1;
+    },
     onSubStepTick(ctx) {
       const dt = ctx._f64 ? ctx._f64[1]! : ctx.subStepDt;
       if (ctx.activeSkillId === ultSkillId && (ultSpawnPending || ultPauseActive)) {
@@ -3053,10 +3215,8 @@ export function createAshley1501Customizer(
       effectiveFlareSkillRecover =
         recoverTrig > 0 ? affixDepotRecoverSpeed : flareSkillRecoverPerSec;
     },
-    onFrameTickFast(ctx) {
-      stepFrame(ctx, ctx._f64 ? ctx._f64[1]! : ctx.subStepDt);
-    },
-    onFrameTick: stepFrame,
+    onFrameTickFast: stepFrameFast,
+    onFrameTick: stepFrameBody,
     onDepotOperation(depotId, op, value, isEnergy) {
       if (depotId === vengeanceDepotId) {
         hotF64[0] = applyDepotDelta(hotF64[0]!, vengeanceDepotMax, op, value, isEnergy);
@@ -3203,7 +3363,15 @@ export function createCynthia1505Customizer(
     autoPreDefuseCount = 0;
   };
 
-  const stepFrame = (ctx: CustomizerHookContext, actorDt: number): void => {
+  const stepFrameBody = (ctx: CustomizerHookContext, actorDt: number): void => {
+    if (actorDt <= 0) return;
+    const hasStop = ctx._hasStopRecovery !== undefined ? ctx._hasStopRecovery : ctx.activeSkillId !== null;
+    if (hotF64[0]! < candyDepotMax && !(hasStop && ctx.isDepotStopRecovery?.(candyDepotId))) {
+      hotF64[0] = Math.min(candyDepotMax, hotF64[0]! + candyRecoverPerSec * actorDt);
+    }
+  };
+  const stepFrameFast = (ctx: CustomizerHookContext): void => {
+    const actorDt = ctx._f64 ? ctx._f64[1]! : ctx.subStepDt;
     if (actorDt <= 0) return;
     const hasStop = ctx._hasStopRecovery !== undefined ? ctx._hasStopRecovery : ctx.activeSkillId !== null;
     if (hotF64[0]! < candyDepotMax && !(hasStop && ctx.isDepotStopRecovery?.(candyDepotId))) {
@@ -3277,6 +3445,38 @@ export function createCynthia1505Customizer(
         (qtePendingSkill !== null && qtePendingSkill === activeSkillId)
       );
     },
+    getNextSubStepWakeDeltaSec(activeSkillId, activeStateId) {
+      let minRem = Number.POSITIVE_INFINITY;
+      if (activeCatSkillId === activeSkillId && catFiredMask !== activeCatFullMask) {
+        const specs = catSpecsBySkill.get(activeCatSkillId);
+        if (specs) {
+          const catEl = hotF64[1]!;
+          for (let i = 0; i < specs.length; i++) {
+            if ((catFiredMask & (1 << i)) === 0) {
+              const rem = specs[i]!.triggerSec - catEl;
+              if (rem <= 1e-6) return 0;
+              if (rem < minRem) minRem = rem;
+            }
+          }
+        }
+      }
+      if (focusQuickPending && activeSkillId === bottleSkillId && activeStateId === 'State1') {
+        const rem = 0.5 - hotF64[2]!;
+        if (rem <= 1e-6) return 0;
+        if (rem < minRem) minRem = rem;
+      }
+      if (
+        qtePendingSkill !== null &&
+        activeSkillId === qtePendingSkill &&
+        activeStateId === qtePendingState
+      ) {
+        const targetSec = qtePendingSkill === skillIdMain ? 40 / 60 : 75 / 60;
+        const rem = targetSec - hotF64[3]!;
+        if (rem <= 1e-6) return 0;
+        if (rem < minRem) minRem = rem;
+      }
+      return minRem < Number.POSITIVE_INFINITY ? minRem : -1;
+    },
     onSubStepTick(ctx) {
       const dt = ctx._f64 ? ctx._f64[1]! : ctx.subStepDt;
       if (activeCatSkillId && ctx.activeSkillId === activeCatSkillId) {
@@ -3337,10 +3537,8 @@ export function createCynthia1505Customizer(
     syncBeforeSnapshot(ctx) {
       autoPreDefuseEnabled = (ctx.getWatchedProperty?.(autoPreDefuseProp, 0) ?? 0) > 0;
     },
-    onFrameTickFast(ctx) {
-      stepFrame(ctx, ctx._f64 ? ctx._f64[1]! : ctx.subStepDt);
-    },
-    onFrameTick: stepFrame,
+    onFrameTickFast: stepFrameFast,
+    onFrameTick: stepFrameBody,
     onDepotOperation(depotId, op, value, isEnergy) {
       if (depotId === candyDepotId) {
         hotF64[0] = applyDepotDelta(hotF64[0]!, candyDepotMax, op, value, isEnergy);

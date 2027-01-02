@@ -142,6 +142,29 @@ export class MonsterCounterattackTracker {
     );
   }
 
+  /** Zero-Float64-arg wrapper reading dt from a Float64Array slot. */
+  tickFromF64(dtBuf: Float64Array, dtIndex: number): boolean {
+    const dt = dtBuf[dtIndex]!;
+    if (this.max <= 0.0001 || dt <= 0) return false;
+    this.timeSinceLastCounterSec = Math.min(
+      this.protectTimeSec + 1,
+      this.timeSinceLastCounterSec + dt,
+    );
+    this.blackboardIsFull = this.currentValue >= this.max - 1e-6;
+    if (!this.recoveryPaused) {
+      this.timeSinceLastHitSec = Math.min(
+        this.recoveryDelaySec + 1,
+        this.timeSinceLastHitSec + dt,
+      );
+      if (this.timeSinceLastHitSec >= this.recoveryDelaySec - 1e-7 && this.currentValue > 0) {
+        const before = this.currentValue;
+        this.currentValue = Math.max(0, this.currentValue - this.recoveryRatePerSec * dt);
+        return this.currentValue < before;
+      }
+    }
+    return false;
+  }
+
   /**
    * Zero-allocation fast tick for simulation loop (returns true iff decayed this frame).
    */
@@ -381,6 +404,7 @@ export class EnemyPoiseWeakTracker {
   private staggerIdle = 0;
   private stunIdle = 0;
 
+  readonly hasRecovery: boolean;
   private readonly recovery: EnemyStunConfig | undefined;
   private isWeak: boolean = false;
   private poisePhase: EnemyPoisePhase = 'normal';
@@ -405,6 +429,7 @@ export class EnemyPoiseWeakTracker {
   ) {
     this.maxStun = Math.max(0, config?.maxStun ?? 0);
     this.recovery = config;
+    this.hasRecovery = config !== undefined;
     this.stunTimeMs = Math.max(0, config?.stunTimeMs ?? DEFAULT_STUN_EXTENSION_MS);
     this.staticWeakenDurationMs = Math.max(
       0,
@@ -432,6 +457,27 @@ export class EnemyPoiseWeakTracker {
     this.weakRemainingMs = this.staticWeakenDurationMs;
     this.weakDecayPerMs = this.maxStun / this.staticWeakenDurationMs;
     this.pendingStaggerNodes.length = 0;
+  }
+
+  /** Zero-Float64-arg recovery tick reading dtSec directly from a Float64Array slot. */
+  tickRecoveryFromF64(dtBuf: Float64Array, dtIndex: number): void {
+    const cfg = this.recovery;
+    if (cfg === undefined || (this.currentStagger <= 0 && (this.currentStun <= 0 || this.isWeak))) return;
+    const dtSec = dtBuf[dtIndex]!;
+    if (dtSec <= 0) return;
+    this.staggerIdle += dtSec;
+    const staggerDt = Math.max(0, Math.min(dtSec, this.staggerIdle - cfg.staggerRecoveryDelaySec));
+    this.currentStagger = Math.max(0, this.currentStagger - staggerDt * cfg.staggerRecoveryRatePerSec);
+    if (this.isWeak) return;
+    this.stunIdle += dtSec;
+    const stunDt = Math.max(0, Math.min(dtSec, this.stunIdle - cfg.stunRecoverTimeMs / 1000));
+    const prevStun = this.currentStun;
+    this.currentStun = Math.max(0, this.currentStun - stunDt * this.maxStun * cfg.stunRecoverSpeedBp / 10000);
+    if (prevStun > 0 && this.currentStun <= 1e-9) {
+      this.currentStun = 0;
+      this.nextStaggerNodeIndex = 1;
+      this.pendingStaggerNodes.length = 0;
+    }
   }
 
   tickRecovery(dtSec: number): void {

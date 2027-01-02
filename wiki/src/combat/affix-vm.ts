@@ -368,7 +368,19 @@ export interface AffixRuntimeHost {
   readonly addEnergy: (actorId: string, amount: number) => void;
   readonly addPermanentLiquid: (actorId: string, amount: number) => void;
   readonly reduceSkillCooldown: (actorId: string, skillOrType: string, amountSec: number) => void;
+  readonly modifyScsAttackCooldown?: (
+    actorId: string,
+    isMultiply: boolean,
+    onceOnly: boolean,
+    value: number,
+  ) => boolean;
   readonly modifySkillCooldownConfig?: (
+    actorId: string,
+    skillTypeOrId: string,
+    mode: number,
+    delta: number,
+  ) => void;
+  readonly removeSkillCooldownConfig?: (
     actorId: string,
     skillTypeOrId: string,
     mode: number,
@@ -388,6 +400,7 @@ export interface AffixRuntimeHost {
     delta: number,
     isSet?: boolean,
   ) => void;
+  readonly onTaskLayerChanged?: (actorId: string) => void;
   readonly onAffixEvent?: () => void;
   readonly onAffixTrace?: (entry: AffixTraceEntry) => void;
 }
@@ -852,20 +865,57 @@ interface PropertyWatcherState {
   max?: number;
 }
 
+interface CompiledAtomTemplate {
+  readonly listenedEvents: readonly AffixEventKind[];
+  readonly guard: ReturnType<typeof extractTriggerFastGuard>;
+  readonly compiledTrigger: readonly CompiledToken[];
+  readonly compiledBranchConds: readonly (readonly CompiledToken[])[];
+  readonly compiledBranchBehs: readonly (readonly CompiledToken[])[];
+  readonly newValueGuard: NewValueGuard | null;
+}
+
+const COMPILED_ATOM_TEMPLATE_CACHE = new WeakMap<AffixAtomIr, CompiledAtomTemplate>();
+
+function getCompiledAtomTemplate(atomIr: AffixAtomIr): CompiledAtomTemplate {
+  let tpl = COMPILED_ATOM_TEMPLATE_CACHE.get(atomIr);
+  if (tpl) return tpl;
+  const listenedEvents = extractListenedEvents(atomIr.t);
+  const guard = extractTriggerFastGuard(atomIr.t);
+  const compiledTrigger = compileRpnTokens(atomIr.t);
+  const nBr = atomIr.b.length;
+  const compiledBranchConds: (readonly CompiledToken[])[] = new Array<readonly CompiledToken[]>(nBr);
+  const compiledBranchBehs: (readonly CompiledToken[])[] = new Array<readonly CompiledToken[]>(nBr);
+  for (let bi = 0; bi < nBr; bi++) {
+    const br = atomIr.b[bi]!;
+    compiledBranchConds[bi] = compileRpnTokens(br.cond);
+    compiledBranchBehs[bi] = compileRpnTokens(br.beh);
+  }
+  tpl = {
+    listenedEvents,
+    guard,
+    compiledTrigger,
+    compiledBranchConds,
+    compiledBranchBehs,
+    newValueGuard: extractNewValueGuard(atomIr),
+  };
+  COMPILED_ATOM_TEMPLATE_CACHE.set(atomIr, tpl);
+  return tpl;
+}
+
 export class AffixVm {
   private readonly ir: AffixIrPack;
   private readonly atomsByEvent: Map<AffixEventKind, RegisteredAtom[]> = new Map();
   private readonly activeAffixesByActor: Map<string, Set<string>> = new Map();
   private readonly blackboards: Map<string, Map<string, number>> = new Map();
-  private readonly depots: Map<string, Map<number, { count: number; energy: number }>> = new Map();
+  private readonly depots: Map<string, Map<number, { count: number; energy: number; _f64?: Float64Array }>> = new Map();
   private readonly taskLayers: Map<string, Map<number, boolean>> = new Map();
   private readonly propertyWatchers: Map<string, Map<string, PropertyWatcherState>> = new Map();
   private singleWatcherActorId: string | null = null;
   private lastDepotActorId: string = '';
   private lastDepotId: number = -1;
-  private lastDepotEntry: { count: number; energy: number } | null = null;
-  private singleEnergyDepotListener: RegisteredAtom | null | undefined = null;
-  private singleCountDepotListener: RegisteredAtom | null | undefined = null;
+  private lastDepotEntry: { count: number; energy: number; _f64?: Float64Array } | null = null;
+  private energyDepotListeners: RegisteredAtom[] | null = null;
+  private countDepotListeners: RegisteredAtom[] | null = null;
   private readonly skillTags: Set<string> = new Set();
   private readonly atomCooldownReadySec: Map<string, number> = new Map();
   private readonly periodicTimers: PeriodicTimerEntry[] = [];
@@ -914,6 +964,8 @@ export class AffixVm {
   private cachedEnemyIdsRef: readonly string[] | null = null;
   private cachedEnemyActorsVal: AffixValue | null = null;
   private readonly cachedTeammatesByOwner: Map<string, AffixValue> = new Map();
+  private readonly cachedSingleActorVals: Map<string, AffixValue> = new Map();
+  private readonly cachedStrVals: Map<string, AffixValue> = new Map();
   private branchEvalDepth: number = 0;
   private depotNotifyDepth: number = 0;
   private readonly depotEventPool: {
@@ -940,6 +992,10 @@ export class AffixVm {
   private readonly conditionalAttrState: Map<
     string,
     { readonly targetId: string; readonly attr: string; value: number }[]
+  > = new Map();
+  private readonly conditionalCdState: Map<
+    string,
+    { readonly actorId: string; readonly skillTypeOrId: string; readonly mode: number; readonly delta: number }[]
   > = new Map();
 
   constructor(ir: AffixIrPack) {
@@ -970,6 +1026,26 @@ export class AffixVm {
     }
   }
 
+  private getSingleActorVal(id: string): AffixValue {
+    let v = this.cachedSingleActorVals.get(id);
+    if (v === undefined) {
+      v = singleActorVal(id);
+      this.cachedSingleActorVals.set(id, v);
+    }
+    return v;
+  }
+
+  private getStrVal(s: string): AffixValue {
+    let v = this.cachedStrVals.get(s);
+    if (v === undefined) {
+      v = strVal(s);
+      if (this.cachedStrVals.size < 256) {
+        this.cachedStrVals.set(s, v);
+      }
+    }
+    return v;
+  }
+
   getIssues(): readonly ValidationIssue[] {
     return this.issues;
   }
@@ -998,6 +1074,7 @@ export class AffixVm {
     this.dynamicAttackAdds.clear();
     this.dynamicAttackScales.clear();
     this.conditionalAttrState.clear();
+    this.conditionalCdState.clear();
     this.issues.length = 0;
     this.reportedUnimplementedOps.clear();
     this.recursionDepth = 0;
@@ -1064,15 +1141,16 @@ export class AffixVm {
     }
     set.add(affixId);
 
-    const listenedEvents = extractListenedEvents(atomIr.t);
-    const guard = extractTriggerFastGuard(atomIr.t);
-    const compiledTrigger = compileRpnTokens(atomIr.t);
-    const compiledBranches: CompiledBranch[] = new Array<CompiledBranch>(atomIr.b.length);
-    for (let bi = 0; bi < atomIr.b.length; bi++) {
-      const br = atomIr.b[bi]!;
+    const tpl = getCompiledAtomTemplate(atomIr);
+    const listenedEvents = tpl.listenedEvents;
+    const guard = tpl.guard;
+    const compiledTrigger = tpl.compiledTrigger;
+    const nBr = atomIr.b.length;
+    const compiledBranches: CompiledBranch[] = new Array<CompiledBranch>(nBr);
+    for (let bi = 0; bi < nBr; bi++) {
       compiledBranches[bi] = {
-        cond: compileRpnTokens(br.cond),
-        beh: compileRpnTokens(br.beh),
+        cond: tpl.compiledBranchConds[bi]!,
+        beh: tpl.compiledBranchBehs[bi]!,
         cdKey: `${ownerId}:${atomId}:${bi}`,
       };
     }
@@ -1089,7 +1167,7 @@ export class AffixVm {
       requiredDamageIds: guard.requiredDamageIds,
       simpleDepotGuard: guard.simpleDepotGuard,
       simpleBuffGuard: guard.simpleBuffGuard,
-      newValueGuard: extractNewValueGuard(atomIr),
+      newValueGuard: tpl.newValueGuard,
     };
     for (const kind of listenedEvents) {
       let bucket = this.atomsByEvent.get(kind);
@@ -1099,9 +1177,9 @@ export class AffixVm {
       }
       bucket.push(reg);
       if (kind === 'DepotEnergyChanged') {
-        this.singleEnergyDepotListener = bucket.length === 1 ? reg : undefined;
+        this.energyDepotListeners = bucket;
       } else if (kind === 'DepotCountChanged') {
-        this.singleCountDepotListener = bucket.length === 1 ? reg : undefined;
+        this.countDepotListeners = bucket;
       }
       if (kind === 'Timer') {
         const intervalMs = this.extractTimerIntervalMs(atomIr.t);
@@ -1156,7 +1234,13 @@ export class AffixVm {
   }
 
   getDepotState(actorId: string, depotId: number): { readonly count: number; readonly energy: number } {
-    return this.depots.get(actorId)?.get(depotId) ?? EMPTY_DEPOT_STATE;
+    const st = this.depots.get(actorId)?.get(depotId);
+    if (!st) return EMPTY_DEPOT_STATE;
+    if (st._f64) {
+      st.count = st._f64[0]!;
+      st.energy = st._f64[1]!;
+    }
+    return st;
   }
 
   getAllDepotStatesSnapshot(): Readonly<
@@ -1167,7 +1251,9 @@ export class AffixVm {
       if (map.size === 0) continue;
       const inner: Record<number, { count: number; energy: number }> = {};
       for (const [did, st] of map.entries()) {
-        inner[did] = { count: st.count, energy: st.energy };
+        const cnt = st._f64 ? st._f64[0]! : st.count;
+        const eng = st._f64 ? st._f64[1]! : st.energy;
+        inner[did] = { count: cnt, energy: eng };
       }
       out[aid] = inner;
     }
@@ -1180,7 +1266,10 @@ export class AffixVm {
       map = new Map();
       this.depots.set(actorId, map);
     }
-    map.set(depotId, { count, energy });
+    const f64 = new Float64Array(2);
+    f64[0] = count;
+    f64[1] = energy;
+    map.set(depotId, { count, energy, _f64: f64 });
   }
 
   getTaskLayerEnabled(actorId: string, layerId: number): boolean {
@@ -1356,6 +1445,16 @@ export class AffixVm {
                 }
               }
               this.conditionalAttrState.delete(br.cdKey);
+            }
+          }
+          if (this.conditionalCdState.size > 0) {
+            const activeCd = this.conditionalCdState.get(br.cdKey);
+            if (activeCd && activeCd.length > 0) {
+              for (let ci = 0; ci < activeCd.length; ci++) {
+                const entry = activeCd[ci]!;
+                host.removeSkillCooldownConfig?.(entry.actorId, entry.skillTypeOrId, entry.mode, entry.delta);
+              }
+              this.conditionalCdState.delete(br.cdKey);
             }
           }
           // Condition1 gates Condition2..5 chained follow-ups (verified on 41710/41712, 300190, 162530)
@@ -1662,11 +1761,54 @@ export class AffixVm {
         const op = tok.op;
         const arity = tok.arity;
         // Fast unboxed paths for the hottest positive opcodes (eliminates argBuf + allocEvalNum HeapNumbers!)
-        if (op === 1 && arity === 0) {
-          tagStack[sp] = 1;
-          valStack[sp] = atom.ownerVal;
-          sp += 1;
-          continue;
+        if (arity === 0) {
+          if (op === 1) {
+            tagStack[sp] = 1;
+            valStack[sp] = atom.ownerVal;
+            sp += 1;
+            continue;
+          }
+          if (op === 2) {
+            tagStack[sp] = 1;
+            valStack[sp] = ev.sourceId ? this.getSingleActorVal(ev.sourceId) : EMPTY_ACTORS_VAL;
+            sp += 1;
+            continue;
+          }
+          if (op === 3) {
+            tagStack[sp] = 1;
+            valStack[sp] = ev.targetId ? this.getSingleActorVal(ev.targetId) : EMPTY_ACTORS_VAL;
+            sp += 1;
+            continue;
+          }
+          if (op === 5) {
+            const roster = host.getTeamRosterIds();
+            if (this.cachedRosterIdsRef !== roster) {
+              this.cachedRosterIdsRef = roster;
+              this.cachedRosterActorsVal = actorsVal(roster);
+              this.cachedTeammatesByOwner.clear();
+            }
+            tagStack[sp] = 1;
+            valStack[sp] = this.cachedRosterActorsVal!;
+            sp += 1;
+            continue;
+          }
+          if (op === 6) {
+            tagStack[sp] = 1;
+            valStack[sp] = this.getSingleActorVal(host.getFrontActorId());
+            sp += 1;
+            continue;
+          }
+          if (op === 16) {
+            const enemies = host.getEnemyIds();
+            if (this.cachedEnemyIdsRef !== enemies) {
+              this.cachedEnemyIdsRef = enemies;
+              this.cachedEnemyActorsVal = actorsVal(enemies);
+            }
+            tagStack[sp] = 1;
+            valStack[sp] = this.cachedEnemyActorsVal!;
+            sp += 1;
+            continue;
+          }
         }
         if (op === 4 && arity === 1 && sp >= 1 && tagStack[sp - 1] === 1) {
           const keyVal = valStack[sp - 1]!;
@@ -1778,8 +1920,9 @@ export class AffixVm {
               cur = { count: 0, energy: 0 };
               map.set(depotId, cur);
             }
-            const oldVal = cur.energy;
+            const oldVal = cur._f64 ? cur._f64[1]! : cur.energy;
             cur.energy = val;
+            if (cur._f64) cur._f64[1] = val;
             host.onDepotModified?.(tid, depotId, 0, val, true);
             if (emitDepot && Math.abs(val - oldVal) > 1e-9) {
               const secEv = this.acquireSecondaryEvent('DepotEnergyChanged', atom.ownerId, tid);
@@ -1899,11 +2042,11 @@ export class AffixVm {
       case 'SkillKey':
         return ev.skillId ? mk(Number(ev.skillId)) : ZERO_VAL;
       case 'SkillType':
-        return strVal(ev.skillType ?? '');
+        return this.getStrVal(ev.skillType ?? '');
       case 'DamageCalType':
-        return strVal(ev.damageCalType ?? '');
+        return this.getStrVal(ev.damageCalType ?? '');
       case 'DamageSubType':
-        return strVal(ev.damageSubType ?? '');
+        return this.getStrVal(ev.damageSubType ?? '');
       case 'AttackedCount':
         return mk(ev.attackedCount ?? 0);
       case 'SkillAttackCount':
@@ -1912,10 +2055,10 @@ export class AffixVm {
         return ev.isCritical ? ONE_VAL : ZERO_VAL;
       case 'Source':
       case 'HitCauser':
-        return ev.sourceId ? singleActorVal(ev.sourceId) : EMPTY_ACTORS_VAL;
+        return ev.sourceId ? this.getSingleActorVal(ev.sourceId) : EMPTY_ACTORS_VAL;
       case 'Target':
       case 'HitTarget':
-        return ev.targetId ? singleActorVal(ev.targetId) : EMPTY_ACTORS_VAL;
+        return ev.targetId ? this.getSingleActorVal(ev.targetId) : EMPTY_ACTORS_VAL;
       case 'BuffID':
         return mk(ev.buffId ?? 0);
       case 'Dot_Damage_AttackInfoBGID':
@@ -1925,11 +2068,11 @@ export class AffixVm {
       case 'AbnElementType':
       case 'ElementType':
       case 'BloodDamageType':
-        return strVal(ev.element ?? '');
+        return this.getStrVal(ev.element ?? '');
       case 'BlackboardKey':
-        return strVal(ev.blackboardKey ?? '');
+        return this.getStrVal(ev.blackboardKey ?? '');
       case 'AttributeName':
-        return strVal(ev.attributeName ?? '');
+        return this.getStrVal(ev.attributeName ?? '');
       case 'DepotID':
         return mk(ev.depotId ?? 0);
       case 'OldValue':
@@ -1956,11 +2099,11 @@ export class AffixVm {
     // ── Context & Query Tokens (1..18) ──────────────────────────────────────
     switch (op) {
       case 1: // @1 GetOwner
-        return singleActorVal(atom.ownerId);
+        return atom.ownerVal;
       case 2: // @2 GetSource
-        return ev.sourceId ? singleActorVal(ev.sourceId) : EMPTY_ACTORS_VAL;
+        return ev.sourceId ? this.getSingleActorVal(ev.sourceId) : EMPTY_ACTORS_VAL;
       case 3: // @3 GetTarget
-        return ev.targetId ? singleActorVal(ev.targetId) : EMPTY_ACTORS_VAL;
+        return ev.targetId ? this.getSingleActorVal(ev.targetId) : EMPTY_ACTORS_VAL;
       case 4: // GetContext(key)
         return this.evalContextKey(asStr(args[0]), ev, depth);
       case 5: {
@@ -1969,11 +2112,12 @@ export class AffixVm {
         if (this.cachedRosterIdsRef !== roster) {
           this.cachedRosterIdsRef = roster;
           this.cachedRosterActorsVal = actorsVal(roster);
+          this.cachedTeammatesByOwner.clear();
         }
         return this.cachedRosterActorsVal!;
       }
       case 6: // @6 GetCurrentActiveCharacter
-        return singleActorVal(host.getFrontActorId());
+        return this.getSingleActorVal(host.getFrontActorId());
       case 7: {
         // GetBlackboardValue(actors, key)
         const ids = asActors(args[0]);
@@ -2006,7 +2150,7 @@ export class AffixVm {
         const idx = Math.trunc(asNum(args[0]));
         const roster = host.getTeamRosterIds();
         const cid = idx >= 0 && idx < roster.length ? roster[idx] : undefined;
-        return cid ? singleActorVal(cid) : EMPTY_ACTORS_VAL;
+        return cid ? this.getSingleActorVal(cid) : EMPTY_ACTORS_VAL;
       }
       case 15: {
         // GetTeammatesExceptOwner
@@ -2735,11 +2879,17 @@ export class AffixVm {
             cur = { count: 0, energy: 0 };
             map.set(depotId, cur);
           }
-          const oldVal = opType === 4 ? cur.count : cur.energy;
+          const curCount = cur._f64 ? cur._f64[0]! : cur.count;
+          const curEnergy = cur._f64 ? cur._f64[1]! : cur.energy;
+          const oldVal = opType === 4 ? curCount : curEnergy;
           if (opType === 4) {
-            cur.count = Math.max(0, cur.count + delta);
+            const nextCount = Math.max(0, curCount + delta);
+            cur.count = nextCount;
+            if (cur._f64) cur._f64[0] = nextCount;
           } else {
-            cur.energy = Math.max(0, cur.energy + delta);
+            const nextEnergy = Math.max(0, curEnergy + delta);
+            cur.energy = nextEnergy;
+            if (cur._f64) cur._f64[1] = nextEnergy;
           }
           host.onDepotModified?.(tid, depotId, opType, delta);
           if (emitDepot) {
@@ -2760,18 +2910,47 @@ export class AffixVm {
       }
       case 30014:
       case 30015: {
-        // ReduceSkillCD(actors, skillOrType, amountSec)
-        const ids = asActors(args[0]);
-        const skillOrType = asStr(args[1]);
+        // Binary-verified (0xa133900 / 0xa1337e0 -> sub_9CD0CD8):
+        // 30014 = SCConditionalReduceSkillCD (repeatable), 30015 = SCOnceReduceSkillCD (one-shot).
+        // Signature (actors, mode, value): targets owner SPSSCSAIComponent AttackSkillCD (+0x164),
+        // mode=0 additive seconds max(0, cd + val), mode=1 multiplicative |cd * val|.
+        const arg1 = args[1];
+        const skillOrType = asStr(arg1);
         const amount = asNum(args[2]);
-        // Numeric group selectors 0/1 and signed configuration deltas do not
-        // identify a skill. Never reinterpret them as a global tick.
-        if (!skillOrType || skillOrType === '0' || skillOrType === '1' || !(amount > 0)) {
-          if (!this.issues.some(i => i.code === 'UNSUPPORTED_COOLDOWN_SELECTOR'))
-            this.issues.push({ severity: 'warning', code: 'UNSUPPORTED_COOLDOWN_SELECTOR',
-              message: `Unsupported cooldown selector=${skillOrType} amount=${amount}` });
+        const isNumericMode =
+          arg1?.kind === 'num' || skillOrType === '0' || skillOrType === '1';
+        if (isNumericMode) {
+          const mode = Math.trunc(asNum(arg1));
+          if ((mode === 0 || mode === 1) && Number.isFinite(amount)) {
+            const applied =
+              host.modifyScsAttackCooldown?.(atom.ownerId, mode !== 0, op === 30015, amount) ?? false;
+            if (applied) return ONE_VAL;
+            const path = `affixes.${atom.affixId}.atoms.${atom.atomId}`;
+            if (!this.issues.some((i) => i.code === 'SCS_COMPONENT_ABSENT' && i.path === path)) {
+              this.issues.push({
+                severity: 'warning',
+                code: 'SCS_COMPONENT_ABSENT',
+                path,
+                message: `Opcode ${op} targets SPSSCSAIComponent (mode=${mode === 0 ? 'add_sec' : 'mul_ratio'} value=${amount}); actor ${atom.ownerId} has no active Silver Creature AI component`,
+              });
+            }
+            return ZERO_VAL;
+          }
+        }
+        // Explicit skillId / ESPSkillType string selector (synthetic or custom rules).
+        if (!skillOrType || !(amount > 0) || !Number.isFinite(amount)) {
+          const path = `affixes.${atom.affixId}.atoms.${atom.atomId}`;
+          if (!this.issues.some((i) => i.code === 'UNSUPPORTED_COOLDOWN_SELECTOR' && i.path === path)) {
+            this.issues.push({
+              severity: 'warning',
+              code: 'UNSUPPORTED_COOLDOWN_SELECTOR',
+              path,
+              message: `Unsupported cooldown selector=${skillOrType} amount=${amount}`,
+            });
+          }
           return ZERO_VAL;
         }
+        const ids = asActors(args[0]);
         for (const tid of ids) host.reduceSkillCooldown(tid, skillOrType, amount);
         return ONE_VAL;
       }
@@ -2782,12 +2961,18 @@ export class AffixVm {
         if (ev.hitOverride) ev.hitOverride.forceCrit = 'non_crit';
         return ONE_VAL;
       case 30018: {
-        // ModifySkillCooldownConfig(skillTypeOrId, mode=0:flat|1:rate, delta)
+        // ModifySkillMaxCD(ESPSkillType, mode=0:flat|1:rate, delta) — sub_A134320 / sub_A134280
         const skillTypeOrId = asStr(args[0]);
         const mode = Math.trunc(asNum(args[1]));
         const delta = asNum(args[2]);
         if (skillTypeOrId && Number.isFinite(delta)) {
-          host.modifySkillCooldownConfig?.(atom.ownerId, skillTypeOrId, mode, delta);
+          const br = atom.compiledBranches[branchIndex];
+          const cdKey = br ? br.cdKey : `${atom.ownerId}:${atom.affixId}:${atom.atomId}:${branchIndex}`;
+          const existing = this.conditionalCdState.get(cdKey);
+          if (!existing) {
+            host.modifySkillCooldownConfig?.(atom.ownerId, skillTypeOrId, mode, delta);
+            this.conditionalCdState.set(cdKey, [{ actorId: atom.ownerId, skillTypeOrId, mode, delta }]);
+          }
         }
         return ONE_VAL;
       }
@@ -2806,13 +2991,17 @@ export class AffixVm {
         const ids = asActors(args[0]);
         const layerId = Math.trunc(asNum(args[1]));
         const enabled = asNum(args[2] ?? ONE_VAL) !== 0;
-        for (const tid of ids) {
+        for (let i = 0; i < ids.length; i++) {
+          const tid = ids[i]!;
           let map = this.taskLayers.get(tid);
           if (!map) {
             map = new Map();
             this.taskLayers.set(tid, map);
           }
-          map.set(layerId, enabled);
+          if (map.get(layerId) !== enabled) {
+            map.set(layerId, enabled);
+            host.onTaskLayerChanged?.(tid);
+          }
         }
         return ONE_VAL;
       }
@@ -2956,8 +3145,9 @@ export class AffixVm {
             cur = { count: 0, energy: 0 };
             map.set(depotId, cur);
           }
-          const oldVal = cur.energy;
+          const oldVal = cur._f64 ? cur._f64[1]! : cur.energy;
           cur.energy = val;
+          if (cur._f64) cur._f64[1] = val;
           host.onDepotModified?.(tid, depotId, 0, val, true);
           if (emitDepot && Math.abs(val - oldVal) > 1e-9) {
             const secEv = this.acquireSecondaryEvent('DepotEnergyChanged', atom.ownerId, tid);
@@ -3050,15 +3240,17 @@ export class AffixVm {
     return mk(raw / 10_000);
   }
 
-  /** External sync helper for runtime/customizer depot mutations (emits 10043/10056 with OldValue/NewValue). */
-  notifyExternalDepotChange(
+  /** Zero-Float64-arg fast path for per-frame depot updates (unboxed Float64Array storage + multi-listener fast pre-filter). */
+  notifyExternalDepotChangeFromF64(
     actorId: string,
     depotId: number,
     isEnergy: boolean,
-    newVal: number,
+    buf: Float64Array,
+    index: number,
     host: AffixRuntimeHost,
   ): void {
-    let cur: { count: number; energy: number } | undefined;
+    const newVal = buf[index]!;
+    let cur: { count: number; energy: number; _f64?: Float64Array } | undefined;
     if (
       this.lastDepotEntry !== null &&
       this.lastDepotActorId === actorId &&
@@ -3073,32 +3265,129 @@ export class AffixVm {
       }
       cur = map.get(depotId);
       if (!cur) {
-        cur = { count: 0, energy: 0 };
+        cur = { count: 0, energy: 0, _f64: new Float64Array(2) };
         map.set(depotId, cur);
+      } else if (!cur._f64) {
+        const f = new Float64Array(2);
+        f[0] = cur.count;
+        f[1] = cur.energy;
+        cur._f64 = f;
       }
       this.lastDepotActorId = actorId;
       this.lastDepotId = depotId;
       this.lastDepotEntry = cur;
     }
-    const oldVal = isEnergy ? cur.energy : cur.count;
-    if (isEnergy) cur.energy = newVal;
-    else cur.count = newVal;
-    if (Math.abs(newVal - oldVal) > 1e-9) {
-      const single = isEnergy ? this.singleEnergyDepotListener : this.singleCountDepotListener;
-      if (single === null) return;
-      if (single !== undefined) {
-        const sdg = single.simpleDepotGuard;
-        if (sdg !== null) {
-          if (sdg.targetMustBeOwner && actorId !== single.ownerId) return;
-          if (sdg.requiredDepotId !== null && depotId !== sdg.requiredDepotId) return;
-          if (
-            single.newValueGuard !== null &&
-            !passesNewValueGuard(single.newValueGuard, newVal, oldVal)
-          ) {
-            return;
-          }
-        }
+    const f64 = cur._f64!;
+    const slot = isEnergy ? 1 : 0;
+    const oldVal = f64[slot]!;
+    f64[slot] = newVal;
+    if (Math.abs(newVal - oldVal) <= 1e-9) return;
+    const bucket = isEnergy ? this.energyDepotListeners : this.countDepotListeners;
+    if (bucket === null || bucket.length === 0) return;
+    let anyMatch = false;
+    for (let i = 0; i < bucket.length; i++) {
+      const atom = bucket[i]!;
+      const sdg = atom.simpleDepotGuard;
+      if (sdg === null) {
+        anyMatch = true;
+        break;
       }
+      if (sdg.targetMustBeOwner && actorId !== atom.ownerId) continue;
+      if (sdg.requiredDepotId !== null && depotId !== sdg.requiredDepotId) continue;
+      if (atom.newValueGuard !== null && !passesNewValueGuard(atom.newValueGuard, newVal, oldVal)) {
+        continue;
+      }
+      anyMatch = true;
+      break;
+    }
+    if (!anyMatch) return;
+    const evKind = isEnergy ? 'DepotEnergyChanged' : 'DepotCountChanged';
+    const d = this.depotNotifyDepth++;
+    let evObj = this.depotEventPool[d];
+    if (!evObj) {
+      evObj = {
+        kind: evKind,
+        sourceId: actorId,
+        targetId: actorId,
+        depotId,
+        oldValue: oldVal,
+        newValue: newVal,
+      };
+      this.depotEventPool[d] = evObj;
+    } else {
+      evObj.kind = evKind;
+      evObj.sourceId = actorId;
+      evObj.targetId = actorId;
+      evObj.depotId = depotId;
+      evObj.oldValue = oldVal;
+      evObj.newValue = newVal;
+    }
+    try {
+      this.dispatchEvent(evObj, host);
+    } finally {
+      this.depotNotifyDepth -= 1;
+    }
+  }
+
+  /** External sync helper for runtime/customizer depot mutations (emits 10043/10056 with OldValue/NewValue). */
+  notifyExternalDepotChange(
+    actorId: string,
+    depotId: number,
+    isEnergy: boolean,
+    newVal: number,
+    host: AffixRuntimeHost,
+  ): void {
+    let cur: { count: number; energy: number; _f64?: Float64Array } | undefined;
+    if (
+      this.lastDepotEntry !== null &&
+      this.lastDepotActorId === actorId &&
+      this.lastDepotId === depotId
+    ) {
+      cur = this.lastDepotEntry;
+    } else {
+      let map = this.depots.get(actorId);
+      if (!map) {
+        map = new Map();
+        this.depots.set(actorId, map);
+      }
+      cur = map.get(depotId);
+      if (!cur) {
+        cur = { count: 0, energy: 0, _f64: new Float64Array(2) };
+        map.set(depotId, cur);
+      } else if (!cur._f64) {
+        const f = new Float64Array(2);
+        f[0] = cur.count;
+        f[1] = cur.energy;
+        cur._f64 = f;
+      }
+      this.lastDepotActorId = actorId;
+      this.lastDepotId = depotId;
+      this.lastDepotEntry = cur;
+    }
+    const f64 = cur._f64!;
+    const slot = isEnergy ? 1 : 0;
+    const oldVal = f64[slot]!;
+    f64[slot] = newVal;
+    if (Math.abs(newVal - oldVal) > 1e-9) {
+      const bucket = isEnergy ? this.energyDepotListeners : this.countDepotListeners;
+      if (bucket === null || bucket.length === 0) return;
+      let anyMatch = false;
+      for (let i = 0; i < bucket.length; i++) {
+        const atom = bucket[i]!;
+        const sdg = atom.simpleDepotGuard;
+        if (sdg === null) {
+          anyMatch = true;
+          break;
+        }
+        if (sdg.targetMustBeOwner && actorId !== atom.ownerId) continue;
+        if (sdg.requiredDepotId !== null && depotId !== sdg.requiredDepotId) continue;
+        if (atom.newValueGuard !== null && !passesNewValueGuard(atom.newValueGuard, newVal, oldVal)) {
+          continue;
+        }
+        anyMatch = true;
+        break;
+      }
+      if (!anyMatch) return;
       const evKind = isEnergy ? 'DepotEnergyChanged' : 'DepotCountChanged';
       const d = this.depotNotifyDepth++;
       let evObj = this.depotEventPool[d];

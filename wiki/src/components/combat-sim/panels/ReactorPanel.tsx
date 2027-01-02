@@ -197,9 +197,7 @@ export function ReactorPanel({ store, catalog }: Props) {
       fit: 'contain',
       disabled: equippedElsewhere,
       badge: equippedElsewhere
-        ? isZhLike
-          ? '已装备'
-          : 'Equipped'
+        ? s.reactorEquippedBadge
         : sg?.names[locale],
       searchText: `${cat.names.zh} ${cat.names.en}`,
       filterTags: {
@@ -238,7 +236,10 @@ export function ReactorPanel({ store, catalog }: Props) {
             class={`csim-badge ${isOverPower ? 'csim-badge--crimson' : 'csim-badge--ok'}`}
             data-testid="reactor-power-summary-badge"
           >
-            ON · {totalEquipped} · {usedTeamPower}/{maxTeamPower === 0 ? '∞' : maxTeamPower}
+            {s.reactorOnSummaryFmt
+              .replace('{count}', String(totalEquipped))
+              .replace('{power}', String(usedTeamPower))
+              .replace('{cap}', maxTeamPower === 0 ? '∞' : String(maxTeamPower))}
           </span>
         )}
       </summary>
@@ -375,7 +376,7 @@ export function ReactorPanel({ store, catalog }: Props) {
                       {s.reactorSlotLimitFmt
                         .replace('{n}', String(equipped.length))
                         .replace('{max}', String(maxPerChar))}{' '}
-                      · P={charPower}
+                      · {s.reactorPowerShortFmt.replace('{power}', String(charPower))}
                     </span>
                   </div>
                   {equipped.length > 0 && (

@@ -199,9 +199,7 @@ export function CharacterMotiveSection({
                 motiveNameSeen.set(nm, idxNum);
                 const sameEffectSuffix =
                   mv.sameEffectPeerIds && mv.sameEffectPeerIds.length > 0 && idxNum > 1
-                    ? isZhLike
-                      ? '（同效款）'
-                      : ' (Same Effect)'
+                    ? s.motiveSameEffectSuffix
                     : '';
                 return (
                   <option key={mv.motiveId} value={mv.motiveId}>
@@ -330,7 +328,7 @@ export function CharacterMotiveSection({
             <div class="csim-motive-detail" data-testid={`motive-detail-${member.characterId}`}>
               <div class="csim-row-between">
                 <span class="csim-mono csim-subtext">
-                  ATK {curMotiveOpt.baseAtk} · HP {curMotiveOpt.baseMaxHp}
+                  {s.exportStatAtkShort} {curMotiveOpt.baseAtk} · {s.attrMaxHp} {curMotiveOpt.baseMaxHp}
                   {curMotiveOpt.subAttrs.map((sa) => {
                     const scaled = Math.trunc((sa.value * curRefineScaleBp) / 10_000);
                     return ` · ${isZhLike ? sa.nameZh : sa.nameEn} ${formatStatValue(scaled, sa.isFlat)}`;
@@ -352,8 +350,9 @@ export function CharacterMotiveSection({
               {curRefineEffect && (
                 <p class="csim-equip-desc">
                   <b>
-                    {isZhLike ? curRefineEffect.nameZh : curRefineEffect.nameEn}
-                    {isZhLike ? `（R${curEffRefine}）：` : ` (R${curEffRefine}): `}
+                    {s.motiveRefineLabelFmt
+                      .replace('{name}', isZhLike ? curRefineEffect.nameZh : curRefineEffect.nameEn)
+                      .replace('{r}', String(curEffRefine))}
                   </b>
                   {isZhLike ? curRefineEffect.descZh : curRefineEffect.descEn}
                 </p>
@@ -364,7 +363,10 @@ export function CharacterMotiveSection({
               <details class="csim-tech-details">
                 <summary class="csim-subtext csim-muted">{s.motiveDetailsToggle}</summary>
                 <span class="csim-mono csim-subtext csim-muted">
-                  ID #{curMotiveOpt.motiveId} · Asc 0–{curMaxBreak} · Refine 1–{curMaxRefine}
+                  {s.motiveMetaLineFmt
+                    .replace('{id}', String(curMotiveOpt.motiveId))
+                    .replace('{maxBreak}', String(curMaxBreak))
+                    .replace('{maxRefine}', String(curMaxRefine))}
                 </span>
               </details>
             </div>

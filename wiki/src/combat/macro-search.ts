@@ -19,6 +19,7 @@
  * - Cooperative `< 50 ms` AbortSignal cancellation & streaming `bestSoFar` progress.
  */
 
+import { omitCommands, planRotationTrials, type RotationEdit } from './rotation-tactics.ts';
 import { buildRotationContributionSummary } from './analytics.ts';
 import {
   CONTACT_POLICY,
@@ -36,7 +37,7 @@ import {
 import { CRIT_POLICY, type CritPolicy } from './damage.ts';
 import {
   classifyCharacterRoles,
-  getCharacterComboMacros,
+  getCharacterComboMacrosAsync,
   previewComboMacro,
   type CharacterRoleProfile,
   type ComboMacroDef,
@@ -48,14 +49,15 @@ import {
   type OffensiveAssistAuditReport,
 } from './offensive-assist.ts';
 import {
-  compactRotationTimings,
+  compactInSlices,
   extractCandidateEvalMetric,
+  yieldEventLoopSlice,
   type CandidateBatchEvaluator,
   type CandidateEvalMetric,
 } from './optimizer.ts';
 import {
   evaluateKillMode,
-  evaluateRepeatableMode,
+  evaluateRepeatableModeAsync,
   type KillModeReport,
   type RotationCycleReport,
 } from './rotation-modes.ts';
@@ -73,6 +75,8 @@ export interface MacroSearchErNote {
 }
 
 export interface MacroSearchCandidate {
+  readonly edit?: RotationEdit;
+  readonly trimmedUltimates?: number;
   readonly id: string;
   readonly templateLabel: string;
   readonly scenario: CombatScenario;
@@ -106,7 +110,45 @@ export interface MacroSearchProgress {
   readonly bestSoFar: MacroSearchCandidate | null;
 }
 
+export interface PreparedMacroSkeleton {
+  readonly id: string;
+  readonly label: string;
+  readonly scenario60: CombatScenario;
+}
+
+export interface PreparedExecMemberHint {
+  readonly characterId: string;
+  readonly executeSkillId: string;
+  readonly requiredTags?: readonly number[];
+  readonly bestDpsScore: number;
+}
+
+export interface MacroSearchRefineTask {
+  readonly indices: readonly number[];
+  readonly coarseMetrics: readonly CandidateEvalMetric[];
+  readonly rawPerIndex?: boolean;
+  readonly preparedSkeletons?: readonly PreparedMacroSkeleton[];
+  readonly preparedExecHints?: readonly PreparedExecMemberHint[];
+}
+
+export interface MacroSearchRawOutcome {
+  readonly refineIndex: number;
+  readonly subOrder: number;
+  readonly label: string;
+  readonly illegalEmpty?: boolean;
+  readonly dedupSig?: string;
+  readonly candidate?: MacroSearchCandidate;
+  readonly failures: readonly { readonly code: MacroSearchFailureCode; readonly detail: string }[];
+}
+
 export interface MacroSearchOptions {
+  /** Internal browser pool scheduling. All workers rank the same coarse metrics. */
+  readonly prepareOnly?: boolean;
+  /** C3 compares equipment on fixed timelines in its own refinement pass. */
+  readonly rosterProbe?: boolean;
+  readonly partition?: { index: number; count: number; metrics: readonly CandidateEvalMetric[] };
+  readonly refineTask?: MacroSearchRefineTask;
+
   readonly strategy?: MacroSearchStrategy;
   readonly quality?: MacroSearchQuality;
   /** Target rotation length in ms (clamped to [15_000, 60_000]; default 50_000 for cycle modes). */
@@ -133,7 +175,35 @@ export interface MacroSearchOptions {
   readonly onProgress?: (progress: MacroSearchProgress) => void;
 }
 
+export type MacroSearchFailureCode =
+  | 'EMPTY_ROSTER'
+  | 'KILL_BLOCKED_BY_LOCK_ONE_HP'
+  | 'INVALID_KILL_TARGET_HP'
+  | 'ILLEGAL_ROTATION'
+  | 'CYCLE_UNSUSTAINABLE'
+  | 'TARGET_NOT_KILLED'
+  | 'OFFENSIVE_ASSIST_NON_COMPLIANT'
+  | 'CANCELLED';
+
+export interface MacroSearchFailureReason {
+  readonly code: MacroSearchFailureCode;
+  readonly count: number;
+  readonly detail: string;
+  readonly sampleTemplateLabel?: string;
+}
+
+export interface MacroDraft {
+  readonly candidate: MacroSearchCandidate;
+  readonly failures: MacroSearchRawOutcome['failures'];
+}
+
 export interface MacroSearchResult {
+  readonly drafts?: readonly MacroDraft[];
+  readonly prepared?: readonly CombatScenario[];
+  readonly preparedSkeletons?: readonly PreparedMacroSkeleton[];
+  readonly preparedExecHints?: readonly PreparedExecMemberHint[];
+  readonly refineCount?: number;
+  readonly rawOutcomes?: readonly MacroSearchRawOutcome[];
   readonly strategy: MacroSearchStrategy;
   readonly quality: MacroSearchQuality;
   readonly targetDurationMs: number;
@@ -142,6 +212,144 @@ export interface MacroSearchResult {
   readonly cancelled: boolean;
   readonly best: MacroSearchCandidate | null;
   readonly candidates: readonly MacroSearchCandidate[];
+  readonly rejectedDraftCount: number;
+  readonly failureReasons: readonly MacroSearchFailureReason[];
+}
+
+/**
+ * Deterministically merges raw per-index refinement outcomes in strict
+ * `(refineIndex, subOrder)` order so W=1 / W=2 / W=4 deduplication, ranking,
+ * rejected counts, and failure reasons are 100% identical.
+ */
+export function mergeMacroSearchRawOutcomes(
+  rawOutcomes: readonly MacroSearchRawOutcome[],
+  maxCandidates: number,
+): {
+  readonly best: MacroSearchCandidate | null;
+  readonly candidates: readonly MacroSearchCandidate[];
+  readonly drafts: readonly MacroDraft[];
+  readonly rejectedDraftCount: number;
+  readonly failureReasons: readonly MacroSearchFailureReason[];
+} {
+  const ordered = [...rawOutcomes].sort(
+    (a, b) => a.refineIndex - b.refineIndex || a.subOrder - b.subOrder,
+  );
+  const refinedCandidates: MacroSearchCandidate[] = [];
+  const drafts: MacroDraft[] = [];
+  const seenFingerprints = new Set<string>();
+  let rejectedDraftCount = 0;
+  const failureMap = new Map<
+    MacroSearchFailureCode,
+    { count: number; detail: string; sampleTemplateLabel?: string }
+  >();
+  const recordFailure = (code: MacroSearchFailureCode, detail: string, label?: string) => {
+    const prev = failureMap.get(code);
+    if (prev) {
+      prev.count += 1;
+    } else {
+      failureMap.set(code, { count: 1, detail, sampleTemplateLabel: label });
+    }
+  };
+
+  for (let i = 0; i < ordered.length; i++) {
+    const item = ordered[i]!;
+    if (item.illegalEmpty) {
+      rejectedDraftCount += 1;
+      for (const f of item.failures) {
+        recordFailure(f.code, f.detail, item.label);
+      }
+      continue;
+    }
+    if (item.dedupSig) {
+      if (seenFingerprints.has(item.dedupSig)) continue;
+      seenFingerprints.add(item.dedupSig);
+    }
+    if (item.failures.length > 0) {
+      if (item.candidate?.isLegal && item.candidate.acceptedCommands > 0) {
+        drafts.push({ candidate: item.candidate, failures: item.failures });
+      }
+      rejectedDraftCount += 1;
+      for (const f of item.failures) {
+        recordFailure(f.code, f.detail, item.label);
+      }
+      continue;
+    }
+    if (item.candidate) {
+      refinedCandidates.push(item.candidate);
+    }
+  }
+
+  refinedCandidates.sort(compareMacroCandidates);
+  const topK = refinedCandidates.slice(0, Math.max(1, Math.min(10, maxCandidates)));
+  const failureReasons: MacroSearchFailureReason[] = Array.from(failureMap.entries())
+    .map(([code, info]) => ({
+      code,
+      count: info.count,
+      detail: info.detail,
+      ...(info.sampleTemplateLabel ? { sampleTemplateLabel: info.sampleTemplateLabel } : {}),
+    }))
+    .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+
+  return {
+    best: topK[0] ?? null,
+    candidates: topK,
+    drafts: drafts.sort((a,b) => compareMacroCandidates(a.candidate, b.candidate)).slice(0, 3),
+    rejectedDraftCount,
+    failureReasons,
+  };
+}
+
+export function compareMacroCandidates(
+  a: MacroSearchCandidate,
+  b: MacroSearchCandidate,
+): number {
+  if (a.killed && b.killed && a.killCombatMs != null && b.killCombatMs != null && a.killCombatMs !== b.killCombatMs)
+    return a.killCombatMs - b.killCombatMs;
+  if (b.score !== a.score) return b.score - a.score;
+  if (b.totalPopupDamage !== a.totalPopupDamage) return b.totalPopupDamage - a.totalPopupDamage;
+  const fp = a.fingerprint.localeCompare(b.fingerprint);
+  if (fp !== 0) return fp;
+  return a.id.localeCompare(b.id);
+}
+
+export function evaluateMacroCandidateEligibility(
+  cand: MacroSearchCandidate,
+  opts: {
+    readonly isKillMode: boolean;
+    readonly enforceRepeatable: boolean;
+    readonly requireOffensiveAssist: boolean;
+  },
+): readonly { readonly code: MacroSearchFailureCode; readonly detail: string }[] {
+  const failures: { readonly code: MacroSearchFailureCode; readonly detail: string }[] = [];
+  if (!cand.isLegal || cand.rejectedCommands > 0 || cand.acceptedCommands <= 0) {
+    failures.push({
+      code: 'ILLEGAL_ROTATION',
+      detail: `Illegal rotation (accepted=${cand.acceptedCommands}, rejected=${cand.rejectedCommands})`,
+    });
+  }
+  if (opts.enforceRepeatable && !cand.cycleSustainable) {
+    failures.push({
+      code: 'CYCLE_UNSUSTAINABLE',
+      detail: cand.cycleWarningCode
+        ? `Unsustainable repeatable cycle (${cand.cycleWarningCode})`
+        : 'Unsustainable repeatable cycle',
+    });
+  }
+  if (opts.isKillMode && (!cand.killed || cand.killCombatMs === null)) {
+    failures.push({
+      code: 'TARGET_NOT_KILLED',
+      detail: `Target not killed within ${(cand.scenario.durationMs / 1000).toFixed(1)}s`,
+    });
+  }
+  if (opts.requireOffensiveAssist && cand.offensiveAssistAudit?.compliant !== true) {
+    failures.push({
+      code: 'OFFENSIVE_ASSIST_NON_COMPLIANT',
+      detail: cand.offensiveAssistAudit?.firstMismatch
+        ? `Offensive assist mismatch at ${cand.offensiveAssistAudit.firstMismatch.commandId}`
+        : 'Offensive assist forward-chain audit failed',
+    });
+  }
+  return failures;
 }
 
 // ── Internal Member Analysis ─────────────────────────────────────────────────
@@ -171,21 +379,26 @@ function nowMs(): number {
 }
 
 function yieldMacroTick(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
+  return yieldEventLoopSlice();
 }
 
-function analyzeRosterMembers(
+async function analyzeRosterMembersAsync(
   scenario: CombatScenario,
   pack: LoadedCombatPack,
-  forwardChains?: CombatForwardChainsPack,
-): AnalyzedMember[] {
+  forwardChains: CombatForwardChainsPack | undefined,
+  checkAbort: () => boolean,
+): Promise<AnalyzedMember[]> {
   const out: AnalyzedMember[] = [];
+  let sliceT0 = nowMs();
   for (const loadout of scenario.roster) {
+    if (checkAbort()) return [];
     const cid = loadout.characterId;
     const shard = pack.chars[cid];
     if (!shard) continue;
     const role = classifyCharacterRoles(cid, pack);
-    const macros = getCharacterComboMacros(cid, pack, forwardChains);
+    const macros = await getCharacterComboMacrosAsync(cid, pack, forwardChains, checkAbort);
+    if (checkAbort()) return [];
+    sliceT0 = nowMs();
     const metricsMap = new Map<string, ComboMacroPreviewMetrics>();
 
     let primaryLoop: ComboMacroDef | null = null;
@@ -199,6 +412,7 @@ function analyzeRosterMembers(
     let executeMacro: ComboMacroDef | null = null;
 
     for (const m of macros) {
+      if (checkAbort()) return [];
       const prev = previewComboMacro(m, pack, { loadout });
       metricsMap.set(m.id, prev);
       if (m.role === 'assist_chain') {
@@ -225,6 +439,11 @@ function analyzeRosterMembers(
       }
       if (m.role === 'execute' && !executeMacro) {
         executeMacro = m;
+      }
+      if (nowMs() - sliceT0 >= 2) {
+        await yieldMacroTick();
+        sliceT0 = nowMs();
+        if (checkAbort()) return [];
       }
     }
 
@@ -545,27 +764,36 @@ function synthesizeRotationFromSkeleton(
  * scenario by dropping invalid actions (and cascading dependent relative children) and
  * re-verifying once so every candidate returned to the user is 100% strictly legal.
  */
-function repairScenarioLegality(
+async function repairScenarioLegalityAsync(
   scenario: CombatScenario,
   pack: LoadedCombatPack,
-): { readonly scenario: CombatScenario; readonly result: SimRunResult } {
+  checkAbort: () => boolean,
+  countEvaluation: () => void,
+): Promise<{ readonly scenario: CombatScenario; readonly result: SimRunResult | null; readonly cancelled: boolean }> {
   let current = scenario;
   for (let pass = 0; pass < 4; pass++) {
-    const needTrace = pass >= 1;
-    const res = runSimulation(current, pack, { collectTrace: needTrace });
+    if (checkAbort()) return { scenario: current, result: null, cancelled: true };
+    countEvaluation();
+    const res = runSimulation(current, pack, { collectTrace: false, skipValidation: pass >= 1 });
     const metric = extractCandidateEvalMetric(current, res);
     if (metric.isLegal) {
-      return { scenario: current, result: res };
+      return { scenario: current, result: res, cancelled: false };
     }
-    // If switches were rejected and we haven't traced yet, trace once to locate exact rejected switch timestamps
-    let rejSwitchTimesMs: number[] = [];
+    await yieldMacroTick();
+    if (checkAbort()) return { scenario: current, result: null, cancelled: true };
+
+    // Only collect trace when a switch was actually rejected so we locate exact rejected switch timestamps
+    const rejSwitchTimesMs: number[] = [];
     if ((metric.rejectedSwitches ?? 0) > 0) {
-      const tr = needTrace ? res : runSimulation(current, pack, { collectTrace: true });
+      countEvaluation();
+      const tr = runSimulation(current, pack, { collectTrace: true });
       for (const ev of tr.events) {
         if (ev.kind === SIM_EVENT_KIND.SwitchRejected) {
           rejSwitchTimesMs.push(ev.worldMs);
         }
       }
+      await yieldMacroTick();
+      if (checkAbort()) return { scenario: current, result: null, cancelled: true };
     }
 
     // Collect rejected / skipped / unreached command IDs
@@ -607,7 +835,7 @@ function repairScenarioLegality(
       nextCommands.length === current.commands.length &&
       nextSwitches.length === (current.switchCommands?.length ?? 0)
     ) {
-      return { scenario: current, result: res };
+      return { scenario: current, result: res, cancelled: false };
     }
     current = {
       ...current,
@@ -615,218 +843,49 @@ function repairScenarioLegality(
       switchCommands: nextSwitches.length > 0 ? nextSwitches : undefined,
     };
   }
+  if (checkAbort()) return { scenario: current, result: null, cancelled: true };
+  countEvaluation();
   const finalRes = runSimulation(current, pack, { collectTrace: false });
-  return { scenario: current, result: finalRes };
+  return { scenario: current, result: finalRes, cancelled: false };
 }
 
-/**
- * Generates post-break tactical branches (shifting Ultimates into the enemy's weakened
- * window and testing eligible roster members' ground Execute skill inside the weak window).
- */
-function buildPostBreakBranches(
-  baseSc: CombatScenario,
-  baseRes: SimRunResult,
-  members: readonly AnalyzedMember[],
-  pack: LoadedCombatPack,
-  maxBranches: number,
-): CombatScenario[] {
-  const firstWeakMs = baseRes.enemyState.poise.firstWeakWorldMs;
-  if (firstWeakMs === null || firstWeakMs === undefined || firstWeakMs >= baseSc.durationMs - 2_000) {
-    return [];
-  }
-  const branches: CombatScenario[] = [];
-  const execCandidates = [...members]
-    .filter((m) => m.executeMacro !== null && m.role.executeSkillId !== null)
-    .sort((a, b) => b.bestDpsScore - a.bestDpsScore)
-    .slice(0, maxBranches);
-
-  for (const execMember of execCandidates) {
-    const execMacro = execMember.executeMacro!;
-    const execSid = execMember.role.executeSkillId!;
-    const execTags = execMacro.requiredTags ?? [];
-    const targetTimeMs = Math.min(baseSc.durationMs - 1_500, Math.round(firstWeakMs + 350));
-
-    // Find insertion point in commands after targetTimeMs
-    const nextRoster =
-      execTags.length > 0
-        ? baseSc.roster.map((r) =>
-            r.characterId === execMember.characterId
-              ? { ...r, initialTags: Array.from(new Set([...(r.initialTags ?? []), ...execTags])) }
-              : r,
-          )
-        : baseSc.roster;
-
-    // Insert switch + execute at targetTimeMs and shift later world commands slightly if overlapping
-    const beforeCmds: ScenarioCommand[] = [];
-    const afterCmds: ScenarioCommand[] = [];
-    for (const c of baseSc.commands) {
-      const oc = baseRes.commandOutcomes[c.id];
-      const wMs = oc?.worldMs ?? (c.anchor.type === 'world' ? c.anchor.timeMs : 0);
-      if (wMs < targetTimeMs - 200) {
-        beforeCmds.push(c);
-      } else if (wMs > targetTimeMs + 1_350) {
-        afterCmds.push(c);
+// Use the exported stat key, not translated names (which also match ultimate damage).
+export function energyEquipmentTrials(sc: CombatScenario, pack: LoadedCombatPack, cid: string,
+  catalog?: LoadoutRankingCatalog): CombatScenario[] {
+  const member = sc.roster.find(m => m.characterId === cid);
+  const main = member?.equipment?.main;
+  const trials: CombatScenario[] = [];
+  if (main) {
+    for (const def of Object.values(pack.core.equipment?.enchants ?? {})) {
+      if (!def.attrs.some(([attr]) => attr === 'Liquid_AbsorbRate')) continue;
+      if (catalog && !catalog.enchants.some(e => e.enchantId === def.id)) continue;
+      const slots = main.enchants ?? [];
+      const existing = slots.findIndex(e => e.enchantId === def.id);
+      const indices = existing >= 0 ? [existing] : slots.length < 4 ? [slots.length] : [0,1,2,3];
+      for (const index of indices) {
+        const level = Math.max(0, def.factors.length - 1);
+        if (existing >= 0 && slots[index]!.level >= level) continue;
+        const enchants = [...slots];
+        enchants[index] = { enchantId: def.id, level };
+        trials.push({ ...sc, roster: sc.roster.map(m => m !== member ? m : {
+          ...m, equipment: { ...m.equipment, main: { ...main, enchants } },
+        }) });
       }
     }
-    const execCmd: ScenarioCommand = {
-      id: `ms_exec_${execMember.characterId}`,
-      characterId: execMember.characterId,
-      skillId: execSid,
-      anchor: { type: 'world', timeMs: targetTimeMs + 60 },
-      contactPolicy: CONTACT_POLICY.FirstValidFrame,
-    };
-    const nextSwitches: ScenarioSwitchCommand[] = [
-      ...(baseSc.switchCommands ?? []).filter((sw) => sw.timeMs < targetTimeMs - 450 || sw.timeMs > targetTimeMs + 1_300),
-      { timeMs: targetTimeMs, toCharacterId: execMember.characterId },
-    ].sort((a, b) => a.timeMs - b.timeMs);
-
-    const cand: CombatScenario = {
-      ...baseSc,
-      roster: nextRoster,
-      switchCommands: nextSwitches,
-      commands: [...beforeCmds, execCmd, ...afterCmds],
-    };
-    const repaired = repairScenarioLegality(cand, pack);
-    if (repaired.scenario.commands.some((c) => c.id === execCmd.id)) {
-      branches.push(repaired.scenario);
+  }
+  // Move whole groups so prerequisites, team power and uniqueness are preserved.
+  const reactor = sc.reactor;
+  if (reactor?.enabled) {
+    const equipped = reactor.equippedByCharacter;
+    for (const ally of sc.roster) {
+      const other = ally.characterId;
+      if (other === cid || !equipped[other]?.length) continue;
+      trials.push({ ...sc, reactor: { ...reactor, equippedByCharacter: {
+        ...equipped, [cid]: equipped[other]!, [other]: equipped[cid] ?? [],
+      } } });
     }
   }
-  return branches;
-}
-
-/**
- * Inspects a repeatable cycle failure for `GATE_ULTIMATE_LIQUID_INSUFFICIENT`, computes
- * exact minimum ER% via A4 binary solver, and optionally tests an ER-adjusted variant
- * (either equipping an ER enchant from `loadoutCatalog` or dropping the last unsustainable Ult).
- */
-function buildErDiagnosticsAndFix(
-  scenario: CombatScenario,
-  traceRes: SimRunResult,
-  cycleReport: RotationCycleReport,
-  pack: LoadedCombatPack,
-  loadoutCatalog?: LoadoutRankingCatalog,
-): {
-  readonly erNotes: readonly MacroSearchErNote[];
-  readonly fixedScenario: CombatScenario | null;
-} {
-  const erNotes: MacroSearchErNote[] = [];
-  if (cycleReport.sustainable) {
-    return { erNotes, fixedScenario: null };
-  }
-  const ultFailChars = new Set<string>();
-  for (const w of cycleReport.warnings) {
-    if (w.reasonCode === 'GATE_ULTIMATE_LIQUID_INSUFFICIENT') {
-      ultFailChars.add(w.characterId);
-    }
-  }
-  if (ultFailChars.size === 0) {
-    return { erNotes, fixedScenario: null };
-  }
-
-  let fixedScenario: CombatScenario | null = null;
-  const contribSummary = buildRotationContributionSummary(scenario, traceRes, pack);
-  const effByChar = new Map(
-    contribSummary.actors.map((a) => [a.characterId, a.ultimateEfficiency]),
-  );
-
-  for (const cid of ultFailChars) {
-    const member = scenario.roster.find((r) => r.characterId === cid);
-    const shard = pack.chars[cid];
-    if (!member || !shard) continue;
-    const eff = effByChar.get(cid);
-    const currentErPct = eff ? eff.currentErPct : 100;
-    const requiredErPct =
-      eff?.minimumLoopPct !== undefined
-        ? eff.minimumLoopPct
-        : eff?.minimumSinglePct !== undefined
-          ? eff.minimumSinglePct
-          : null;
-
-    let adjusted = false;
-    // Option A: If loadoutCatalog has an ER enchant (ATK_UltEnergy / UltCharge), try slotting it
-    if (loadoutCatalog && member.equipment?.main) {
-      const erEnchant = loadoutCatalog.enchants.find((e) =>
-        /绝技|充能|准备效率|Energy|Ult.*Charge|ER/i.test(e.label ?? ''),
-      );
-      if (erEnchant) {
-        const curEnchants = member.equipment.main.enchants ?? [];
-        if (!curEnchants.some((e) => e.enchantId === erEnchant.enchantId)) {
-          const nextEnchants =
-            curEnchants.length < 4
-              ? [...curEnchants, { enchantId: erEnchant.enchantId, level: Math.max(0, erEnchant.maxLevel - 1) }]
-              : [
-                  ...curEnchants.slice(0, 3),
-                  { enchantId: erEnchant.enchantId, level: Math.max(0, erEnchant.maxLevel - 1) },
-                ];
-          const trial: CombatScenario = {
-            ...(fixedScenario ?? scenario),
-            roster: (fixedScenario ?? scenario).roster.map((r) =>
-              r.characterId === cid
-                ? {
-                    ...r,
-                    equipment: {
-                      ...r.equipment,
-                      main: { ...r.equipment!.main!, enchants: nextEnchants },
-                    },
-                  }
-                : r,
-            ),
-          };
-          const trialRes = runSimulation(trial, pack, { collectTrace: false });
-          const trialCyc = evaluateRepeatableMode(trial, pack, trialRes, 4);
-          if (trialCyc.sustainable) {
-            fixedScenario = trial;
-            adjusted = true;
-          }
-        }
-      }
-    }
-
-    // Option B: If still unsustainable, drop the final Ultimate of this character in the cycle so loop closes cleanly
-    if (!adjusted) {
-      const base = fixedScenario ?? scenario;
-      const role = classifyCharacterRoles(cid, pack);
-      const ultSid = role.ultSkillId;
-      if (ultSid) {
-        let lastUltIdx = -1;
-        for (let i = base.commands.length - 1; i >= 0; i--) {
-          const c = base.commands[i]!;
-          if (c.characterId === cid && c.skillId === ultSid) {
-            lastUltIdx = i;
-            break;
-          }
-        }
-        if (lastUltIdx >= 0) {
-          const dropId = base.commands[lastUltIdx]!.id;
-          const trimmed: CombatScenario = {
-            ...base,
-            commands: base.commands.filter(
-              (c) => c.id !== dropId && !(c.anchor.type === 'relative' && c.anchor.afterCmdId === dropId),
-            ),
-          };
-          const trialRes = runSimulation(trimmed, pack, { collectTrace: false });
-          const trialCyc = evaluateRepeatableMode(trimmed, pack, trialRes, 4);
-          if (trialCyc.sustainable) {
-            fixedScenario = trimmed;
-            adjusted = true;
-          }
-        }
-      }
-    }
-
-    erNotes.push({
-      characterId: cid,
-      currentErPct,
-      requiredErPct,
-      adjustedLoadout: adjusted,
-      summary:
-        requiredErPct !== null
-          ? `ER ${currentErPct.toFixed(1)}% -> need >= ${requiredErPct.toFixed(1)}%`
-          : `ER ${currentErPct.toFixed(1)}% insufficient for loop closure`,
-    });
-  }
-
-  return { erNotes, fixedScenario };
+  return trials;
 }
 
 function scoreMacroCandidate(
@@ -869,11 +928,10 @@ export async function runMacroRotationSearch(
   const evalCritPolicy: CritPolicy = options?.evalCritPolicy ?? CRIT_POLICY.ExpectedValue;
   const maxCandidates = Math.max(1, Math.min(10, options?.maxCandidates ?? 5));
   const fcPack = options?.forwardChains ?? pack.forwardChains;
-  const isKillMode =
-    baseScenario.rotationMode === ROTATION_MODE.Kill &&
-    !baseScenario.enemy.lockOneHp &&
-    (baseScenario.enemy.maxHp ?? 0) > 0;
+  const isKillMode = baseScenario.rotationMode === ROTATION_MODE.Kill;
   const enforceRepeatable = options?.enforceRepeatable ?? !isKillMode;
+  const requireOffensiveAssist =
+    strategy === 'offensive_assist' || Boolean(baseScenario.offensiveAssist);
 
   const rawTargetDur =
     options?.targetDurationMs ??
@@ -885,18 +943,22 @@ export async function runMacroRotationSearch(
   const checkAbort = () => Boolean(options?.signal?.aborted);
   let totalEvaluations = 0;
 
-  const emptyResult = (): MacroSearchResult => ({
-    strategy,
-    quality,
-    targetDurationMs,
-    totalEvaluations,
-    elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
-    cancelled: checkAbort(),
-    best: null,
-    candidates: [],
-  });
+  const cancelledResult = (): MacroSearchResult => {
+    return {
+      strategy,
+      quality,
+      targetDurationMs,
+      totalEvaluations,
+      elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
+      cancelled: true,
+      best: null,
+      candidates: [],
+      rejectedDraftCount: 0,
+      failureReasons: [{ code: 'CANCELLED', count: 1, detail: 'Macro search cancelled' }],
+    };
+  };
 
-  if (checkAbort()) return emptyResult();
+  if (checkAbort()) return cancelledResult();
   options?.onProgress?.({
     stage: 'analyzing',
     completed: 0,
@@ -905,106 +967,188 @@ export async function runMacroRotationSearch(
     elapsedMs: 0,
     bestSoFar: null,
   });
-  // The progress callback may cancel before the expensive combo previews.
-  if (checkAbort()) return emptyResult();
+  if (checkAbort()) return cancelledResult();
 
-  const members = analyzeRosterMembers(baseScenario, pack, fcPack);
-  if (members.length === 0 || checkAbort()) return emptyResult();
-
-  const membersById = new Map<string, AnalyzedMember>(members.map((m) => [m.characterId, m]));
-  const byDpsDesc = [...members].sort((a, b) => b.bestDpsScore - a.bestDpsScore).map((m) => m.characterId);
-  const byStunDesc = [...members].sort((a, b) => b.bestStunPerSec - a.bestStunPerSec).map((m) => m.characterId);
-  const supportFirst = [
-    ...members.filter((m) => m.role.primaryRole === 'support' || m.role.primaryRole === 'sustain').map((m) => m.characterId),
-    ...members.filter((m) => m.role.primaryRole !== 'support' && m.role.primaryRole !== 'sustain').sort((a, b) => b.bestDpsScore - a.bestDpsScore).map((m) => m.characterId),
-  ];
-  const rosterOrder = members.map((m) => m.characterId);
-
-  // Build tactical skeleton portfolio
-  const skeletons: SkeletonSpec[] = [];
-  if (strategy === 'offensive_assist') {
-    skeletons.push(
-      { id: 'oa_dps_eager', label: 'Assist · Carry Lead (Eager Q)', order: byDpsDesc, mode: 'assist', useUltPolicy: 'eager', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-      { id: 'oa_sup_eager', label: 'Assist · Support Opener', order: supportFirst, mode: 'assist', useUltPolicy: 'eager', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-      { id: 'oa_roster_stag', label: 'Assist · Roster Staggered Q', order: rosterOrder, mode: 'assist', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-      { id: 'oa_energy_safe', label: 'Assist · Energy-Safe Cycle', order: byDpsDesc, mode: 'assist', useUltPolicy: 'minimal', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-    );
-    if (quality === 'deep') {
-      skeletons.push(
-        { id: 'oa_stun_mid', label: 'Assist · Breaker Lead (Mid Q)', order: byStunDesc, mode: 'assist', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-        { id: 'oa_full_noswap', label: 'Assist · Full-Anim No-SwapCancel', order: byDpsDesc, mode: 'assist', useUltPolicy: 'eager', swapCancel: false, allowSwapBack: false, cycleLenMs: targetDurationMs },
-        { id: 'oa_short35', label: 'Assist · 35s Compact Cycle', order: byDpsDesc, mode: 'assist', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: Math.min(targetDurationMs, 35_000) },
-      );
-    }
-  } else if (strategy === 'burst_on_stun') {
-    skeletons.push(
-      { id: 'bs_breaker_hold', label: 'Breaker Lead -> Stun Burst', order: byStunDesc, mode: 'breaker_burst', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-      { id: 'bs_carry_hold', label: 'Carry Lead -> Stun Burst', order: byDpsDesc, mode: 'breaker_burst', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-      { id: 'bs_quickswap_hold', label: 'Quick-Swap Coaxial Break', order: byStunDesc, mode: 'quickswap', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-      { id: 'bs_hyper_stag', label: 'Hypercarry Break Window', order: byDpsDesc, mode: 'hypercarry', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-    );
-    if (quality === 'deep') {
-      skeletons.push(
-        { id: 'bs_sup_break', label: 'Support Buff -> Stun Burst', order: supportFirst, mode: 'breaker_burst', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-        { id: 'bs_dual_break', label: 'Dual-Carry Break Relay', order: byDpsDesc, mode: 'dual_carry', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-        { id: 'bs_safe_loop', label: 'Energy-Safe Break Loop', order: byStunDesc, mode: 'energy_safe', useUltPolicy: 'minimal', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-      );
-    }
-  } else {
-    // standard_cycle
-    skeletons.push(
-      { id: 'sc_hyper_eager', label: 'Hypercarry + Support Refresh', order: byDpsDesc, mode: 'hypercarry', useUltPolicy: 'eager', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-      { id: 'sc_quickswap', label: 'Coaxial Quick-Swap Relay', order: supportFirst, mode: 'quickswap', useUltPolicy: 'eager', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-      { id: 'sc_dual_stag', label: 'Dual-Carry Staggered Q', order: byDpsDesc, mode: 'dual_carry', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-      { id: 'sc_energy_safe', label: 'Sustainable Energy-Safe Loop', order: byDpsDesc, mode: 'energy_safe', useUltPolicy: 'minimal', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-    );
-    if (quality === 'deep') {
-      skeletons.push(
-        { id: 'sc_roster_qs', label: 'Roster Order Quick-Swap', order: rosterOrder, mode: 'quickswap', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-        { id: 'sc_breaker_mid', label: 'Breaker Opener + Mid Burst', order: byStunDesc, mode: 'breaker_burst', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
-        { id: 'sc_hyper_short', label: '35s High-Cadence Cycle', order: byDpsDesc, mode: 'hypercarry', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: Math.min(targetDurationMs, 35_000) },
-        { id: 'sc_noswap_ref', label: 'Full-Animation No-SwapCancel', order: byDpsDesc, mode: 'hypercarry', useUltPolicy: 'eager', swapCancel: false, allowSwapBack: false, cycleLenMs: targetDurationMs },
-      );
-    }
-  }
-
-  // Stage 1: Synthesize & Coarse-Evaluate at 30 FPS (via multi-worker batch evaluator when available)
-  const coarseScenarios = skeletons.map((sp) =>
-    synthesizeRotationFromSkeleton(baseScenario, membersById, sp, evalCritPolicy, isKillMode, 30),
-  );
-
-  options?.onProgress?.({
-    stage: 'coarse',
-    completed: 0,
-    total: coarseScenarios.length,
-    evaluated: totalEvaluations,
-    elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
-    bestSoFar: null,
-  });
-
-  if (checkAbort()) {
+  if (isKillMode && baseScenario.enemy.lockOneHp) {
     return {
       strategy,
       quality,
       targetDurationMs,
       totalEvaluations,
       elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
-      cancelled: true,
+      cancelled: false,
       best: null,
       candidates: [],
+      rejectedDraftCount: 0,
+      failureReasons: [
+        {
+          code: 'KILL_BLOCKED_BY_LOCK_ONE_HP',
+          count: 1,
+          detail: 'Kill mode rejects lockOneHp: disable lockOneHp to solve finite-HP TTK',
+        },
+      ],
     };
   }
 
-  let coarseMetrics: readonly CandidateEvalMetric[];
-  if (batchEvaluator) {
-    coarseMetrics = await batchEvaluator(coarseScenarios);
+  if (isKillMode && !(typeof baseScenario.enemy.maxHp === 'number' && baseScenario.enemy.maxHp > 0)) {
+    return {
+      strategy,
+      quality,
+      targetDurationMs,
+      totalEvaluations,
+      elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
+      cancelled: false,
+      best: null,
+      candidates: [],
+      rejectedDraftCount: 0,
+      failureReasons: [
+        {
+          code: 'INVALID_KILL_TARGET_HP',
+          count: 1,
+          detail: 'Kill mode requires positive finite enemy maxHp',
+        },
+      ],
+    };
+  }
+
+  let preparedSkeletonsList: readonly PreparedMacroSkeleton[];
+  let execHintsList: readonly PreparedExecMemberHint[];
+  let coarseScenarios: readonly CombatScenario[];
+  let targetRefineCount: number;
+
+  if (options?.refineTask?.preparedSkeletons && options.refineTask.preparedSkeletons.length > 0) {
+    // Fast worker path: reuse Primary's prepared 60fps skeletons & execute hints (zero redundant macro probing!)
+    preparedSkeletonsList = options.refineTask.preparedSkeletons;
+    execHintsList = options.refineTask.preparedExecHints ?? [];
+    coarseScenarios = [];
+    targetRefineCount =
+      quality === 'deep'
+        ? Math.min(5, preparedSkeletonsList.length)
+        : Math.min(3, preparedSkeletonsList.length);
   } else {
-    coarseMetrics = coarseScenarios.map((sc) => {
-      const r = runSimulation(sc, pack, { collectTrace: false });
-      return extractCandidateEvalMetric(sc, r);
+    const members = checkAbort()
+      ? []
+      : await analyzeRosterMembersAsync(baseScenario, pack, fcPack, checkAbort);
+    if (members.length === 0 || checkAbort()) {
+      const aborted = checkAbort();
+      return {
+        strategy,
+        quality,
+        targetDurationMs,
+        totalEvaluations,
+        elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
+        cancelled: aborted,
+        best: null,
+        candidates: [],
+        rejectedDraftCount: 0,
+        failureReasons: [
+          aborted
+            ? { code: 'CANCELLED', count: 1, detail: 'Macro search cancelled' }
+            : { code: 'EMPTY_ROSTER', count: 1, detail: 'No eligible roster characters available' },
+        ],
+      };
+    }
+
+    const membersById = new Map<string, AnalyzedMember>(members.map((m) => [m.characterId, m]));
+    const cmpCharId = (a: AnalyzedMember, b: AnalyzedMember): number =>
+      Number(a.characterId) - Number(b.characterId) || a.characterId.localeCompare(b.characterId);
+    const byDpsDesc = [...members]
+      .sort((a, b) => b.bestDpsScore - a.bestDpsScore || cmpCharId(a, b))
+      .map((m) => m.characterId);
+    const byStunDesc = [...members]
+      .sort((a, b) => b.bestStunPerSec - a.bestStunPerSec || cmpCharId(a, b))
+      .map((m) => m.characterId);
+    const supportFirst = [
+      ...members
+        .filter((m) => m.role.primaryRole === 'support' || m.role.primaryRole === 'sustain')
+        .sort(cmpCharId)
+        .map((m) => m.characterId),
+      ...members
+        .filter((m) => m.role.primaryRole !== 'support' && m.role.primaryRole !== 'sustain')
+        .sort((a, b) => b.bestDpsScore - a.bestDpsScore || cmpCharId(a, b))
+        .map((m) => m.characterId),
+    ];
+    const rosterOrder = members.map((m) => m.characterId);
+
+    // Build tactical skeleton portfolio
+    const skeletons: SkeletonSpec[] = [];
+    if (strategy === 'offensive_assist') {
+      skeletons.push(
+        { id: 'oa_dps_eager', label: 'Assist · Carry Lead (Eager Q)', order: byDpsDesc, mode: 'assist', useUltPolicy: 'eager', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+        { id: 'oa_sup_eager', label: 'Assist · Support Opener', order: supportFirst, mode: 'assist', useUltPolicy: 'eager', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+        { id: 'oa_roster_stag', label: 'Assist · Roster Staggered Q', order: rosterOrder, mode: 'assist', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+        { id: 'oa_energy_safe', label: 'Assist · Energy-Safe Cycle', order: byDpsDesc, mode: 'assist', useUltPolicy: 'minimal', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+      );
+      if (quality === 'deep') {
+        skeletons.push(
+          { id: 'oa_stun_mid', label: 'Assist · Breaker Lead (Mid Q)', order: byStunDesc, mode: 'assist', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+          { id: 'oa_full_noswap', label: 'Assist · Full-Anim No-SwapCancel', order: byDpsDesc, mode: 'assist', useUltPolicy: 'eager', swapCancel: false, allowSwapBack: false, cycleLenMs: targetDurationMs },
+          { id: 'oa_short35', label: 'Assist · 35s Compact Cycle', order: byDpsDesc, mode: 'assist', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: Math.min(targetDurationMs, 35_000) },
+        );
+      }
+    } else if (strategy === 'burst_on_stun') {
+      skeletons.push(
+        { id: 'bs_breaker_hold', label: 'Breaker Lead -> Stun Burst', order: byStunDesc, mode: 'breaker_burst', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+        { id: 'bs_carry_hold', label: 'Carry Lead -> Stun Burst', order: byDpsDesc, mode: 'breaker_burst', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+        { id: 'bs_quickswap_hold', label: 'Quick-Swap Coaxial Break', order: byStunDesc, mode: 'quickswap', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+        { id: 'bs_hyper_stag', label: 'Hypercarry Break Window', order: byDpsDesc, mode: 'hypercarry', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+      );
+      if (quality === 'deep') {
+        skeletons.push(
+          { id: 'bs_sup_break', label: 'Support Buff -> Stun Burst', order: supportFirst, mode: 'breaker_burst', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+          { id: 'bs_dual_break', label: 'Dual-Carry Break Relay', order: byDpsDesc, mode: 'dual_carry', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+          { id: 'bs_safe_loop', label: 'Energy-Safe Break Loop', order: byStunDesc, mode: 'energy_safe', useUltPolicy: 'minimal', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+        );
+      }
+    } else {
+      // standard_cycle
+      skeletons.push(
+        { id: 'sc_hyper_eager', label: 'Hypercarry + Support Refresh', order: byDpsDesc, mode: 'hypercarry', useUltPolicy: 'eager', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+        { id: 'sc_quickswap', label: 'Coaxial Quick-Swap Relay', order: supportFirst, mode: 'quickswap', useUltPolicy: 'eager', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+        { id: 'sc_dual_stag', label: 'Dual-Carry Staggered Q', order: byDpsDesc, mode: 'dual_carry', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+        { id: 'sc_energy_safe', label: 'Sustainable Energy-Safe Loop', order: byDpsDesc, mode: 'energy_safe', useUltPolicy: 'minimal', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+      );
+      if (quality === 'deep') {
+        skeletons.push(
+          { id: 'sc_roster_qs', label: 'Roster Order Quick-Swap', order: rosterOrder, mode: 'quickswap', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+          { id: 'sc_breaker_mid', label: 'Breaker Opener + Mid Burst', order: byStunDesc, mode: 'breaker_burst', useUltPolicy: 'hold_for_mid', swapCancel: true, allowSwapBack, cycleLenMs: targetDurationMs },
+          { id: 'sc_hyper_short', label: '35s High-Cadence Cycle', order: byDpsDesc, mode: 'hypercarry', useUltPolicy: 'staggered', swapCancel: true, allowSwapBack, cycleLenMs: Math.min(targetDurationMs, 35_000) },
+          { id: 'sc_noswap_ref', label: 'Full-Animation No-SwapCancel', order: byDpsDesc, mode: 'hypercarry', useUltPolicy: 'eager', swapCancel: false, allowSwapBack: false, cycleLenMs: targetDurationMs },
+        );
+      }
+    }
+
+    // Stage 1: Synthesize 30 FPS coarse + 60 FPS skeleton plans
+    coarseScenarios = skeletons.map((sp) =>
+      synthesizeRotationFromSkeleton(baseScenario, membersById, sp, evalCritPolicy, isKillMode, 30),
+    );
+    preparedSkeletonsList = skeletons.map((sp) => ({
+      id: sp.id,
+      label: sp.label,
+      scenario60: synthesizeRotationFromSkeleton(baseScenario, membersById, sp, evalCritPolicy, isKillMode, 60),
+    }));
+    execHintsList = members
+      .filter((m) => m.executeMacro !== null && m.role.executeSkillId !== null)
+      .map((m) => ({
+        characterId: m.characterId,
+        executeSkillId: m.role.executeSkillId!,
+        ...(m.executeMacro!.requiredTags ? { requiredTags: m.executeMacro!.requiredTags } : {}),
+        bestDpsScore: m.bestDpsScore,
+      }));
+    targetRefineCount =
+      quality === 'deep' ? Math.min(5, coarseScenarios.length) : Math.min(3, coarseScenarios.length);
+  }
+
+  if (!options?.refineTask && !options?.partition) {
+    options?.onProgress?.({
+      stage: 'coarse',
+      completed: 0,
+      total: coarseScenarios.length,
+      evaluated: totalEvaluations,
+      elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
+      bestSoFar: null,
     });
   }
-  totalEvaluations += coarseScenarios.length;
 
   if (checkAbort()) {
     return {
@@ -1016,112 +1160,246 @@ export async function runMacroRotationSearch(
       cancelled: true,
       best: null,
       candidates: [],
+      rejectedDraftCount: 0,
+      failureReasons: [{ code: 'CANCELLED', count: 1, detail: 'Macro search cancelled' }],
     };
   }
 
-  // Rank coarse candidates by rough DPS / TTK (ignoring minor rejections that repair pass will clean)
-  const coarseRanked = skeletons
+  if (options?.prepareOnly) {
+    return {
+      strategy,
+      quality,
+      targetDurationMs,
+      totalEvaluations,
+      elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
+      cancelled: checkAbort(),
+      candidates: [],
+      best: null,
+      prepared: coarseScenarios,
+      preparedSkeletons: preparedSkeletonsList,
+      preparedExecHints: execHintsList,
+      refineCount: targetRefineCount,
+      rejectedDraftCount: 0,
+      failureReasons: [],
+    };
+  }
+
+  const externalCoarse = options?.refineTask?.coarseMetrics ?? options?.partition?.metrics;
+  let coarseMetrics: readonly CandidateEvalMetric[];
+  if (externalCoarse) {
+    coarseMetrics = externalCoarse;
+  } else if (batchEvaluator) {
+    coarseMetrics = await batchEvaluator(coarseScenarios);
+  } else {
+    const outCoarse: CandidateEvalMetric[] = [];
+    let sliceT0 = nowMs();
+    for (let cIdx = 0; cIdx < coarseScenarios.length; cIdx++) {
+      if (checkAbort()) break;
+      const sc = coarseScenarios[cIdx]!;
+      const r = runSimulation(sc, pack, { collectTrace: false });
+      outCoarse.push(extractCandidateEvalMetric(sc, r));
+      options?.onProgress?.({
+        stage: 'coarse',
+        completed: cIdx + 1,
+        total: coarseScenarios.length,
+        evaluated: totalEvaluations + cIdx + 1,
+        elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
+        bestSoFar: null,
+      });
+      if (cIdx + 1 < coarseScenarios.length && nowMs() - sliceT0 >= 4) {
+        await yieldMacroTick();
+        sliceT0 = nowMs();
+      }
+    }
+    coarseMetrics = outCoarse;
+  }
+  if (!externalCoarse) totalEvaluations += coarseMetrics.length;
+
+  if (checkAbort() || coarseMetrics.length < preparedSkeletonsList.length) {
+    return {
+      strategy,
+      quality,
+      targetDurationMs,
+      totalEvaluations,
+      elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
+      cancelled: true,
+      best: null,
+      candidates: [],
+      rejectedDraftCount: 0,
+      failureReasons: [{ code: 'CANCELLED', count: 1, detail: 'Macro search cancelled' }],
+    };
+  }
+
+  // Rank coarse candidates by rough DPS / TTK with stable tie-breaking
+  const coarseRanked = preparedSkeletonsList
     .map((spec, idx) => ({
       spec,
-      scenario30: coarseScenarios[idx]!,
       metric30: coarseMetrics[idx]!,
       roughScore:
         isKillMode && coarseMetrics[idx]!.killed && coarseMetrics[idx]!.killCombatMs
           ? 1e9 / Math.max(100, coarseMetrics[idx]!.killCombatMs!)
           : coarseMetrics[idx]!.effectiveDps ?? coarseMetrics[idx]!.dps,
     }))
-    .sort((a, b) => b.roughScore - a.roughScore);
+    .sort((a, b) => b.roughScore - a.roughScore || a.spec.id.localeCompare(b.spec.id));
 
-  const refineCount = quality === 'deep' ? Math.min(5, coarseRanked.length) : Math.min(3, coarseRanked.length);
-  const refinedCandidates: MacroSearchCandidate[] = [];
-  const seenFingerprints = new Set<string>();
+  const refineCount = targetRefineCount;
+  const rawPerIndex = Boolean(options?.refineTask?.rawPerIndex);
+  const rawOutcomes: MacroSearchRawOutcome[] = [];
   let bestSoFar: MacroSearchCandidate | null = null;
+  const seeds = new Map<number, { scenario: CombatScenario; trace: SimRunResult }>();
 
   // Stage 2 & 3: 60 FPS Repair, Break-Execute Branching, Repeatable/Kill Audit, ER Fix, & Micro Compaction
-  const evalAndRecord60 = (
+  const evalAndRecord60 = async (
+    refineIndex: number,
+    subOrder: number,
     id: string,
     label: string,
     raw60: CombatScenario,
     allowCompact: boolean,
-  ): MacroSearchCandidate | null => {
-    const { scenario: legalSc } = repairScenarioLegality(raw60, pack);
-    totalEvaluations += 1;
-    if (legalSc.commands.length === 0) return null;
+    edit?: RotationEdit,
+    insertedId?: string,
+  ): Promise<MacroSearchCandidate | null> => {
+    if (checkAbort()) return null;
+    const repaired = await repairScenarioLegalityAsync(raw60, pack, checkAbort, () => totalEvaluations++);
+    if (repaired.cancelled || checkAbort()) return null;
+    await yieldMacroTick();
+    if (checkAbort()) return null;
+    const legalSc = repaired.scenario;
+    if (legalSc.commands.length === 0 || (insertedId && !legalSc.commands.some(c => c.id === insertedId))) {
+      rawOutcomes.push({
+        refineIndex,
+        subOrder,
+        label,
+        illegalEmpty: true,
+        failures: [
+          {
+            code: 'ILLEGAL_ROTATION',
+            detail: insertedId ? 'Inserted action failed admission' : 'No legal commands survived legality repair',
+          },
+        ],
+      });
+      return null;
+    }
 
-    // Optional 60 FPS micro frame compaction (with cooperative per-candidate budget)
+    // Optional 60 FPS micro frame compaction (with cooperative per-candidate budget & observable compacting stage)
     let finalSc = legalSc;
     let framesSaved = 0;
     if (allowCompact && enableCompaction && !checkAbort() && legalSc.commands.length >= 2) {
-      const compactStart = nowMs();
-      const compactBudgetMs = quality === 'deep' ? 1_200 : 550;
-      const compRes = compactRotationTimings(legalSc, pack, {
+      options?.onProgress?.({
+        stage: 'compacting',
+        completed: refineIndex,
+        total: refineCount,
+        evaluated: totalEvaluations,
+        elapsedMs: Math.round((nowMs() - t0) * 10) / 10,
+        bestSoFar,
+      });
+      await yieldMacroTick();
+      if (checkAbort()) return null;
+      let probes = 0;
+      const probeLimit = quality === 'deep' ? 100 : 42;
+      const compRes = await compactInSlices(legalSc, pack, {
         mode: 'preserve_damage',
         compactIdleSwitches: true,
-        isCancelled: () => checkAbort() || nowMs() - compactStart > compactBudgetMs,
+        isCancelled: () => checkAbort() || ++probes > probeLimit,
       });
+      if (checkAbort()) return null;
       finalSc = compRes.scenario;
       framesSaved = compRes.totalFramesSaved;
-      totalEvaluations += Math.min(12, compRes.steps.length);
+      totalEvaluations += compRes.evaluationsRun;
     }
 
-    // Re-evaluate final compacted 60 FPS scenario (collectTrace needed in kill mode for targetSummaries/clockSamples)
-    let simRes = runSimulation(finalSc, pack, { collectTrace: isKillMode });
-    totalEvaluations += 1;
-
-    let cycleReport: RotationCycleReport | null = null;
-    let killReport: KillModeReport | null = null;
-    let erNotes: readonly MacroSearchErNote[] = [];
-
-    if (isKillMode) {
-      killReport = evaluateKillMode(finalSc, simRes);
-    } else if (enforceRepeatable) {
-      cycleReport = evaluateRepeatableMode(finalSc, pack, simRes, 4);
-      totalEvaluations += Math.max(1, cycleReport.loopsVerified);
-      if (!cycleReport.sustainable && optimizeEnergy && !checkAbort()) {
-        const traceRes = runSimulation(finalSc, pack, { collectTrace: true });
-        totalEvaluations += 1;
-        const erDiag = buildErDiagnosticsAndFix(
-          finalSc,
-          traceRes,
-          cycleReport,
-          pack,
-          options?.loadoutCatalog,
-        );
-        erNotes = erDiag.erNotes;
-        if (erDiag.fixedScenario) {
-          finalSc = erDiag.fixedScenario;
-          simRes = runSimulation(finalSc, pack, { collectTrace: false });
-          cycleReport = evaluateRepeatableMode(finalSc, pack, simRes, 4);
-          totalEvaluations += 2;
+    if (checkAbort()) return null;
+    // Every scored variant uses the same eight-loop carry and trace as workbench replay.
+    const simulate = (sc: CombatScenario) => {
+      totalEvaluations++;
+      return runSimulation(sc, pack, { collectTrace: true, collectCarryOver: enforceRepeatable });
+    };
+    const audit = async (sc: CombatScenario, result: SimRunResult) => {
+      const cycle = await evaluateRepeatableModeAsync(sc, pack, result, 8, yieldMacroTick, checkAbort);
+      totalEvaluations += cycle.loopsVerified - 1;
+      return cycle;
+    };
+    let simRes = simulate(finalSc);
+    if (!edit && allowCompact && !options?.rosterProbe) {
+      seeds.set(refineIndex, { scenario: finalSc, trace: simRes });
+    }
+    await yieldMacroTick();
+    if (checkAbort()) return null;
+    const erNotes: MacroSearchErNote[] = [];
+    let trimmedUltimates = 0;
+    let cycleReport = enforceRepeatable && !isKillMode ? await audit(finalSc, simRes) : null;
+    const killReport = isKillMode ? evaluateKillMode(finalSc, simRes) : null;
+    const attempted = new Set<string>();
+    while (cycleReport && !cycleReport.sustainable && !checkAbort()) {
+      const warnings = cycleReport.warnings.filter(w => w.reasonCode === 'GATE_ULTIMATE_LIQUID_INSUFFICIENT');
+      if (!warnings.length) break;
+      const chars = [...new Set(warnings.map(w => w.characterId))];
+      let replacement: { sc: CombatScenario; sim: SimRunResult; cycle: RotationCycleReport } | null = null;
+      if (optimizeEnergy && !edit) {
+        const summary = buildRotationContributionSummary(finalSc, simRes, pack);
+        for (const cid of chars) {
+          if (attempted.has(cid)) continue;
+          attempted.add(cid);
+          const efficiency = summary.actors.find(a => a.characterId === cid)?.ultimateEfficiency;
+          const currentErPct = efficiency?.currentErPct ?? 100;
+          const requiredErPct = efficiency?.minimumLoopPct ?? null;
+          for (const sc of energyEquipmentTrials(finalSc, pack, cid, options?.loadoutCatalog)) {
+            await yieldMacroTick();
+            if (checkAbort()) return null;
+            const sim = simulate(sc);
+            if (!extractCandidateEvalMetric(sc, sim).isLegal) continue;
+            const cycle = await audit(sc, sim);
+            if (cycle.sustainable && (!replacement || cycle.repeatableDps > replacement.cycle.repeatableDps))
+              replacement = { sc, sim, cycle };
+          }
+          erNotes.push({ characterId: cid, currentErPct, requiredErPct, adjustedLoadout: false,
+            summary: 'Insufficient energy on repeat' });
         }
       }
+      if (replacement) {
+        finalSc = replacement.sc;
+        simRes = replacement.sim;
+        cycleReport = replacement.cycle;
+        for (const [i,note] of erNotes.entries()) {
+          const changed = finalSc.roster.find(m => m.characterId === note.characterId) !==
+            legalSc.roster.find(m => m.characterId === note.characterId) || finalSc.reactor !== legalSc.reactor;
+          if (changed) erNotes[i] = { ...note, adjustedLoadout: true, summary: 'Energy loadout verified' };
+        }
+        break;
+      }
+      const trimmed = omitCommands(finalSc, warnings.map(w => w.commandId));
+      if (!trimmed.commands.length || trimmed.commands.length === finalSc.commands.length ||
+          (insertedId && !trimmed.commands.some(c => c.id === insertedId))) break;
+      trimmedUltimates += warnings.length;
+      finalSc = trimmed;
+      simRes = simulate(finalSc);
+      await yieldMacroTick();
+      if (checkAbort()) return null;
+      cycleReport = await audit(finalSc, simRes);
     }
-
+    if (checkAbort()) return null;
     const metric = extractCandidateEvalMetric(finalSc, simRes);
-    const dedupSig = `${finalSc.durationMs}|${finalSc.commands.map((c) => `${c.characterId}:${c.skillId}`).join(',')}`;
-    if (seenFingerprints.has(dedupSig)) return null;
-    seenFingerprints.add(dedupSig);
+    const position = new Map(finalSc.commands.map((cmd, index) => [cmd.id, index]));
+    const timings = finalSc.commands.map(({ id, anchor, ...cmd }) => ({
+      ...cmd, anchor: anchor.type === 'world' ? anchor : { ...anchor, afterCmdId: position.get(anchor.afterCmdId) },
+    }));
+    const dedupSig = JSON.stringify([finalSc.durationMs, timings, finalSc.switchCommands,
+      finalSc.roster, finalSc.reactor]);
 
-    const oaAudit =
-      strategy === 'offensive_assist' || finalSc.offensiveAssist
-        ? validateOffensiveAssistRotation(finalSc, pack, fcPack)
-        : undefined;
+
+    const oaAudit = requireOffensiveAssist
+      ? validateOffensiveAssistRotation(finalSc, pack, fcPack)
+      : undefined;
 
     const score = scoreMacroCandidate(isKillMode, enforceRepeatable, metric, cycleReport, killReport);
-    // Estimate coaxial switches (switches while prior actor had an active off-field cast)
-    const coaxialCount = Math.max(0, metric.acceptedSwitches ?? 0);
-
-    // Output scenario restores user's original RNG mode / critPolicy preferences
-    const outputScenario: CombatScenario = {
-      ...finalSc,
-      rngMode: baseScenario.rngMode,
-      ...(baseScenario.critPolicy ? { critPolicy: baseScenario.critPolicy } : {}),
-    };
+    const coaxialCount = metric.coaxialSwitchCount ?? simRes.metrics.coaxialSwitchCount ?? 0;
 
     const cand: MacroSearchCandidate = {
       id,
       templateLabel: label,
-      scenario: outputScenario,
+      scenario: finalSc,
+      ...(edit ? { edit } : {}),
+      ...(trimmedUltimates ? { trimmedUltimates } : {}),
       score: Math.round(score * 100) / 100,
       dps: Math.round((metric.effectiveDps ?? metric.dps) * 100) / 100,
       repeatableDps: Math.round((cycleReport?.repeatableDps ?? metric.effectiveDps ?? metric.dps) * 100) / 100,
@@ -1143,14 +1421,41 @@ export async function runMacroRotationSearch(
       fingerprint: metric.fingerprint,
     };
 
-    refinedCandidates.push(cand);
-    if (!bestSoFar || cand.score > bestSoFar.score) {
-      bestSoFar = cand;
+    const eligibilityFailures = evaluateMacroCandidateEligibility(cand, {
+      isKillMode,
+      enforceRepeatable,
+      requireOffensiveAssist,
+    });
+    rawOutcomes.push({
+      refineIndex,
+      subOrder,
+      label,
+      dedupSig,
+      candidate: cand,
+      failures: eligibilityFailures,
+    });
+    if (eligibilityFailures.length === 0) {
+      if (!bestSoFar || compareMacroCandidates(cand, bestSoFar) < 0) {
+        bestSoFar = cand;
+      }
     }
     return cand;
   };
 
-  for (let i = 0; i < refineCount; i++) {
+  const targetIndices: number[] = [];
+  if (options?.refineTask) {
+    for (const idx of options.refineTask.indices) {
+      if (idx >= 0 && idx < refineCount) targetIndices.push(idx);
+    }
+  } else {
+    for (let i = 0; i < refineCount; i++) {
+      if (options?.partition && i % options.partition.count !== options.partition.index) continue;
+      targetIndices.push(i);
+    }
+  }
+
+  for (let tIdx = 0; tIdx < targetIndices.length; tIdx++) {
+    const i = targetIndices[tIdx]!;
     if (checkAbort()) break;
     await yieldMacroTick();
     if (checkAbort()) break;
@@ -1164,77 +1469,73 @@ export async function runMacroRotationSearch(
       bestSoFar,
     });
 
-    const sc60 = synthesizeRotationFromSkeleton(
-      baseScenario,
-      membersById,
-      item.spec,
-      evalCritPolicy,
-      isKillMode,
-      60,
-    );
-    // Only compact Top 2 in fast mode, Top 4 in deep mode to hit <4s / <12s targets comfortably
+    const sc60 = item.spec.scenario60;
+    // Only compact Top 2 in fast mode, Top 3 in deep mode to hit <4s / <12s targets comfortably
     const shouldCompact = quality === 'deep' ? i < 3 : i < 2;
-    const mainCand = evalAndRecord60(item.spec.id, item.spec.label, sc60, shouldCompact);
+    const mainCand = await evalAndRecord60(i, 0, item.spec.id, item.spec.label, sc60, shouldCompact);
 
-    // If burst_on_stun (or deep mode) and enemy breaks during the cycle, branch Execute actors!
-    if (
-      mainCand &&
-      mainCand.firstWeakWorldMs !== null &&
-      (strategy === 'burst_on_stun' || quality === 'deep') &&
-      i === 0 &&
-      !checkAbort()
-    ) {
-      const baseRes60 = runSimulation(
-        { ...mainCand.scenario, rngMode: RNG_MODE.Deterministic, critPolicy: evalCritPolicy },
-        pack,
-        { collectTrace: false },
-      );
-      totalEvaluations += 1;
-      const execBranches = buildPostBreakBranches(
-        { ...mainCand.scenario, rngMode: RNG_MODE.Deterministic, critPolicy: evalCritPolicy },
-        baseRes60,
-        members,
-        pack,
-        quality === 'deep' ? 2 : 1,
-      );
-      for (let b = 0; b < execBranches.length; b++) {
-        if (checkAbort()) break;
-        evalAndRecord60(
-          `${item.spec.id}_exec_${b}`,
-          `${item.spec.label} + Break Execute`,
-          execBranches[b]!,
-          false,
-        );
-      }
+    if (!mainCand || options?.rosterProbe || !shouldCompact || checkAbort()) continue;
+    // Probe the pre-trim timeline too, so moving an energy-starved ultimate can
+    // compete with dropping it. All edits re-enter admission and cycle checks.
+    const { scenario: seed, trace } = seeds.get(i)!;
+    seeds.delete(i);
+    const ults = new Map<string, string>();
+    for (const member of seed.roster) {
+      const sid = classifyCharacterRoles(member.characterId, pack).ultSkillId;
+      if (sid) ults.set(member.characterId, sid);
+    }
+    const hints = [...execHintsList].sort((a,b) => b.bestDpsScore - a.bestDpsScore);
+    const trials = planRotationTrials(seed, trace, ults, hints, allowSwapBack, quality === 'deep');
+    const edits: MacroSearchCandidate[] = [];
+    for (const [j,trial] of trials.entries()) {
+      if (checkAbort()) break;
+      const id = item.spec.id + '_' + trial.kind + '_' + j;
+      const candidate = await evalAndRecord60(i, j + 1, id, item.spec.label, trial.scenario,
+        false, trial.kind, trial.insertedId);
+      if (candidate && !evaluateMacroCandidateEligibility(candidate,
+        { isKillMode, enforceRepeatable, requireOffensiveAssist }).length) edits.push(candidate);
+    }
+    // Keep the uncompressed version eligible if tightening loses a buff or breaks a loop.
+    const leader = edits.sort(compareMacroCandidates)[0];
+    if (leader && enableCompaction && !checkAbort() && (quality === 'deep' || i === 0)) {
+      await evalAndRecord60(i, trials.length + 1, leader.id + '_compact', leader.templateLabel,
+        leader.scenario, true, leader.edit, leader.scenario.commands.find(c => c.id.startsWith('trial_'))?.id);
     }
   }
 
-  refinedCandidates.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    if (b.totalPopupDamage !== a.totalPopupDamage) return b.totalPopupDamage - a.totalPopupDamage;
-    return a.fingerprint.localeCompare(b.fingerprint);
-  });
-
-  const topK = refinedCandidates.slice(0, maxCandidates);
+  const merged = mergeMacroSearchRawOutcomes(rawOutcomes, maxCandidates);
   const elapsedMs = Math.round((nowMs() - t0) * 10) / 10;
+  const aborted = checkAbort();
+  const failureReasons: MacroSearchFailureReason[] = [...merged.failureReasons];
+  if (aborted && !failureReasons.some((f) => f.code === 'CANCELLED')) {
+    failureReasons.push({ code: 'CANCELLED', count: 1, detail: 'Macro search cancelled' });
+    failureReasons.sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+  }
 
-  options?.onProgress?.({
-    stage: 'done',
-    completed: refineCount,
-    total: refineCount,
-    evaluated: totalEvaluations,
-    elapsedMs,
-    bestSoFar: topK[0] ?? null,
-  });
+  if (!rawPerIndex) {
+    options?.onProgress?.({
+      stage: 'done',
+      completed: refineCount,
+      total: refineCount,
+      evaluated: totalEvaluations,
+      elapsedMs,
+      bestSoFar: merged.best,
+    });
+  }
 
   return {
+    ...(rawPerIndex ? { rawOutcomes } : {}),
+    refineCount,
     strategy,
     quality,
     targetDurationMs,
     totalEvaluations,
     elapsedMs,
-    cancelled: checkAbort(),
-    best: topK[0] ?? null,
-    candidates: topK,
+    cancelled: aborted,
+    best: merged.best,
+    candidates: merged.candidates,
+    drafts: merged.drafts,
+    rejectedDraftCount: merged.rejectedDraftCount,
+    failureReasons,
   };
 }

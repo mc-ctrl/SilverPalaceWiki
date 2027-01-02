@@ -353,9 +353,17 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
       const loadedImgs = await Promise.all(relPathList.map((rel) => loadImageSafe(withBase(rel))));
       if (cancelled) return;
       const imgByRel = new Map<string, HTMLImageElement | null>();
-      relPathList.forEach((rel, i) => imgByRel.set(rel, loadedImgs[i] ?? null));
+      const loadedUrls: string[] = [];
+      const failedUrls: string[] = [];
+      relPathList.forEach((rel, i) => {
+        const img = loadedImgs[i] ?? null;
+        imgByRel.set(rel, img);
+        if (img) loadedUrls.push(rel);
+        else failedUrls.push(rel);
+      });
       const getImg = (rel: string | null | undefined): HTMLImageElement | null =>
         rel ? imgByRel.get(rel) ?? null : null;
+      let drawnIcons = 0;
 
       // Per-member element-faithful colors (with brightness shade when 2+ share element)
       const elemCounts = new Map<number, number>();
@@ -386,11 +394,33 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
+      const textChecks: Array<{
+        slot: string;
+        original: string;
+        rendered: string;
+        truncated: boolean;
+        measuredWidth: number;
+        maxWidth: number;
+      }> = [];
+      const fitText = (slot: string, text: string, maxWidth: number): string => {
+        const measuredWidth = Math.round(ctx.measureText(text).width * 10) / 10;
+        const rendered = truncateText(ctx, text, maxWidth);
+        textChecks.push({
+          slot,
+          original: text,
+          rendered,
+          truncated: rendered !== text,
+          measuredWidth,
+          maxWidth: Math.round(maxWidth * 10) / 10,
+        });
+        return rendered;
+      };
+
       ctx.save();
       ctx.scale(EXPORT_DPR, EXPORT_DPR);
 
       const fontSans =
-        '"Noto Sans SC", "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+        '"Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", "Noto Sans Thai", "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
       const fontMono = '"JetBrains Mono", "Cascadia Mono", ui-monospace, monospace';
 
       // Canvas background
@@ -412,12 +442,22 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
       ctx.lineWidth = 1;
       ctx.stroke();
 
+      // Right investment cost pill in header (computed first so left header width adapts cleanly)
+      const goldLabel = formatInvestmentCostLabel(investmentCost, locale);
+      ctx.font = `700 16px ${fontSans}`;
+      const badgeW = Math.min(340, Math.max(180, ctx.measureText(goldLabel).width + 32));
+      const headerLeftMaxW = innerW - badgeW - 52;
+
       ctx.fillStyle = pal.accent;
       ctx.font = `700 13px ${fontSans}`;
       ctx.fillText(
-        s.exportBrandHeaderFmt
-          .replace('{title}', s.pageTitle)
-          .replace('{build}', catalog.gameBuild),
+        fitText(
+          'header.brand',
+          s.exportBrandHeaderFmt
+            .replace('{title}', s.pageTitle)
+            .replace('{build}', catalog.gameBuild),
+          headerLeftMaxW,
+        ),
         pad + 20,
         y + 28,
       );
@@ -425,36 +465,38 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
       const titleLine = `${sc.roster.map((r) => nameResolver.charName(r.characterId)).join(' / ')}`;
       ctx.fillStyle = pal.text;
       ctx.font = `700 26px ${fontSans}`;
-      ctx.fillText(truncateText(ctx, titleLine, innerW - 320), pad + 20, y + 66);
+      ctx.fillText(fitText('header.title', titleLine, headerLeftMaxW), pad + 20, y + 66);
 
       const stageName = resolveStageOrEnemyName(sc, catalog, locale);
-      const modeStr = `${formatRotationModeShort(sc.rotationMode, s)} · ${formatClockModeShort(sc.clockMode, s)}@${sc.fps}fps${sc.offensiveAssist ? ` · ${s.oaToggleLabel}` : ''}`;
+      const modeStr = `${formatRotationModeShort(sc.rotationMode, s)} · ${formatClockModeShort(sc.clockMode, s)} @ ${s.exportFpsUnitFmt.replace('{fps}', String(sc.fps))}${sc.offensiveAssist ? ` · ${s.oaToggleLabel}` : ''}`;
       const enemyThumb = getImg(activeEnemy?.icon);
       let subLeft = pad + 20;
       if (enemyThumb) {
         drawMiniIconTile(ctx, enemyThumb, subLeft, y + 79, 20, pal.border, pal.bgSub, 'cover');
+        drawnIcons += 1;
         subLeft += 26;
       }
       ctx.fillStyle = pal.muted;
       ctx.font = `500 14px ${fontSans}`;
       ctx.fillText(
-        truncateText(ctx, `${stageName}  |  ${modeStr}`, innerW - 320 - (enemyThumb ? 26 : 0)),
+        fitText('header.sub', `${stageName}  |  ${modeStr}`, headerLeftMaxW - (enemyThumb ? 26 : 0)),
         subLeft,
         y + 94,
       );
 
-      // Right investment cost pill in header
-      const goldLabel = formatInvestmentCostLabel(investmentCost, locale);
-      ctx.font = `700 16px ${fontSans}`;
-      const badgeW = Math.min(280, Math.max(180, ctx.measureText(goldLabel).width + 32));
       drawRoundedRect(ctx, pad + innerW - badgeW - 20, y + 32, badgeW, 48, 10);
       ctx.fillStyle = pal.accentSoft;
       ctx.fill();
       ctx.strokeStyle = pal.accent;
       ctx.stroke();
       ctx.fillStyle = pal.accent;
+      ctx.font = `700 16px ${fontSans}`;
       ctx.textAlign = 'center';
-      ctx.fillText(goldLabel, pad + innerW - badgeW / 2 - 20, y + 62);
+      ctx.fillText(
+        fitText('header.gold', goldLabel, badgeW - 18),
+        pad + innerW - badgeW / 2 - 20,
+        y + 62,
+      );
       ctx.textAlign = 'left';
 
       y += headerH + 16;
@@ -486,7 +528,7 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
         ],
         [
           s.exportGoldBreakdownLabel,
-          isZh ? `${investmentCost.totalGold}金` : `${investmentCost.totalGold}G`,
+          s.exportGoldUnitFmt.replace('{n}', String(investmentCost.totalGold)),
           `${s.exportLimitedGoldShort} ${investmentCost.limitedGold} · ${s.exportStandardGoldShort} ${investmentCost.standardGold}`,
         ],
         [
@@ -509,15 +551,15 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
 
         ctx.fillStyle = pal.muted;
         ctx.font = `600 12px ${fontSans}`;
-        ctx.fillText(truncateText(ctx, label, kpiW - 24), kx + 14, y + 24);
+        ctx.fillText(fitText(`kpi.${idx}.label`, label, kpiW - 24), kx + 14, y + 24);
 
         ctx.fillStyle = idx === 1 ? pal.accent : pal.text;
         ctx.font = `700 24px ${fontMono}`;
-        ctx.fillText(truncateText(ctx, val, kpiW - 24), kx + 14, y + 54);
+        ctx.fillText(fitText(`kpi.${idx}.val`, val, kpiW - 24), kx + 14, y + 54);
 
         ctx.fillStyle = pal.muted;
         ctx.font = `500 12px ${fontSans}`;
-        ctx.fillText(truncateText(ctx, sub, kpiW - 24), kx + 14, y + 76);
+        ctx.fillText(fitText(`kpi.${idx}.sub`, sub, kpiW - 24), kx + 14, y + 76);
       });
 
       y += kpiH + 18;
@@ -558,6 +600,7 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
         ctx.fillRect(avX, avY, avSize, avSize);
         if (avImg) {
           ctx.drawImage(avImg, avX, avY, avSize, avSize);
+          drawnIcons += 1;
         } else {
           ctx.fillStyle = laneColor;
           ctx.font = `700 22px ${fontSans}`;
@@ -582,12 +625,13 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
         let nameX = tx;
         if (elImg) {
           ctx.drawImage(elImg, tx, cy + 18, 18, 18);
+          drawnIcons += 1;
           nameX = tx + 23;
         }
         ctx.fillStyle = pal.text;
         ctx.font = `700 18px ${fontSans}`;
         ctx.fillText(
-          truncateText(ctx, nameResolver.charName(member.characterId), colW - 225),
+          fitText(`member.${idx}.name`, nameResolver.charName(member.characterId), colW - 210),
           nameX,
           cy + 34,
         );
@@ -606,7 +650,7 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
         );
 
         if (memCost && memCost.totalGold > 0) {
-          const gStr = isZh ? `${memCost.totalGold}金` : `${memCost.totalGold}G`;
+          const gStr = s.exportGoldUnitFmt.replace('{n}', String(memCost.totalGold));
           ctx.fillStyle = pal.accent;
           ctx.font = `700 13px ${fontMono}`;
           ctx.textAlign = 'right';
@@ -675,6 +719,7 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
             pal.bgSub,
             'contain',
           );
+          drawnIcons += 1;
           r1X += 26;
         }
         ctx.fillStyle = pal.text;
@@ -690,6 +735,7 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
         let r2X = cx + 16;
         if (suitImg) {
           drawMiniIconTile(ctx, suitImg, r2X, r2Y, 20, pal.border, pal.bgSub, 'contain');
+          drawnIcons += 1;
           r2X += 24;
         }
         if (mainImg) {
@@ -703,6 +749,7 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
             pal.bgSub,
             'contain',
           );
+          drawnIcons += 1;
           r2X += 26;
         } else if (suitImg) {
           r2X += 2;
@@ -737,6 +784,7 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
                 pal.bgSub,
                 'contain',
               );
+              drawnIcons += 1;
               r3X += 24;
             }
           }
@@ -794,6 +842,7 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
         let nameLeft = pad + 16;
         if (avImg) {
           drawMiniIconTile(ctx, avImg, nameLeft, ly + 4, 24, laneColor, pal.bgSub, 'cover');
+          drawnIcons += 1;
           nameLeft += 30;
         }
         ctx.fillStyle = pal.text;
@@ -865,14 +914,32 @@ export function BuildExportModal({ open, onClose, store, catalog }: Props) {
         );
         ctx.fillStyle = pal.accent;
         ctx.font = `600 11px ${fontSans}`;
-        ctx.fillText(s.exportWatermarkNote, pad + 16, y + 74);
+        ctx.fillText(fitText('footer.watermark', s.exportWatermarkNote, innerW - 32), pad + 16, y + 74);
       } else {
         ctx.fillStyle = pal.muted;
         ctx.font = `600 12px ${fontSans}`;
-        ctx.fillText(s.exportWatermarkNote, pad + 16, y + 27);
+        ctx.fillText(fitText('footer.watermark', s.exportWatermarkNote, innerW - 32), pad + 16, y + 27);
       }
 
       ctx.restore();
+      if (typeof window !== 'undefined') {
+        const win = window as unknown as { __csimCanvasDiag?: Record<string, unknown> };
+        win.__csimCanvasDiag = {
+          ...(win.__csimCanvasDiag ?? {}),
+          exportCard: {
+            width: canvas.width,
+            height: canvas.height,
+            theme: cardTheme,
+            locale,
+            fontSans,
+            requestedUrls: relPathList,
+            loadedUrls,
+            failedUrls,
+            drawnIcons,
+            textChecks,
+          },
+        };
+      }
       setRendering(false);
     };
 

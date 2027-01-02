@@ -25,6 +25,7 @@ import {
   type ScenarioCommand,
 } from '../../combat/index.ts';
 import type { CombatSimEntityCatalog } from '../../data/combatSimCatalog';
+import { isZhLocale } from '../../data/combatSimStrings';
 import type { CombatWorkbenchStore } from './store';
 
 interface Props {
@@ -92,9 +93,10 @@ export function OptimizerPanel({ store, catalog }: Props) {
 
   const charSkillLabel = useMemo(() => {
     const map = new Map<string, string>();
+    const zh = isZhLocale(locale);
     for (const ch of catalog.characters) {
       for (const sk of ch.skills) {
-        map.set(`${ch.characterId}:${sk.skillId}`, locale === 'zh' ? sk.labels.zh : sk.labels.en);
+        map.set(`${ch.characterId}:${sk.skillId}`, zh ? sk.labels.zh : sk.labels.en);
       }
     }
     return map;
@@ -174,15 +176,26 @@ export function OptimizerPanel({ store, catalog }: Props) {
       <section class="csim-opt-section" aria-label={s.optHeadingPhase1}>
         <div class="csim-row-between">
           <h4 class="csim-section-label">{s.optHeadingPhase1}</h4>
-          <button
-            type="button"
-            class="csim-btn csim-btn--sm csim-btn--brass"
-            disabled={compacting || !scenarioValid || sc.commands.length < 2}
-            onClick={() => void store.runOneClickCompaction()}
-            data-testid="opt-panel-compact-btn"
-          >
-            {compacting ? s.optCompactRunning : s.optCompactBtn}
-          </button>
+          {compacting ? (
+            <button
+              type="button"
+              class="csim-btn csim-btn--sm csim-btn--danger"
+              onClick={() => store.cancelCompaction()}
+              data-testid="opt-panel-compact-stop-btn"
+            >
+              {s.optStopBtn}
+            </button>
+          ) : (
+            <button
+              type="button"
+              class="csim-btn csim-btn--sm csim-btn--brass"
+              disabled={!scenarioValid || sc.commands.length < 2}
+              onClick={() => void store.runOneClickCompaction()}
+              data-testid="opt-panel-compact-btn"
+            >
+              {s.optCompactBtn}
+            </button>
+          )}
         </div>
 
         <div class="csim-opt-controls">
@@ -348,7 +361,7 @@ export function OptimizerPanel({ store, catalog }: Props) {
             >
               {[4, 6, 8, 10].map((bw) => (
                 <option key={bw} value={bw}>
-                  Top-{bw}
+                  {s.optBeamTopFmt.replace('{n}', String(bw))}
                 </option>
               ))}
             </select>
@@ -519,7 +532,7 @@ export function OptimizerPanel({ store, catalog }: Props) {
                     {s.optPartialBadgeFmt
                       .replace('{plies}', String(optRes.pliesCompleted))
                       .replace('{totalPlies}', String(optRes.totalPlies))
-                      .replace('{reason}', optRes.incompleteReason ?? 'incomplete')}
+                      .replace('{reason}', optRes.incompleteReason ?? s.optIncompleteFallback)}
                   </span>
                 )}
               </div>

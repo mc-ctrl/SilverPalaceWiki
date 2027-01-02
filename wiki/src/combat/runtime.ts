@@ -127,6 +127,7 @@ import {
   createProtectWindowState,
   deductReactorElementsProportionally,
   evaluateMoveCancelGate,
+  evaluateBranch,
   evaluateSkillAdmissionGate,
   getReactorTier,
   isFrameInRanges,
@@ -208,7 +209,7 @@ export interface SimEvent {
   readonly worldMs: number;
   readonly combatMs: number;
   readonly actorLocalFrame: number | null;
-  readonly buffChange?: { instanceId: number; buffId: number; stacks: number };
+  readonly buffChange?: { instanceId: number; buffId: number; stacks: number; sourceId?: string; durationSec?: number };
   readonly hitStopMs?: number;
   readonly kind: SimEventKind;
   readonly actorId: string;
@@ -241,6 +242,43 @@ export interface CommandOutcome {
   readonly detail: string;
 }
 
+export interface HitMomentBuffSnapshot {
+  readonly buffId: number;
+  readonly stacks: number;
+  readonly remainingSec: number;
+  readonly targetScope: 'attacker' | 'target';
+}
+
+export interface HitMomentPanelSnapshot {
+  readonly atk: number;
+  readonly maxHp: number;
+  readonly def: number;
+  readonly critChanceBp: number;
+  readonly critDamageBp: number;
+  readonly dmgAddRatio: number;
+  readonly deepenAddRatio: number;
+  readonly finalDmgAddRatio: number;
+  readonly ignoreDefRatio: number;
+  readonly elemPenRatio: number;
+  readonly targetDef: number;
+  readonly targetElemRes: number;
+  readonly targetStunned: boolean;
+}
+
+export interface HitMomentSnapshot {
+  readonly panel: HitMomentPanelSnapshot;
+  readonly attackerBuffs: readonly HitMomentBuffSnapshot[];
+  readonly targetBuffs: readonly HitMomentBuffSnapshot[];
+  readonly targetHpBefore: number;
+  readonly targetHpAfter: number;
+  readonly targetMaxHp: number;
+  readonly targetShieldBefore: number;
+  readonly targetShieldAfter: number;
+  readonly targetPoiseBefore: number;
+  targetPoiseAfter: number;
+  readonly targetMaxPoise: number;
+}
+
 export interface DamageLedgerEntry {
   readonly eventSeq: number;
   readonly frame: number;
@@ -249,6 +287,8 @@ export interface DamageLedgerEntry {
   readonly actorId: string;
   readonly targetId: string;
   readonly commandId: string;
+  readonly castId?: number;
+  readonly hitIndex?: number;
   readonly skillId: string;
   readonly attackId: number;
   readonly skillLevel: number;
@@ -261,7 +301,15 @@ export interface DamageLedgerEntry {
     | 'summon'
     | 'resonance_instant'
     | 'resonance_dot';
+  readonly parentCommandId?: string;
+  readonly parentCastId?: number;
+  readonly parentSkillId?: string;
+  readonly parentSource?: string;
+  readonly parentEventSeq?: number;
+  readonly summonId?: string;
   readonly breakdown: DamageBreakdown;
+  /** Trace-only exact moment snapshot (panel, active buffs, target HP/shield/poise; undefined when collectTrace === false). */
+  readonly hitSnapshot?: HitMomentSnapshot;
   /** Trace-only exact stun added by this hit (undefined when 0 or collectTrace === false). */
   readonly stunApplied?: number;
   /** Trace-only exact resonance gauge added by this hit (undefined when 0 or collectTrace === false). */
@@ -321,6 +369,7 @@ export interface SimMetrics {
   readonly totalActorTimeLostToHitStopMs: number;
   /** M5c: accepted/rejected character switches & last active cast/hit timestamp (zero-alloc scalars). */
   readonly acceptedSwitches?: number;
+  readonly coaxialSwitchCount?: number;
   readonly rejectedSwitches?: number;
   readonly lastActivityWorldMs?: number;
   /** B01/B05: heal ledger totals & skipped/unreached command counts. */
@@ -396,6 +445,14 @@ export interface EnemyEffectiveStatsSummary {
 export interface ResourceLedgerEntry {
   readonly frame: number;
   readonly worldMs: number;
+  readonly eventSeq?: number;
+  readonly commandId?: string;
+  readonly castId?: number;
+  readonly parentCommandId?: string;
+  readonly parentCastId?: number;
+  readonly parentSource?: string;
+  readonly hitEventSeq?: number;
+  readonly hitIndex?: number;
   readonly sequenceKey: string;
   readonly source:
     | 'direct_hit'
@@ -735,7 +792,7 @@ export interface TraceDiff {
   readonly firstCombatRightEvent?: SimEvent | null;
 }
 
-interface ActiveTaskState {
+interface StateTaskTemplate {
   readonly conditional: boolean;
   readonly index: number;
   readonly startSec: number;
@@ -747,8 +804,7 @@ interface ActiveTaskState {
   readonly taskEnableId?: number;
   readonly targetBuffId?: number;
   readonly causerBuffId?: number;
-  state: 0 | 1 | 2; // 0=pending, 1=active, 2=ended
-  hitFired: boolean;
+  readonly attackName?: string;
 }
 
 interface StateFastMeta {
@@ -764,30 +820,49 @@ interface StateFastMeta {
   readonly hasStopRecoveryDepotOps: boolean;
   readonly hasAnyTier2StepWork: boolean;
   readonly hasContinuousTier2: boolean;
+  readonly continuousTier2MinStartSec: number;
+  readonly continuousTier2MaxEndSec: number;
+  readonly hasDynamicBranch: boolean;
   readonly hasExecutePreCheck: boolean;
+  readonly hasIncomingFieldBranch: boolean;
+  readonly hasFieldBranch: boolean;
+  readonly hasRangeBranch: boolean;
+  readonly rangeMinStartSec: number;
+  readonly hasNodesBranch: boolean;
+  readonly nodesMinStartSec: number;
+  readonly nodesMaxEndSec: number;
+  readonly hasReleaseBranch: boolean;
+  readonly taskTemplates: readonly StateTaskTemplate[];
 }
 
 interface ActiveCast {
-  holdElapsedSec: number;
+  command: ScenarioCommand;
+  incomingHitEpoch?: number;
+  outgoingFieldHitEpoch?: number;
+  outgoingFieldHitNames?: Set<string>;
+  pendingInput?: { key: string; trigger: string };
   released: boolean;
-  readonly releaseSec: number;
-  readonly logicKey: string;
-  readonly castId: number;
-  readonly commandId: string;
-  readonly skillId: string;
-  readonly trigger?: string;
-  readonly action: CharacterActionDef;
-  readonly contactPolicy: ScenarioCommand['contactPolicy'];
-  readonly contactFrame?: number;
-  readonly targetId: string;
-  readonly targetPolicy?: TargetPolicy;
-  readonly cleaveCount?: number;
+  releaseSec: number;
+  logicKey: string;
+  castId: number;
+  commandId: string;
+  skillId: string;
+  trigger?: string;
+  action: CharacterActionDef;
+  contactPolicy: ScenarioCommand['contactPolicy'];
+  contactFrame?: number;
+  targetId: string;
+  targetPolicy?: TargetPolicy;
+  cleaveCount?: number;
   epoch: number;
   stateDef: CharacterActionState;
   stateMeta: StateFastMeta;
+  /** Unboxed [localTimeSec, nextWakeSec, holdElapsedSec, skippedCustDt] */
   readonly timeF64: Float64Array;
   justEnteredThisSubStep: boolean;
-  tasks: ActiveTaskState[];
+  taskTemplates: readonly StateTaskTemplate[];
+  taskStates: Uint8Array;
+  taskHitFired: Uint8Array;
   pendingTasks: number;
   hitLedger: Set<string> | null;
   primaryAttackedCount: number;
@@ -840,7 +915,16 @@ interface ActorRuntime {
   readonly customizerNeedsPositiveDt: boolean;
   readonly customizerOnSubStepTick: ((ctx: CustomizerHookContext) => void) | null;
   readonly customizerNeedsSubStepTick: ((activeSkillId: string) => boolean) | null;
+  readonly customizerGetNextSubStepWakeDeltaSec:
+    | ((activeSkillId: string, activeStateId: string) => number)
+    | null;
+  reusableCast: ActiveCast | null;
   readonly castTimeF64: Float64Array;
+  castTaskStates: Uint8Array;
+  castTaskHitFired: Uint8Array;
+  cachedResSnapVersion: number;
+  cachedResSnapElem: string;
+  cachedResSnap: ResonanceContributionSnapshot | null;
 }
 
 interface TargetRuntime {
@@ -1040,6 +1124,20 @@ function getSkillAttrKeys(skillType: string | undefined): SkillAttrKeyGroup | nu
   return SKILL_ATTR_KEY_CACHE.get(normalizeSkillTypeAlias(skillType)) ?? null;
 }
 
+const CORE_BUFF_CATALOG_CACHE = new WeakMap<
+  LoadedCombatPack['core']['buffs'],
+  BuffDefCatalog
+>();
+
+function getCoreBuffCatalog(buffs: LoadedCombatPack['core']['buffs']): BuffDefCatalog {
+  let cat = CORE_BUFF_CATALOG_CACHE.get(buffs);
+  if (!cat) {
+    cat = createBuffDefCatalog(buffs);
+    CORE_BUFF_CATALOG_CACHE.set(buffs, cat);
+  }
+  return cat;
+}
+
 const CORE_CURVE_MAP_CACHE = new WeakMap<
   LoadedCombatPack['core'],
   Map<string, LoadedCombatPack['core']['timeDilationCurves'][string]>
@@ -1090,7 +1188,15 @@ function isFrameInPoiseWindows(
   return false;
 }
 
-const EMPTY_ACTIVE_TASKS: ActiveTaskState[] = [];
+const EMPTY_TASK_TEMPLATES: readonly StateTaskTemplate[] = Object.freeze([]);
+const EMPTY_STRING_SET: ReadonlySet<string> = new Set<string>();
+const branchHitScratch: {
+  incomingFieldHit: boolean;
+  outgoingFieldHitNames: ReadonlySet<string>;
+} = {
+  incomingFieldHit: false,
+  outgoingFieldHitNames: EMPTY_STRING_SET,
+};
 
 function allowsContact(cast: ActiveCast, fps: number): boolean {
   return cast.contactPolicy === CONTACT_POLICY.FirstValidFrame ||
@@ -1098,11 +1204,11 @@ function allowsContact(cast: ActiveCast, fps: number): boolean {
       localTimeToFrame(cast.timeF64[0]!, fps) === cast.contactFrame);
 }
 
-function buildStateTasks(stateDef: CharacterActionState, fps: number): ActiveTaskState[] {
+function buildStateTaskTemplates(stateDef: CharacterActionState, fps: number): readonly StateTaskTemplate[] {
   const attacks = stateDef.attacks;
-  if (!attacks || attacks.length === 0) return EMPTY_ACTIVE_TASKS;
+  if (!attacks || attacks.length === 0) return EMPTY_TASK_TEMPLATES;
   const invFps = 1 / fps;
-  const out = new Array<ActiveTaskState>(attacks.length);
+  const out = new Array<StateTaskTemplate>(attacks.length);
   for (let i = 0; i < attacks.length; i++) {
     const atk = attacks[i]!;
     const startFrame = atk.startFrame ?? null;
@@ -1116,17 +1222,29 @@ function buildStateTasks(stateDef: CharacterActionState, fps: number): ActiveTas
       damageId: atk.damageId ?? null,
       summonId:
         atk.summonId !== undefined && atk.summonId !== null ? String(atk.summonId) : null,
-      taskType: atk.taskType,
+      taskType: atk.taskType ?? 'ANConfigFieldAttack',
       conditional: Boolean(atk.conditional),
       kind: atk.kind ?? 'direct_hit',
       taskEnableId: atk.taskEnableId,
       targetBuffId: atk.targetBuffId,
       causerBuffId: atk.causerBuffId,
-      state: 0,
-      hitFired: false,
+      attackName: atk.attackName,
     };
   }
   return out;
+}
+
+function resetActorTaskBuffers(actor: ActorRuntime, nTasks: number): void {
+  if (actor.castTaskStates.length < nTasks) {
+    actor.castTaskStates = new Uint8Array(nTasks);
+    actor.castTaskHitFired = new Uint8Array(nTasks);
+  }
+  const st = actor.castTaskStates;
+  const hf = actor.castTaskHitFired;
+  for (let i = 0; i < nTasks; i++) {
+    st[i] = 0;
+    hf[i] = 0;
+  }
 }
 
 function findEntryState(action: CharacterActionDef): CharacterActionState | null {
@@ -1158,13 +1276,48 @@ function buildStateFastMeta(stateDef: CharacterActionState, fps: number): StateF
 
   let timeoutTransSec = Number.POSITIVE_INFINITY;
   let timeoutTargetStateName: string | null = null;
+  let hasDynamicBranch = false;
   let hasExecutePreCheck = false;
+  let hasIncomingFieldBranch = false;
+  let hasFieldBranch = false;
+  let hasRangeBranch = false;
+  let rangeMinStartSec = Number.POSITIVE_INFINITY;
+  let hasNodesBranch = false;
+  let nodesMinStartSec = Number.POSITIVE_INFINITY;
+  let nodesMaxEndSec = -1;
+  let hasReleaseBranch = false;
   const transitions = stateDef.transitions;
   if (transitions && transitions.length > 0) {
     for (let i = 0; i < transitions.length; i++) {
       const tr = transitions[i]!;
-      if (!tr.conditional && tr.taskType === 'ExecutePreCheck' && tr.targetState) {
-        hasExecutePreCheck = true;
+      if (!tr.conditional && tr.targetState) {
+        if (tr.taskType === 'ExecutePreCheck') {
+          hasDynamicBranch = true;
+          hasExecutePreCheck = true;
+        } else if (tr.operands?.source === 'incoming_field') {
+          hasDynamicBranch = true;
+          hasIncomingFieldBranch = true;
+        } else if (tr.operands?.source === 'field') {
+          hasDynamicBranch = true;
+          hasFieldBranch = true;
+        } else if (tr.operands?.rangeCm !== undefined) {
+          hasDynamicBranch = true;
+          hasRangeBranch = true;
+          const rs = (tr.startFrame ?? 0) * invFps;
+          if (rs < rangeMinStartSec) rangeMinStartSec = rs;
+        } else if (tr.operands?.nodes) {
+          hasDynamicBranch = true;
+          hasNodesBranch = true;
+          const ns = (tr.startFrame ?? 0) * invFps;
+          const ne = (tr.endFrame ?? horizonFrames) * invFps;
+          if (ns < nodesMinStartSec) nodesMinStartSec = ns;
+          if (ne > nodesMaxEndSec) nodesMaxEndSec = ne;
+        } else if (
+          tr.taskType === 'CachedSkillCommandCheck' &&
+          tr.operands?.trigger === 'Released'
+        ) {
+          hasReleaseBranch = true;
+        }
       }
       if (
         timeoutTargetStateName === null &&
@@ -1204,28 +1357,41 @@ function buildStateFastMeta(stateDef: CharacterActionState, fps: number): StateF
       (t2.triggerAffixes !== undefined && t2.triggerAffixes.length > 0));
 
   let hasContinuousTier2 = false;
+  let continuousTier2MinStartSec = Number.POSITIVE_INFINITY;
+  let continuousTier2MaxEndSec = -1;
   if (t2?.timeDilationSpecs) {
     for (let i = 0; i < t2.timeDilationSpecs.length; i++) {
-      if (t2.timeDilationSpecs[i]!.curve) {
+      const sp = t2.timeDilationSpecs[i]!;
+      if (sp.curve) {
         hasContinuousTier2 = true;
-        break;
+        const s = sp.startFrame * invFps;
+        const e = (sp.endFrame ?? stateDef.horizon) * invFps;
+        if (s < continuousTier2MinStartSec) continuousTier2MinStartSec = s;
+        if (e > continuousTier2MaxEndSec) continuousTier2MaxEndSec = e;
       }
     }
   }
-  if (!hasContinuousTier2 && t2?.teamResourceMods) {
+  if (t2?.teamResourceMods) {
     for (let i = 0; i < t2.teamResourceMods.length; i++) {
-      if (t2.teamResourceMods[i]!.mode !== 'instant') {
+      const mod = t2.teamResourceMods[i]!;
+      if (mod.mode !== 'instant') {
         hasContinuousTier2 = true;
-        break;
+        const s = mod.startFrame * invFps;
+        const e = (mod.endFrame ?? stateDef.horizon) * invFps;
+        if (s < continuousTier2MinStartSec) continuousTier2MinStartSec = s;
+        if (e > continuousTier2MaxEndSec) continuousTier2MaxEndSec = e;
       }
     }
   }
-  if (!hasContinuousTier2 && activeDepotOps !== null) {
+  if (activeDepotOps !== null) {
     for (let i = 0; i < activeDepotOps.length; i++) {
-      const op = activeDepotOps[i]!.op;
-      if (op === 'RegainContinuous' || op === 'ConsumeContinuous') {
+      const dop = activeDepotOps[i]!;
+      if (dop.op === 'RegainContinuous' || dop.op === 'ConsumeContinuous') {
         hasContinuousTier2 = true;
-        break;
+        const s = dop.startFrame * invFps;
+        const e = (dop.endFrame ?? stateDef.horizon) * invFps;
+        if (s < continuousTier2MinStartSec) continuousTier2MinStartSec = s;
+        if (e > continuousTier2MaxEndSec) continuousTier2MaxEndSec = e;
       }
     }
   }
@@ -1241,7 +1407,19 @@ function buildStateFastMeta(stateDef: CharacterActionState, fps: number): StateF
     hasStopRecoveryDepotOps,
     hasAnyTier2StepWork,
     hasContinuousTier2,
+    continuousTier2MinStartSec,
+    continuousTier2MaxEndSec,
+    hasDynamicBranch,
     hasExecutePreCheck,
+    hasIncomingFieldBranch,
+    hasFieldBranch,
+    hasRangeBranch,
+    rangeMinStartSec,
+    hasNodesBranch,
+    nodesMinStartSec,
+    nodesMaxEndSec,
+    hasReleaseBranch,
+    taskTemplates: buildStateTaskTemplates(stateDef, fps),
   };
 }
 
@@ -1368,29 +1546,105 @@ function selectCommandDef(
  * (identical across Node 24 CLI and Browser Web Worker without crypto imports).
  * Computed in pure 32-bit unsigned integer arithmetic (bit-identical to BigInt FNV-1a 64-bit).
  */
-export function computeTraceFingerprint(events: readonly SimEvent[]): string {
-  let hi = 0xcbf29ce4;
-  let lo = 0x84222325;
-
-  for (let ei = 0; ei < events.length; ei++) {
-    const ev = events[ei]!;
-    const s = `${ev.seq}|${ev.frame}|${ev.subStep}|${ev.worldMs}|${ev.combatMs}|${ev.actorLocalFrame ?? ''}|${ev.kind}|${ev.actorId}|${ev.castId ?? ''}|${ev.epoch ?? ''}|${ev.commandId ?? ''}|${ev.skillId ?? ''}|${ev.state ?? ''}|${ev.attackId ?? ''}|${ev.reasonCode ?? ''}`;
-    for (let i = 0; i < s.length; i++) {
-      lo = (lo ^ s.charCodeAt(i)) >>> 0;
-      const p0 = (lo & 0xffff) * 435;
-      const p1 = (lo >>> 16) * 435 + (p0 >>> 16);
-      const nextHi = (Math.imul(hi, 435) + (p1 >>> 16) + ((lo & 0xffffff) << 8)) >>> 0;
-      lo = (((p1 & 0xffff) << 16) | (p0 & 0xffff)) >>> 0;
-      hi = nextHi;
-    }
-    lo = (lo ^ 0x1f) >>> 0;
+function fnvFeedStr(state: Uint32Array, s: string): void {
+  let hi = state[0]!;
+  let lo = state[1]!;
+  for (let i = 0; i < s.length; i++) {
+    lo = (lo ^ s.charCodeAt(i)) >>> 0;
     const p0 = (lo & 0xffff) * 435;
     const p1 = (lo >>> 16) * 435 + (p0 >>> 16);
     const nextHi = (Math.imul(hi, 435) + (p1 >>> 16) + ((lo & 0xffffff) << 8)) >>> 0;
     lo = (((p1 & 0xffff) << 16) | (p0 & 0xffff)) >>> 0;
     hi = nextHi;
   }
-  return hi.toString(16).padStart(8, '0') + lo.toString(16).padStart(8, '0');
+  state[0] = hi;
+  state[1] = lo;
+}
+
+function fnvFeedChar(state: Uint32Array, code: number): void {
+  let hi = state[0]!;
+  let lo = (state[1]! ^ code) >>> 0;
+  const p0 = (lo & 0xffff) * 435;
+  const p1 = (lo >>> 16) * 435 + (p0 >>> 16);
+  const nextHi = (Math.imul(hi, 435) + (p1 >>> 16) + ((lo & 0xffffff) << 8)) >>> 0;
+  state[1] = (((p1 & 0xffff) << 16) | (p0 & 0xffff)) >>> 0;
+  state[0] = nextHi;
+}
+
+const FNV_STATE_SCRATCH = new Uint32Array(2);
+const FNV_DIGIT_SCRATCH = new Uint8Array(16);
+
+function fnvFeedInt(state: Uint32Array, n: number): void {
+  if (n >= 0 && n <= 0x7fffffff && (n | 0) === n) {
+    if (n === 0) {
+      fnvFeedChar(state, 48);
+      return;
+    }
+    let v = n;
+    let len = 0;
+    while (v > 0) {
+      const q = (v / 10) | 0;
+      FNV_DIGIT_SCRATCH[len++] = 48 + (v - q * 10);
+      v = q;
+    }
+    let hi = state[0]!;
+    let lo = state[1]!;
+    for (let i = len - 1; i >= 0; i--) {
+      lo = (lo ^ FNV_DIGIT_SCRATCH[i]!) >>> 0;
+      const p0 = (lo & 0xffff) * 435;
+      const p1 = (lo >>> 16) * 435 + (p0 >>> 16);
+      const nextHi = (Math.imul(hi, 435) + (p1 >>> 16) + ((lo & 0xffffff) << 8)) >>> 0;
+      lo = (((p1 & 0xffff) << 16) | (p0 & 0xffff)) >>> 0;
+      hi = nextHi;
+    }
+    state[0] = hi;
+    state[1] = lo;
+    return;
+  }
+  fnvFeedStr(state, String(n));
+}
+
+export function computeTraceFingerprint(events: readonly SimEvent[]): string {
+  const st = FNV_STATE_SCRATCH;
+  st[0] = 0xcbf29ce4;
+  st[1] = 0x84222325;
+
+  for (let ei = 0; ei < events.length; ei++) {
+    const ev = events[ei]!;
+    fnvFeedInt(st, ev.seq);
+    fnvFeedChar(st, 124);
+    fnvFeedInt(st, ev.frame);
+    fnvFeedChar(st, 124);
+    fnvFeedInt(st, ev.subStep);
+    fnvFeedChar(st, 124);
+    fnvFeedInt(st, ev.worldMs);
+    fnvFeedChar(st, 124);
+    fnvFeedInt(st, ev.combatMs);
+    fnvFeedChar(st, 124);
+    if (ev.actorLocalFrame !== null && ev.actorLocalFrame !== undefined) {
+      fnvFeedInt(st, ev.actorLocalFrame);
+    }
+    fnvFeedChar(st, 124);
+    fnvFeedStr(st, ev.kind);
+    fnvFeedChar(st, 124);
+    fnvFeedStr(st, ev.actorId);
+    fnvFeedChar(st, 124);
+    if (ev.castId !== undefined) fnvFeedInt(st, ev.castId);
+    fnvFeedChar(st, 124);
+    if (ev.epoch !== undefined) fnvFeedInt(st, ev.epoch);
+    fnvFeedChar(st, 124);
+    if (ev.commandId !== undefined) fnvFeedStr(st, ev.commandId);
+    fnvFeedChar(st, 124);
+    if (ev.skillId !== undefined) fnvFeedStr(st, ev.skillId);
+    fnvFeedChar(st, 124);
+    if (ev.state !== undefined) fnvFeedStr(st, ev.state);
+    fnvFeedChar(st, 124);
+    if (ev.attackId !== undefined) fnvFeedInt(st, ev.attackId);
+    fnvFeedChar(st, 124);
+    if (ev.reasonCode !== undefined) fnvFeedStr(st, ev.reasonCode);
+    fnvFeedChar(st, 0x1f);
+  }
+  return st[0]!.toString(16).padStart(8, '0') + st[1]!.toString(16).padStart(8, '0');
 }
 
 export function diffSimulationRuns(left: SimRunResult, right: SimRunResult): TraceDiff {
@@ -1946,30 +2200,40 @@ function makeHudGauge(
     readonly rawKey?: string;
   },
 ): HudActorResourceGauge {
-  const safeRaw = Number.isFinite(rawCurrent) ? Math.max(0, rawCurrent) : 0;
-  const scale = opts?.scale ?? 1;
-  let scaled = safeRaw * scale;
-  const maxVal =
-    opts?.displayMax !== undefined && Number.isFinite(opts.displayMax) && opts.displayMax > 0
-      ? roundHud2(opts.displayMax)
-      : undefined;
-  if (maxVal !== undefined) {
-    scaled = Math.max(0, Math.min(maxVal, scaled));
+  const safeRaw = Number.isFinite(rawCurrent) ? (rawCurrent > 0 ? rawCurrent : 0) : 0;
+  let scaled = opts?.scale !== undefined ? safeRaw * opts.scale : safeRaw;
+  let maxVal: number | undefined;
+  if (opts?.displayMax !== undefined && Number.isFinite(opts.displayMax) && opts.displayMax > 0) {
+    maxVal = roundHud2(opts.displayMax);
+    if (scaled < 0) scaled = 0;
+    else if (scaled > maxVal) scaled = maxVal;
   }
-  return {
+  const out: {
+    key: string;
+    current: number;
+    max?: number;
+    displayMode: HudResourceDisplayMode;
+    unit?: string;
+    thresholds?: readonly number[];
+    isInternal?: boolean;
+    rawKey?: string;
+    rawCurrent: number;
+    rawMax?: number;
+  } = {
     key,
     current: roundHud2(scaled),
-    ...(maxVal !== undefined ? { max: maxVal } : {}),
     displayMode,
-    ...(opts?.unit ? { unit: opts.unit } : {}),
-    ...(opts?.thresholds ? { thresholds: opts.thresholds } : {}),
-    ...(opts?.isInternal ? { isInternal: true } : {}),
-    ...(opts?.rawKey ? { rawKey: opts.rawKey } : {}),
     rawCurrent: roundHud2(safeRaw),
-    ...(opts?.rawMax !== undefined && Number.isFinite(opts.rawMax) && opts.rawMax > 0
-      ? { rawMax: roundHud2(opts.rawMax) }
-      : {}),
   };
+  if (maxVal !== undefined) out.max = maxVal;
+  if (opts?.unit) out.unit = opts.unit;
+  if (opts?.thresholds) out.thresholds = opts.thresholds;
+  if (opts?.isInternal) out.isInternal = true;
+  if (opts?.rawKey) out.rawKey = opts.rawKey;
+  if (opts?.rawMax !== undefined && Number.isFinite(opts.rawMax) && opts.rawMax > 0) {
+    out.rawMax = roundHud2(opts.rawMax);
+  }
+  return out;
 }
 
 function numSnap(snap: Readonly<Record<string, unknown>> | undefined, prop: string): number {
@@ -2606,8 +2870,11 @@ function computeActionProbeSnapshot(
       }
 
       const allowOffField = Boolean(targetActor.customizer?.canStartSkillOffField?.(skillId));
+      const groundExecute = action.primarySkillType === 'SkillType_Execution' && action.slug.includes('stand');
       const probeTags =
-        needsSwitch && isChainSkill && cmdDef.needTag === 1000 && !targetActor.tags.has(1000)
+        groundExecute && primaryTarget.poise.stunned && cmdDef.needTag
+          ? new Set([...targetActor.tags, cmdDef.needTag])
+          : needsSwitch && isChainSkill && cmdDef.needTag === 1000 && !targetActor.tags.has(1000)
           ? new Set<number>([...targetActor.tags, 1000])
           : targetActor.tags;
       const gate = evaluateSkillAdmissionGate({
@@ -2661,7 +2928,7 @@ function computeActionProbeSnapshot(
         missingResourceKind = 'Depot';
       }
 
-      if (legal && (cmdDef.group === 'execute' || action.primarySkillType === 'SkillType_Execute')) {
+      if (legal && (cmdDef.group === 'execute' || action.primarySkillType === 'SkillType_Execute' || groundExecute)) {
         if (!primaryTarget.poise.stunned) {
           legal = false;
           reasonCode = 'GATE_REQUIRES_ENEMY_WEAK';
@@ -3203,7 +3470,14 @@ export function runSimulation(
       customizerNeedsPositiveDt: Boolean(actorCustomizer?.frameTickRequiresPositiveDt),
       customizerOnSubStepTick: actorCustomizer?.onSubStepTick ?? null,
       customizerNeedsSubStepTick: actorCustomizer?.needsSubStepTick ?? null,
-      castTimeF64: new Float64Array(2),
+      customizerGetNextSubStepWakeDeltaSec: actorCustomizer?.getNextSubStepWakeDeltaSec ?? null,
+      reusableCast: null,
+      castTimeF64: new Float64Array(4),
+      castTaskStates: new Uint8Array(16),
+      castTaskHitFired: new Uint8Array(16),
+      cachedResSnapVersion: -1,
+      cachedResSnapElem: '',
+      cachedResSnap: null,
     };
     actors.set(member.characterId, actorRuntime);
     actorList.push(actorRuntime);
@@ -3440,7 +3714,9 @@ export function runSimulation(
         attacks: pack.core.attacks,
         blackIronTickRoutePolicy,
         scaleRounding: resonanceScaleRounding,
+        collectProcHistory: !minimalMetricsOnly,
       });
+  resonance.setCollectProcHistory(!minimalMetricsOnly);
   resonance.reset(
     targetList.map((t) => ({ targetId: t.targetId, threshold: t.abnormalThreshold })),
   );
@@ -3469,7 +3745,7 @@ export function runSimulation(
   // P3: SPBuffSystem (Clock 1) & Official RPN Affix VM
   const buffs = options?.precomputedBuffSystem
     ? (options.precomputedBuffSystem.resetRunState(), options.precomputedBuffSystem)
-    : new SPBuffSystem(options?.precomputedBuffCatalog ?? pack.core.buffs, {
+    : new SPBuffSystem(options?.precomputedBuffCatalog ?? getCoreBuffCatalog(pack.core.buffs), {
         collectCoverage: collectTrace,
       });
   for (const actor of actorList) {
@@ -3540,7 +3816,7 @@ export function runSimulation(
   let sharedReactorElements: Record<string, number> = { ...initSharedReactorElements };
   const switchCdTotalSec = Math.max(0, (pack.core.switchCooldownMs ?? TEAM_SWITCH_COOLDOWN_MS) / 1000);
   let switchCdActive = false;
-  let switchCdElapsedSec = 0;
+  let initSwitchCdElapsedSec = 0;
 
   // Phase B4: Seed end-of-loop carry-over state when running repeatable cycle checks (undefined on normal/MC runs)
   const initialCarryOver = options?.initialCarryOver;
@@ -3550,7 +3826,7 @@ export function runSimulation(
     }
     if (initialCarryOver.switchCooldownRemainingSec > 1e-7 && switchCdTotalSec > 0) {
       switchCdActive = true;
-      switchCdElapsedSec = Math.max(0, switchCdTotalSec - initialCarryOver.switchCooldownRemainingSec);
+      initSwitchCdElapsedSec = Math.max(0, switchCdTotalSec - initialCarryOver.switchCooldownRemainingSec);
     }
     for (let ai = 0; ai < actorList.length; ai++) {
       const a = actorList[ai]!;
@@ -3602,9 +3878,112 @@ export function runSimulation(
     }
   }
 
+  type MutableDamageLedgerEntry = DamageLedgerEntry & {
+    stunApplied?: number;
+    resonanceGain?: number;
+  };
+  interface TraceHitContext {
+    readonly commandId: string;
+    readonly castId?: number;
+    readonly skillId: string;
+    readonly source: DamageLedgerEntry['source'];
+    readonly attackId: number;
+    readonly eventSeq: number;
+    readonly hitIndex: number;
+    readonly parentCommandId?: string;
+    readonly parentCastId?: number;
+    readonly parentSkillId?: string;
+    readonly parentSource?: string;
+    readonly summonId?: string;
+  }
+  interface TraceResourceAttribution {
+    readonly eventSeq?: number;
+    readonly commandId?: string;
+    readonly castId?: number;
+    readonly parentCommandId?: string;
+    readonly parentCastId?: number;
+    readonly parentSource?: string;
+    readonly hitEventSeq?: number;
+    readonly hitIndex?: number;
+  }
+
   const events: SimEvent[] = [];
-  const damageLedger: (DamageLedgerEntry & { stunApplied?: number; resonanceGain?: number })[] = [];
-  let lastDamageLedgerEntry: (DamageLedgerEntry & { stunApplied?: number; resonanceGain?: number }) | null = null;
+  const damageLedger: MutableDamageLedgerEntry[] = [];
+  let lastDamageLedgerEntry: MutableDamageLedgerEntry | null = null;
+  const hitIndexByCommand = collectTrace ? new Map<string, number>() : null;
+  const traceHitStack: TraceHitContext[] | null = collectTrace ? [] : null;
+  const nextCommandHitIndex = (key: string): number => {
+    const prev = hitIndexByCommand!.get(key) ?? 0;
+    const next = prev + 1;
+    hitIndexByCommand!.set(key, next);
+    return next;
+  };
+  const sumSurvivalShields = (surv: TargetSurvivalState): number => {
+    let total = 0;
+    for (let i = 0; i < surv.teamShields.length; i++) total += surv.teamShields[i]!.remaining;
+    for (let i = 0; i < surv.personalShields.length; i++) total += surv.personalShields[i]!.remaining;
+    return Math.round(total * 100) / 100;
+  };
+  const EMPTY_HIT_BUFFS: readonly HitMomentBuffSnapshot[] = [];
+  const panelCoreCache = collectTrace
+    ? new WeakMap<AttributeGraph, { ver: number; atk: number; maxHp: number; def: number }>()
+    : null;
+  const getCachedCorePanel = (
+    attrs: AttributeGraph,
+  ): { ver: number; atk: number; maxHp: number; def: number } => {
+    const ver = attrs.getMutationVersion();
+    let entry = panelCoreCache!.get(attrs);
+    if (entry !== undefined && entry.ver === ver) return entry;
+    const atk = attrs.getCombatFloat('ATK');
+    const maxHp = attrs.getCombatFloat('MAXHP');
+    const def = attrs.getCombatFloat('DEF');
+    if (entry === undefined) {
+      entry = { ver, atk, maxHp, def };
+      panelCoreCache!.set(attrs, entry);
+    } else {
+      entry.ver = ver;
+      entry.atk = atk;
+      entry.maxHp = maxHp;
+      entry.def = def;
+    }
+    return entry;
+  };
+  const snapshotEntityBuffs = (
+    entityId: string,
+    scope: 'attacker' | 'target',
+  ): readonly HitMomentBuffSnapshot[] => {
+    const list = buffs.getActiveBuffs(entityId);
+    const n = list.length;
+    if (n === 0) return EMPTY_HIT_BUFFS;
+    if (n === 1) {
+      const inst = list[0]!;
+      const rem = Number.isFinite(inst.remainingSec)
+        ? Math.round(Math.max(0, inst.remainingSec) * 100) / 100
+        : -1;
+      return [{ buffId: inst.buffId, stacks: inst.stacks, remainingSec: rem, targetScope: scope }];
+    }
+    const out: { buffId: number; stacks: number; remainingSec: number; targetScope: 'attacker' | 'target' }[] = [];
+    for (let i = 0; i < n; i++) {
+      const inst = list[i]!;
+      const rem = Number.isFinite(inst.remainingSec)
+        ? Math.round(Math.max(0, inst.remainingSec) * 100) / 100
+        : -1;
+      let existing: (typeof out)[number] | undefined;
+      for (let j = 0; j < out.length; j++) {
+        if (out[j]!.buffId === inst.buffId) {
+          existing = out[j];
+          break;
+        }
+      }
+      if (!existing) {
+        out.push({ buffId: inst.buffId, stacks: inst.stacks, remainingSec: rem, targetScope: scope });
+      } else {
+        if (inst.stacks > existing.stacks) existing.stacks = inst.stacks;
+        existing.remainingSec = existing.remainingSec < 0 || rem < 0 ? -1 : Math.max(existing.remainingSec, rem);
+      }
+    }
+    return out;
+  };
   const resourceLedger: ResourceLedgerEntry[] = [];
   const hitSeqCounts = new Map<string, number>();
   const activeBonusKeys = new Set<string>();
@@ -3675,7 +4054,9 @@ export function runSimulation(
 
   let seq = 0;
   let nextCastId = 1;
-  const simClockF64 = new Float64Array(4); // [0]=combatSec, [1]=worldSec, [2]=subWorldSec, [3]=subDt
+  // Unboxed hot scalars: [0]=combatSec, [1]=worldSec, [2]=subWorldSec, [3]=subDt, [4]=switchCdElapsedSec, [5]=lastActivityWorldSec, [6]=teamStamina
+  const simClockF64 = new Float64Array([0, 0, 0, 0, initSwitchCdElapsedSec, 0, teamResources['TeamStamina'] ?? 100]);
+  const depotValScratch = new Float64Array(1);
   const simClock = {
     get combatSec(): number {
       return simClockF64[0]!;
@@ -3733,6 +4114,7 @@ export function runSimulation(
     seqHitIndex: number,
     decayAmount: number = 0,
     multiplier: number = 1,
+    traceAttr?: TraceResourceAttribution,
   ): number => {
     if (!Number.isFinite(rawAmount) || rawAmount <= 1e-9) return 0;
     const isShared = reactorMode === REACTOR_MODE.SharedHilbert;
@@ -3752,9 +4134,26 @@ export function runSimulation(
       actor!.energy = after;
     }
     if (collectTrace) {
+      const topHit = traceHitStack && traceHitStack.length > 0 ? traceHitStack[traceHitStack.length - 1] : undefined;
+      const evSeq = traceAttr?.eventSeq ?? topHit?.eventSeq ?? (seq > 0 ? seq : undefined);
+      const cmdId = traceAttr?.commandId ?? topHit?.commandId ?? actor?.activeCast?.commandId;
+      const cId = traceAttr?.castId ?? topHit?.castId ?? actor?.activeCast?.castId;
+      const pCmdId = traceAttr?.parentCommandId ?? topHit?.parentCommandId;
+      const pCastId = traceAttr?.parentCastId ?? topHit?.parentCastId;
+      const pSrc = traceAttr?.parentSource ?? topHit?.parentSource;
+      const hSeq = traceAttr?.hitEventSeq ?? topHit?.eventSeq;
+      const hIdx = traceAttr?.hitIndex ?? topHit?.hitIndex;
       resourceLedger.push({
         frame,
         worldMs: roundMs(worldSec),
+        ...(evSeq !== undefined ? { eventSeq: evSeq } : {}),
+        ...(cmdId !== undefined ? { commandId: cmdId } : {}),
+        ...(cId !== undefined ? { castId: cId } : {}),
+        ...(pCmdId !== undefined ? { parentCommandId: pCmdId } : {}),
+        ...(pCastId !== undefined ? { parentCastId: pCastId } : {}),
+        ...(pSrc !== undefined ? { parentSource: pSrc } : {}),
+        ...(hSeq !== undefined ? { hitEventSeq: hSeq } : {}),
+        ...(hIdx !== undefined ? { hitIndex: hIdx } : {}),
         sequenceKey,
         source,
         pool: isShared ? 'reactor_shared' : 'reactor_personal',
@@ -3789,6 +4188,7 @@ export function runSimulation(
     attackId: number | undefined,
     seqHitIndex: number,
     decayAmount: number = 0,
+    traceAttr?: TraceResourceAttribution,
   ): number => {
     if (recipient.survival.currentHp <= 0 || rawBeforeMult <= 1e-9 || multiplier <= 0) return 0;
     const scaled = trunc4(rawBeforeMult * multiplier);
@@ -3801,9 +4201,27 @@ export function runSimulation(
     const after = Math.min(cap, Math.round((before + applied) * 10_000) / 10_000);
     recipient.permanentLiquid = after;
     if (collectTrace) {
+      const topHit = traceHitStack && traceHitStack.length > 0 ? traceHitStack[traceHitStack.length - 1] : undefined;
+      const srcActorObj = actors.get(actorId);
+      const evSeq = traceAttr?.eventSeq ?? topHit?.eventSeq ?? (seq > 0 ? seq : undefined);
+      const cmdId = traceAttr?.commandId ?? topHit?.commandId ?? srcActorObj?.activeCast?.commandId;
+      const cId = traceAttr?.castId ?? topHit?.castId ?? srcActorObj?.activeCast?.castId;
+      const pCmdId = traceAttr?.parentCommandId ?? topHit?.parentCommandId;
+      const pCastId = traceAttr?.parentCastId ?? topHit?.parentCastId;
+      const pSrc = traceAttr?.parentSource ?? topHit?.parentSource;
+      const hSeq = traceAttr?.hitEventSeq ?? topHit?.eventSeq;
+      const hIdx = traceAttr?.hitIndex ?? topHit?.hitIndex;
       resourceLedger.push({
         frame,
         worldMs: roundMs(worldSec),
+        ...(evSeq !== undefined ? { eventSeq: evSeq } : {}),
+        ...(cmdId !== undefined ? { commandId: cmdId } : {}),
+        ...(cId !== undefined ? { castId: cId } : {}),
+        ...(pCmdId !== undefined ? { parentCommandId: pCmdId } : {}),
+        ...(pCastId !== undefined ? { parentCastId: pCastId } : {}),
+        ...(pSrc !== undefined ? { parentSource: pSrc } : {}),
+        ...(hSeq !== undefined ? { hitEventSeq: hSeq } : {}),
+        ...(hIdx !== undefined ? { hitIndex: hIdx } : {}),
         sequenceKey,
         source,
         pool: 'permanent_liquid',
@@ -3840,9 +4258,23 @@ export function runSimulation(
     worldSec: number,
     skillId: string | undefined,
     attackId: number,
+    ledgerEntry?: MutableDamageLedgerEntry,
   ): void => {
     if (atkDef.route === 'Heal') return;
     if (atkDef.energyAmount <= 0 && atkDef.hitLiquid <= 0) return;
+    const hitTraceAttr: TraceResourceAttribution | undefined =
+      collectTrace && ledgerEntry
+        ? {
+            eventSeq: ledgerEntry.eventSeq,
+            commandId: ledgerEntry.commandId,
+            castId: ledgerEntry.castId,
+            parentCommandId: ledgerEntry.parentCommandId,
+            parentCastId: ledgerEntry.parentCastId,
+            parentSource: ledgerEntry.parentSource,
+            hitEventSeq: ledgerEntry.eventSeq,
+            hitIndex: ledgerEntry.hitIndex,
+          }
+        : undefined;
 
     let seqHitIndex = 0;
     let decay = 0;
@@ -3879,6 +4311,7 @@ export function runSimulation(
           seqHitIndex,
           decay,
           targetCoeff * bleedBonusMult,
+          hitTraceAttr,
         );
       }
     }
@@ -3889,40 +4322,75 @@ export function runSimulation(
       if (rawLiq > 1e-9) {
         const absorbBp = actor.attrs.getRateBp('Liquid_AbsorbRate');
         const absorbMult = absorbBp > 0 ? absorbBp / 10_000 : 1.0;
-        creditPermanentLiquid(
-          actor,
-          rawLiq,
-          absorbMult,
-          frame,
-          worldSec,
-          sequenceKey,
-          source,
-          actor.characterId,
-          hitTarget.targetId,
-          skillId,
-          attackId,
-          seqHitIndex,
-          decay,
-        );
-        if (actorList.length > 1) {
-          for (let ai = 0; ai < actorList.length; ai++) {
-            const mate = actorList[ai]!;
-            if (mate === actor || mate.survival.currentHp <= 0) continue;
-            creditPermanentLiquid(
-              mate,
-              rawLiq,
-              0.5,
-              frame,
-              worldSec,
-              sequenceKey,
-              source,
-              actor.characterId,
-              hitTarget.targetId,
-              skillId,
-              attackId,
-              seqHitIndex,
-              decay,
-            );
+        if (!collectTrace) {
+          if (actor.survival.currentHp > 0 && absorbMult > 0) {
+            const sc = trunc4(rawLiq * absorbMult);
+            if (sc > 1e-9) {
+              const cap = actor.shard.permanentLiquidMax;
+              const bef = actor.permanentLiquid;
+              const rm = cap - bef;
+              if (rm > 0) {
+                const app = rm < sc ? rm : sc;
+                const aft = Math.round((bef + app) * 10_000) / 10_000;
+                actor.permanentLiquid = aft < cap ? aft : cap;
+              }
+            }
+          }
+          if (actorList.length > 1) {
+            const mateScaled = trunc4(rawLiq * 0.5);
+            if (mateScaled > 1e-9) {
+              for (let ai = 0; ai < actorList.length; ai++) {
+                const mate = actorList[ai]!;
+                if (mate === actor || mate.survival.currentHp <= 0) continue;
+                const cap = mate.shard.permanentLiquidMax;
+                const bef = mate.permanentLiquid;
+                const rm = cap - bef;
+                if (rm > 0) {
+                  const app = rm < mateScaled ? rm : mateScaled;
+                  const aft = Math.round((bef + app) * 10_000) / 10_000;
+                  mate.permanentLiquid = aft < cap ? aft : cap;
+                }
+              }
+            }
+          }
+        } else {
+          creditPermanentLiquid(
+            actor,
+            rawLiq,
+            absorbMult,
+            frame,
+            worldSec,
+            sequenceKey,
+            source,
+            actor.characterId,
+            hitTarget.targetId,
+            skillId,
+            attackId,
+            seqHitIndex,
+            decay,
+            hitTraceAttr,
+          );
+          if (actorList.length > 1) {
+            for (let ai = 0; ai < actorList.length; ai++) {
+              const mate = actorList[ai]!;
+              if (mate === actor || mate.survival.currentHp <= 0) continue;
+              creditPermanentLiquid(
+                mate,
+                rawLiq,
+                0.5,
+                frame,
+                worldSec,
+                sequenceKey,
+                source,
+                actor.characterId,
+                hitTarget.targetId,
+                skillId,
+                attackId,
+                seqHitIndex,
+                decay,
+                hitTraceAttr,
+              );
+            }
           }
         }
       }
@@ -4146,6 +4614,229 @@ export function runSimulation(
     activeState: undefined as unknown as CharacterActionState,
     localFrame: 0,
   };
+  const reusableGateInput: {
+    command: CharacterCommandDef;
+    actorSpace: string;
+    preDefuse: boolean | undefined;
+    actorTags: ReadonlySet<number>;
+    teamResources: Readonly<Record<string, number>>;
+    cooldowns: SkillCooldownManager;
+    protectState: ProtectWindowState;
+    active: { readonly activeSkillId: string; readonly activeState: CharacterActionState; readonly localFrame: number } | null;
+    skipDetail: boolean;
+    isFront: boolean;
+    allowOffFieldStart: boolean;
+  } = {
+    command: undefined as unknown as CharacterCommandDef,
+    actorSpace: '',
+    preDefuse: undefined,
+    actorTags: undefined as unknown as ReadonlySet<number>,
+    teamResources,
+    cooldowns: undefined as unknown as SkillCooldownManager,
+    protectState: undefined as unknown as ProtectWindowState,
+    active: null,
+    skipDetail: skipOutcomeRecords,
+    isFront: true,
+    allowOffFieldStart: false,
+  };
+  let settleDepth = 0;
+  interface MutableSettleParams {
+    actor: ActorRuntime;
+    targetId: string;
+    attackId: number;
+    skillId: string;
+    commandId: string;
+    castId: number | undefined;
+    omitEventCastId: boolean;
+    epoch: number | undefined;
+    stateName: string | undefined;
+    localFrame: number;
+    skillLevelOverride: number | undefined;
+    dynamicFlatOverride: number | undefined;
+    dynamicScaleOverride: number | undefined;
+    attrsOverride: AttributeGraph | undefined;
+    sourceKind: 'direct' | 'customizer' | 'bonus_30035' | 'summon';
+    attackedCount: number;
+    skillAttackCount: number;
+    manualCrit: string | undefined;
+    parentCommandId: string | undefined;
+    parentCastId: number | undefined;
+    parentSkillId: string | undefined;
+    parentSource: string | undefined;
+    parentEventSeq: number | undefined;
+    summonId: string | undefined;
+  }
+  const settleParamsPool: MutableSettleParams[] = [];
+  const settleResultPool: {
+    skillLv: number;
+    settled: boolean;
+    lastHitOverride: ActiveHitSnapshotOverride | undefined;
+    ledgerEntry: MutableDamageLedgerEntry | undefined;
+  }[] = [];
+  const preEvPool: {
+    kind: 'Immediate_DealDamage' | 'Immediate_ReceiveDamage' | 'Immediate_CritHit';
+    sourceId: string;
+    targetId: string;
+    skillId: string;
+    skillType: string;
+    damageId: number;
+    damageCalType: string;
+    damageSubType: string;
+    element: string;
+    attackedCount: number;
+    skillAttackCount: number;
+    isCritical: boolean | undefined;
+    hitOverride: ActiveHitSnapshotOverride | undefined;
+  }[] = [];
+  for (let d = 0; d < 8; d++) {
+    settleParamsPool[d] = {
+      actor: undefined as unknown as ActorRuntime,
+      targetId: '',
+      attackId: 0,
+      skillId: '',
+      commandId: '',
+      castId: undefined,
+      omitEventCastId: false,
+      epoch: undefined,
+      stateName: undefined,
+      localFrame: 0,
+      skillLevelOverride: undefined,
+      dynamicFlatOverride: undefined,
+      dynamicScaleOverride: undefined,
+      attrsOverride: undefined,
+      sourceKind: 'direct',
+      attackedCount: 0,
+      skillAttackCount: 0,
+      manualCrit: undefined,
+      parentCommandId: undefined,
+      parentCastId: undefined,
+      parentSkillId: undefined,
+      parentSource: undefined,
+      parentEventSeq: undefined,
+      summonId: undefined,
+    };
+    settleResultPool[d] = { skillLv: 1, settled: false, lastHitOverride: undefined, ledgerEntry: undefined };
+    preEvPool[d] = {
+      kind: 'Immediate_DealDamage',
+      sourceId: '',
+      targetId: '',
+      skillId: '',
+      skillType: '',
+      damageId: 0,
+      damageCalType: '',
+      damageSubType: '',
+      element: '',
+      attackedCount: 0,
+      skillAttackCount: 0,
+      isCritical: undefined,
+      hitOverride: undefined,
+    };
+  }
+  const acquireSettleParams = (): MutableSettleParams => {
+    const p = settleParamsPool[settleDepth];
+    if (p !== undefined) {
+      p.castId = undefined;
+      p.omitEventCastId = false;
+      p.epoch = undefined;
+      p.stateName = undefined;
+      p.skillLevelOverride = undefined;
+      p.dynamicFlatOverride = undefined;
+      p.dynamicScaleOverride = undefined;
+      p.attrsOverride = undefined;
+      p.manualCrit = undefined;
+      p.parentCommandId = undefined;
+      p.parentCastId = undefined;
+      p.parentSkillId = undefined;
+      p.parentSource = undefined;
+      p.parentEventSeq = undefined;
+      p.summonId = undefined;
+      return p;
+    }
+    return {
+      actor: undefined as unknown as ActorRuntime,
+      targetId: '',
+      attackId: 0,
+      skillId: '',
+      commandId: '',
+      castId: undefined,
+      omitEventCastId: false,
+      epoch: undefined,
+      stateName: undefined,
+      localFrame: 0,
+      skillLevelOverride: undefined,
+      dynamicFlatOverride: undefined,
+      dynamicScaleOverride: undefined,
+      attrsOverride: undefined,
+      sourceKind: 'direct',
+      attackedCount: 0,
+      skillAttackCount: 0,
+      manualCrit: undefined,
+      parentCommandId: undefined,
+      parentCastId: undefined,
+      parentSkillId: undefined,
+      parentSource: undefined,
+      parentEventSeq: undefined,
+      summonId: undefined,
+    };
+  };
+  let simpleEvDepth = 0;
+  const simpleEvPool: {
+    kind: 'ActiveSkill' | 'CloseSkill' | 'AcquireBuff' | 'BuffExpire' | 'AbnormalEnterFinalState';
+    sourceId: string | undefined;
+    targetId: string | undefined;
+    skillId: string | undefined;
+    skillType: string | undefined;
+    buffId: number | undefined;
+    element: string | undefined;
+    damageId: number | undefined;
+  }[] = [];
+  for (let d = 0; d < 8; d++) {
+    simpleEvPool[d] = {
+      kind: 'ActiveSkill',
+      sourceId: undefined,
+      targetId: undefined,
+      skillId: undefined,
+      skillType: undefined,
+      buffId: undefined,
+      element: undefined,
+      damageId: undefined,
+    };
+  }
+  const dispatchSimpleAffixEv = (
+    kind: 'ActiveSkill' | 'CloseSkill' | 'AcquireBuff' | 'BuffExpire' | 'AbnormalEnterFinalState',
+    sourceId?: string,
+    targetId?: string,
+    skillId?: string,
+    skillType?: string,
+    buffId?: number,
+    element?: string,
+    damageId?: number,
+  ): void => {
+    const d = simpleEvDepth++;
+    const ev = simpleEvPool[d] ?? {
+      kind,
+      sourceId,
+      targetId,
+      skillId,
+      skillType,
+      buffId,
+      element,
+      damageId,
+    };
+    ev.kind = kind;
+    ev.sourceId = sourceId;
+    ev.targetId = targetId;
+    ev.skillId = skillId;
+    ev.skillType = skillType;
+    ev.buffId = buffId;
+    ev.element = element;
+    ev.damageId = damageId;
+    try {
+      affixVm.dispatchEvent(ev, affixHost);
+    } finally {
+      simpleEvDepth -= 1;
+    }
+  };
   let hitOverrideDepth = 0;
   const hitOverridePool: ActiveHitSnapshotOverride[] = [];
   const acquireHitOverride = (): ActiveHitSnapshotOverride => {
@@ -4179,8 +4870,8 @@ export function runSimulation(
   let skippedCommands = 0;
   let unreachedCommands = 0;
   let acceptedSwitches = 0;
+  let coaxialSwitchCount = 0;
   let rejectedSwitches = 0;
-  let lastActivityWorldSec = 0;
   let totalHits = 0;
   let critHits = 0;
   let nonCritHits = 0;
@@ -4459,7 +5150,8 @@ export function runSimulation(
       }
       if (recordEvent()) {
         pushEvent(curFrame, curSubStep, simClock.worldSec, null, SIM_EVENT_KIND.BuffAcquired, inst.targetId, {
-          buffChange: { instanceId: inst.instanceId, buffId: inst.buffId, stacks: inst.stacks },
+          buffChange: { instanceId: inst.instanceId, buffId: inst.buffId, stacks: inst.stacks,
+            sourceId: inst.sourceId, durationSec: inst.isInfinite ? undefined : inst.fullDurationSec },
           detail: `buff=${inst.buffId} stacks=${inst.stacks} src=${inst.sourceId} refreshed=${refreshed}`,
         });
       }
@@ -4475,15 +5167,9 @@ export function runSimulation(
       if (inst.def.shieldId > 0 && (inst._removed || remainingStacks === 0)) {
         detachBuffShieldSource(inst, 'BUFF_EXPIRED');
       }
-      affixVm.dispatchEvent(
-        {
-          kind: 'BuffExpire',
-          sourceId: inst.sourceId,
-          targetId: inst.targetId,
-          buffId: inst.buffId,
-        },
-        makeAffixHost(),
-      );
+      if (affixVm.hasListeners('BuffExpire')) {
+        dispatchSimpleAffixEv('BuffExpire', inst.sourceId, inst.targetId, undefined, undefined, inst.buffId);
+      }
     },
     onBuffRemoved(inst, removedStacks, reason) {
       syncActorMaxHpChange(inst.targetId);
@@ -4729,7 +5415,7 @@ export function runSimulation(
             totalDamageRaw += breakdown.finalDamageRaw;
             totalPopupDamage += breakdown.popupDamage;
             addActorPopupDmg(srcActor.characterId, breakdown.popupDamage);
-            if (simClockF64[1]! > lastActivityWorldSec) lastActivityWorldSec = simClockF64[1]!;
+            if (simClockF64[1]! > simClockF64[5]!) simClockF64[5] = simClockF64[1]!;
             totalActualHpLoss += breakdown.actualHpLoss;
             totalShieldAbsorbed += breakdown.shieldAbsorbed;
             targetEnemy.damageTakenRaw += breakdown.finalDamageRaw;
@@ -4777,19 +5463,17 @@ export function runSimulation(
   };
 
   const settleResonanceStrike = (strike: ScheduledResonanceStrike): void => {
-    const destTargetIds: string[] =
-      strike.targetMode === 'all_targets'
-        ? enemyTargetIds
-        : strike.targetMode === 'other_targets'
-          ? enemyTargetIds.filter((id) => id !== strike.primaryTargetId)
-          : [strike.primaryTargetId];
-    if (destTargetIds.length === 0) return;
+    const isPrimaryOnly = strike.targetMode === 'primary';
+    const isOtherOnly = strike.targetMode === 'other_targets';
+    const nDest = isPrimaryOnly ? 1 : enemyTargetIds.length;
+    if (nDest === 0) return;
 
     const sourceKind: DamageLedgerEntry['source'] =
       strike.route === DAMAGE_ROUTE.ResonanceDot ? 'resonance_dot' : 'resonance_instant';
 
-    for (let ti = 0; ti < destTargetIds.length; ti++) {
-      const tid = destTargetIds[ti]!;
+    for (let ti = 0; ti < nDest; ti++) {
+      const tid = isPrimaryOnly ? strike.primaryTargetId : enemyTargetIds[ti]!;
+      if (isOtherOnly && tid === strike.primaryTargetId) continue;
       const tgt = targets.get(tid);
       if (!tgt || !isTargetAlive(tgt)) continue;
       const elemKeys = getElemAttrKeys(strike.element);
@@ -4846,7 +5530,7 @@ export function runSimulation(
       totalDamageRaw += resRaw;
       totalPopupDamage += resPopup;
       addActorPopupDmg(strike.ownerId, resPopup);
-      if (simClockF64[1]! > lastActivityWorldSec) lastActivityWorldSec = simClockF64[1]!;
+      if (simClockF64[1]! > simClockF64[5]!) simClockF64[5] = simClockF64[1]!;
       totalActualHpLoss += breakdown.actualHpLoss;
       totalShieldAbsorbed += breakdown.shieldAbsorbed;
       tgt.damageTakenRaw += resRaw;
@@ -4915,6 +5599,7 @@ export function runSimulation(
     readonly skillId: string;
     readonly commandId: string;
     readonly castId?: number;
+    readonly omitEventCastId?: boolean;
     readonly epoch?: number;
     readonly stateName?: string;
     readonly localFrame: number;
@@ -4926,20 +5611,43 @@ export function runSimulation(
     readonly attackedCount: number;
     readonly skillAttackCount: number;
     readonly manualCrit?: string;
-  }): { readonly skillLv: number; readonly settled: boolean; readonly lastHitOverride?: ActiveHitSnapshotOverride } => {
+    readonly parentCommandId?: string;
+    readonly parentCastId?: number;
+    readonly parentSkillId?: string;
+    readonly parentSource?: string;
+    readonly parentEventSeq?: number;
+    readonly summonId?: string;
+  }): {
+    readonly skillLv: number;
+    readonly settled: boolean;
+    readonly lastHitOverride?: ActiveHitSnapshotOverride;
+    readonly ledgerEntry?: MutableDamageLedgerEntry;
+  } => {
+    const curDepth = settleDepth++;
+    const resObj = settleResultPool[curDepth] ?? {
+      skillLv: 1,
+      settled: false,
+      lastHitOverride: undefined,
+      ledgerEntry: undefined,
+    };
+    resObj.skillLv = 1;
+    resObj.settled = false;
+    resObj.lastHitOverride = undefined;
+    resObj.ledgerEntry = undefined;
+    try {
     const { actor, targetId, attackId, skillId, commandId } = params;
     const atkDef = getAttackDef(attackId, pack.core.attacks[attackId] ? undefined :
       `${params.sourceKind}.${params.commandId}.${params.skillId}.${attackId}`);
-    if (!atkDef) return { skillLv: 1, settled: false };
+    if (!atkDef) return resObj;
 
     const targetEnemy = targets.get(targetId);
     const targetPlayer = !targetEnemy ? actors.get(targetId) : undefined;
     if (!targetEnemy && !targetPlayer) {
-      return { skillLv: 1, settled: false };
+      return resObj;
     }
     // B04: Finite-HP dead targets stop receiving subsequent attacks
     if (targetEnemy && !isTargetAlive(targetEnemy)) {
-      return { skillLv: 1, settled: false };
+      return resObj;
     }
 
     // Handle player-targeted attacks/heals (e.g. Reactor self-bleed 5387 / self-heal 5373)
@@ -5014,7 +5722,8 @@ export function runSimulation(
           makeAffixHost(),
         );
       }
-      return { skillLv: skillLvSelf, settled: false };
+      resObj.skillLv = skillLvSelf;
+      return resObj;
     }
 
     const atkAttrs = params.attrsOverride ?? actor.attrs;
@@ -5036,45 +5745,47 @@ export function runSimulation(
     const hitOverride: ActiveHitSnapshotOverride | undefined = needHitOverride
       ? acquireHitOverride()
       : undefined;
+    const preEv =
+      hasPreDeal || hasPreRecv || hasPreCrit
+        ? (preEvPool[curDepth] ?? {
+            kind: 'Immediate_DealDamage' as const,
+            sourceId: '',
+            targetId: '',
+            skillId: '',
+            skillType: '',
+            damageId: 0,
+            damageCalType: '',
+            damageSubType: '',
+            element: '',
+            attackedCount: 0,
+            skillAttackCount: 0,
+            isCritical: undefined as boolean | undefined,
+            hitOverride: undefined as ActiveHitSnapshotOverride | undefined,
+          })
+        : null;
+    if (preEv !== null) {
+      preEv.sourceId = actor.characterId;
+      preEv.targetId = tgt.targetId;
+      preEv.skillId = skillId;
+      preEv.skillType = atkDef.skillType;
+      preEv.damageId = attackId;
+      preEv.damageCalType = atkDef.route;
+      preEv.damageSubType = atkDef.subType;
+      preEv.element = atkDef.element;
+      preEv.attackedCount = params.attackedCount;
+      preEv.skillAttackCount = params.skillAttackCount;
+      preEv.isCritical = undefined;
+      preEv.hitOverride = hitOverride;
+    }
     try {
     const host = makeAffixHost();
     if (hasPreDeal) {
-      affixVm.dispatchEvent(
-        {
-          kind: 'Immediate_DealDamage',
-          sourceId: actor.characterId,
-          targetId: tgt.targetId,
-          skillId,
-          skillType: atkDef.skillType,
-          damageId: attackId,
-          damageCalType: atkDef.route,
-          damageSubType: atkDef.subType,
-          element: atkDef.element,
-          attackedCount: params.attackedCount,
-          skillAttackCount: params.skillAttackCount,
-          hitOverride,
-        },
-        host,
-      );
+      preEv!.kind = 'Immediate_DealDamage';
+      affixVm.dispatchEvent(preEv!, host);
     }
     if (hasPreRecv) {
-      affixVm.dispatchEvent(
-        {
-          kind: 'Immediate_ReceiveDamage',
-          sourceId: actor.characterId,
-          targetId: tgt.targetId,
-          skillId,
-          skillType: atkDef.skillType,
-          damageId: attackId,
-          damageCalType: atkDef.route,
-          damageSubType: atkDef.subType,
-          element: atkDef.element,
-          attackedCount: params.attackedCount,
-          skillAttackCount: params.skillAttackCount,
-          hitOverride,
-        },
-        host,
-      );
+      preEv!.kind = 'Immediate_ReceiveDamage';
+      affixVm.dispatchEvent(preEv!, host);
     }
 
     if (hasCustPre) {
@@ -5124,24 +5835,9 @@ export function runSimulation(
         resolvedCritPolicy = critWillTrigger ? CRIT_POLICY.ForcedCrit : CRIT_POLICY.ForcedNonCrit;
       }
       if (critWillTrigger) {
-        affixVm.dispatchEvent(
-          {
-            kind: 'Immediate_CritHit',
-            sourceId: actor.characterId,
-            targetId: tgt.targetId,
-            skillId,
-            skillType: atkDef.skillType,
-            damageId: attackId,
-            damageCalType: atkDef.route,
-            damageSubType: atkDef.subType,
-            element: atkDef.element,
-            attackedCount: params.attackedCount,
-            skillAttackCount: params.skillAttackCount,
-            isCritical: true,
-            hitOverride,
-          },
-          host,
-        );
+        preEv!.kind = 'Immediate_CritHit';
+        preEv!.isCritical = true;
+        affixVm.dispatchEvent(preEv!, host);
       }
     }
 
@@ -5291,6 +5987,8 @@ export function runSimulation(
     reusableDmgInput.targetBreakDefLoss = tgt.breakDefLoss;
     reusableDmgInput.targetSurvival = tgt.survival;
     const hpBeforeAttack = tgt.survival.currentHp;
+    const shieldBeforeAttack = collectTrace ? sumSurvivalShields(tgt.survival) : 0;
+    const poiseBeforeAttack = collectTrace ? Math.round(tgt.poise.stunValue * 100) / 100 : 0;
     const breakdown = collectTrace
       ? settleDamage(reusableDmgInput)
       : settleDamageInto(reusableDmgInput, reusableBreakdown);
@@ -5299,8 +5997,10 @@ export function runSimulation(
       totalEffectiveHeal += breakdown.effectiveHeal;
       totalOverheal += breakdown.overheal;
       if (recordEvent()) {
+        const hitIdxKey = params.parentCommandId ?? commandId;
+        const hitIdx = nextCommandHitIndex(hitIdxKey);
         pushEvent(curFrame, curSubStep, simClockF64[1]!, params.localFrame, SIM_EVENT_KIND.DamageSettled, actor.characterId, {
-          castId: params.castId,
+          castId: params.omitEventCastId ? undefined : params.castId,
           epoch: params.epoch,
           commandId,
           skillId,
@@ -5308,7 +6008,7 @@ export function runSimulation(
           attackId,
           detail: `heal tgt=${tgt.targetId} effHeal=${breakdown.effectiveHeal.toFixed(4)} overheal=${breakdown.overheal.toFixed(4)}`,
         });
-        damageLedger.push({
+        const healEntry: MutableDamageLedgerEntry = {
           eventSeq: seq,
           frame: curFrame,
           worldMs: roundMs(simClockF64[1]!),
@@ -5316,15 +6016,27 @@ export function runSimulation(
           actorId: actor.characterId,
           targetId: tgt.targetId,
           commandId,
+          ...(params.castId !== undefined ? { castId: params.castId } : {}),
+          hitIndex: hitIdx,
           skillId,
           attackId,
           skillLevel: skillLv,
           sourceAttr: atkDef.sourceAttr,
           source: params.sourceKind,
+          ...(params.parentCommandId !== undefined ? { parentCommandId: params.parentCommandId } : {}),
+          ...(params.parentCastId !== undefined ? { parentCastId: params.parentCastId } : {}),
+          ...(params.parentSkillId !== undefined ? { parentSkillId: params.parentSkillId } : {}),
+          ...(params.parentSource !== undefined ? { parentSource: params.parentSource } : {}),
+          ...(params.parentEventSeq !== undefined ? { parentEventSeq: params.parentEventSeq } : {}),
+          ...(params.summonId !== undefined ? { summonId: params.summonId } : {}),
           breakdown,
-        });
+        };
+        damageLedger.push(healEntry);
+        resObj.ledgerEntry = healEntry;
       }
-      return { skillLv, settled: false, lastHitOverride: hitOverride };
+      resObj.skillLv = skillLv;
+      resObj.lastHitOverride = hitOverride;
+      return resObj;
     }
 
     totalHits += 1;
@@ -5339,7 +6051,7 @@ export function runSimulation(
     totalDamageRaw += finalDmgRaw;
     totalPopupDamage += popupDmg;
     addActorPopupDmg(actor.characterId, popupDmg);
-    if (simClockF64[1]! > lastActivityWorldSec) lastActivityWorldSec = simClockF64[1]!;
+    if (simClockF64[1]! > simClockF64[5]!) simClockF64[5] = simClockF64[1]!;
     totalActualHpLoss += breakdown.actualHpLoss;
     totalShieldAbsorbed += breakdown.shieldAbsorbed;
     tgt.damageTakenRaw += finalDmgRaw;
@@ -5347,10 +6059,11 @@ export function runSimulation(
     tgt.hitsTaken += 1;
 
     // Record qualified hit for 3-metric buff coverage BEFORE post-hit removals (e.g. 30006)
+    let pushedTraceHit = false;
     if (recordEvent()) {
       buffs.recordQualifiedHit(actor.characterId, tgt.targetId, finalDmgRaw);
       pushEvent(curFrame, curSubStep, simClockF64[1]!, params.localFrame, SIM_EVENT_KIND.DamageSettled, actor.characterId, {
-        castId: params.castId,
+        castId: params.omitEventCastId ? undefined : params.castId,
         epoch: params.epoch,
         commandId,
         skillId,
@@ -5358,7 +6071,38 @@ export function runSimulation(
         attackId,
         detail: `tgt=${tgt.targetId} popup=${popupDmg} raw=${finalDmgRaw.toFixed(4)} crit=${critTrig} shield=${breakdown.shieldAbsorbed.toFixed(2)}`,
       });
-      const ledgerEntry: DamageLedgerEntry & { stunApplied?: number; resonanceGain?: number } = {
+      const hitIdxKey = params.parentCommandId ?? commandId;
+      const hitIdx = nextCommandHitIndex(hitIdxKey);
+      const corePanel = getCachedCorePanel(atkAttrs);
+      const ovFlat = hitOverride?.attackerFlatDelta;
+      const hitSnapshot: HitMomentSnapshot = {
+        panel: {
+          atk: Math.round((corePanel.atk + (ovFlat?.['ATK'] ?? 0)) * 10000) / 10000,
+          maxHp: Math.round((corePanel.maxHp + (ovFlat?.['MAXHP'] ?? 0)) * 100) / 100,
+          def: Math.round((corePanel.def + (ovFlat?.['DEF'] ?? 0)) * 100) / 100,
+          critChanceBp: reusableDmgInput.critChanceBp,
+          critDamageBp: reusableDmgInput.critDamageBp,
+          dmgAddRatio: Math.round(dmgAdd * 10000) / 10000,
+          deepenAddRatio: Math.round(deepenAdd * 10000) / 10000,
+          finalDmgAddRatio: Math.round(finalDmgAdd * 10000) / 10000,
+          ignoreDefRatio: Math.round(ignoreDefRatio * 10000) / 10000,
+          elemPenRatio: Math.round(elemPen * 10000) / 10000,
+          targetDef: Math.round(reusableDmgInput.targetDef * 100) / 100,
+          targetElemRes: Math.round(targetElemRes * 10000) / 10000,
+          targetStunned: tgt.stunned,
+        },
+        attackerBuffs: snapshotEntityBuffs(actor.characterId, 'attacker'),
+        targetBuffs: snapshotEntityBuffs(tgt.targetId, 'target'),
+        targetHpBefore: Math.round(hpBeforeAttack * 100) / 100,
+        targetHpAfter: Math.round(tgt.survival.currentHp * 100) / 100,
+        targetMaxHp: Math.round(tgt.survival.maxHp * 100) / 100,
+        targetShieldBefore: shieldBeforeAttack,
+        targetShieldAfter: sumSurvivalShields(tgt.survival),
+        targetPoiseBefore: poiseBeforeAttack,
+        targetPoiseAfter: poiseBeforeAttack,
+        targetMaxPoise: Math.round(tgt.poise.maxStun * 100) / 100,
+      };
+      const ledgerEntry: MutableDamageLedgerEntry = {
         eventSeq: seq,
         frame: curFrame,
         worldMs: roundMs(simClockF64[1]!),
@@ -5366,18 +6110,46 @@ export function runSimulation(
         actorId: actor.characterId,
         targetId: tgt.targetId,
         commandId,
+        ...(params.castId !== undefined ? { castId: params.castId } : {}),
+        hitIndex: hitIdx,
         skillId,
         attackId,
         skillLevel: skillLv,
         sourceAttr: atkDef.sourceAttr,
         source: params.sourceKind,
+        ...(params.parentCommandId !== undefined ? { parentCommandId: params.parentCommandId } : {}),
+        ...(params.parentCastId !== undefined ? { parentCastId: params.parentCastId } : {}),
+        ...(params.parentSkillId !== undefined ? { parentSkillId: params.parentSkillId } : {}),
+        ...(params.parentSource !== undefined ? { parentSource: params.parentSource } : {}),
+        ...(params.parentEventSeq !== undefined ? { parentEventSeq: params.parentEventSeq } : {}),
+        ...(params.summonId !== undefined ? { summonId: params.summonId } : {}),
         breakdown,
+        hitSnapshot,
       };
       damageLedger.push(ledgerEntry);
       lastDamageLedgerEntry = ledgerEntry;
+      resObj.ledgerEntry = ledgerEntry;
+      if (traceHitStack !== null) {
+        traceHitStack.push({
+          commandId,
+          castId: params.castId,
+          skillId: skillId || params.parentSkillId || '',
+          source: params.sourceKind,
+          attackId,
+          eventSeq: seq,
+          hitIndex: hitIdx,
+          parentCommandId: params.parentCommandId ?? commandId,
+          parentCastId: params.parentCastId ?? params.castId,
+          parentSkillId: params.parentSkillId ?? (skillId || undefined),
+          parentSource: params.parentSource ?? params.sourceKind,
+          summonId: params.summonId,
+        });
+        pushedTraceHit = true;
+      }
     }
 
     // 2. Post-damage 10xxx event dispatches (listener-guarded to avoid per-hit object spreads)
+    try {
     const wantHitTarget =
       (params.sourceKind === 'direct' || params.sourceKind === 'summon') &&
       affixVm.hasListeners('HitTarget');
@@ -5459,10 +6231,19 @@ export function runSimulation(
     if (overloadStrike) {
       settleResonanceStrike(overloadStrike);
     }
+    } finally {
+      if (pushedTraceHit && traceHitStack !== null) traceHitStack.pop();
+    }
 
-    return { skillLv, settled: true, lastHitOverride: hitOverride };
+    resObj.skillLv = skillLv;
+    resObj.settled = true;
+    resObj.lastHitOverride = hitOverride;
+    return resObj;
     } finally {
       if (needHitOverride) releaseHitOverride();
+    }
+    } finally {
+      settleDepth -= 1;
     }
   };
 
@@ -5555,27 +6336,43 @@ export function runSimulation(
             },
           );
         }
-        const settled = settleAttackEvent({
-          actor: causer,
-          targetId,
-          attackId,
-          // 30035 ApplyAttack spawns an affix-origin attack (SkillID = 0, not the active cast's skillId),
-          // matching C++ and preventing self-retrigger recursion on SkillID-filtered 10001 triggers like 51001302.
-          skillId: '',
-          commandId: causer.activeCast?.commandId ?? 'affix_30035',
-          castId: causer.activeCast?.castId,
-          epoch: causer.activeCast?.epoch,
-          stateName: causer.activeCast?.stateDef.state,
-          localFrame: bonusLocalFrame,
-          skillLevelOverride: skillLevel,
-          dynamicFlatOverride: dynFlat,
-          dynamicScaleOverride: dynScale,
-          sourceKind: 'bonus_30035',
-          attackedCount: 0,
-          skillAttackCount: 0,
-        });
+        const parentHit =
+          collectTrace && traceHitStack && traceHitStack.length > 0
+            ? traceHitStack[traceHitStack.length - 1]
+            : undefined;
+        const sp = acquireSettleParams();
+        sp.actor = causer;
+        sp.targetId = targetId;
+        sp.attackId = attackId;
+        // 30035 ApplyAttack spawns an affix-origin attack (SkillID = 0, not the active cast's skillId),
+        // matching C++ and preventing self-retrigger recursion on SkillID-filtered 10001 triggers like 51001302.
+        sp.skillId = '';
+        sp.commandId = parentHit?.commandId ?? causer.activeCast?.commandId ?? 'affix_30035';
+        sp.castId = parentHit?.castId ?? causer.activeCast?.castId;
+        sp.epoch = causer.activeCast?.epoch;
+        sp.stateName = causer.activeCast?.stateDef.state;
+        sp.localFrame = bonusLocalFrame;
+        sp.skillLevelOverride = skillLevel;
+        sp.dynamicFlatOverride = dynFlat;
+        sp.dynamicScaleOverride = dynScale;
+        sp.sourceKind = 'bonus_30035';
+        sp.attackedCount = 0;
+        sp.skillAttackCount = 0;
+        if (collectTrace) {
+          sp.parentCommandId = parentHit?.parentCommandId ?? causer.activeCast?.commandId;
+          sp.parentCastId = parentHit?.parentCastId ?? causer.activeCast?.castId;
+          sp.parentSkillId = parentHit?.parentSkillId ?? causer.activeCast?.skillId;
+          sp.parentSource = parentHit ? `bonus_30035:${parentHit.parentSource ?? parentHit.source}` : 'bonus_30035';
+          sp.parentEventSeq = parentHit?.eventSeq;
+          sp.summonId = parentHit?.summonId;
+        }
+        const settled = settleAttackEvent(sp);
+        const settledOk = settled.settled;
+        const settledSkillLv = settled.skillLv;
+        const settledOverride = settled.lastHitOverride;
+        const settledLedger = settled.ledgerEntry;
         const atkDef = getAttackDef(attackId);
-        if (atkDef && settled.settled && enemyTgt && atkDef.route !== 'Heal') {
+        if (atkDef && settledOk && enemyTgt && atkDef.route !== 'Heal') {
           grantHitResources(
             causer,
             enemyTgt,
@@ -5586,22 +6383,24 @@ export function runSimulation(
             'bonus_30035_hit',
             curFrame,
             simClockF64[1]!,
-            causer.activeCast?.skillId ?? '',
+            parentHit?.parentSkillId ?? causer.activeCast?.skillId ?? '',
             attackId,
+            settledLedger,
           );
           if (isTargetAlive(enemyTgt)) {
             applyTargetHitSideEffects(
               causer,
               enemyTgt,
               atkDef,
-              settled.skillLv,
+              settledSkillLv,
               attackId,
               curFrame,
               curSubStep,
               simClockF64[1]!,
               causer.activeCast ? bonusLocalFrame : null,
-              settled.lastHitOverride,
-              causer.activeCast?.skillId ?? 'affix_30035',
+              settledOverride,
+              parentHit?.parentSkillId ?? causer.activeCast?.skillId ?? 'affix_30035',
+              settledLedger,
             );
           }
         }
@@ -5707,16 +6506,23 @@ export function runSimulation(
     reduceSkillCooldown: (aid, skillOrType, amountSec) => {
       const a = actors.get(aid);
       if (!a || amountSec <= 0) return;
-      if (a.cooldowns.isOnCooldown(skillOrType)) a.cooldowns.reduce(skillOrType, amountSec);
-      else for (const action of a.shard.actions) {
-        if (action.primarySkillType === skillOrType || action.skillTypes?.includes(skillOrType))
-          for (const id of action.skillIds) a.cooldowns.reduce(id, amountSec);
-      }
+      a.cooldowns.reduceSelected(skillOrType, amountSec, a.shard.actions);
+    },
+    modifyScsAttackCooldown: (aid, isMultiply, onceOnly, value) => {
+      const a = actors.get(aid);
+      if (!a) return false;
+      return a.cooldowns.modifyScsAttackCooldown(isMultiply, onceOnly, value);
     },
     modifySkillCooldownConfig: (aid, skillTypeOrId, mode, delta) => {
       const a = actors.get(aid);
       if (!a) return;
       a.cooldowns.addCooldownModifier(skillTypeOrId, mode, delta);
+      a.cooldowns.applyMaxCooldownClamp(skillTypeOrId, a.shard.actions);
+    },
+    removeSkillCooldownConfig: (aid, skillTypeOrId, mode, delta) => {
+      const a = actors.get(aid);
+      if (!a) return;
+      a.cooldowns.removeCooldownModifier(skillTypeOrId, mode, delta);
     },
     applyAbnormalControl: (sourceId, targetId, controlType, durationSec) => {
       const t = targets.get(targetId);
@@ -5749,6 +6555,12 @@ export function runSimulation(
         customizer.onDepotOperation(depotId, op, isSet ? delta : Math.abs(delta), opType !== 4);
       }
     },
+    onTaskLayerChanged: (aid) => {
+      const ac = actors.get(aid)?.activeCast;
+      if (ac !== null && ac !== undefined) {
+        ac.timeF64[1] = -1;
+      }
+    },
     onAffixEvent: recordEvent,
     onAffixTrace: collectTrace
       ? (tr) => {
@@ -5773,12 +6585,17 @@ export function runSimulation(
     }
     const custVal = actor.customizer?.onDepotOperation?.(depotId, op, value, isEnergy);
     if (custVal !== undefined) {
-      affixVm.notifyExternalDepotChange(
+      if (actor.customizer?.isTaskLayerEnabled !== undefined && actor.activeCast !== null) {
+        actor.activeCast.timeF64[1] = -1;
+      }
+      depotValScratch[0] = custVal;
+      affixVm.notifyExternalDepotChangeFromF64(
         actor.characterId,
         depotId,
         isEnergy,
-        custVal,
-        makeAffixHost(),
+        depotValScratch,
+        0,
+        affixHost,
       );
       return custVal;
     }
@@ -5789,12 +6606,14 @@ export function runSimulation(
     else if (op === 'Regain' || op === 'RegainContinuous') nextVal = oldVal + value;
     else if (op === 'Set') nextVal = Math.max(0, value);
     else if (op === 'Reset') nextVal = 0;
-    affixVm.notifyExternalDepotChange(
+    depotValScratch[0] = nextVal;
+    affixVm.notifyExternalDepotChangeFromF64(
       actor.characterId,
       depotId,
       isEnergy,
-      nextVal,
-      makeAffixHost(),
+      depotValScratch,
+      0,
+      affixHost,
     );
     return nextVal;
   };
@@ -5909,10 +6728,7 @@ export function runSimulation(
     reusableApplyBuffReq.callbacks = buffCallbacks;
     const applied = buffs.applyBuff(reusableApplyBuffReq);
     if (applied && affixVm.hasListeners('AcquireBuff')) {
-      affixVm.dispatchEvent(
-        { kind: 'AcquireBuff', sourceId: sourceActor.characterId, targetId, buffId },
-        makeAffixHost(),
-      );
+      dispatchSimpleAffixEv('AcquireBuff', sourceActor.characterId, targetId, undefined, undefined, buffId);
     }
     return Boolean(applied);
   };
@@ -5938,19 +6754,36 @@ export function runSimulation(
         detail: label,
       });
     }
-    const settled = settleAttackEvent({
-      actor,
-      targetId: tid,
-      attackId,
-      skillId: actor.activeCast?.skillId ?? '',
-      commandId: `customizer:${actor.characterId}:${label}`,
-      localFrame: 0,
-      sourceKind: 'customizer',
-      attackedCount: 0,
-      skillAttackCount: 0,
-    });
+    const parentHit =
+      collectTrace && traceHitStack && traceHitStack.length > 0
+        ? traceHitStack[traceHitStack.length - 1]
+        : undefined;
+    const sp = acquireSettleParams();
+    sp.actor = actor;
+    sp.targetId = tid;
+    sp.attackId = attackId;
+    sp.skillId = actor.activeCast?.skillId ?? '';
+    sp.commandId = `customizer:${actor.characterId}:${label}`;
+    sp.castId = actor.activeCast?.castId ?? parentHit?.castId;
+    sp.omitEventCastId = true;
+    sp.localFrame = 0;
+    sp.sourceKind = 'customizer';
+    sp.attackedCount = 0;
+    sp.skillAttackCount = 0;
+    if (collectTrace) {
+      sp.parentCommandId = actor.activeCast?.commandId ?? parentHit?.parentCommandId;
+      sp.parentCastId = actor.activeCast?.castId ?? parentHit?.parentCastId;
+      sp.parentSkillId = actor.activeCast?.skillId ?? parentHit?.parentSkillId;
+      sp.parentSource = `customizer:${label}`;
+      sp.parentEventSeq = parentHit?.eventSeq;
+    }
+    const settled = settleAttackEvent(sp);
+    const settledOk = settled.settled;
+    const settledSkillLv = settled.skillLv;
+    const settledOverride = settled.lastHitOverride;
+    const settledLedger = settled.ledgerEntry;
     const atkDef = getAttackDef(attackId);
-    if (atkDef && settled.settled && enemyTgt) {
+    if (atkDef && settledOk && enemyTgt) {
       grantHitResources(
         actor,
         enemyTgt,
@@ -5963,20 +6796,22 @@ export function runSimulation(
         worldSec,
         actor.activeCast?.skillId ?? '',
         attackId,
+        settledLedger,
       );
       if (isTargetAlive(enemyTgt)) {
         applyTargetHitSideEffects(
           actor,
           enemyTgt,
           atkDef,
-          settled.skillLv,
+          settledSkillLv,
           attackId,
           frame,
           subStep,
           worldSec,
           null,
-          settled.lastHitOverride,
+          settledOverride,
           actor.activeCast?.skillId ?? label,
+          settledLedger,
         );
       }
       const hitElem = atkDef.element ?? 'None';
@@ -6172,11 +7007,12 @@ export function runSimulation(
         curFrame = ctx.frameCounter;
         curSubStep = ctx._subStep;
         simClockF64[1] = ctxF64[0]!;
-        affixVm.notifyExternalDepotChange(
+        affixVm.notifyExternalDepotChangeFromF64(
           actor.characterId,
           depotId,
           isEnergy,
-          buf[index]!,
+          buf,
+          index,
           affixHost,
         );
       },
@@ -6304,7 +7140,7 @@ export function runSimulation(
           ctx.frameCounter,
           ctx._subStep,
           ctx.worldSec,
-          ctx.subStepDt,
+          ctx._useSubStepEmitAttack ? simClockF64[3]! : ctx.subStepDt,
         ),
       detonateSummons: (summonId, minAgeSec = 0) =>
         summonPool.detonateMatching(
@@ -6316,13 +7152,14 @@ export function runSimulation(
             handleSummonDespawnFn(ent, reason, ctx.frameCounter, ctx._subStep, ctx.worldSec),
         ),
       getTeamStamina: () => {
-        reusableStaminaView.current = teamResources['TeamStamina'] ?? 0;
+        reusableStaminaView.current = simClockF64[6]!;
         reusableStaminaView.max = maxTeamStamina;
         return reusableStaminaView;
       },
       modifyTeamStamina: (delta) => {
-        const before = teamResources['TeamStamina'] ?? 0;
+        const before = simClockF64[6]!;
         const after = Math.max(0, Math.min(maxTeamStamina, before + delta));
+        simClockF64[6] = after;
         teamResources['TeamStamina'] = after;
         if (Math.abs(after - before) > 1e-9) {
           curFrame = ctx.frameCounter;
@@ -6435,6 +7272,7 @@ export function runSimulation(
     attackId?: number,
     hitOverride?: ActiveHitSnapshotOverride,
     reasonPrefix?: string,
+    targetLedgerEntry?: MutableDamageLedgerEntry,
   ): boolean => {
     if (!isTargetAlive(hitTarget)) return false;
 
@@ -6472,17 +7310,24 @@ export function runSimulation(
       defenderStaggerAmpBp,
       staggerNodesScratch,
     );
-    if (collectTrace && lastDamageLedgerEntry !== null) {
-      const stunDelta = hitTarget.poise.totalStunAddedValue - prevStunAdded;
-      if (
-        stunDelta > 0 &&
-        lastDamageLedgerEntry.actorId === actor.characterId &&
-        lastDamageLedgerEntry.targetId === hitTarget.targetId &&
-        lastDamageLedgerEntry.attackId === attackId &&
-        lastDamageLedgerEntry.frame === frame
-      ) {
-        lastDamageLedgerEntry.stunApplied =
-          Math.round(((lastDamageLedgerEntry.stunApplied ?? 0) + stunDelta) * 10_000) / 10_000;
+    if (collectTrace) {
+      const entryRef = targetLedgerEntry ?? lastDamageLedgerEntry;
+      if (entryRef !== null) {
+        const stunDelta = hitTarget.poise.totalStunAddedValue - prevStunAdded;
+        if (
+          entryRef.actorId === actor.characterId &&
+          entryRef.targetId === hitTarget.targetId &&
+          entryRef.attackId === attackId &&
+          entryRef.frame === frame
+        ) {
+          if (stunDelta > 0) {
+            entryRef.stunApplied =
+              Math.round(((entryRef.stunApplied ?? 0) + stunDelta) * 10_000) / 10_000;
+          }
+          if (entryRef.hitSnapshot) {
+            entryRef.hitSnapshot.targetPoiseAfter = Math.round(hitTarget.poise.stunValue * 100) / 100;
+          }
+        }
       }
     }
     hitTarget.stunned = hitTarget.poise.stunned;
@@ -6505,6 +7350,12 @@ export function runSimulation(
     }
 
     if (enteredWeak) {
+      for (let ai = 0; ai < actorList.length; ai++) {
+        const ac = actorList[ai]!.activeCast;
+        if (ac !== null && ac.stateMeta.hasExecutePreCheck) {
+          ac.timeF64[1] = -1;
+        }
+      }
       if (recordEvent()) {
         const prefix = reasonPrefix ? `${reasonPrefix} ` : '';
         pushEvent(frame, subStep, worldSec, localFrame, SIM_EVENT_KIND.EnemyWeakEnter, hitTarget.targetId, {
@@ -6540,6 +7391,7 @@ export function runSimulation(
     localFrame: number | null,
     hitOverride?: ActiveHitSnapshotOverride,
     skillIdForDiag?: string,
+    targetLedgerEntry?: MutableDamageLedgerEntry,
   ): void => {
     // B04: Do not apply poise/stun/break/resonance to a target killed on this hit or already dead
     if (!isTargetAlive(hitTarget)) return;
@@ -6566,6 +7418,8 @@ export function runSimulation(
       localFrame,
       attackId,
       hitOverride,
+      undefined,
+      targetLedgerEntry,
     );
 
     // B03 (§4.5): Dynamic Break Exploit progression — Normal attacks with purseRate > 0 advance
@@ -6682,61 +7536,79 @@ export function runSimulation(
         skillGainBonus,
       );
       if (gain > 0 && hitTarget.abnormalThreshold > 0) {
-        if (
-          collectTrace &&
-          lastDamageLedgerEntry !== null &&
-          lastDamageLedgerEntry.actorId === actor.characterId &&
-          lastDamageLedgerEntry.targetId === hitTarget.targetId &&
-          lastDamageLedgerEntry.attackId === attackId &&
-          lastDamageLedgerEntry.frame === frame
-        ) {
-          lastDamageLedgerEntry.resonanceGain =
-            Math.round(((lastDamageLedgerEntry.resonanceGain ?? 0) + gain) * 10_000) / 10_000;
+        if (collectTrace) {
+          const entryRef = targetLedgerEntry ?? lastDamageLedgerEntry;
+          if (
+            entryRef !== null &&
+            entryRef.actorId === actor.characterId &&
+            entryRef.targetId === hitTarget.targetId &&
+            entryRef.attackId === attackId &&
+            entryRef.frame === frame
+          ) {
+            entryRef.resonanceGain =
+              Math.round(((entryRef.resonanceGain ?? 0) + gain) * 10_000) / 10_000;
+          }
         }
         const el = atkDef.element;
-        const elemKeys = getElemAttrKeys(el);
-        const elemDmgAddBp =
-          actor.attrs.getRateBp('ATK_Damage_Add_Rate') +
-          (hitOverride?.attackerBpDelta['ATK_Damage_Add_Rate'] ?? 0) +
-          (elemKeys
-            ? actor.attrs.getRateBp(elemKeys.dmgAdd) + (hitOverride?.attackerBpDelta[elemKeys.dmgAdd] ?? 0)
-            : 0);
-        const deepenBp =
-          actor.attrs.getRateBp('ATK_Damage_Extra_Rate') +
-          (hitOverride?.attackerBpDelta['ATK_Damage_Extra_Rate'] ?? 0) +
-          (elemKeys
-            ? actor.attrs.getRateBp(elemKeys.deepen) + (hitOverride?.attackerBpDelta[elemKeys.deepen] ?? 0)
-            : 0);
-        const elemPenBp = elemKeys
-          ? actor.attrs.getRateBp(elemKeys.pen) + (hitOverride?.attackerBpDelta[elemKeys.pen] ?? 0)
-          : 0;
-        const resPenBp =
-          actor.attrs.getRateBp('ATK_ElementDamage_Spec') +
-          (hitOverride?.attackerBpDelta['ATK_ElementDamage_Spec'] ?? 0);
-        const finalAddBp =
-          actor.attrs.getRateBp('ATK_FinalDamage_Add_Rate') +
-          (hitOverride?.attackerBpDelta['ATK_FinalDamage_Add_Rate'] ?? 0);
-        const finalFlatAdd =
-          actor.attrs.getRateBp('ATK_FinalDamage_Add_Value') +
-          (hitOverride?.attackerBpDelta['ATK_FinalDamage_Add_Value'] ?? 0);
-        const snap: ResonanceContributionSnapshot = {
-          actorId: actor.characterId,
-          attackerLevel: actor.level,
-          atk:
-            actor.attrs.getCombatFloat('ATK') + (hitOverride?.attackerFlatDelta['ATK'] ?? 0),
-          dmgAddRatio: elemDmgAddBp / 10_000,
-          deepenAddRatio: deepenBp / 10_000,
-          elemPenRatio: elemPenBp / 10_000,
-          resPenRatio: resPenBp / 10_000,
-          finalDmgAddRatio: finalAddBp / 10_000,
-          finalFlatAdd,
-          resCritRateBp:
-            actor.attrs.getRateBp('ATK_Abn_CriticalChance') +
-            (hitOverride?.attackerBpDelta['ATK_Abn_CriticalChance'] ?? 0),
-          resCritAmpBp:
-            actor.attrs.getRateBp('ATK_Abn_CriticalDamage') +
-            (hitOverride?.attackerBpDelta['ATK_Abn_CriticalDamage'] ?? 0),
-        };
+        const attrsVer = actor.attrs.getMutationVersion();
+        let snap: ResonanceContributionSnapshot;
+        if (
+          hitOverride === undefined &&
+          actor.cachedResSnap !== null &&
+          actor.cachedResSnapVersion === attrsVer &&
+          actor.cachedResSnapElem === el
+        ) {
+          snap = actor.cachedResSnap;
+        } else {
+          const elemKeys = getElemAttrKeys(el);
+          const elemDmgAddBp =
+            actor.attrs.getRateBp('ATK_Damage_Add_Rate') +
+            (hitOverride?.attackerBpDelta['ATK_Damage_Add_Rate'] ?? 0) +
+            (elemKeys
+              ? actor.attrs.getRateBp(elemKeys.dmgAdd) + (hitOverride?.attackerBpDelta[elemKeys.dmgAdd] ?? 0)
+              : 0);
+          const deepenBp =
+            actor.attrs.getRateBp('ATK_Damage_Extra_Rate') +
+            (hitOverride?.attackerBpDelta['ATK_Damage_Extra_Rate'] ?? 0) +
+            (elemKeys
+              ? actor.attrs.getRateBp(elemKeys.deepen) + (hitOverride?.attackerBpDelta[elemKeys.deepen] ?? 0)
+              : 0);
+          const elemPenBp = elemKeys
+            ? actor.attrs.getRateBp(elemKeys.pen) + (hitOverride?.attackerBpDelta[elemKeys.pen] ?? 0)
+            : 0;
+          const resPenBp =
+            actor.attrs.getRateBp('ATK_ElementDamage_Spec') +
+            (hitOverride?.attackerBpDelta['ATK_ElementDamage_Spec'] ?? 0);
+          const finalAddBp =
+            actor.attrs.getRateBp('ATK_FinalDamage_Add_Rate') +
+            (hitOverride?.attackerBpDelta['ATK_FinalDamage_Add_Rate'] ?? 0);
+          const finalFlatAdd =
+            actor.attrs.getRateBp('ATK_FinalDamage_Add_Value') +
+            (hitOverride?.attackerBpDelta['ATK_FinalDamage_Add_Value'] ?? 0);
+          snap = {
+            actorId: actor.characterId,
+            attackerLevel: actor.level,
+            atk:
+              actor.attrs.getCombatFloat('ATK') + (hitOverride?.attackerFlatDelta['ATK'] ?? 0),
+            dmgAddRatio: elemDmgAddBp / 10_000,
+            deepenAddRatio: deepenBp / 10_000,
+            elemPenRatio: elemPenBp / 10_000,
+            resPenRatio: resPenBp / 10_000,
+            finalDmgAddRatio: finalAddBp / 10_000,
+            finalFlatAdd,
+            resCritRateBp:
+              actor.attrs.getRateBp('ATK_Abn_CriticalChance') +
+              (hitOverride?.attackerBpDelta['ATK_Abn_CriticalChance'] ?? 0),
+            resCritAmpBp:
+              actor.attrs.getRateBp('ATK_Abn_CriticalDamage') +
+              (hitOverride?.attackerBpDelta['ATK_Abn_CriticalDamage'] ?? 0),
+          };
+          if (hitOverride === undefined) {
+            actor.cachedResSnapVersion = attrsVer;
+            actor.cachedResSnapElem = el;
+            actor.cachedResSnap = snap;
+          }
+        }
         reusableInjectReq.targetId = hitTarget.targetId;
         reusableInjectReq.element = el;
         reusableInjectReq.gain = gain;
@@ -6754,16 +7626,18 @@ export function runSimulation(
               detail: `proc=#${p.procId} elem=${p.element} tgt=${p.targetId} owner=${p.ownerId} trigger=${p.triggerActorId} top=${p.topContributorId} atk=${p.blended.atk.toFixed(2)} devour=${p.devouredGauge} overflow=${p.overflowCarryoverAmount}`,
             });
           }
-          affixVm.dispatchEvent(
-            {
-              kind: 'AbnormalEnterFinalState',
-              sourceId: p.ownerId,
-              targetId: p.targetId,
-              element: p.element,
-              damageId: attackId,
-            },
-            makeAffixHost(),
-          );
+          if (affixVm.hasListeners('AbnormalEnterFinalState')) {
+            dispatchSimpleAffixEv(
+              'AbnormalEnterFinalState',
+              p.ownerId,
+              p.targetId,
+              undefined,
+              undefined,
+              undefined,
+              p.element,
+              attackId,
+            );
+          }
           for (let si = 0; si < item.immediateStrikes.length; si++) {
             settleResonanceStrike(item.immediateStrikes[si]!);
           }
@@ -6785,6 +7659,7 @@ export function runSimulation(
     sourceKind: 'direct' | 'customizer' = 'direct',
     targetBuffId?: number,
     causerBuffId?: number,
+    attackName?: string,
   ): void => {
     const resolvedTargets = resolveLivingHitTargets(
       cast.targetPolicy,
@@ -6840,24 +7715,37 @@ export function runSimulation(
         });
       }
 
-      const settled = settleAttackEvent({
-        actor,
-        targetId,
-        attackId,
-        skillId: cast.skillId,
-        commandId: cast.commandId,
-        castId: cast.castId,
-        epoch: cast.epoch,
-        stateName: cast.stateDef.state,
-        localFrame,
-        sourceKind,
-        attackedCount: prevAttacked + ti,
-        skillAttackCount: prevSkillAtk,
-        manualCrit: commandsById.get(cast.commandId)?.critHits?.[prevSkillAtk],
-      });
+      const sp = acquireSettleParams();
+      sp.actor = actor;
+      sp.targetId = targetId;
+      sp.attackId = attackId;
+      sp.skillId = cast.skillId;
+      sp.commandId = cast.commandId;
+      sp.castId = cast.castId;
+      sp.epoch = cast.epoch;
+      sp.stateName = cast.stateDef.state;
+      sp.localFrame = localFrame;
+      sp.sourceKind = sourceKind;
+      sp.attackedCount = prevAttacked + ti;
+      sp.skillAttackCount = prevSkillAtk;
+      sp.manualCrit = cast.command.critHits?.[prevSkillAtk];
+      const settled = settleAttackEvent(sp);
+      const settledOk = settled.settled;
+      const settledSkillLv = settled.skillLv;
+      const settledOverride = settled.lastHitOverride;
+      const settledLedger = settled.ledgerEntry;
 
       const hitTarget = targets.get(targetId);
-      if (atkDef && settled.settled && hitTarget) {
+      if (atkDef && settledOk && hitTarget) {
+        if (sourceKind === 'direct' && attackName) {
+          if (cast.outgoingFieldHitEpoch !== cast.epoch) {
+            cast.outgoingFieldHitEpoch = cast.epoch;
+            if (cast.outgoingFieldHitNames) cast.outgoingFieldHitNames.clear();
+            else cast.outgoingFieldHitNames = new Set();
+          }
+          cast.outgoingFieldHitNames!.add(attackName);
+          cast.timeF64[1] = -1;
+        }
         // B02: Unified same-sequence resource settlement (both bleed energy & permanent liquid share hitSeqKey)
         grantHitResources(
           actor,
@@ -6869,25 +7757,27 @@ export function runSimulation(
           worldSec,
           cast.skillId,
           attackId,
+          settledLedger,
         );
         if (isTargetAlive(hitTarget)) {
           applyTargetHitSideEffects(
             actor,
             hitTarget,
             atkDef,
-            settled.skillLv,
+            settledSkillLv,
             attackId,
             frame,
             subStep,
             worldSec,
             localFrame,
-            settled.lastHitOverride,
+            settledOverride,
             cast.skillId,
+            settledLedger,
           );
         }
       }
       if (targetBuffId && targetBuffId > 0) {
-        applyExternalBuff(actor, targetId, targetBuffId, 1, settled.skillLv);
+        applyExternalBuff(actor, targetId, targetBuffId, 1, settledSkillLv);
       }
       if (atkDef?.hitStopTarget && atkDef.hitStopTarget.durationSec > 0) {
         const curveKeys = atkDef.hitStopTarget.curve
@@ -6974,21 +7864,32 @@ export function runSimulation(
             : '';
         for (let ti = 0; ti < hitTargets.length; ti++) {
           const tid = hitTargets[ti]!;
-          const settled = settleAttackEvent({
-            actor: owner,
-            targetId: tid,
-            attackId: despawnAtkId,
-            skillId: ent.skillId,
-            commandId: ent.commandId,
-            castId: ent.castId,
-            localFrame: 0,
-            attrsOverride: ent.snapshotAttrs ?? undefined,
-            sourceKind: 'summon',
-            attackedCount: ti,
-            skillAttackCount: ent.hitsDone,
-          });
+          const sp = acquireSettleParams();
+          sp.actor = owner;
+          sp.targetId = tid;
+          sp.attackId = despawnAtkId;
+          sp.skillId = ent.skillId;
+          sp.commandId = ent.commandId;
+          sp.castId = ent.castId;
+          sp.localFrame = 0;
+          sp.attrsOverride = ent.snapshotAttrs ?? undefined;
+          sp.sourceKind = 'summon';
+          sp.attackedCount = ti;
+          sp.skillAttackCount = ent.hitsDone;
+          if (collectTrace) {
+            sp.parentCommandId = ent.commandId;
+            sp.parentCastId = ent.castId;
+            sp.parentSkillId = ent.skillId;
+            sp.parentSource = `summon:${ent.summonId}`;
+            sp.summonId = ent.summonId;
+          }
+          const settled = settleAttackEvent(sp);
+          const settledOk = settled.settled;
+          const settledSkillLv = settled.skillLv;
+          const settledOverride = settled.lastHitOverride;
+          const settledLedger = settled.ledgerEntry;
           const enemyTgt = targets.get(tid);
-          if (settled.settled && enemyTgt) {
+          if (settledOk && enemyTgt) {
             grantHitResources(
               owner,
               enemyTgt,
@@ -6999,20 +7900,22 @@ export function runSimulation(
               worldSec,
               ent.skillId,
               despawnAtkId,
+              settledLedger,
             );
             if (isTargetAlive(enemyTgt)) {
               applyTargetHitSideEffects(
                 owner,
                 enemyTgt,
                 atkDef,
-                settled.skillLv,
+                settledSkillLv,
                 despawnAtkId,
                 frame,
                 subStep,
                 worldSec,
                 null,
-                settled.lastHitOverride,
+                settledOverride,
                 ent.skillId,
+                settledLedger,
               );
             }
           }
@@ -7055,10 +7958,14 @@ export function runSimulation(
     cast.stateMeta = shardIdx.stateMeta.get(nextState) ?? buildStateFastMeta(nextState, actor.shard.fps);
     cast.timeF64[0] = subDt > 0 ? subDt : 0;
     cast.timeF64[1] = -1;
+    cast.timeF64[3] = 0;
     cast.justEnteredThisSubStep = true;
-    const nextTasks = buildStateTasks(nextState, actor.shard.fps);
-    cast.tasks = nextTasks;
-    cast.pendingTasks = nextTasks.length;
+    const nextTemplates = cast.stateMeta.taskTemplates;
+    resetActorTaskBuffers(actor, nextTemplates.length);
+    cast.taskTemplates = nextTemplates;
+    cast.taskStates = actor.castTaskStates;
+    cast.taskHitFired = actor.castTaskHitFired;
+    cast.pendingTasks = nextTemplates.length;
     cast.tier2FiredMask = 0;
     if (recordEvent()) {
       pushEvent(frame, subStep, worldSec, localTimeToFrame(cast.timeF64[0]!, actor.shard.fps), SIM_EVENT_KIND.StateTransition, actor.characterId, {
@@ -7125,22 +8032,14 @@ export function runSimulation(
         detail: reason,
       });
     }
-    if (worldSec > lastActivityWorldSec) lastActivityWorldSec = worldSec;
+    if (worldSec > simClockF64[5]!) simClockF64[5] = worldSec;
     actor.activeCast = null;
     actor.inCoaxialOffField = false;
     curFrame = frame;
     curSubStep = subStep;
     simClockF64[1] = worldSec;
     if (affixVm.hasListeners('CloseSkill')) {
-      affixVm.dispatchEvent(
-        {
-          kind: 'CloseSkill',
-          sourceId: actor.characterId,
-          skillId: prev.skillId,
-          skillType: prev.action.primarySkillType,
-        },
-        makeAffixHost(),
-      );
+      dispatchSimpleAffixEv('CloseSkill', actor.characterId, undefined, prev.skillId, prev.action.primarySkillType);
     }
   };
 
@@ -7186,7 +8085,7 @@ export function runSimulation(
         return;
       }
       acceptedCommands += 1;
-      if (worldSec > lastActivityWorldSec) lastActivityWorldSec = worldSec;
+      if (worldSec > simClockF64[5]!) simClockF64[5] = worldSec;
       if (actor.activeCast) {
         exitActiveCast(actor, frame, subStep, worldSec, `cancelled_by_move:${cmd.id}`);
       }
@@ -7228,6 +8127,9 @@ export function runSimulation(
 
     const cmdDef = selectCommandDef(actor.shard, cmd.skillId, cmd.trigger, active?.activeState);
     if (cmdDef) {
+      if (actor.activeCast) actor.activeCast.pendingInput = {
+        key: cmdDef.key, trigger: cmd.trigger ?? cmdDef.trigger,
+      };
       actor.customizer?.onCommandInput?.(
         buildActorCustomizerContext(actor, frame, subStep, worldSec, subStepDt, actor.activeCast),
         cmdDef.key,
@@ -7248,18 +8150,24 @@ export function runSimulation(
       return;
     }
 
-    const gate = evaluateSkillAdmissionGate({
-      command: cmdDef,
-      actorSpace: actor.space,
-      actorTags: actor.tags,
-      teamResources,
-      cooldowns: actor.cooldowns,
-      protectState: actor.protect,
-      active,
-      skipDetail: skipOutcomeRecords,
-      isFront,
-      allowOffFieldStart,
-    });
+    teamResources['TeamStamina'] = simClockF64[6]!;
+    reusableGateInput.command = cmdDef;
+    reusableGateInput.actorSpace = actor.space;
+    reusableGateInput.preDefuse = cmd.preDefuse;
+    // A ground execution is available during the actual break only. Never persist
+    // its input tag on the character or add it to the opening loadout.
+    const execution = cmdDef.needTag && targets.get(cmd.targetId ?? enemyActorId)?.stunned &&
+      getShardLookupIndex(actor.shard).actionBySkillId.get(cmd.skillId);
+    reusableGateInput.actorTags = execution && execution.primarySkillType === 'SkillType_Execution' &&
+      execution.slug.includes('stand') ? new Set([...actor.tags, cmdDef.needTag!]) : actor.tags;
+    reusableGateInput.teamResources = teamResources;
+    reusableGateInput.cooldowns = actor.cooldowns;
+    reusableGateInput.protectState = actor.protect;
+    reusableGateInput.active = active;
+    reusableGateInput.skipDetail = skipOutcomeRecords;
+    reusableGateInput.isFront = isFront;
+    reusableGateInput.allowOffFieldStart = allowOffFieldStart;
+    const gate = evaluateSkillAdmissionGate(reusableGateInput);
 
     // Layer 5 Gratia Shield Attack readiness gate (sub_9C6EB68: WrapCheckValue = 1870)
     const gateCust = actor.customizer;
@@ -7396,7 +8304,7 @@ export function runSimulation(
 
     // Command accepted! Exit previous cast (cancels all pending body tasks)
     acceptedCommands += 1;
-    if (worldSec > lastActivityWorldSec) lastActivityWorldSec = worldSec;
+    if (worldSec > simClockF64[5]!) simClockF64[5] = worldSec;
     if (actor.activeCast) {
       exitActiveCast(actor, frame, subStep, worldSec, `cancelled_by_skill:${cmd.skillId}`);
     }
@@ -7417,14 +8325,17 @@ export function runSimulation(
           });
         }
       } else {
-        const before = teamResources[cmdDef.resType] ?? 0;
+        const before =
+          cmdDef.resType === 'TeamStamina' ? simClockF64[6]! : (teamResources[cmdDef.resType] ?? 0);
         const cost = cmdDef.resCount ?? 0;
-        teamResources[cmdDef.resType] = Math.max(0, before - cost);
+        const afterRes = Math.max(0, before - cost);
+        teamResources[cmdDef.resType] = afterRes;
+        if (cmdDef.resType === 'TeamStamina') simClockF64[6] = afterRes;
         if (recordEvent()) {
           pushEvent(frame, subStep, worldSec, 0, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
             commandId: cmd.id,
             skillId: cmd.skillId,
-            detail: `${cmdDef.resType}: ${before} -> ${teamResources[cmdDef.resType]}`,
+            detail: `${cmdDef.resType}: ${before} -> ${afterRes}`,
           });
         }
       }
@@ -7456,6 +8367,9 @@ export function runSimulation(
           resourceLedger.push({
             frame,
             worldMs: roundMs(worldSec),
+            eventSeq: seq + 1,
+            commandId: cmd.id,
+            castId: nextCastId,
             sequenceKey: `deduct:${cmd.id}`,
             source: 'cast_deduct',
             pool: 'permanent_liquid',
@@ -7514,6 +8428,9 @@ export function runSimulation(
           resourceLedger.push({
             frame,
             worldMs: roundMs(worldSec),
+            eventSeq: seq + 1,
+            commandId: cmd.id,
+            castId: nextCastId,
             sequenceKey: `deduct:${cmd.id}`,
             source: 'cast_deduct',
             pool: isSharedReactor ? 'reactor_shared' : 'reactor_personal',
@@ -7543,6 +8460,9 @@ export function runSimulation(
     if (cmdDef.recoverEnergy) {
       const rec = cmdDef.recoverEnergy;
       const elemKey = resolveActorElemName(actor.shard.elementId);
+      const recoverTraceAttr: TraceResourceAttribution | undefined = collectTrace
+        ? { eventSeq: seq, commandId: cmd.id, castId: nextCastId }
+        : undefined;
       const reactorGain =
         (rec.reactorFlat ?? 0) + ((rec.reactorRateBp ?? 0) / 10_000) * REACTOR_MAX_ENERGY;
       if (reactorGain > 0) {
@@ -7558,6 +8478,9 @@ export function runSimulation(
           cmd.skillId,
           undefined,
           0,
+          0,
+          1,
+          recoverTraceAttr,
         );
       }
       const liqGain =
@@ -7577,6 +8500,8 @@ export function runSimulation(
           cmd.skillId,
           undefined,
           0,
+          0,
+          recoverTraceAttr,
         );
       }
     } else if (cmdDef.recoverEnergyMissingId) {
@@ -7629,39 +8554,85 @@ export function runSimulation(
     // Verified sub_8BDAC70 rule: on state transition/entry, localTime resets then immediately adds substep_dt
     actor.castTimeF64[0] = subStepDt;
     actor.castTimeF64[1] = -1;
+    actor.castTimeF64[2] = 0;
+    actor.castTimeF64[3] = 0;
     const entryMeta =
       shardIdx.stateMeta.get(entryState) ?? buildStateFastMeta(entryState, actor.shard.fps);
-    const entryTasks = buildStateTasks(entryState, actor.shard.fps);
-    const newCast: ActiveCast = {
-      castId,
-      commandId: cmd.id,
-      skillId: cmd.skillId,
-      trigger: cmd.trigger ?? cmdDef.trigger,
-      action,
-      contactPolicy: cmd.contactPolicy,
-      contactFrame: cmd.contactFrame,
-      holdElapsedSec: 0, released: false,
-      logicKey: cmdDef.key,
-      releaseSec: cmd.trigger === 'Released' ? 0 : (cmd.holdDurationMs ?? Infinity) / 1000,
-      targetId: cmd.targetId ?? enemyActorId,
-      targetPolicy: cmd.targetPolicy,
-      cleaveCount: cmd.cleaveCount,
-      epoch: 1,
-      stateDef: entryState,
-      stateMeta: entryMeta,
-      timeF64: actor.castTimeF64,
-      justEnteredThisSubStep: true,
-      tasks: entryTasks,
-      pendingTasks: entryTasks.length,
-      hitLedger: null,
-      primaryAttackedCount: 0,
-      attackedCountByTarget: null,
-      skillAttackCount: 0,
-      tier2FiredMask: 0,
-      tier2Fired: null,
-      tier2PerFrameAcc: null,
-      activeUltHandles: null,
-    };
+    const entryTemplates = entryMeta.taskTemplates;
+    resetActorTaskBuffers(actor, entryTemplates.length);
+    let newCast = actor.reusableCast;
+    if (newCast === null) {
+      newCast = {
+        command: cmd,
+        castId,
+        commandId: cmd.id,
+        skillId: cmd.skillId,
+        trigger: cmd.trigger ?? cmdDef.trigger,
+        action,
+        contactPolicy: cmd.contactPolicy,
+        contactFrame: cmd.contactFrame,
+        released: false,
+        logicKey: cmdDef.key,
+        releaseSec: cmd.trigger === 'Released' ? 0 : (cmd.holdDurationMs ?? Infinity) / 1000,
+        targetId: cmd.targetId ?? enemyActorId,
+        targetPolicy: cmd.targetPolicy,
+        cleaveCount: cmd.cleaveCount,
+        epoch: 1,
+        stateDef: entryState,
+        stateMeta: entryMeta,
+        timeF64: actor.castTimeF64,
+        justEnteredThisSubStep: true,
+        taskTemplates: entryTemplates,
+        taskStates: actor.castTaskStates,
+        taskHitFired: actor.castTaskHitFired,
+        pendingTasks: entryTemplates.length,
+        hitLedger: null,
+        primaryAttackedCount: 0,
+        attackedCountByTarget: null,
+        skillAttackCount: 0,
+        tier2FiredMask: 0,
+        tier2Fired: null,
+        tier2PerFrameAcc: null,
+        activeUltHandles: null,
+      };
+      actor.reusableCast = newCast;
+    } else {
+      newCast.command = cmd;
+      newCast.incomingHitEpoch = undefined;
+      newCast.outgoingFieldHitEpoch = undefined;
+      if (newCast.outgoingFieldHitNames) newCast.outgoingFieldHitNames.clear();
+      newCast.pendingInput = undefined;
+      newCast.released = false;
+      newCast.releaseSec = cmd.trigger === 'Released' ? 0 : (cmd.holdDurationMs ?? Infinity) / 1000;
+      newCast.logicKey = cmdDef.key;
+      newCast.castId = castId;
+      newCast.commandId = cmd.id;
+      newCast.skillId = cmd.skillId;
+      newCast.trigger = cmd.trigger ?? cmdDef.trigger;
+      newCast.action = action;
+      newCast.contactPolicy = cmd.contactPolicy;
+      newCast.contactFrame = cmd.contactFrame;
+      newCast.targetId = cmd.targetId ?? enemyActorId;
+      newCast.targetPolicy = cmd.targetPolicy;
+      newCast.cleaveCount = cmd.cleaveCount;
+      newCast.epoch = 1;
+      newCast.stateDef = entryState;
+      newCast.stateMeta = entryMeta;
+      newCast.justEnteredThisSubStep = true;
+      newCast.taskTemplates = entryTemplates;
+      newCast.taskStates = actor.castTaskStates;
+      newCast.taskHitFired = actor.castTaskHitFired;
+      newCast.pendingTasks = entryTemplates.length;
+      if (newCast.hitLedger) newCast.hitLedger.clear();
+      newCast.primaryAttackedCount = 0;
+      if (newCast.attackedCountByTarget) newCast.attackedCountByTarget.clear();
+      newCast.skillAttackCount = 0;
+      newCast.tier2FiredMask = 0;
+      if (newCast.tier2Fired) newCast.tier2Fired.clear();
+      if (newCast.tier2PerFrameAcc) newCast.tier2PerFrameAcc.clear();
+      if (newCast.activeUltHandles) newCast.activeUltHandles.clear();
+      if (newCast.ultHandleCache) newCast.ultHandleCache.length = 0;
+    }
     actor.activeCast = newCast;
 
     if (!skipOutcomeRecords) {
@@ -7691,16 +8662,10 @@ export function runSimulation(
 
     curFrame = frame;
     curSubStep = subStep;
-    simClock.worldSec = worldSec;
-    affixVm.dispatchEvent(
-      {
-        kind: 'ActiveSkill',
-        sourceId: actor.characterId,
-        skillId: cmd.skillId,
-        skillType: action.primarySkillType,
-      },
-      makeAffixHost(),
-    );
+    simClockF64[1] = worldSec;
+    if (affixVm.hasListeners('ActiveSkill')) {
+      dispatchSimpleAffixEv('ActiveSkill', actor.characterId, undefined, cmd.skillId, action.primarySkillType);
+    }
 
     const customizer = customizers.get(actor.characterId);
     if (customizer) {
@@ -7750,6 +8715,13 @@ export function runSimulation(
     const front = actors.get(frontActorId);
     if (!front) return;
     const cast = front.activeCast;
+    // SPSTask_AttackEventCheck(bCheckFieldAttack=true) subscribes to SPSDefenseComponent + 256
+    // on incoming attack contact (fires even during Invincible/PerfectDodge/Block windows,
+    // e.g. Gratia 15022021 State4 Invincible counter & Tinsley 15091012 State1 PerfectDodge counter).
+    if (cast !== null) {
+      cast.incomingHitEpoch = cast.epoch;
+      cast.timeF64[1] = -1;
+    }
     const localFrame = cast ? localTimeToFrame(cast.timeF64[0]!, front.shard.fps) : -1;
     const poise = cast?.stateDef.poise;
     const horizon = cast?.stateDef.horizon ?? 0;
@@ -8178,21 +9150,32 @@ export function runSimulation(
       }
       for (let ti = 0; ti < hitTargets.length; ti++) {
         const tid = hitTargets[ti]!;
-        const settled = settleAttackEvent({
-          actor: owner,
-          targetId: tid,
-          attackId: burstAtkId,
-          skillId: ent.skillId,
-          commandId: ent.commandId,
-          castId: ent.castId,
-          localFrame: 0,
-          attrsOverride: ent.snapshotAttrs ?? undefined,
-          sourceKind: 'summon',
-          attackedCount: ti,
-          skillAttackCount: 0,
-        });
+        const sp = acquireSettleParams();
+        sp.actor = owner;
+        sp.targetId = tid;
+        sp.attackId = burstAtkId;
+        sp.skillId = ent.skillId;
+        sp.commandId = ent.commandId;
+        sp.castId = ent.castId;
+        sp.localFrame = 0;
+        sp.attrsOverride = ent.snapshotAttrs ?? undefined;
+        sp.sourceKind = 'summon';
+        sp.attackedCount = ti;
+        sp.skillAttackCount = 0;
+        if (collectTrace) {
+          sp.parentCommandId = ent.commandId;
+          sp.parentCastId = ent.castId;
+          sp.parentSkillId = ent.skillId;
+          sp.parentSource = `summon:${ent.summonId}`;
+          sp.summonId = ent.summonId;
+        }
+        const settled = settleAttackEvent(sp);
+        const settledOk = settled.settled;
+        const settledSkillLv = settled.skillLv;
+        const settledOverride = settled.lastHitOverride;
+        const settledLedger = settled.ledgerEntry;
         const enemyTgt = targets.get(tid);
-        if (settled.settled && enemyTgt) {
+        if (settledOk && enemyTgt) {
           grantHitResources(
             owner,
             enemyTgt,
@@ -8203,25 +9186,27 @@ export function runSimulation(
             wSecNow,
             ent.skillId,
             burstAtkId,
+            settledLedger,
           );
           if (isTargetAlive(enemyTgt)) {
             applyTargetHitSideEffects(
               owner,
               enemyTgt,
               atkDef,
-              settled.skillLv,
+              settledSkillLv,
               burstAtkId,
               stepFast.frameCounter,
               0,
               wSecNow,
               null,
-              settled.lastHitOverride,
+              settledOverride,
               ent.skillId,
+              settledLedger,
             );
           }
         }
         if (ent.def.targetBuffId && ent.def.targetBuffId > 0 && enemyTgt && isTargetAlive(enemyTgt)) {
-          applyExternalBuff(owner, tid, ent.def.targetBuffId, 1, settled.skillLv);
+          applyExternalBuff(owner, tid, ent.def.targetBuffId, 1, settledSkillLv);
         }
       }
       if (hitTargets.length > 0 && anyHitListenerActors.length > 0) {
@@ -8277,21 +9262,32 @@ export function runSimulation(
             : '';
         for (let ti = 0; ti < hitTargets.length; ti++) {
           const tid = hitTargets[ti]!;
-          const settled = settleAttackEvent({
-            actor: owner,
-            targetId: tid,
-            attackId: ent.damageId,
-            skillId: ent.skillId,
-            commandId: ent.commandId,
-            castId: ent.castId,
-            localFrame: 0,
-            attrsOverride: ent.snapshotAttrs ?? undefined,
-            sourceKind: 'summon',
-            attackedCount: ti,
-            skillAttackCount: tickIndex - 1,
-          });
+          const sp = acquireSettleParams();
+          sp.actor = owner;
+          sp.targetId = tid;
+          sp.attackId = ent.damageId;
+          sp.skillId = ent.skillId;
+          sp.commandId = ent.commandId;
+          sp.castId = ent.castId;
+          sp.localFrame = 0;
+          sp.attrsOverride = ent.snapshotAttrs ?? undefined;
+          sp.sourceKind = 'summon';
+          sp.attackedCount = ti;
+          sp.skillAttackCount = tickIndex - 1;
+          if (collectTrace) {
+            sp.parentCommandId = ent.commandId;
+            sp.parentCastId = ent.castId;
+            sp.parentSkillId = ent.skillId;
+            sp.parentSource = `summon:${ent.summonId}`;
+            sp.summonId = ent.summonId;
+          }
+          const settled = settleAttackEvent(sp);
+          const settledOk = settled.settled;
+          const settledSkillLv = settled.skillLv;
+          const settledOverride = settled.lastHitOverride;
+          const settledLedger = settled.ledgerEntry;
           const enemyTgt = targets.get(tid);
-          if (atkDef && settled.settled && enemyTgt) {
+          if (atkDef && settledOk && enemyTgt) {
             grantHitResources(
               owner,
               enemyTgt,
@@ -8302,25 +9298,27 @@ export function runSimulation(
               wSecNow,
               ent.skillId,
               ent.damageId,
+              settledLedger,
             );
             if (isTargetAlive(enemyTgt)) {
               applyTargetHitSideEffects(
                 owner,
                 enemyTgt,
                 atkDef,
-                settled.skillLv,
+                settledSkillLv,
                 ent.damageId,
                 stepFast.frameCounter,
                 0,
                 wSecNow,
                 null,
-                settled.lastHitOverride,
+                settledOverride,
                 ent.skillId,
+                settledLedger,
               );
             }
           }
           if (ent.def.targetBuffId && ent.def.targetBuffId > 0 && enemyTgt && isTargetAlive(enemyTgt)) {
-            applyExternalBuff(owner, tid, ent.def.targetBuffId, 1, settled.skillLv);
+            applyExternalBuff(owner, tid, ent.def.targetBuffId, 1, settledSkillLv);
           }
         }
         if (atkDef && hitTargets.length > 0 && anyHitListenerActors.length > 0) {
@@ -8376,7 +9374,7 @@ export function runSimulation(
           rejectedSwitches += 1;
           const remMs = Math.max(
             0,
-            Math.round((switchCdTotalSec - switchCdElapsedSec) * 1_000_000) / 1000,
+            Math.round((switchCdTotalSec - simClockF64[4]!) * 1_000_000) / 1000,
           );
           if (recordEvent()) {
             pushEvent(stepFast.frameCounter, 0, wSecNow, prevCast ? prevFrame : null, SIM_EVENT_KIND.SwitchRejected, prevActor.characterId, {
@@ -8421,6 +9419,7 @@ export function runSimulation(
             }
           }
           if (coaxialTriggered) {
+            coaxialSwitchCount++;
             prevActor.inCoaxialOffField = true;
             nextActor.coaxialFreeStamina = hasFreeStaminaWindow;
             nextActor.coaxialFreeChain = hasFreeChainWindow;
@@ -8456,9 +9455,9 @@ export function runSimulation(
         // A01: Shared switch CD starts ONLY after a successful normal (non-forced) switch.
         if (!sw.force && switchCdTotalSec > 0) {
           switchCdActive = true;
-          switchCdElapsedSec = 0;
+          simClockF64[4] = 0;
         }
-        if (wSecNow > lastActivityWorldSec) lastActivityWorldSec = wSecNow;
+        if (wSecNow > simClockF64[5]!) simClockF64[5] = wSecNow;
         buffs.onCharacterSwitch(prevId, simClockF64[0]!, buffCallbacks);
         if (recordEvent()) {
           pushEvent(stepFast.frameCounter, 0, wSecNow, null, SIM_EVENT_KIND.CharacterSwitch, frontActorId, {
@@ -8485,23 +9484,82 @@ export function runSimulation(
     meta: StateFastMeta,
     tF64: Float64Array,
   ): void => {
-    const onSubStep = actor.customizerOnSubStepTick;
+    const curTime = tF64[0]!;
     if (
-      (cast.releaseSec < Infinity && cast.stateDef.transitions !== undefined) ||
       cast.skillId === '10092002' ||
-      meta.hasExecutePreCheck ||
-      meta.hasContinuousTier2 ||
-      cast.contactPolicy === CONTACT_POLICY.ExplicitFrame ||
-      (onSubStep !== null &&
-        (actor.customizerNeedsSubStepTick === null ||
-          actor.customizerNeedsSubStepTick(cast.skillId)))
+      cast.contactPolicy === CONTACT_POLICY.ExplicitFrame
     ) {
       tF64[1] = -1;
       return;
     }
-    const curTime = tF64[0]!;
-    const invStateFps = meta.invFps;
     let nextWake = Number.POSITIVE_INFINITY;
+    if (meta.hasContinuousTier2) {
+      const cStart = meta.continuousTier2MinStartSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+      const cEnd = meta.continuousTier2MaxEndSec + 1e-6;
+      if (curTime >= cStart && curTime <= cEnd) {
+        tF64[1] = -1;
+        return;
+      }
+      if (curTime < cStart && cStart < nextWake) {
+        nextWake = cStart;
+      }
+    }
+    const onSubStep = actor.customizerOnSubStepTick;
+    if (
+      onSubStep !== null &&
+      (actor.customizerNeedsSubStepTick === null ||
+        actor.customizerNeedsSubStepTick(cast.skillId))
+    ) {
+      const getCustDelta = actor.customizerGetNextSubStepWakeDeltaSec;
+      if (getCustDelta === null) {
+        tF64[1] = -1;
+        return;
+      }
+      const custDelta = getCustDelta(cast.skillId, cast.stateDef.state);
+      if (custDelta === 0) {
+        tF64[1] = -1;
+        return;
+      }
+      if (custDelta > 0) {
+        const custWake = curTime + custDelta - 1e-6;
+        if (custWake < nextWake) nextWake = custWake;
+      }
+    }
+    if (meta.hasExecutePreCheck) {
+      const execTarget = targets.get(cast.targetId);
+      if (execTarget?.stunned) {
+        tF64[1] = -1;
+        return;
+      }
+    }
+    if (meta.hasNodesBranch && curTime >= meta.nodesMinStartSec - 1e-6 && curTime < meta.nodesMaxEndSec) {
+      tF64[1] = -1;
+      return;
+    }
+    if (meta.hasRangeBranch && curTime >= meta.rangeMinStartSec - 1e-6) {
+      tF64[1] = -1;
+      return;
+    }
+    if (meta.hasFieldBranch && cast.outgoingFieldHitEpoch === cast.epoch) {
+      tF64[1] = -1;
+      return;
+    }
+    if (cast.released && meta.hasReleaseBranch) {
+      tF64[1] = -1;
+      return;
+    }
+    const invStateFps = meta.invFps;
+    if (meta.hasNodesBranch && curTime < meta.nodesMinStartSec - 1e-6 && meta.nodesMinStartSec < nextWake) {
+      nextWake = meta.nodesMinStartSec;
+    }
+    if (meta.hasRangeBranch && meta.rangeMinStartSec < nextWake) {
+      nextWake = meta.rangeMinStartSec;
+    }
+    if (!cast.released && cast.releaseSec < Infinity && meta.hasReleaseBranch) {
+      const remHold = cast.releaseSec - tF64[2]!;
+      const relWake = curTime + (remHold > 0 ? remHold : 0);
+      if (relWake < nextWake) nextWake = relWake;
+    }
     if (meta.timeoutTargetStateName !== null && meta.timeoutTransSec < nextWake) {
       nextWake = meta.timeoutTransSec;
     }
@@ -8509,15 +9567,31 @@ export function runSimulation(
       nextWake = meta.horizonSec;
     }
     if (cast.pendingTasks > 0) {
-      const castTasks = cast.tasks;
-      for (let tki = 0; tki < castTasks.length; tki++) {
-        const task = castTasks[tki]!;
-        if (task.state === 2) continue;
+      const templates = cast.taskTemplates;
+      const tStates = cast.taskStates;
+      const tFired = cast.taskHitFired;
+      for (let tki = 0; tki < templates.length; tki++) {
+        const st = tStates[tki]!;
+        if (st === 2) continue;
+        const task = templates[tki]!;
         if (task.taskEnableId !== undefined && task.taskEnableId > 0) {
+          if (!isActorTaskLayerEnabled(actor, task.taskEnableId)) {
+            continue;
+          }
+          if (st === 0) {
+            const w = task.startSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+            if (curTime < w) {
+              if (w < nextWake) nextWake = w;
+              continue;
+            }
+          } else if (tFired[tki] === 1 && task.endSec > SKILL_RUNTIME_DEFAULTS.endTimeEpsilonSec) {
+            if (task.endSec < nextWake) nextWake = task.endSec;
+            continue;
+          }
           tF64[1] = -1;
           return;
         }
-        if (task.state === 0) {
+        if (st === 0) {
           const w = task.startSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
           if (w < nextWake) nextWake = w;
         } else if (task.endSec > SKILL_RUNTIME_DEFAULTS.endTimeEpsilonSec) {
@@ -8531,8 +9605,7 @@ export function runSimulation(
         for (let idx = 0; idx < t2.timeDilationSpecs.length; idx++) {
           const spec = t2.timeDilationSpecs[idx]!;
           if (spec.taskEnableId !== undefined && spec.taskEnableId > 0) {
-            tF64[1] = -1;
-            return;
+            if (!isActorTaskLayerEnabled(actor, spec.taskEnableId)) continue;
           }
           const sSec = spec.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
           const eSec =
@@ -8547,11 +9620,18 @@ export function runSimulation(
           const bit = idx < 8 ? 1 << idx : 0;
           if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
           const mod = t2.teamResourceMods[idx]!;
-          if ((mod.taskEnableId !== undefined && mod.taskEnableId > 0) || bit === 0) {
+          if (mod.taskEnableId !== undefined && mod.taskEnableId > 0) {
+            if (!isActorTaskLayerEnabled(actor, mod.taskEnableId)) continue;
+          }
+          const w = mod.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+          if (bit === 0) {
+            if (curTime < w) {
+              if (w < nextWake) nextWake = w;
+              continue;
+            }
             tF64[1] = -1;
             return;
           }
-          const w = mod.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
           if (w > curTime && w < nextWake) nextWake = w;
         }
       }
@@ -8560,11 +9640,18 @@ export function runSimulation(
           const bit = idx < 8 ? 1 << (8 + idx) : 0;
           if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
           const mb = t2.modifyBuffs[idx]!;
-          if ((mb.taskEnableId !== undefined && mb.taskEnableId > 0) || bit === 0) {
+          if (mb.taskEnableId !== undefined && mb.taskEnableId > 0) {
+            if (!isActorTaskLayerEnabled(actor, mb.taskEnableId)) continue;
+          }
+          const w = mb.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+          if (bit === 0) {
+            if (curTime < w) {
+              if (w < nextWake) nextWake = w;
+              continue;
+            }
             tF64[1] = -1;
             return;
           }
-          const w = mb.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
           if (w > curTime && w < nextWake) nextWake = w;
         }
       }
@@ -8574,11 +9661,19 @@ export function runSimulation(
           const bit = idx < 8 ? 1 << (16 + idx) : 0;
           if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
           const dop = activeDops[idx]!;
-          if ((dop.taskEnableId !== undefined && dop.taskEnableId > 0) || bit === 0) {
+          if (dop.op === 'RegainContinuous' || dop.op === 'ConsumeContinuous') continue;
+          if (dop.taskEnableId !== undefined && dop.taskEnableId > 0) {
+            if (!isActorTaskLayerEnabled(actor, dop.taskEnableId)) continue;
+          }
+          const w = dop.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+          if (bit === 0) {
+            if (curTime < w) {
+              if (w < nextWake) nextWake = w;
+              continue;
+            }
             tF64[1] = -1;
             return;
           }
-          const w = dop.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
           if (w > curTime && w < nextWake) nextWake = w;
         }
       }
@@ -8587,11 +9682,18 @@ export function runSimulation(
           const bit = idx < 6 ? 1 << (24 + idx) : 0;
           if (bit !== 0 && (cast.tier2FiredMask & bit) !== 0) continue;
           const ta = t2.triggerAffixes[idx]!;
-          if ((ta.taskEnableId !== undefined && ta.taskEnableId > 0) || bit === 0) {
+          if (ta.taskEnableId !== undefined && ta.taskEnableId > 0) {
+            if (!isActorTaskLayerEnabled(actor, ta.taskEnableId)) continue;
+          }
+          const w = ta.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
+          if (bit === 0) {
+            if (curTime < w) {
+              if (w < nextWake) nextWake = w;
+              continue;
+            }
             tF64[1] = -1;
             return;
           }
-          const w = ta.startFrame * invStateFps - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec;
           if (w > curTime && w < nextWake) nextWake = w;
         }
       }
@@ -8611,11 +9713,15 @@ export function runSimulation(
       const cast = actor.activeCast;
       const tF64 = cast.timeF64;
       let curTime = tF64[0]!;
+      let skippedCustDt = 0;
       if (cast.justEnteredThisSubStep) {
         cast.justEnteredThisSubStep = false;
+        tF64[3] = 0;
       } else {
         curTime += subDt;
         tF64[0] = curTime;
+        skippedCustDt = tF64[3]!;
+        tF64[3] = 0;
       }
 
       const meta = cast.stateMeta;
@@ -8625,10 +9731,13 @@ export function runSimulation(
 
       // 2a. Evaluate ordinary attack tasks (sub_8BE117C boundaries)
       if (cast.pendingTasks > 0) {
-        const castTasks = cast.tasks;
-        for (let tki = 0; tki < castTasks.length; tki++) {
-          const task = castTasks[tki]!;
-          if (task.state === 2) continue;
+        const templates = cast.taskTemplates;
+        const tStates = cast.taskStates;
+        const tFired = cast.taskHitFired;
+        for (let tki = 0; tki < templates.length; tki++) {
+          let tState = tStates[tki]!;
+          if (tState === 2) continue;
+          const task = templates[tki]!;
           if (task.conditional && !task.taskEnableId) {
             // Lisa has paired collision tasks. Use the ordinary variant only when
             // the matching 510096 layer is disabled. Other predicates lack operands.
@@ -8646,10 +9755,11 @@ export function runSimulation(
           }
           let startedThisTick = false;
           if (
-            task.state === 0 &&
+            tState === 0 &&
             curTime >= task.startSec - SKILL_RUNTIME_DEFAULTS.startTimeEpsilonSec
           ) {
-            task.state = 1;
+            tState = 1;
+            tStates[tki] = 1;
             startedThisTick = true;
             if (recordEvent()) {
               pushEvent(fc, s, subWorldSec, curFrame, SIM_EVENT_KIND.TaskStart, actor.characterId, {
@@ -8665,13 +9775,13 @@ export function runSimulation(
           }
 
           if (
-            task.state === 1 &&
-            !task.hitFired &&
+            tState === 1 &&
+            tFired[tki] === 0 &&
             task.damageId !== null &&
             task.kind === 'direct_hit'
           ) {
             if (cast.contactPolicy === CONTACT_POLICY.FirstValidFrame) {
-              task.hitFired = true;
+              tFired[tki] = 1;
               applyHitContact(
                 actor,
                 cast,
@@ -8684,13 +9794,14 @@ export function runSimulation(
                 'direct',
                 task.targetBuffId,
                 task.causerBuffId,
+                task.attackName,
               );
             } else if (
               cast.contactPolicy === CONTACT_POLICY.ExplicitFrame &&
               cast.contactFrame !== undefined &&
               cast.epoch === 1 && curFrame === cast.contactFrame
             ) {
-              task.hitFired = true;
+              tFired[tki] = 1;
               applyHitContact(
                 actor,
                 cast,
@@ -8703,16 +9814,17 @@ export function runSimulation(
                 'direct',
                 task.targetBuffId,
                 task.causerBuffId,
+                task.attackName,
               );
             }
           } else if (
-            task.state === 1 &&
-            !task.hitFired &&
+            tState === 1 &&
+            tFired[tki] === 0 &&
             task.kind === 'summon_spawn' &&
             task.summonId !== null
           ) {
             if (cast.contactPolicy === CONTACT_POLICY.SummonOnly || allowsContact(cast, actor.shard.fps)) {
-              task.hitFired = true;
+              tFired[tki] = 1;
               spawnSummonInstance({
                 actor,
                 summonId: task.summonId,
@@ -8733,12 +9845,12 @@ export function runSimulation(
 
           // Ordinary tasks do NOT end on the exact tick they start; when end reached, run final tick then end
           if (
-            task.state === 1 &&
+            tState === 1 &&
             !startedThisTick &&
             task.endSec > SKILL_RUNTIME_DEFAULTS.endTimeEpsilonSec &&
             curTime >= task.endSec
           ) {
-            task.state = 2;
+            tStates[tki] = 2;
             cast.pendingTasks -= 1;
             if (recordEvent()) {
               pushEvent(fc, s, subWorldSec, curFrame, SIM_EVENT_KIND.TaskEnd, actor.characterId, {
@@ -8845,9 +9957,11 @@ export function runSimulation(
                   cast.tier2Fired.add(key);
                 }
                 if (actor.inCoaxialOffField && mod.value < 0) continue;
-                const before = teamResources[mod.resource] ?? 0;
+                const before =
+                  mod.resource === 'TeamStamina' ? simClockF64[6]! : (teamResources[mod.resource] ?? 0);
                 const after = Math.max(0, Math.min(maxTeamStamina, before + mod.value));
                 teamResources[mod.resource] = after;
+                if (mod.resource === 'TeamStamina') simClockF64[6] = after;
                 if (recordEvent()) {
                   pushEvent(fc, s, subWorldSec, curFrame, SIM_EVENT_KIND.ResourceConsumed, actor.characterId, {
                     castId: cast.castId,
@@ -8893,9 +10007,11 @@ export function runSimulation(
                 if (stepMag > 1e-9) {
                   cast.tier2PerFrameAcc.set(key, already + stepMag);
                   const signedDelta = mod.value < 0 ? -stepMag : stepMag;
-                  const before = teamResources[mod.resource] ?? 0;
+                  const before =
+                    mod.resource === 'TeamStamina' ? simClockF64[6]! : (teamResources[mod.resource] ?? 0);
                   const after = Math.max(0, Math.min(maxTeamStamina, before + signedDelta));
                   teamResources[mod.resource] = after;
+                  if (mod.resource === 'TeamStamina') simClockF64[6] = after;
                 }
               }
             }
@@ -9031,6 +10147,12 @@ export function runSimulation(
 
       // 2b. Layer 5 Character Customizer sub-step tick
       const customizer = actor.customizer;
+      const incomingFieldHit = cast.incomingHitEpoch === cast.epoch;
+      const outgoingFieldHitNames =
+        cast.outgoingFieldHitEpoch === cast.epoch ? cast.outgoingFieldHitNames : undefined;
+      const input = cast.pendingInput;
+      cast.incomingHitEpoch = undefined;
+      cast.pendingInput = undefined;
       const epochBeforeCustomizer = cast.epoch;
       const onSubStep = actor.customizerOnSubStepTick;
       if (
@@ -9045,7 +10167,7 @@ export function runSimulation(
         const cCtx = actor.customizerCtx as MutableCustomizerCtx;
         cCtx.frameCounter = fc;
         cCtx._f64[0] = subWorldSec;
-        cCtx._f64[1] = subDt;
+        cCtx._f64[1] = subDt + skippedCustDt;
         cCtx._useSubStepEmitAttack = true;
         cCtx.activeSkillId = cast.skillId;
         cCtx.activeStateId = cast.stateDef.state;
@@ -9072,11 +10194,13 @@ export function runSimulation(
       // Only evaluate branches with known operands (plus ExecutePreCheck when target is stunned).
       // Input release is cached on the original command key. A missing magazine source is not an empty depot.
       let transition = curTime >= meta.timeoutTransSec ? meta.timeoutTargetStateName : null;
+      const stateTransitions = cast.stateDef.transitions;
       if (
-        cast.stateDef.transitions &&
-        (cast.skillId === '10092002' || cast.releaseSec < Infinity || meta.hasExecutePreCheck)
+        stateTransitions !== undefined &&
+        (cast.skillId === '10092002' || cast.released || meta.hasDynamicBranch)
       ) {
-        for (const t of cast.stateDef.transitions) {
+        for (let tri = 0; tri < stateTransitions.length; tri++) {
+          const t = stateTransitions[tri]!;
           if (t.conditional || curFrame < (t.startFrame ?? 0) ||
               curFrame >= (t.endFrame ?? meta.horizonFrames)) continue;
           if (t.taskType === 'ExecutePreCheck') {
@@ -9089,6 +10213,15 @@ export function runSimulation(
           }
           const op = t.operands;
           if (!op) continue;
+          if (op.source || op.rangeCm !== undefined || op.nodes) {
+            teamResources['TeamStamina'] = simClockF64[6]!;
+            branchHitScratch.incomingFieldHit = incomingFieldHit;
+            branchHitScratch.outgoingFieldHitNames = outgoingFieldHitNames ?? EMPTY_STRING_SET;
+            if (evaluateBranch(t, cast.command, branchHitScratch, teamResources, actor.tags, input)) {
+              transition = t.targetState;
+              break;
+            }
+          }
           const release = t.taskType === 'CachedSkillCommandCheck' && op.trigger === 'Released' &&
             op.logicKey === cast.logicKey && cast.released;
           const insufficient = t.taskType === 'DepotCheck' && op.depotId === 10091002 &&
@@ -9121,14 +10254,19 @@ export function runSimulation(
           const prevName = cast.stateDef.state;
           cast.epoch += 1;
           cast.stateDef = nextState;
-          cast.stateMeta =
+          const nextMeta =
             shardIdx.stateMeta.get(nextState) ?? buildStateFastMeta(nextState, actor.shard.fps);
+          cast.stateMeta = nextMeta;
           tF64[0] = subDt;
           tF64[1] = -1;
+          tF64[3] = 0;
           cast.justEnteredThisSubStep = true;
-          const nextTasks = buildStateTasks(nextState, actor.shard.fps);
-          cast.tasks = nextTasks;
-          cast.pendingTasks = nextTasks.length;
+          const nextTemplates = nextMeta.taskTemplates;
+          resetActorTaskBuffers(actor, nextTemplates.length);
+          cast.taskTemplates = nextTemplates;
+          cast.taskStates = actor.castTaskStates;
+          cast.taskHitFired = actor.castTaskHitFired;
+          cast.pendingTasks = nextTemplates.length;
           cast.tier2FiredMask = 0;
           if (recordEvent()) {
             pushEvent(fc, s, subWorldSec, localTimeToFrame(tF64[0]!, actor.shard.fps), SIM_EVENT_KIND.StateTransition, actor.characterId, {
@@ -9180,6 +10318,38 @@ export function runSimulation(
         ? wList[0]!.anchor.timeMs * 0.001
         : Number.POSITIVE_INFINITY;
   }
+  const dispatchActorFrameTick = (
+    actor: ActorRuntime,
+    fc: number,
+    uniformDt: boolean,
+    ai: number,
+    teamStaminaFull: boolean,
+  ): void => {
+    const hasWork = actor.customizerHasFrameTickWork;
+    if (hasWork !== null && !hasWork(teamStaminaFull)) return;
+    const cCtx = actor.customizerCtx as MutableCustomizerCtx;
+    const ac = actor.activeCast;
+    const actorDt = uniformDt ? stepF64[1]! : stepFast.actorDtF64[ai]!;
+    cCtx.frameCounter = fc;
+    cCtx._f64[0] = stepF64[0]!;
+    cCtx._f64[1] = actorDt;
+    cCtx.isFront = actor.characterId === frontActorId;
+    if (ac !== null || cCtx._activeCast !== null) {
+      cCtx.activeSkillId = ac !== null ? ac.skillId : null;
+      cCtx.activeStateId = ac !== null ? ac.stateDef.state : null;
+      cCtx.castId = ac !== null ? ac.castId : null;
+      cCtx.trigger = ac !== null ? ac.trigger : undefined;
+      cCtx.targetId = ac !== null ? ac.targetId : enemyActorId;
+      cCtx._activeCast = ac;
+      cCtx._hasStopRecovery = ac !== null && ac.stateMeta.hasStopRecoveryDepotOps;
+    }
+    const onTickFast = actor.customizerOnFrameTickFast;
+    if (onTickFast !== null) {
+      onTickFast(cCtx);
+    } else {
+      actor.customizerOnFrameTick!(cCtx, actorDt);
+    }
+  };
   const executeMainFrameLoop = (): void => {
     const loopFrames = totalFrames;
     const loopBus = bus;
@@ -9228,10 +10398,11 @@ export function runSimulation(
 
       // A01: Advance shared team switch CD on raw world dt (before global/local dilation, matching OnCoreTickFast rawDeltaTime)
       if (switchCdActive) {
-        switchCdElapsedSec += wDt;
-        if (switchCdTotalSec - switchCdElapsedSec <= 1e-7) {
+        const nextSwCd = loopClockF64[4]! + wDt;
+        loopClockF64[4] = nextSwCd;
+        if (switchCdTotalSec - nextSwCd <= 1e-7) {
           switchCdActive = false;
-          switchCdElapsedSec = 0;
+          loopClockF64[4] = 0;
         }
       }
 
@@ -9285,9 +10456,12 @@ export function runSimulation(
       for (let ti = 0; ti < loopNumTargets; ti++) {
         const tgt = loopTargets[ti]!;
         if (!isTargetAlive(tgt)) continue;
-        const tgtDt = uniformDt ? wDt : loopDtF64[loopNumActors + ti]!;
-        tgt.poise.tickRecovery(tgtDt);
-        if (tgt.counterattack.needsTick()) tgt.counterattack.tickFast(tgtDt);
+        if (tgt.poise.hasRecovery) {
+          tgt.poise.tickRecoveryFromF64(uniformDt ? loopStepF64 : loopDtF64, uniformDt ? 1 : loopNumActors + ti);
+        }
+        if (tgt.counterattack.needsTick()) {
+          tgt.counterattack.tickFromF64(uniformDt ? loopStepF64 : loopDtF64, uniformDt ? 1 : loopNumActors + ti);
+        }
         if (tgt.poise.hasPendingStaggerNodes) {
           const activePoise =
             tgt.targetId === enemyActorId ? loopEnemyRunner?.getActivePoiseState() : undefined;
@@ -9310,7 +10484,7 @@ export function runSimulation(
       }
 
       if (cDt > 0 && loopResonance.hasPendingWork()) {
-        loopResonance.tickClock1(cSec, settleResonanceStrike);
+        loopResonance.tickClock1FromF64(loopClockF64, settleResonanceStrike);
       }
 
       if (loopEnemyRunner !== null && isTargetAlive(primaryTarget)) {
@@ -9324,7 +10498,7 @@ export function runSimulation(
         );
       }
 
-      const teamStaminaFull = (teamResources['TeamStamina'] ?? 0) >= loopMaxStamina - 1e-6;
+      const teamStaminaFull = loopClockF64[6]! >= loopMaxStamina - 1e-6;
       // Snapshot cross-actor anchors before any actor advances in this tick.
       if (crossParents.size) for (const [owner, clock] of crossParents) {
         const cast = owner.activeCast;
@@ -9337,8 +10511,18 @@ export function runSimulation(
         loopCumTime[ai] = loopCumTime[ai]! + actorDt;
 
         if (actorDt > 0) {
-          if (actor.cooldowns.hasActive()) {
-            actor.cooldowns.tickFromF64(uniformDt ? loopStepF64 : loopDtF64, uniformDt ? 1 : ai, fc);
+          const cd = actor.cooldowns;
+          if (cd.activeListCount > 0 || cd.hasActiveScs) {
+            if (!cd.hasActiveScs && cd.sameFrameGuardFrame !== fc) {
+              const lf = cd.lazyF64;
+              const nextPending = lf[0]! + actorDt;
+              lf[0] = nextPending;
+              if (nextPending >= lf[1]! - 1e-7) {
+                cd.flushPending();
+              }
+            } else {
+              cd.tickFromF64(uniformDt ? loopStepF64 : loopDtF64, uniformDt ? 1 : ai, fc);
+            }
           }
           if (actor.protect.lastSkillId !== null) {
             const p = actor.protect;
@@ -9354,34 +10538,11 @@ export function runSimulation(
             }
           }
         }
-        const onTickFast = actor.customizerOnFrameTickFast;
-        const onTick = actor.customizerOnFrameTick;
         if (
-          (onTickFast !== null || onTick !== null) &&
-          (actorDt > 0 || !actor.customizerNeedsPositiveDt) &&
-          (actor.customizerHasFrameTickWork === null ||
-            actor.customizerHasFrameTickWork(teamStaminaFull))
+          (actor.customizerOnFrameTickFast !== null || actor.customizerOnFrameTick !== null) &&
+          (actorDt > 0 || !actor.customizerNeedsPositiveDt)
         ) {
-          const cCtx = actor.customizerCtx as MutableCustomizerCtx;
-          const ac = actor.activeCast;
-          cCtx.frameCounter = fc;
-          cCtx._f64[0] = wSec;
-          cCtx._f64[1] = actorDt;
-          cCtx.isFront = actor.characterId === frontActorId;
-          if (ac !== null || cCtx._activeCast !== null) {
-            cCtx.activeSkillId = ac !== null ? ac.skillId : null;
-            cCtx.activeStateId = ac !== null ? ac.stateDef.state : null;
-            cCtx.castId = ac !== null ? ac.castId : null;
-            cCtx.trigger = ac !== null ? ac.trigger : undefined;
-            cCtx.targetId = ac !== null ? ac.targetId : enemyActorId;
-            cCtx._activeCast = ac;
-            cCtx._hasStopRecovery = ac !== null && ac.stateMeta.hasStopRecoveryDepotOps;
-          }
-          if (onTickFast !== null) {
-            onTickFast(cCtx);
-          } else {
-            onTick!(cCtx, actorDt);
-          }
+          dispatchActorFrameTick(actor, fc, uniformDt, ai, teamStaminaFull);
         }
 
         const wList = actor.worldCmds;
@@ -9468,24 +10629,26 @@ export function runSimulation(
 
           const acStep = actor.activeCast;
           if (acStep !== null) {
+            const tF64 = acStep.timeF64;
             if (!acStep.released && acStep.releaseSec !== Infinity) {
-              acStep.holdElapsedSec += subDt;
-              if (acStep.holdElapsedSec + 1e-7 >= acStep.releaseSec) {
+              const nextHold = tF64[2]! + subDt;
+              tF64[2] = nextHold;
+              if (nextHold + 1e-7 >= acStep.releaseSec) {
                 acStep.released = true;
-                acStep.timeF64[1] = -1;
+                tF64[1] = -1;
                 if (recordEvent()) {
-                  pushEvent(fc, s, subWorldSec, localTimeToFrame(acStep.timeF64[0]!, actor.shard.fps),
+                  pushEvent(fc, s, subWorldSec, localTimeToFrame(tF64[0]!, actor.shard.fps),
                     SIM_EVENT_KIND.InputReleased, actor.characterId, {
                       castId: acStep.castId, commandId: acStep.commandId, skillId: acStep.skillId,
                     });
                 }
               }
             }
-            const tF64 = acStep.timeF64;
             if (!acStep.justEnteredThisSubStep && tF64[1]! > 0) {
               const nextTime = tF64[0]! + subDt;
               if (nextTime < tF64[1]! - 1e-7) {
                 tF64[0] = nextTime;
+                tF64[3] = tF64[3]! + subDt;
                 continue;
               }
             }
@@ -9557,9 +10720,10 @@ export function runSimulation(
           lastHudFrontId = frontActorId;
           lastHudStunned = poiseSnap.stunned;
           lastHudDead = primaryTarget.isDead;
+          teamResources['TeamStamina'] = loopClockF64[6]!;
           hudSnapshots.push(
             buildHudKeyframeSnapshot(
-              curWorldMs, curCombatMs, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+              curWorldMs, curCombatMs, frontActorId, switchCdActive, switchCdTotalSec, loopClockF64[4]!,
               teamResources, maxTeamStamina, reactorMode, sharedReactorEnergy, scenario.enemy.enemyId,
               primaryTarget, actorList, buffs, resonance, affixVm,
             ),
@@ -9567,14 +10731,15 @@ export function runSimulation(
         }
       }
       if (wSec >= probeTargetSec - 1e-9 && probeSpec !== undefined && !capturedActionProbe) {
+        teamResources['TeamStamina'] = loopClockF64[6]!;
         capturedActionProbe = computeActionProbeSnapshot(
           probeSpec.characterId, Math.min(scenario.durationMs, roundMs(wSec)),
-          scenario, actors, actorList, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+          scenario, actors, actorList, frontActorId, switchCdActive, switchCdTotalSec, loopClockF64[4]!,
           teamResources, primaryTarget, resourcePolicy, reactorMode, sharedReactorEnergy,
         );
         break;
       }
-      if (cDt > 0 && loopStaminaRegen > 0 && (teamResources['TeamStamina'] ?? 0) < loopMaxStamina) {
+      if (cDt > 0 && loopStaminaRegen > 0 && loopClockF64[6]! < loopMaxStamina) {
         const frontA = actors.get(frontActorId);
         const frontCast = frontA?.activeCast;
         const frontFrame = frontCast
@@ -9585,10 +10750,8 @@ export function runSimulation(
           frontCast !== undefined &&
           isFrameInRanges(frontFrame, frontCast.stateDef.tier2Tasks?.forbidStamina);
         if (!staminaForbidden) {
-          teamResources['TeamStamina'] = Math.min(
-            loopMaxStamina,
-            (teamResources['TeamStamina'] ?? 0) + loopStaminaRegen * cDt,
-          );
+          const nextStam = loopClockF64[6]! + loopStaminaRegen * cDt;
+          loopClockF64[6] = nextStam < loopMaxStamina ? nextStam : loopMaxStamina;
         }
       }
     }
@@ -9640,6 +10803,7 @@ export function runSimulation(
           const pair = initTeamResEntries[ri]!;
           teamResources[pair[0]] = pair[1];
         }
+        simClockF64[6] = teamResources['TeamStamina'] ?? 100;
         playerTeamShields.length = 0;
 
         for (let ai = 0; ai < numActors; ai++) {
@@ -9683,6 +10847,11 @@ export function runSimulation(
           a.worldCmdCursor = 0;
           a.castTimeF64[0] = 0;
           a.castTimeF64[1] = -1;
+          a.castTimeF64[2] = 0;
+          a.castTimeF64[3] = 0;
+          a.cachedResSnapVersion = -1;
+          a.cachedResSnapElem = '';
+          a.cachedResSnap = null;
           actorCumTime[ai] = 0;
           const wl = a.worldCmds;
           actorNextCmdSec[ai] =
@@ -9760,6 +10929,10 @@ export function runSimulation(
         simClockF64[1] = 0;
         simClockF64[2] = 0;
         simClockF64[3] = 0;
+        simClockF64[4] = 0;
+        simClockF64[5] = 0;
+        settleDepth = 0;
+        simpleEvDepth = 0;
         hitOverrideDepth = 0;
         curFrame = 0;
         curSubStep = 0;
@@ -9768,8 +10941,8 @@ export function runSimulation(
         skippedCommands = 0;
         unreachedCommands = 0;
         acceptedSwitches = 0;
+        coaxialSwitchCount = 0;
         rejectedSwitches = 0;
-        lastActivityWorldSec = 0;
         totalHits = 0;
         critHits = 0;
         nonCritHits = 0;
@@ -9794,7 +10967,6 @@ export function runSimulation(
         nextCastId = 1;
         switchCursor = 0;
         switchCdActive = false;
-        switchCdElapsedSec = 0;
         sharedReactorEnergy = initSharedReactorEnergy;
         sharedReactorElements = { ...initSharedReactorElements };
         hitSeqCounts.clear();
@@ -9829,18 +11001,20 @@ export function runSimulation(
       lastHudFrontId = frontActorId;
       lastHudStunned = primaryTarget.poise.stunned;
       lastHudDead = primaryTarget.isDead;
+      teamResources['TeamStamina'] = simClockF64[6]!;
       hudSnapshots.push(
         buildHudKeyframeSnapshot(
-          0, 0, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+          0, 0, frontActorId, switchCdActive, switchCdTotalSec, simClockF64[4]!,
           teamResources, maxTeamStamina, reactorMode, sharedReactorEnergy, scenario.enemy.enemyId,
           primaryTarget, actorList, buffs, resonance, affixVm,
         ),
       );
     }
     if (probeSpec && probeSpec.worldMs <= 0) {
+      teamResources['TeamStamina'] = simClockF64[6]!;
       capturedActionProbe = computeActionProbeSnapshot(
         probeSpec.characterId, 0,
-        scenario, actors, actorList, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+        scenario, actors, actorList, frontActorId, switchCdActive, switchCdTotalSec, simClockF64[4]!,
         teamResources, primaryTarget, resourcePolicy, reactorMode, sharedReactorEnergy,
       );
     } else if (mcBatch && mcBatch.startIndex < mcBatch.endIndex) {
@@ -9861,18 +11035,20 @@ export function runSimulation(
         openTimeStopStartMs = null;
       }
       clockSamples.push({ worldMs: Math.round(finalW * 100) / 100, combatMs: Math.round(finalC * 100) / 100 });
+      teamResources['TeamStamina'] = simClockF64[6]!;
       hudSnapshots.push(
         buildHudKeyframeSnapshot(
-          finalW, finalC, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+          finalW, finalC, frontActorId, switchCdActive, switchCdTotalSec, simClockF64[4]!,
           teamResources, maxTeamStamina, reactorMode, sharedReactorEnergy, scenario.enemy.enemyId,
           primaryTarget, actorList, buffs, resonance, affixVm,
         ),
       );
     }
     if (probeSpec && !capturedActionProbe) {
+      teamResources['TeamStamina'] = simClockF64[6]!;
       capturedActionProbe = computeActionProbeSnapshot(
         probeSpec.characterId, roundMs(bus.worldSec),
-        scenario, actors, actorList, frontActorId, switchCdActive, switchCdTotalSec, switchCdElapsedSec,
+        scenario, actors, actorList, frontActorId, switchCdActive, switchCdTotalSec, simClockF64[4]!,
         teamResources, primaryTarget, resourcePolicy, reactorMode, sharedReactorEnergy,
       );
     }
@@ -9915,6 +11091,9 @@ export function runSimulation(
         for (const t of state.transitions ?? []) {
           if (t.taskType === 'SkillStateTimeOut' && !t.conditional) continue;
           if (t.taskType === 'ExecutePreCheck' && !t.conditional) continue;
+          if (!t.conditional && (t.operands?.source === 'incoming_field' || t.operands?.source === 'field') &&
+              !t.operands.hitTypes?.length && !t.operands.causerFilter) continue;
+          if (t.taskType === 'RangeCheck' && evaluateBranch(t, cmd, false, {}, new Set()) !== undefined) continue;
           if (!t.conditional && t.taskType === 'CachedSkillCommandCheck' && t.operands?.trigger === 'Released' &&
               t.operands.logicKey === pack.chars[cmd.characterId]?.commands.find(c => c.skillId === cmd.skillId)?.key) continue;
           if (cmd.skillId === '10092002' && t.taskType === 'DepotCheck' && t.operands?.depotId === 10091002) continue;
@@ -9935,9 +11114,10 @@ export function runSimulation(
   const playerSurvival: Record<string, PlayerSurvivalSummary> = {};
   const customizerSnapshots: Record<string, Readonly<Record<string, unknown>>> = {};
   const permanentLiquidByActor: Record<string, number> = {};
-  if (collectTrace) {
+  if (collectTrace || options?.collectCarryOver) {
     for (const a of actorList) {
       permanentLiquidByActor[a.characterId] = Math.round(a.permanentLiquid * 10000) / 10000;
+      if (!collectTrace) continue;
       let persShield = 0;
       for (const sh of a.survival.personalShields) persShield += sh.remaining;
       playerSurvival[a.characterId] = {
@@ -10104,6 +11284,7 @@ export function runSimulation(
         };
       })();
 
+  teamResources['TeamStamina'] = simClockF64[6]!;
   let finalCarryOver: SimCarryOverState | undefined;
   if (options?.collectCarryOver) {
     const cooldownsByActor: Record<string, Readonly<Record<string, number>>> = {};
@@ -10115,7 +11296,7 @@ export function runSimulation(
     }
     finalCarryOver = {
       activeCharacterId: frontActorId,
-      switchCooldownRemainingSec: switchCdActive ? Math.max(0, switchCdTotalSec - switchCdElapsedSec) : 0,
+      switchCooldownRemainingSec: switchCdActive ? Math.max(0, switchCdTotalSec - simClockF64[4]!) : 0,
       cooldownsByActor,
       permanentLiquidByActor,
       energyByActor: energyCarry,
@@ -10156,8 +11337,9 @@ export function runSimulation(
       hitStopCount,
       totalActorTimeLostToHitStopMs: totalActorTimeLostMs,
       acceptedSwitches,
+      coaxialSwitchCount,
       rejectedSwitches,
-      lastActivityWorldMs: roundMs(lastActivityWorldSec),
+      lastActivityWorldMs: roundMs(simClockF64[5]!),
       totalEffectiveHeal: r3(totalEffectiveHeal),
       totalOverheal: r3(totalOverheal),
       skippedCommands,
@@ -10331,7 +11513,7 @@ export function buildPrecomputedSimOptions(
     reusableWorkingAttrs.set(member.characterId, built.clone());
   }
 
-  const precomputedBuffCatalog = createBuffDefCatalog(pack.core.buffs);
+  const precomputedBuffCatalog = getCoreBuffCatalog(pack.core.buffs);
   const precomputedBuffSystem = new SPBuffSystem(precomputedBuffCatalog, {
     collectCoverage: false,
   });

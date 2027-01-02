@@ -10,6 +10,7 @@ import type {
   CombatScenario,
   CombatShardUrlMap,
   CommandDetailPayload,
+  CommandDetailQueryOptions,
   EventDetailPayload,
   LoadedCombatPack,
   ValidationReport,
@@ -190,9 +191,13 @@ export class CombatWorkerClient {
     return res.detail;
   }
 
-  async getCommandDetail(runId: number, commandId: string): Promise<CommandDetailPayload | null> {
+  async getCommandDetail(
+    runId: number,
+    commandId: string,
+    query?: CommandDetailQueryOptions,
+  ): Promise<CommandDetailPayload | null> {
     const reqId = this.nextReqId++;
-    const res = await this.send({ type: 'GET_COMMAND_DETAIL', reqId, runId, commandId });
+    const res = await this.send({ type: 'GET_COMMAND_DETAIL', reqId, runId, commandId, query });
     if (res.type !== 'COMMAND_DETAIL') {
       throw new Error(`Unexpected response to GET_COMMAND_DETAIL: ${res.type}`);
     }
@@ -239,9 +244,14 @@ export {
   type CombatWorkerPoolOptions,
   type ParallelEvalBatchOptions,
   type ParallelEvalBatchOutcome,
+  type ParallelEvalSlotStats,
   type ParallelMonteCarloOptions,
   type ParallelMonteCarloOutcome,
+  type PoolCancelTiming,
   type PoolProgressEvent,
   type PoolRunRequestOptions,
+  type PoolSearchDiagnostics,
+  type PoolSearchKind,
+  type PoolSlotWorkStats,
   type PoolStatusSnapshot,
 } from './worker-pool.ts';

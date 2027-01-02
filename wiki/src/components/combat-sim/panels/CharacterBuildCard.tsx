@@ -175,7 +175,7 @@ export function CharacterBuildCard({
       extraModifierItems.push({
         label: formatAttrDisplayName(k),
         valueText: `${v > 0 ? '+' : ''}${(v / 100).toFixed(1).replace(/\.0$/, '')}%`,
-        source: isZhLike ? '样例百分比修正' : 'Preset % Mod',
+        source: s.presetPctModLabel,
       });
     }
   }
@@ -184,7 +184,7 @@ export function CharacterBuildCard({
       extraModifierItems.push({
         label: formatAttrDisplayName(k),
         valueText: `${v > 0 ? '+' : ''}${v}`,
-        source: isZhLike ? '样例固定值修正' : 'Preset Flat Mod',
+        source: s.presetFlatModLabel,
       });
     }
   }
@@ -196,7 +196,7 @@ export function CharacterBuildCard({
         valueText: isFlat
           ? `${v > 0 ? '+' : ''}${v}`
           : `${v > 0 ? '+' : ''}${(v / 100).toFixed(1).replace(/\.0$/, '')}%`,
-        source: isZhLike ? '样例乘区修正' : 'Preset Rate Mod',
+        source: s.presetRateModLabel,
       });
     }
   }
@@ -205,22 +205,18 @@ export function CharacterBuildCard({
   const headerModSummaryParts: string[] = [];
   if (hasOverride) {
     headerModSummaryParts.push(
-      isZhLike ? `覆盖 ${overrideEntries.length} 项` : `${overrideEntries.length} override(s)`,
+      s.overrideCountFmt.replace('{n}', String(overrideEntries.length)),
     );
   }
   if (extraModifierItems.length > 0) {
     headerModSummaryParts.push(
-      isZhLike
-        ? `额外增益 ${extraModifierItems.length} 项`
-        : `${extraModifierItems.length} extra mod(s)`,
+      s.extraModCountFmt.replace('{n}', String(extraModifierItems.length)),
     );
   }
   if (member.disableDefaultAffixes) headerModSummaryParts.push(s.presetModsDefaultAffixOff);
   if ((member.initialTags?.length ?? 0) > 0) {
     headerModSummaryParts.push(
-      isZhLike
-        ? `初始标签 ${member.initialTags!.length} 项`
-        : `${member.initialTags!.length} initial tag(s)`,
+      s.initialTagCountFmt.replace('{n}', String(member.initialTags!.length)),
     );
   }
 
@@ -401,9 +397,7 @@ export function CharacterBuildCard({
           />
           <span class="csim-truncate">
             {distinctSuits.length > 1
-              ? isZhLike
-                ? `混搭 (${curSubs.length}/4)`
-                : `Mix (${curSubs.length}/4)`
+              ? s.equipMixCountFmt.replace('{n}', String(curSubs.length))
               : primarySuit
                 ? `${primarySuit.names[locale]} (${curSubs.length})`
                 : s.equipSuitNone}
@@ -432,7 +426,7 @@ export function CharacterBuildCard({
             class="csim-char-summary-chip csim-char-summary-chip--stats csim-mono"
             onClick={() => setCardTab('stats')}
           >
-            <span>ATK {panel.atkDisplay}</span>
+            <span>{s.exportStatAtkShort} {panel.atkDisplay}</span>
             <span>·</span>
             <span>{(panel.critChanceBp / 100).toFixed(0)}%/{(panel.critDamageBp / 100).toFixed(0)}%</span>
           </button>
@@ -459,7 +453,7 @@ export function CharacterBuildCard({
                   {k === 'ATK_CriticalChance' || k === 'ATK_CriticalDamage'
                     ? `${(Number(v) / 100).toFixed(1)}%`
                     : String(v)}{' '}
-                  ({isZhLike ? '手填覆盖' : 'Manual Override'})
+                  ({s.manualOverrideBadge})
                 </span>
               ))}
               {extraModifierItems.map((it, mi) => (
@@ -1009,15 +1003,15 @@ export function CharacterBuildCard({
                         ? s.talentCascadeLevelFmt
                             .replace('{lv}', String(pendingCascade.nextLevel))
                             .replace('{count}', String(pendingCascade.removed.length))
-                            .replace('{nodes}', pendingCascade.removed.map((id) => `#${id}`).join('、'))
+                            .replace('{nodes}', pendingCascade.removed.map((id) => `#${id}`).join(s.listSeparator))
                         : pendingCascade.kind === 'passive'
                           ? s.passiveCascadeOffFmt.replace(
                               '{nodes}',
-                              pendingCascade.removed.map((id) => `#${id}`).join('、'),
+                              pendingCascade.removed.map((id) => `#${id}`).join(s.listSeparator),
                             )
                           : s.talentCascadeUncheckFmt
                               .replace('{node}', String(pendingCascade.targetNodeId))
-                              .replace('{nodes}', pendingCascade.removed.map((id) => `#${id}`).join('、'))}
+                              .replace('{nodes}', pendingCascade.removed.map((id) => `#${id}`).join(s.listSeparator))}
                     </p>
                     <div class="csim-row-gap">
                       <button

@@ -32,6 +32,8 @@ import {
   ROTATION_MODE,
   buildCatalystCatalogFromPack,
   buildLoadoutCatalogFromPack,
+  buildLoadoutRankCandidates,
+  createAllC0S1QuickBox,
   buildPresetScenario,
   buildTimelineVisualData,
   computeTeamReactorPower,
@@ -501,7 +503,7 @@ test('Phase B4: repeatable mode catches Loop-2 Ult Liquid shortage, 18s Ult CD, 
   assert.equal(rCd.modeReport.cycle?.firstWarning?.loopIndex, 2);
   assert.equal(rCd.modeReport.cycle?.firstWarning?.reasonCode, GATE_REJECTION.CooldownActive);
 
-  // Case 3: Clean self-sustaining NA loop converges -> sustainable: true
+  // Case 3: NA loops remain sustainable while charging. A whiff keeps resources stable.
   const sustainableScenario: CombatScenario = {
     ...liquidFailScenario,
     durationMs: 2500,
@@ -525,7 +527,17 @@ test('Phase B4: repeatable mode catches Loop-2 Ult Liquid shortage, 18s Ult CD, 
   const rOk = runRotationWithMode(sustainableScenario, PACK, { collectTrace: true });
   assert.equal(rOk.modeReport.cycle?.sustainable, true);
   assert.ok((rOk.modeReport.cycle?.loopsVerified ?? 0) >= 2);
-  assert.ok(rOk.modeReport.cycle?.convergedAtLoop !== null);
+  // The basic attack keeps charging liquid beyond eight loops. Empty untraced
+  // carry snapshots used to make this sample appear converged on the third loop.
+  assert.equal(rOk.modeReport.cycle?.convergedAtLoop, null);
+  assert.equal(rOk.modeReport.cycle?.loopsVerified, 8);
+  assert.equal(rOk.result.finalCarryOver?.permanentLiquidByActor['1001'], 0.7334);
+  const whiff = { ...sustainableScenario, commands: sustainableScenario.commands.map(cmd => ({
+    ...cmd, contactPolicy: CONTACT_POLICY.Whiff,
+  })) };
+  const stable = runRotationWithMode(whiff, PACK, { collectTrace: false });
+  assert.ok(stable.modeReport.cycle?.convergedAtLoop);
+  assert.deepEqual(stable.modeReport.cycle, runRotationWithMode(whiff, PACK).modeReport.cycle);
   assert.equal(rOk.modeReport.cycle?.carryPersonalReactor, false);
 
   // Case 4: carryPersonalReactorOnRepeat toggle reflected in report
@@ -896,4 +908,62 @@ test('Phase B5: Team Reactor Catalyst Optimizer strictly enforces A1 uniqueness,
       );
     }
   }
+});
+
+
+test('B5: owned refinements, exhaustive slot layouts and a non-anchor optimum', async () => {
+  const base = buildPresetScenario('m3a-full-squad-4char', PACK);
+  const member = base.roster[0]!;
+  const cid = member.characterId;
+  const full = buildLoadoutCatalogFromPack(PACK);
+  const motives = full.motivesByChar[cid]!;
+  const first = motives[0]!;
+  const box = {
+    ...createAllC0S1QuickBox(PACK, full),
+    mode: 'exact' as const,
+    exactMotives: [1, 3, 3].map((refineLevel, i) => ({
+      instanceId: String(i), motiveId: first.motiveId, level: 80, breakLevel: first.maxBreakLevel, refineLevel,
+    })),
+  };
+  const catalog = {
+    ...full, slotTables: undefined, mains: [], enchants: [],
+    suits: [11, 22, 33].map(suitId => ({ suitId })),
+  };
+  const baseOptions = { motiveBox: box, categories: ['motive'] as const };
+  const empty = buildLoadoutRankCandidates(base, catalog, cid, {
+    ...baseOptions, motiveBox: { ...box, exactMotives: [] },
+  });
+  assert.equal(empty.candidates.length, 0);
+  const trained = { ...base, roster: base.roster.map(m => ({
+    ...m, skillLevels: { ...m.skillLevels, basic: 20 },
+  })) };
+  const enchants = buildLoadoutRankCandidates(trained, full, cid, { categories: ['enchant'] });
+  assert.equal(enchants.candidates.length, 22);
+  assert.ok(enchants.candidates.every(c => c.scenario.roster[0]!.skillLevels.basic === 20));
+  const owned = buildLoadoutRankCandidates(base, catalog, cid, baseOptions).candidates;
+  assert.deepEqual(owned.map(c => c.scenario.roster[0]!.motive!.refineLevel), [1, 3]);
+  assert.equal(buildLoadoutRankCandidates(base, catalog, cid, {
+    ...baseOptions, motiveRefineOverride: 2,
+  }).candidates.length, 1);
+  const score = (r: number, slots: number[]) =>
+    r === 3 && slots.join() === '33,22,33,22' ? 999 : r === 1 ? 20 : 10;
+  const result = await rankCharacterLoadouts(base, catalog, cid, async batch => batch.map(sc => {
+    const m = sc.roster[0]!;
+    const dps = score(m.motive?.refineLevel ?? 0, m.equipment?.subs?.map(s => s.suitId) ?? []);
+    return { dps, totalDamageRaw: dps, totalPopupDamage: dps, acceptedCommands: 1,
+      rejectedCommands: 0, fingerprint: '' };
+  }), { motiveBox: box });
+  const brute: number[] = [];
+  for (const r of [1,3]) for (const a of [11,22,33]) for (const b of [11,22,33])
+    for (const c of [11,22,33]) for (const d of [11,22,33]) brute.push(score(r, [a,b,c,d]));
+  assert.equal(result.combinationsEvaluated, brute.length);
+  assert.equal(result.combinedBest?.teamDps, Math.max(...brute));
+  assert.equal(result.combinedBest?.scenario.roster[0]!.motive?.refineLevel, 3);
+  assert.equal(result.byCategory.suit.length, 81);
+  assert.equal(result.byCategory.suit.filter(e => e.isMixedSuit).length, 18);
+  const limited = buildLoadoutRankCandidates(base, full, cid, { categories: ['suit'], mixedBudget: 512 });
+  assert.equal(limited.layoutsChecked, full.suits.length + 512);
+  assert.ok(limited.layoutsChecked < limited.suitLayouts);
+  assert.ok(limited.candidates.length < limited.layoutsChecked);
+  assert.ok(limited.candidates.some(e => e.itemId.split('+').length >= 3));
 });

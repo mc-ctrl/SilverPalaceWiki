@@ -264,9 +264,7 @@ export function CommandInspectorDrawer({ store, catalog }: Props) {
                 <div class="csim-cmd-head-tools">
                   <span class={`csim-status-pill ${statusClass}`}>
                     {cmdIssues.length > 0
-                      ? isZh
-                        ? '参数有误'
-                        : 'Invalid'
+                      ? s.cmdParamInvalidBadge
                       : outcome?.status === 'accepted'
                         ? `${s.cmdStatusAccepted} @ ${outcome.worldMs}ms`
                         : outcome?.status === 'rejected'
@@ -520,6 +518,23 @@ export function CommandInspectorDrawer({ store, catalog }: Props) {
                       updateCommand(cmd.id, (c) => ({ ...c, critHits }));
                     }}
                   />
+                </label>
+                {(['distanceCm', 'horizontalDistanceCm'] as const).map(key => (
+                  <label key={key} class="csim-field">
+                    <span>{key === 'distanceCm' ? s.cmdDistanceCmLabel : s.cmdHorizDistanceCmLabel}</span>
+                    <input type="number" min={0} step="any" value={cmd[key] ?? ''}
+                      onChange={e => {
+                        const value = e.currentTarget.value === '' ? undefined : e.currentTarget.valueAsNumber;
+                        updateCommand(cmd.id, c => ({ ...c, [key]: value }));
+                      }} />
+                  </label>
+                ))}
+                <label class="csim-field">
+                  <span>{s.cmdPreDefuseLabel}</span>
+                  <input type="checkbox" checked={!!cmd.preDefuse} onChange={e => {
+                    const preDefuse = e.currentTarget.checked || undefined;
+                    updateCommand(cmd.id, c => ({ ...c, preDefuse }));
+                  }} />
                 </label>
                 {(cmd.trigger === 'Hold' ||
                   cmd.skillId === '10092002' ||

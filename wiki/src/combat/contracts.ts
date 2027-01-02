@@ -23,7 +23,7 @@ import {
 import { TARGET_POLICY, type CoreSummonDef, type TargetPolicy } from './summons.ts';
 
 export const EXPECTED_SCHEMA_VERSION = '1.0.0';
-export const EXPECTED_RULES_VERSION = '1.3.1';
+export const EXPECTED_RULES_VERSION = '1.3.2';
 
 /**
  * Compact native-JSON RPN token matching official expression parser semantics:
@@ -438,8 +438,25 @@ export interface CancelGatesDef {
   }[];
 }
 
+export type ConditionNode =
+  | readonly ['And' | 'Or', number, number]
+  | readonly ['input', string, string]
+  | readonly ['resource' | 'sector', string, number]
+  | readonly ['preTag', number, boolean]
+  | readonly ['depot', number, number | null, number | null]
+  | readonly ['namedField', string]
+  | readonly ['unknown'];
+
 export interface StateTransitionDef {
   readonly operands?: {
+    readonly source?: 'incoming_field' | 'incoming_presim' | 'field' | 'prediction' | 'incoming';
+    readonly hitTypes?: readonly string[];
+    readonly causerFilter?: string;
+    readonly rangeCm?: number;
+    readonly toleranceCm?: number;
+    readonly horizontal?: boolean;
+    readonly nodes?: readonly ConditionNode[];
+    readonly root?: number;
     readonly depotId?: number;
     readonly magazineCount?: number;
     readonly energyValue?: number;
@@ -542,7 +559,8 @@ export interface CharacterActionState {
   readonly horizon: number;
   readonly timeoutFrames?: readonly number[];
   readonly attacks?: readonly {
-    readonly taskType: string;
+    /** Omitted for ANConfigFieldAttack. */
+    readonly taskType?: string;
     readonly kind?: string;
     readonly damageId?: number | null;
     readonly startFrame?: number | null;
@@ -552,6 +570,7 @@ export interface CharacterActionState {
     readonly taskEnableId?: number;
     readonly targetBuffId?: number;
     readonly causerBuffId?: number;
+    readonly attackName?: string;
   }[];
   readonly poise?: CharacterPoiseDefenseDef;
   readonly cancelGates?: CancelGatesDef;
@@ -578,6 +597,7 @@ export interface SkillRecoverEnergyDef {
 }
 
 export interface CharacterCommandDef {
+  readonly requiresPreDefuse?: boolean;
   readonly cmdIndex: number;
   readonly skillId: string;
   readonly group: string;
@@ -878,6 +898,12 @@ export type CommandAnchor =
   | { readonly type: 'relative'; readonly afterCmdId: string; readonly localFrame: number };
 
 export interface ScenarioCommand {
+  /** Explicit scalar distances at cast time. Missing measurements never imply zero. */
+  readonly distanceCm?: number;
+  readonly horizontalDistanceCm?: number;
+  /** Observed PreDefuse state at input, for scripts that start inside a reaction. */
+  readonly preDefuse?: boolean;
+  readonly moveSector?: { readonly mode: 'Camera' | 'Character'; readonly index: number };
   readonly id: string;
   readonly characterId: string;
   readonly kind?: 'skill' | 'move';
@@ -2220,6 +2246,18 @@ export function validateScenarioStructure(
           path: `${cp}.contactPolicy`,
         });
       }
+      for (const key of ['distanceCm', 'horizontalDistanceCm'] as const) {
+        const d = cmd[key];
+        if (d !== undefined && (typeof d !== 'number' || !Number.isFinite(d) || d < 0))
+          issues.push({ severity: 'error', code: 'OUT_OF_RANGE', message: 'Expected non-negative cm', path: `${cp}.${key}` });
+      }
+      if (cmd.preDefuse !== undefined && typeof cmd.preDefuse !== 'boolean')
+        issues.push({ severity: 'error', code: 'OUT_OF_RANGE', message: 'Expected boolean', path: `${cp}.preDefuse` });
+      const sector = cmd.moveSector;
+      if (sector !== undefined && (!sector || typeof sector !== 'object' || !('mode' in sector) ||
+          (sector.mode !== 'Camera' && sector.mode !== 'Character') || !('index' in sector) ||
+          typeof sector.index !== 'number' || ![0, 1, 2, 3].includes(sector.index)))
+        issues.push({ severity: 'error', code: 'OUT_OF_RANGE', message: 'Expected four-way sector', path: `${cp}.moveSector` });
       if (
         cmd.contactFrame !== undefined &&
         (typeof cmd.contactFrame !== 'number' || !Number.isFinite(cmd.contactFrame) || cmd.contactFrame < 0)

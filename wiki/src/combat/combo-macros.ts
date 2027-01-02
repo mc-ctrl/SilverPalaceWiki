@@ -31,6 +31,7 @@ import {
 } from './contracts.ts';
 import { CRIT_POLICY, DAMAGE_ROUTE } from './damage.ts';
 import { extractForwardChainAeSequences } from './offensive-assist.ts';
+import { yieldEventLoopSlice } from './optimizer.ts';
 import { runSimulation, type SimRunResult } from './runtime.ts';
 
 export type ComboMacroRole = 'opener' | 'burst' | 'loop' | 'stun' | 'execute' | 'assist_chain';
@@ -660,14 +661,49 @@ function deriveBasicChainSkillIds(shard: CharacterCombatShard): string[] {
 }
 
 /**
- * Returns the strict-mode-verified combo macro library for a given character (all 21 playable
- * characters supported). Results are deterministically memoized per `(packHash, characterId)`.
+ * Exports already-verified combo macro libraries from the per-worker memo cache
+ * so auxiliary workers can hydrate them in O(1) without redundant probe simulations.
  */
-export function getCharacterComboMacros(
+export function exportCachedCharacterMacros(
+  characterIds: readonly string[],
+  pack: LoadedCombatPack,
+  forwardChainsOverride?: CombatForwardChainsPack,
+): Readonly<Record<string, readonly ComboMacroDef[]>> {
+  const fcPack = forwardChainsOverride ?? pack.forwardChains;
+  const fcTag = fcPack ? 'fc1' : 'fc0';
+  const out: Record<string, readonly ComboMacroDef[]> = {};
+  for (let i = 0; i < characterIds.length; i++) {
+    const cid = characterIds[i]!;
+    const cacheKey = `${pack.manifest.packHash}:${fcTag}:${cid}`;
+    const cached = macroLibraryCache.get(cacheKey);
+    if (cached) out[cid] = cached;
+  }
+  return out;
+}
+
+/**
+ * Hydrates verified combo macro libraries exported from Primary Worker into this worker's memo cache.
+ */
+export function hydrateCachedCharacterMacros(
+  pack: LoadedCombatPack,
+  forwardChainsOverride: CombatForwardChainsPack | undefined,
+  entries: Readonly<Record<string, readonly ComboMacroDef[]>>,
+): void {
+  const fcPack = forwardChainsOverride ?? pack.forwardChains;
+  const fcTag = fcPack ? 'fc1' : 'fc0';
+  for (const [cid, list] of Object.entries(entries)) {
+    const cacheKey = `${pack.manifest.packHash}:${fcTag}:${cid}`;
+    if (!macroLibraryCache.has(cacheKey)) {
+      macroLibraryCache.set(cacheKey, list);
+    }
+  }
+}
+
+function* buildCharacterComboMacrosGen(
   characterId: string,
   pack: LoadedCombatPack,
   forwardChainsOverride?: CombatForwardChainsPack,
-): readonly ComboMacroDef[] {
+): Generator<void, readonly ComboMacroDef[]> {
   const fcPack = forwardChainsOverride ?? pack.forwardChains;
   const cacheKey = `${pack.manifest.packHash}:${fcPack ? 'fc1' : 'fc0'}:${characterId}`;
   const cached = macroLibraryCache.get(cacheKey);
@@ -734,6 +770,7 @@ export function getCharacterComboMacros(
         labelEn: addedFc === 0 ? 'Assist Primary Chain' : 'Assist Alt Chain',
       });
       if (macros.length > before) addedFc += 1;
+      yield;
     }
   }
 
@@ -748,11 +785,13 @@ export function getCharacterComboMacros(
       labelZh: '战技起手连招',
       labelEn: 'Skill Opener',
     });
+    yield;
   } else if (basicChain.length > 0) {
     pushVerified('opener_a', 'opener', 'auto_cancel', basicChain.slice(0, 3), {
       labelZh: '普攻起手连招',
       labelEn: 'Basic Opener',
     });
+    yield;
   }
 
   if (basicChain.length >= 2) {
@@ -763,11 +802,13 @@ export function getCharacterComboMacros(
       labelZh: '驻场输出循环',
       labelEn: 'On-Field Core Loop',
     });
+    yield;
   } else if (roleProf.basicEntrySkillId) {
     pushVerified('loop_basic', 'loop', 'auto_cancel', [roleProf.basicEntrySkillId], {
       labelZh: '基础循环连招',
       labelEn: 'Basic Loop',
     });
+    yield;
   }
 
   // 3. Stun / Break macro: pick highest-stun idle skill + follow-up
@@ -795,6 +836,7 @@ export function getCharacterComboMacros(
       labelZh: '高频削韧连段',
       labelEn: 'High-Stun Break Combo',
     });
+    yield;
   }
 
   // 4. Ultimate Burst macro (`burst`)
@@ -809,6 +851,7 @@ export function getCharacterComboMacros(
       labelZh: '绝技爆发连段',
       labelEn: 'Ultimate Burst Combo',
     });
+    yield;
   }
 
   // 5. Break Execute macro (`execute`)
@@ -823,6 +866,7 @@ export function getCharacterComboMacros(
       labelZh: '失衡处决爆发',
       labelEn: 'Break Execute Finisher',
     });
+    yield;
   }
 
   // Guarantee at least 1 legal macro for every character
@@ -832,11 +876,50 @@ export function getCharacterComboMacros(
       const before = macros.length;
       pushVerified('fallback', 'loop', 'auto_cancel', [act.skillIds[0]!]);
       if (macros.length > before) break;
+      yield;
     }
   }
 
   macroLibraryCache.set(cacheKey, macros);
   return macros;
+}
+
+/**
+ * Returns the strict-mode-verified combo macro library for a given character (all 21 playable
+ * characters supported). Results are deterministically memoized per `(packHash, characterId)`.
+ */
+export function getCharacterComboMacros(
+  characterId: string,
+  pack: LoadedCombatPack,
+  forwardChainsOverride?: CombatForwardChainsPack,
+): readonly ComboMacroDef[] {
+  const gen = buildCharacterComboMacrosGen(characterId, pack, forwardChainsOverride);
+  let next = gen.next();
+  while (!next.done) next = gen.next();
+  return next.value;
+}
+
+/**
+ * Cooperative async variant of `getCharacterComboMacros` that yields between macro
+ * verifications so cold-cache analysis responds to `CANCEL_JOB` in `< 20 ms`.
+ */
+export async function getCharacterComboMacrosAsync(
+  characterId: string,
+  pack: LoadedCombatPack,
+  forwardChainsOverride?: CombatForwardChainsPack,
+  isCancelled?: () => boolean,
+): Promise<readonly ComboMacroDef[]> {
+  const gen = buildCharacterComboMacrosGen(characterId, pack, forwardChainsOverride);
+  let slice = performance.now();
+  for (;;) {
+    if (isCancelled?.()) return [];
+    const next = gen.next();
+    if (next.done) return next.value;
+    if (performance.now() - slice >= 3) {
+      await yieldEventLoopSlice();
+      slice = performance.now();
+    }
+  }
 }
 
 // ── Real-Time Engine Macro Preview (Full vs Swap-Cancel) ─────────────────────

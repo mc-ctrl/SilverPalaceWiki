@@ -53,6 +53,7 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
   const [quality, setQuality] = useState<MacroSearchQuality>('fast');
   const [durationSec, setDurationSec] = useState<number>(50);
   const [allowSwapBack, setAllowSwapBack] = useState<boolean>(true);
+  const [adjustGear, setAdjustGear] = useState(true);
   const [enableCompaction, setEnableCompaction] = useState<boolean>(true);
 
   const rosterKey = sc ? sc.roster.map((r) => r.characterId).join(',') : '';
@@ -81,6 +82,14 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
     return sk ? (isZh ? sk.labels.zh : sk.labels.en) : sid;
   };
 
+  const editLabels = {
+    refresh: s.macroEditBuffRefresh,
+    return: s.macroEditSwapBack,
+    executeEarly: s.macroEditPreBreakSwap,
+    executeLate: s.macroEditPostBreakExec,
+    moveUlt: s.macroEditRetimedUlt,
+    trimUlt: s.macroEditTrimmedUlt,
+  };
   const handleRunMacroSearch = () => {
     void store.runMacroSearch(catalog, {
       strategy,
@@ -88,7 +97,7 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
       targetDurationMs: Math.max(15, Math.min(60, durationSec)) * 1000,
       allowSwapBackFollowup: allowSwapBack,
       enableMicroCompaction: enableCompaction,
-      optimizeEnergyLoadout: true,
+      optimizeEnergyLoadout: adjustGear,
     });
   };
 
@@ -194,7 +203,7 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
 
         <div class="csim-rank-body csim-stack">
           <div class="csim-macro-controls csim-wrap">
-            <div class="csim-row-gap csim-wrap" role="group" aria-label="Strategy">
+            <div class="csim-row-gap csim-wrap" role="group" aria-label={s.ariaMacroStrategy}>
               {(
                 [
                   ['standard_cycle', s.macroStrategyStandard],
@@ -267,6 +276,11 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
                 />
                 <span>{s.macroCompactToggle}</span>
               </label>
+              <label class="csim-check-row">
+                <input type="checkbox" data-testid="macro-adjust-gear" checked={adjustGear}
+                  onChange={e => setAdjustGear(e.currentTarget.checked)} />
+                <span>{s.macroTryEnergyGearLabel}</span>
+              </label>
             </div>
           </div>
 
@@ -292,7 +306,7 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
 
           {macroRes && macroRes.candidates.length > 0 ? (
             <div class="csim-stack csim-stack--tight" data-testid="macro-results">
-              <p class="csim-mono csim-muted csim-subtext">
+              <p data-testid="macro-summary" class="csim-mono csim-muted csim-subtext">
                 {s.macroSummaryFmt
                   .replace('{evals}', String(macroRes.totalEvaluations))
                   .replace('{ms}', String(Math.round(macroRes.elapsedMs)))
@@ -314,6 +328,11 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
                       <tr key={cand.id} data-testid={`macro-cand-${cand.id}`}>
                         <td>
                           <strong>{cand.templateLabel}</strong>
+                          {cand.edit && <span class="csim-badge">{editLabels[cand.edit]}</span>}
+                          {cand.trimmedUltimates && <span class="csim-badge">{editLabels.trimUlt} ×{cand.trimmedUltimates}</span>}
+                          {cand.erNotes.some(n => n.adjustedLoadout) && (
+                            <span class="csim-badge">{s.macroGearChangedBadge}</span>
+                          )}
                           <div class="csim-muted csim-subtext csim-mono">
                             {s.macroCandMetaFmt
                               .replace('{cmds}', String(cand.acceptedCommands))
@@ -343,7 +362,9 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
                           <span
                             class={`csim-badge ${cand.cycleSustainable ? 'csim-badge--ok' : 'csim-badge--warn'}`}
                           >
-                            {cand.cycleSustainable ? s.rotModeSustainableOk : s.rotModeSustainableFail}
+                            {cand.killed && cand.killCombatMs !== null
+                              ? s.rotModeTtkShortFmt.replace('{sec}', (cand.killCombatMs / 1000).toFixed(2))
+                              : cand.cycleSustainable ? s.rotModeSustainableOk : s.rotModeSustainableFail}
                           </span>
                         </td>
                         <td class="csim-mono">
@@ -356,9 +377,11 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
                             <button
                               type="button"
                               class="csim-btn csim-btn--xs"
-                              onClick={() =>
-                                store.previewOptimizerCandidate(cand.scenario, cand.templateLabel)
-                              }
+                              data-testid={`macro-preview-${cand.id}`}
+                              onClick={() => {
+                                store.previewOptimizerCandidate(cand.scenario, cand.templateLabel);
+                                store.setActiveView('timeline');
+                              }}
                             >
                               {s.optBtnPreviewAb}
                             </button>
@@ -366,7 +389,11 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
                               type="button"
                               class="csim-btn csim-btn--xs csim-btn--brass"
                               data-testid={`macro-apply-${cand.id}`}
-                              onClick={() => store.applyOptimizerScenario(cand.scenario)}
+                              data-damage={cand.totalPopupDamage}
+                              onClick={() => {
+                                store.applyOptimizerScenario(cand.scenario);
+                                store.setActiveView('timeline');
+                              }}
                             >
                               {s.optBtnApply}
                             </button>
@@ -378,8 +405,39 @@ export function MacroOptimizerPanel({ store, catalog }: Props) {
                 </table>
               </div>
             </div>
+          ) : macroRes && macroRes.candidates.length === 0 ? (
+            <div class="csim-callout csim-callout--warn csim-subtext" role="status" data-testid="macro-no-eligible">
+              {s.macroNoEligibleFmt
+                .replace('{n}', String(macroRes.rejectedDraftCount ?? 0))
+                .replace(
+                  '{reasons}',
+                  macroRes.failureReasons.length > 0
+                    ? macroRes.failureReasons.map((r) => `${r.code}: ${r.detail}`).join(' · ')
+                    : '-',
+                )}
+            </div>
           ) : (
             !macroRunning && <p class="csim-muted csim-subtext">{s.macroEmptyHint}</p>
+          )}
+          {macroRes && macroRes.rejectedDraftCount > 0 && (
+            <details data-testid="macro-drafts" class="csim-subcard">
+              <summary>{s.macroRejectedDraftsHeading} ({macroRes.rejectedDraftCount})</summary>
+              {macroRes.failureReasons.map(r => (
+                <p key={r.code} class="csim-subtext">{r.code} ×{r.count} · {r.detail}</p>
+              ))}
+              {macroRes.drafts?.map(({candidate, failures}) => (
+                <div class="csim-row-between csim-wrap" key={candidate.id}>
+                  <span>{candidate.templateLabel} · {failures.map(f => f.code).join(' / ')}</span>
+                  <button type="button" class="csim-btn csim-btn--xs" data-testid={`draft-preview-${candidate.id}`}
+                    onClick={() => {
+                      store.previewOptimizerCandidate(candidate.scenario, candidate.templateLabel);
+                      store.setActiveView('timeline');
+                    }}>
+                    {s.optBtnPreviewAb}
+                  </button>
+                </div>
+              ))}
+            </details>
           )}
         </div>
       </section>

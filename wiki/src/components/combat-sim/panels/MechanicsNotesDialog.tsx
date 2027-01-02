@@ -22,63 +22,16 @@ interface Props {
 interface CalibrationChecklistItem {
   readonly id: string;
   readonly status: 'pending_capture' | 'toggle_ready';
-  readonly titleZh: string;
-  readonly titleEn: string;
-  readonly descZh: string;
-  readonly descEn: string;
+  readonly titleKey: 'notesR01Title' | 'notesR02Title' | 'notesR03Title' | 'notesR04Title' | 'notesR05Title';
+  readonly descKey: 'notesR01Desc' | 'notesR02Desc' | 'notesR03Desc' | 'notesR04Desc' | 'notesR05Desc';
 }
 
 const CALIBRATION_ITEMS: readonly CalibrationChecklistItem[] = [
-  {
-    id: 'R01',
-    status: 'pending_capture',
-    titleZh: '元素谐振伤害倍率与取整精度',
-    titleEn: 'Elemental Resonance Scaling & Rounding Precision',
-    descZh:
-      '谐振即时爆发与后续持续伤害的溢出分配、元素等级系数与逐段取整规则已按静态表建模，待实机录屏逐跳对账误差 ≤ ±1 跳字。',
-    descEn:
-      'Resonance burst/DoT overflow allocation and per-tick rounding follow compiled static parameters; pending live-capture verification within ±1 popup digit.',
-  },
-  {
-    id: 'R02',
-    status: 'toggle_ready',
-    titleZh: '攻速属性对动作播放速率与取消帧的缩放',
-    titleEn: 'Attack Speed Scaling on Action Playback & Cancel Frames',
-    descZh:
-      '顶部控制栏已提供“攻速缩放动作帧”开关。默认关闭以便横向对比裸帧数据，开启后可按当前角色面板攻速缩放动画时间轴，待实机高攻速片段校准上限。',
-    descEn:
-      'Configurable via the top-bar Attack Speed toggle. Defaults off for clean baseline comparison; live high-speed capture calibration pending for cap confirmation.',
-  },
-  {
-    id: 'R03',
-    status: 'pending_capture',
-    titleZh: '持续伤害（腐化 / 流血等）路由与暴击判定边界',
-    titleEn: 'DoT (Ferrugo / Bleed) Damage Route & Crit Boundary',
-    descZh:
-      '特殊持续伤害的防御区/异常增伤区与能否触发暴击已提供可选策略，默认遵循主流直伤与异常分流模型，待实机多状态叠加对照确认。',
-    descEn:
-      'DoT defense/anomaly zones and crit eligibility follow the standard split model with configurable policy; pending live multi-debuff verification.',
-  },
-  {
-    id: 'R04',
-    status: 'pending_capture',
-    titleZh: '顿帧（HitStop）与同轴合轴切人逐帧漂移',
-    titleEn: 'HitStop Freeze & Coaxial Swap-Cancel Frame Drift',
-    descZh:
-      '本地动作时钟与世界时钟双轨已按 60Hz 引擎帧精确模拟顿帧滞后及合轴窗口，但不同设备帧率波动与实机按键输入缓冲延迟仍需录屏实测校准。',
-    descEn:
-      'Dual world/actor-local 60Hz clocks model HitStop freeze and coaxial swap windows precisely; real-device input buffering and frame-rate jitter remain to be calibrated.',
-  },
-  {
-    id: 'R05',
-    status: 'pending_capture',
-    titleZh: '首领实战 AI 招式链与反击/虚弱续期时序',
-    titleEn: 'Boss Combat AI Move Chains & Counter / Weak-Extension Timing',
-    descZh:
-      '敌人韧性条、虚弱易伤与固定脚本攻击间隔已建模；实战中首领随机转阶段、强制无敌帧与极限弹反时机需结合具体副本实机录像微调。',
-    descEn:
-      'Enemy poise, weakness vulnerability, and fixed attack intervals are modeled; dynamic phase transitions, invulnerability frames, and parry timings require live boss footage.',
-  },
+  { id: 'R01', status: 'pending_capture', titleKey: 'notesR01Title', descKey: 'notesR01Desc' },
+  { id: 'R02', status: 'toggle_ready', titleKey: 'notesR02Title', descKey: 'notesR02Desc' },
+  { id: 'R03', status: 'pending_capture', titleKey: 'notesR03Title', descKey: 'notesR03Desc' },
+  { id: 'R04', status: 'pending_capture', titleKey: 'notesR04Title', descKey: 'notesR04Desc' },
+  { id: 'R05', status: 'pending_capture', titleKey: 'notesR05Title', descKey: 'notesR05Desc' },
 ];
 
 export function MechanicsNotesDialog({ open, onClose, manifestUrl, store, catalog }: Props) {
@@ -87,7 +40,6 @@ export function MechanicsNotesDialog({ open, onClose, manifestUrl, store, catalo
 
   const s = store.strings.value;
   const locale = store.locale.value;
-  const isZh = locale === 'zh' || locale === 'zhtw';
   const packMeta = store.packReady.value;
 
   useEffect(() => {
@@ -158,7 +110,7 @@ export function MechanicsNotesDialog({ open, onClose, manifestUrl, store, catalo
           <div class="csim-row-gap csim-wrap">
             <h3 class="csim-card__title">{s.notesDialogTitle}</h3>
             <span class="csim-badge csim-badge--brass">
-              Build {manifest?.gameBuild ?? catalog.gameBuild}
+              {s.buildTagFmt.replace('{build}', manifest?.gameBuild ?? catalog.gameBuild)}
             </span>
           </div>
           <button
@@ -231,7 +183,7 @@ export function MechanicsNotesDialog({ open, onClose, manifestUrl, store, catalo
                 <div class="csim-row-between csim-wrap csim-gap-xs">
                   <div class="csim-row-gap">
                     <span class="csim-badge csim-mono">{item.id}</span>
-                    <strong>{isZh ? item.titleZh : item.titleEn}</strong>
+                    <strong>{s[item.titleKey]}</strong>
                   </div>
                   <span
                     class={`csim-badge ${item.status === 'toggle_ready' ? 'csim-badge--brass' : ''}`}
@@ -241,7 +193,7 @@ export function MechanicsNotesDialog({ open, onClose, manifestUrl, store, catalo
                       : s.notesStatusPendingCapture}
                   </span>
                 </div>
-                <p class="csim-subtext csim-muted">{isZh ? item.descZh : item.descEn}</p>
+                <p class="csim-subtext csim-muted">{s[item.descKey]}</p>
               </div>
             ))}
           </section>

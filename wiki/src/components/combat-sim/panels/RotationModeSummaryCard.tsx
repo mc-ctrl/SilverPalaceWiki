@@ -23,7 +23,7 @@ export function RotationModeSummaryCard({ store, catalog, report }: Props) {
   if (report.mode === 'single') return null;
 
   const charName = (cid: string): string => {
-    if (cid === 'team') return locale === 'zh' ? '全队' : 'Team';
+    if (cid === 'team') return s.rotModeTeamActor;
     return catalog.characters.find((c) => c.characterId === cid)?.names[locale] ?? cid;
   };
 
@@ -31,7 +31,7 @@ export function RotationModeSummaryCard({ store, catalog, report }: Props) {
     if (pool === 'permanent_liquid') return s.resLedgerPoolLiquid;
     if (pool === 'personal_reactor') return s.resLedgerPoolPersonal;
     if (pool === 'shared_reactor') return s.resLedgerPoolShared;
-    return locale === 'zh' ? '团队耐力' : 'Team Stamina';
+    return s.rotModeTeamStamina;
   };
 
   return (
@@ -137,7 +137,7 @@ export function RotationModeSummaryCard({ store, catalog, report }: Props) {
                   {oc.opening.dps.toLocaleString()} DPS
                 </strong>
                 <div class="csim-subtext csim-mono csim-muted">
-                  DMG {oc.opening.totalPopupDamage.toLocaleString()}
+                  {s.rotModeDmgFmt.replace('{dmg}', oc.opening.totalPopupDamage.toLocaleString())}
                 </div>
                 <div class="csim-row-gap csim-wrap csim-mono csim-subtext">
                   {Object.entries(oc.opening.sharePctByActor).map(([cid, pct]) => (
@@ -159,7 +159,7 @@ export function RotationModeSummaryCard({ store, catalog, report }: Props) {
                   {oc.cycle.dps.toLocaleString()} DPS
                 </strong>
                 <div class="csim-subtext csim-mono csim-muted">
-                  DMG {oc.cycle.totalPopupDamage.toLocaleString()}
+                  {s.rotModeDmgFmt.replace('{dmg}', oc.cycle.totalPopupDamage.toLocaleString())}
                 </div>
                 <div class="csim-row-gap csim-wrap csim-mono csim-subtext">
                   {Object.entries(oc.cycle.sharePctByActor).map(([cid, pct]) => (

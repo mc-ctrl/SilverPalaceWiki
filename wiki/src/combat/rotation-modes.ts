@@ -430,6 +430,144 @@ export function evaluateRepeatableMode(
   };
 }
 
+/**
+ * Cooperative async version of `evaluateRepeatableMode` that yields between
+ * multi-loop verification passes so long 45–60s cycles cancel in `< 50 ms`.
+ */
+export async function evaluateRepeatableModeAsync(
+  scenario: CombatScenario,
+  pack: LoadedCombatPack,
+  baseResult: SimRunResult,
+  maxLoops = 8,
+  yieldSlice?: () => Promise<void>,
+  isCancelled?: () => boolean,
+): Promise<RotationCycleReport> {
+  const carryPersonal = Boolean(scenario.carryPersonalReactorOnRepeat);
+  const loop1CombatSec = Math.max(1e-6, baseResult.metrics.finalCombatMs / 1000);
+  const loop1WallSec = Math.max(1e-6, baseResult.metrics.finalWorldMs / 1000);
+  const repeatableDps = r2(baseResult.metrics.totalPopupDamage / loop1CombatSec);
+  const repeatableWallDps = r2(baseResult.metrics.totalPopupDamage / loop1WallSec);
+
+  const initialCarry = buildInitialCarryOverState(scenario, pack);
+  const loop1Carry = baseResult.finalCarryOver ?? initialCarry;
+  const resourceDeltas = computeResourceDeltas(initialCarry, loop1Carry, scenario);
+
+  const loop1Warnings = inspectLoopWarnings(1, scenario, baseResult);
+  if (loop1Warnings.length > 0) {
+    return {
+      sustainable: false,
+      loopsVerified: 1,
+      convergedAtLoop: null,
+      carryPersonalReactor: carryPersonal,
+      firstWarning: loop1Warnings[0]!,
+      warnings: loop1Warnings,
+      resourceDeltas,
+      repeatableDps,
+      repeatableWallDps,
+    };
+  }
+
+  const seenStates = new Map<string, number>();
+  seenStates.set(fingerprintCarryOver(initialCarry, carryPersonal), 1);
+
+  let prevCarry = loop1Carry;
+  const clampedMaxLoops = Math.max(2, Math.min(8, Math.trunc(maxLoops)));
+
+  for (let loopIdx = 2; loopIdx <= clampedMaxLoops; loopIdx++) {
+    if (isCancelled?.()) {
+      return {
+        sustainable: false,
+        loopsVerified: loopIdx - 1,
+        convergedAtLoop: null,
+        carryPersonalReactor: carryPersonal,
+        firstWarning: null,
+        warnings: [],
+        resourceDeltas,
+        repeatableDps,
+        repeatableWallDps,
+      };
+    }
+
+    const nextCarry: SimCarryOverState = {
+      ...prevCarry,
+      ...(carryPersonal
+        ? {}
+        : {
+            energyByActor: initialCarry.energyByActor,
+          }),
+    };
+
+    const fp = fingerprintCarryOver(nextCarry, carryPersonal);
+    if (seenStates.has(fp)) {
+      return {
+        sustainable: true,
+        loopsVerified: loopIdx - 1,
+        convergedAtLoop: loopIdx,
+        carryPersonalReactor: carryPersonal,
+        firstWarning: null,
+        warnings: [],
+        resourceDeltas,
+        repeatableDps,
+        repeatableWallDps,
+      };
+    }
+
+    if (yieldSlice) {
+      await yieldSlice();
+      if (isCancelled?.()) {
+        return {
+          sustainable: false,
+          loopsVerified: loopIdx - 1,
+          convergedAtLoop: null,
+          carryPersonalReactor: carryPersonal,
+          firstWarning: null,
+          warnings: [],
+          resourceDeltas,
+          repeatableDps,
+          repeatableWallDps,
+        };
+      }
+    }
+
+    const loopRes = runSimulation(scenario, pack, {
+      collectTrace: false,
+      collectCarryOver: true,
+      skipValidation: true,
+      initialCarryOver: nextCarry,
+    });
+
+    const warnings = inspectLoopWarnings(loopIdx, scenario, loopRes, baseResult);
+    if (warnings.length > 0) {
+      return {
+        sustainable: false,
+        loopsVerified: loopIdx,
+        convergedAtLoop: null,
+        carryPersonalReactor: carryPersonal,
+        firstWarning: warnings[0]!,
+        warnings,
+        resourceDeltas,
+        repeatableDps,
+        repeatableWallDps,
+      };
+    }
+
+    seenStates.set(fp, loopIdx);
+    prevCarry = loopRes.finalCarryOver ?? nextCarry;
+  }
+
+  return {
+    sustainable: true,
+    loopsVerified: clampedMaxLoops,
+    convergedAtLoop: null,
+    carryPersonalReactor: carryPersonal,
+    firstWarning: null,
+    warnings: [],
+    resourceDeltas,
+    repeatableDps,
+    repeatableWallDps,
+  };
+}
+
 function buildSegmentStats(
   startMs: number,
   endMs: number,

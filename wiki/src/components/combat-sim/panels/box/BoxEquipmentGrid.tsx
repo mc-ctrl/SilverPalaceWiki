@@ -23,6 +23,8 @@ import { EntityIcon } from '../../ui/EntityIcon';
 import { EntityPickerModal, type EntityPickerItem } from '../../ui/EntityPickerModal';
 import { RarityStars } from '../../ui/RarityStars';
 
+import { SlotOverride } from '../SlotOverride';
+
 interface Props {
   readonly catalog: CombatSimEntityCatalog;
   readonly box: PlayerBoxData;
@@ -85,19 +87,26 @@ export function BoxEquipmentGrid({
     [eq.suits, eq.subIconsByKey, activeSubSlot, capSuitStar, locale],
   );
 
+  const patchMain = (gear: ExactMainGearInstance, patch: Partial<ExactMainGearInstance>) =>
+    onCommitBox({ ...box, exactMainGears: box.exactMainGears.map(g => g === gear ? { ...g, ...patch } : g) });
+  const patchSub = (gear: ExactSubGearInstance, patch: Partial<ExactSubGearInstance>) =>
+    onCommitBox({ ...box, exactSubGears: box.exactSubGears.map(g => g === gear ? { ...g, ...patch } : g) });
   const addExactMain = (equipId: number, template?: ExactMainGearInstance) => {
     if (!equipId) return;
+    const meta = mainGroupByEquipId.get(equipId);
+    const variant = meta?.grp.variants[meta.rarity];
+    const defaults = [...new Set(box.quickEquip.preferredEnchantIds)].flatMap(enchantId => {
+      const option = enchantById.get(enchantId);
+      return option?.poolIds.some(id => variant?.pools.includes(id))
+        ? [{ enchantId, level: Math.min(box.quickEquip.enchantLevel, option.maxLevel) }] : [];
+    });
     const next: ExactMainGearInstance = {
       instanceId: `main_${equipId}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
       equipId,
-      rarity: template?.rarity ?? capSuitStar,
-      refineLevels: template?.refineLevels ? [...template.refineLevels] : [3, 3, 3],
-      enchants: template?.enchants
-        ? template.enchants.map((e) => ({ ...e }))
-        : box.quickEquip.preferredEnchantIds.slice(0, 4).map((eid) => ({
-            enchantId: eid,
-            level: box.quickEquip.enchantLevel,
-          })),
+      rarity: template?.rarity ?? (meta && (meta.rarity === 3 || meta.rarity === 4 || meta.rarity === 5) ? meta.rarity : capSuitStar),
+      refineLevels: template ? [...template.refineLevels] :
+        Array.from({ length: variant?.subCount ?? 3 }, () => box.quickEquip.mainRefineLevel),
+      enchants: template ? template.enchants.map(e => ({ ...e })) : defaults.slice(0, 4),
     };
     onCommitBox({ ...box, exactMainGears: [...box.exactMainGears, next] });
   };
@@ -109,6 +118,8 @@ export function BoxEquipmentGrid({
       suitId,
       level: normalizeSuitItemLevel(template?.level ?? capSuitLv),
       rarity: template?.rarity ?? capSuitStar,
+      ...(template?.subAttrOverride ? { subAttrOverride: { ...template.subAttrOverride } } : {}),
+      ...(template?.customSubStats ? { customSubStats: template.customSubStats.map(stat => ({ ...stat })) } : {}),
       refineLevel: template?.refineLevel ?? box.quickEquip.suitRefineLevel,
     };
     onCommitBox({ ...box, exactSubGears: [...box.exactSubGears, next] });
@@ -144,6 +155,7 @@ export function BoxEquipmentGrid({
               {box.exactMainGears.map((inst) => {
                 const meta = mainGroupByEquipId.get(inst.equipId);
                 const name = meta?.grp.names[locale] ?? `#${inst.equipId}`;
+                const variant = meta?.grp.variants[meta.rarity];
                 const enchSummary = inst.enchants
                   .map((en) => {
                     const info = enchantById.get(en.enchantId);
@@ -156,7 +168,7 @@ export function BoxEquipmentGrid({
                           ? info.skillBonuses[0].nameZh
                           : info.skillBonuses[0].nameEn
                         : `#${en.enchantId}`;
-                    return `${lbl} Lv.${en.level}`;
+                    return `${lbl} Lv.${en.level + 1}`;
                   })
                   .join(' · ');
                 return (
@@ -174,6 +186,41 @@ export function BoxEquipmentGrid({
                         <strong class="csim-truncate" title={name}>{name}</strong>
                         <RarityStars rarity={inst.rarity} />
                       </div>
+                      <details>
+                        <summary>{s.equipMainRefineLabel} · {s.equipEnchantsHeading}</summary>
+                        {Array.from({ length: variant?.subCount ?? inst.refineLevels.length }, (_, i) =>
+                          <label key={i}>{i + 1}
+                            <select value={inst.refineLevels[i] ?? 0} onChange={e => {
+                              const refineLevels = Array.from({ length: variant?.subCount ?? inst.refineLevels.length },
+                                (_, j) => j === i ? Number(e.currentTarget.value) : inst.refineLevels[j] ?? 0);
+                              patchMain(inst, { refineLevels });
+                            }}>{[0,1,2,3,4,5].map(n => <option value={n}>+{n}</option>)}</select>
+                          </label>)}
+                        {Array.from({ length: Math.min(4, inst.enchants.length + 1) }, (_, i) => {
+                          const item = inst.enchants[i];
+                          const max = enchantById.get(item?.enchantId ?? 0)?.maxLevel ?? 4;
+                          return <div key={i} class="csim-row-gap csim-wrap">
+                            <select aria-label={s.equipEnchantsHeading} style={{ maxWidth: '100%' }} value={item?.enchantId ?? 0}
+                              onChange={e => {
+                                const choice = enchantById.get(Number(e.currentTarget.value));
+                                const enchants = [...inst.enchants];
+                                if (!choice) enchants.splice(i, 1);
+                                else enchants[i] = { enchantId: choice.enchantId, level: Math.min(item?.level ?? 1, choice.maxLevel) };
+                                patchMain(inst, { enchants });
+                              }}>
+                              <option value={0}>{s.equipEnchantNone}</option>
+                              {eq.enchants.filter(x => item?.enchantId === x.enchantId ||
+                                (x.poolIds.some(id => variant?.pools.includes(id)) &&
+                                !inst.enchants.some(en => en.enchantId === x.enchantId))).map(x =>
+                                <option value={x.enchantId}>{locale === 'zh' || locale === 'zhtw' ? x.labelZh : x.labelEn}</option>)}
+                            </select>
+                            {item && <select aria-label={s.equipEnchantLvLabel} value={item.level} onChange={e =>
+                              patchMain(inst, { enchants: inst.enchants.map((x,j) => i === j ? { ...x, level: Number(e.currentTarget.value) } : x) })}>
+                              {Array.from({ length: max + 1 }, (_, j) => <option key={j} value={j}>Lv.{j+1}</option>)}
+                            </select>}
+                          </div>;
+                        })}
+                      </details>
                       <div class="csim-row-between csim-gap-xs">
                         <span class="csim-subtext csim-muted csim-truncate" title={enchSummary}>
                           {enchSummary || `${inst.enchants.length} ${s.equipEnchantsHeading}`}
@@ -262,6 +309,19 @@ export function BoxEquipmentGrid({
                         <RarityStars rarity={inst.rarity} />
                       </div>
                       <div class="csim-row-between csim-gap-xs">
+                        <details>
+                          <summary>{s.equipSubRefineLabel}</summary>
+                          <select aria-label={s.equipSubLvLabel} value={inst.level} onChange={e =>
+                            patchSub(inst, { level: Number(e.currentTarget.value) })}>
+                            {[20,40,60,70].map(n => <option value={n}>{n}</option>)}
+                          </select>
+                          <select aria-label={s.equipSubRefineLabel} value={inst.refineLevel} onChange={e =>
+                            patchSub(inst, { refineLevel: Number(e.currentTarget.value) })}>
+                            {[0,1,2,3,4,5].map(n => <option value={n}>+{n}</option>)}
+                          </select>
+                          <SlotOverride label={s.equipCustomStatsHeading} options={eq.customStats} value={inst.subAttrOverride}
+                            chinese={locale === 'zh' || locale === 'zhtw'} change={subAttrOverride => patchSub(inst, { subAttrOverride })} />
+                        </details>
                         <span class="csim-mono csim-subtext csim-muted">
                           S{inst.slot} · Lv.{normalizeSuitItemLevel(inst.level)} · +{inst.refineLevel}
                         </span>

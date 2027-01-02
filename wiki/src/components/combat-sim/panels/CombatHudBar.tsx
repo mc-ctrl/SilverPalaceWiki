@@ -143,7 +143,17 @@ export function CombatHudBar({ store, catalog }: Props) {
     setOpenBuffActors((prev) => ({ ...prev, [cid]: !prev[cid] }));
   };
 
-  const resEntries = Object.entries(snap.enemy.resonanceGauges);
+  const allResThresholds = new Map<string, number>();
+  for (let i = 0; i < res.hudSnapshots.length; i++) {
+    const rg = res.hudSnapshots[i]!.enemy.resonanceGauges;
+    for (const [el, g] of Object.entries(rg)) {
+      if (!allResThresholds.has(el)) allResThresholds.set(el, g.threshold);
+    }
+  }
+  const resEntries: Array<[string, { readonly current: number; readonly threshold: number }]> = [];
+  for (const [el, defaultThr] of allResThresholds) {
+    resEntries.push([el, snap.enemy.resonanceGauges[el] ?? { current: 0, threshold: defaultThr }]);
+  }
   const enemyRarity = enemyEntry?.isBoss ? 5 : enemyEntry?.monsterType === 'Elite' ? 4 : 3;
 
   return (
@@ -178,7 +188,9 @@ export function CombatHudBar({ store, catalog }: Props) {
         <div class="csim-row-gap csim-hud-bar__meta csim-mono csim-subtext">
           {!expanded ? (
             <span class="csim-badge csim-truncate">
-              HP {hpPct.toFixed(0)}% · {charById.get(snap.activeCharacterId)?.names[locale] ?? snap.activeCharacterId}
+              {s.hudCompactHpFmt
+                .replace('{pct}', hpPct.toFixed(0))
+                .replace('{actor}', charById.get(snap.activeCharacterId)?.names[locale] ?? snap.activeCharacterId)}
             </span>
           ) : (
             <>

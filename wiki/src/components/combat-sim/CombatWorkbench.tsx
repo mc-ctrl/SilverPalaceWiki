@@ -9,9 +9,11 @@ import type { ComponentType } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   COMBAT_PRESET_LIST,
+  getCombatPresetsByCategory,
   type CombatShardUrlMap,
 } from '../../combat/index.ts';
 import type { CombatSimEntityCatalog } from '../../data/combatSimCatalog';
+import { isZhLocale } from './eventFormatters';
 import { BuildExportModal } from './panels/BuildExportModal';
 import { MechanicsNotesDialog } from './panels/MechanicsNotesDialog';
 import { TimelineView } from './views/TimelineView';
@@ -213,12 +215,12 @@ export default function CombatWorkbench({
   const activePresetDisplayName = (() => {
     if (activePresetId !== '__custom__') {
       const m = COMBAT_PRESET_LIST.find((p) => p.id === activePresetId);
-      if (m) return locale === 'zh' ? m.labelZh : m.labelEn;
+      if (m) return isZhLocale(locale) ? m.labelZh : m.labelEn;
     }
     if (isPresetModified && basePresetMeta) {
       return s.presetModifiedLabelFmt.replace(
         '{name}',
-        locale === 'zh' ? basePresetMeta.labelZh : basePresetMeta.labelEn,
+        isZhLocale(locale) ? basePresetMeta.labelZh : basePresetMeta.labelEn,
       );
     }
     return s.presetCustomLabel;
@@ -301,7 +303,7 @@ export default function CombatWorkbench({
                 : s.mcPoolFallbackBadge}
             </span>
             <span class="csim-mono csim-muted">
-              Build {loadedCatalog?.gameBuild ?? initialGameBuild ?? '1.0.0.46'} ·{' '}
+              {s.buildTagFmt.replace('{build}', loadedCatalog?.gameBuild ?? initialGameBuild ?? '1.0.0.46')} ·{' '}
               {(loadedCatalog?.packHash ?? initialPackHash ?? '').slice(0, 10)}
             </span>
           </div>
@@ -332,7 +334,7 @@ export default function CombatWorkbench({
       {!loading && !loadErr && !catalogErr && loadedCatalog && sc && activeView === 'timeline' && (
         <section
           class="csim-card csim-mobile-quick-strip"
-          aria-label="Quick summary"
+          aria-label={s.ariaQuickSummary}
           data-testid="mobile-quick-strip"
         >
           <div class="csim-mobile-quick-strip__meta">
@@ -545,7 +547,7 @@ export default function CombatWorkbench({
           <nav
             class="csim-card csim-view-nav"
             role="tablist"
-            aria-label="Workbench views"
+            aria-label={s.ariaWorkbenchViews}
             data-testid="workbench-view-tabs"
           >
             {(
@@ -584,7 +586,7 @@ export default function CombatWorkbench({
             ))}
           </nav>
 
-          <section class="csim-card csim-topbar csim-topbar--slim" aria-label="Global workbench controls" data-testid="global-topbar">
+          <section class="csim-card csim-topbar csim-topbar--slim" aria-label={s.ariaGlobalControls} data-testid="global-topbar">
             <div class="csim-topbar__group">
               <label class="csim-field csim-field--preset">
                 <span class="csim-row-gap">
@@ -611,16 +613,25 @@ export default function CombatWorkbench({
                       {isPresetModified && basePresetMeta
                         ? s.presetModifiedLabelFmt.replace(
                             '{name}',
-                            locale === 'zh' ? basePresetMeta.labelZh : basePresetMeta.labelEn,
+                            isZhLocale(locale) ? basePresetMeta.labelZh : basePresetMeta.labelEn,
                           )
                         : s.presetCustomLabel}
                     </option>
                   )}
-                  {COMBAT_PRESET_LIST.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {locale === 'zh' ? p.labelZh : p.labelEn}
-                    </option>
-                  ))}
+                  <optgroup label={s.presetGroupPractical} data-testid="preset-optgroup-practical">
+                    {getCombatPresetsByCategory('practical').map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {isZhLocale(locale) ? p.labelZh : p.labelEn}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label={s.presetGroupMechanics} data-testid="preset-optgroup-mechanics">
+                    {getCombatPresetsByCategory('mechanics').map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {isZhLocale(locale) ? p.labelZh : p.labelEn}
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
               </label>
             </div>
@@ -821,6 +832,7 @@ export default function CombatWorkbench({
                   type="button"
                   class="csim-btn csim-btn--xs csim-btn--brass"
                   data-testid="top-preview-apply-btn"
+                  disabled={store.macroSearchResult.value?.drafts?.some(d => d.candidate.scenario === previewSc)}
                   onClick={() => store.applyOptimizerScenario(previewSc)}
                 >
                   {s.optBtnApply}

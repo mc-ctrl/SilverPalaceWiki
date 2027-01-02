@@ -153,7 +153,7 @@ export function BoxCharacterGrid({
               {owned && (
                 <div class="csim-box-char-inputs">
                   <label class="csim-mini-field">
-                    <span>Lv</span>
+                    <span>{s.boxStatLvShort}</span>
                     <input
                       type="number"
                       min={1}
@@ -168,7 +168,7 @@ export function BoxCharacterGrid({
                     />
                   </label>
                   <label class="csim-mini-field">
-                    <span>C</span>
+                    <span>{s.boxStatConstShort}</span>
                     <input
                       type="number"
                       min={0}
@@ -183,7 +183,7 @@ export function BoxCharacterGrid({
                     />
                   </label>
                   <label class="csim-mini-field">
-                    <span>Sk</span>
+                    <span>{s.boxStatSkillShort}</span>
                     <input
                       type="number"
                       min={1}

@@ -9,7 +9,8 @@
  */
 
 import { useEffect, useState } from 'preact/hooks';
-import type { LoadoutRankCategory, LoadoutRankEntry } from '../../../combat/index.ts';
+import { listPlayerBoxProfiles } from '../storage/indexeddb';
+import type { PlayerBoxProfile, LoadoutRankCategory, LoadoutRankEntry } from '../../../combat/index.ts';
 import type { CombatSimEntityCatalog } from '../../../data/combatSimCatalog';
 import type { CombatWorkbenchStore } from '../store';
 import { ElementBadge } from '../ui/ElementBadge';
@@ -41,6 +42,13 @@ export function LoadoutRankPanel({ store, catalog, compact = false }: Props) {
   const [targetCharId, setTargetCharId] = useState<string>(sc?.roster[0]?.characterId ?? '');
   const [activeCat, setActiveCat] = useState<LoadoutRankCategory>('motive');
   const [motiveRefineOverride, setMotiveRefineOverride] = useState<string>('current');
+  const [expanded, setExpanded] = useState(true);
+  const [profiles, setProfiles] = useState<readonly PlayerBoxProfile[]>([]);
+  useEffect(() => {
+    let active = true;
+    void listPlayerBoxProfiles().then(items => { if (active) setProfiles(items); });
+    return () => { active = false; };
+  }, []);
   const [mainRarityOverride, setMainRarityOverride] = useState<number>(5);
 
   useEffect(() => {
@@ -133,10 +141,12 @@ export function LoadoutRankPanel({ store, catalog, compact = false }: Props) {
 
   const handleRunRanking = () => {
     if (!targetCharId) return;
-    const refineNum =
-      motiveRefineOverride === 'current' ? undefined : Number(motiveRefineOverride);
+    const profile = profiles.find(p => 'box:' + p.id === motiveRefineOverride);
+    const refineNum = /^[1-5]$/.test(motiveRefineOverride) ? Number(motiveRefineOverride) : undefined;
     void store.runLoadoutRanking(catalog, targetCharId, {
       motiveRefineOverride: refineNum,
+      motiveBox: profile?.box,
+      mixedBudget: expanded ? 512 : 3,
       mainRarityOverride,
     });
   };
@@ -191,16 +201,25 @@ export function LoadoutRankPanel({ store, catalog, compact = false }: Props) {
             <label class="csim-field">
               <span>{s.rankMotiveRefineLabel}</span>
               <select
+                data-testid="rank-motive-source"
                 value={motiveRefineOverride}
                 onChange={(e) => setMotiveRefineOverride((e.target as HTMLSelectElement).value)}
               >
                 <option value="current">{s.rankKeepCurrentRefine}</option>
+                {profiles.map(profile => (
+                  <option key={profile.id} value={'box:' + profile.id}>{s.boxProfileLabel} · {profile.name}</option>
+                ))}
                 <option value="1">R1</option>
                 <option value="2">R2</option>
                 <option value="3">R3</option>
                 <option value="4">R4</option>
                 <option value="5">R5</option>
               </select>
+            </label>
+            <label class="csim-field">
+              <input type="checkbox" data-testid="rank-expanded" checked={expanded}
+                onChange={e => setExpanded(e.currentTarget.checked)} />
+              <span>{s.rankExpanded}</span>
             </label>
             <label class="csim-field">
               <span>{s.rankMainRarityLabel}</span>
@@ -292,8 +311,14 @@ export function LoadoutRankPanel({ store, catalog, compact = false }: Props) {
                   ))}
                 </nav>
                 <div class="csim-row-gap">
-                  <span class="csim-mono csim-muted csim-subtext">
-                    {rankRes.totalCandidates} · {rankRes.elapsedMs.toFixed(0)}ms
+                  <span data-testid="rank-coverage" class="csim-mono csim-muted csim-subtext">
+                    {s.rankCoverageFmt
+                      .replace('{layouts}', String(rankRes.layoutsChecked))
+                      .replace('{possible}', String(rankRes.suitLayouts))
+                      .replace('{unique}', String(rankRes.byCategory.suit.length))
+                      .replace('{tested}', String(rankRes.combinationsEvaluated))
+                      .replace('{count}', String(rankRes.combinationCount))
+                      .replace('{total}', String(rankRes.totalCandidates))} · {rankRes.elapsedMs.toFixed(0)}ms
                   </span>
                   <button
                     type="button"
@@ -302,7 +327,7 @@ export function LoadoutRankPanel({ store, catalog, compact = false }: Props) {
                     data-testid="rank-mc-verify-btn"
                     onClick={() => void store.verifyLoadoutTop3Mc(activeEntries, 200)}
                   >
-                    {rankMcRunning ? 'MC…' : s.rankMcVerifyBtn}
+                    {rankMcRunning ? s.rankMcRunningShort : s.rankMcVerifyBtn}
                   </button>
                 </div>
               </div>
@@ -374,7 +399,7 @@ export function LoadoutRankPanel({ store, catalog, compact = false }: Props) {
                                 {s.rankRejectBadgeFmt.replace('{n}', String(entry.rejectedCommands))}
                               </span>
                             ) : (
-                              <span class="csim-badge csim-badge--ok">OK</span>
+                              <span class="csim-badge csim-badge--ok">{s.rankOkBadge}</span>
                             )}
                           </td>
                           <td>

@@ -61,9 +61,14 @@ import {
   type RotationContributionSummary,
 } from './analytics.ts';
 import {
-  compactRotationTimings,
+  buildAbComparisonReport,
+  type AbComparisonReport,
+} from './ab-comparison.ts';
+import {
+  compactInSlices,
   extractCandidateEvalMetric,
   extractOptimizerSkillPalette,
+  yieldEventLoopSlice,
   type CandidateEvalMetric,
   type CompactionOptions,
   type ExtractPaletteOptions,
@@ -231,9 +236,22 @@ export interface EventDetailPayload {
   readonly neighbors: readonly SimEvent[];
 }
 
+export interface CommandDetailQueryOptions {
+  readonly hitPage?: number;
+  readonly hitPageSize?: number;
+  readonly resourcePage?: number;
+  readonly resourcePageSize?: number;
+}
+
+export interface CommandDetailHitRecord {
+  readonly entry: DamageLedgerEntry;
+  readonly resourceEntries: readonly ResourceLedgerEntry[];
+}
+
 export interface CommandDetailPayload {
   readonly runId: number;
   readonly commandId: string;
+  readonly castId: number | null;
   readonly characterId: string;
   readonly skillId: string;
   readonly outcome: CommandOutcome | null;
@@ -244,9 +262,18 @@ export interface CommandDetailPayload {
   readonly totalStunApplied: number;
   readonly totalResonanceGain: number;
   readonly hits: readonly DamageLedgerEntry[];
+  readonly hitRecords: readonly CommandDetailHitRecord[];
+  readonly totalHitsCount: number;
+  readonly hitPage: number;
+  readonly hitPageSize: number;
+  readonly hitTotalPages: number;
   readonly activeBuffIdsAtCast: readonly number[];
   readonly actorPanel: ActorPanelSummary | null;
   readonly resourceEntries: readonly ResourceLedgerEntry[];
+  readonly totalResourceCount: number;
+  readonly resourcePage: number;
+  readonly resourcePageSize: number;
+  readonly resourceTotalPages: number;
   readonly firstEventSeq: number | null;
 }
 
@@ -255,6 +282,7 @@ export interface AbComparisonSummary {
   readonly baselineFingerprint: string;
   readonly baselineMetrics: SimMetrics;
   readonly baselineContribution?: RotationContributionSummary;
+  readonly report?: AbComparisonReport;
   readonly deltaPopupDamage: number;
   readonly deltaDps: number;
   readonly deltaHitStops: number;
@@ -417,6 +445,8 @@ export type WorkerRequest =
       readonly chunkIndex?: number;
       readonly scenarios: readonly CombatScenario[];
       readonly progressStep?: number;
+      /** Skip multi-loop repeatable cycle audit during coarse screening batches. */
+      readonly skipCycleAudit?: boolean;
     }
   | {
       readonly type: 'CANCEL_JOB';
@@ -452,6 +482,7 @@ export type WorkerRequest =
       readonly reqId: number;
       readonly runId: number;
       readonly commandId: string;
+      readonly query?: CommandDetailQueryOptions;
     }
   | {
       readonly type: 'PROBE_LEGAL_ACTIONS_AT_MS';
@@ -1123,10 +1154,15 @@ export class EventDetailRingBuffer {
     return { runId, event, damageEntry, neighbors };
   }
 
-  getCommandDetail(runId: number, commandId: string): CommandDetailPayload | null {
+  getCommandDetail(
+    runId: number,
+    commandId: string,
+    query?: CommandDetailQueryOptions,
+  ): CommandDetailPayload | null {
     const entry = this.runs.get(runId);
     if (!entry) return null;
     const outcome = entry.commandOutcomes[commandId] ?? null;
+    const castId = outcome?.castId ?? null;
     let characterId = '';
     let skillId = '';
     let startMs: number | null = outcome?.worldMs ?? null;
@@ -1134,7 +1170,7 @@ export class EventDetailRingBuffer {
     let firstEventSeq: number | null = null;
     for (let i = 0; i < entry.events.length; i++) {
       const ev = entry.events[i]!;
-      if (ev.commandId === commandId || (outcome?.castId !== null && outcome?.castId !== undefined && ev.castId === outcome.castId)) {
+      if (ev.commandId === commandId || (castId !== null && ev.castId === castId)) {
         if (firstEventSeq === null) firstEventSeq = ev.seq;
         if (!characterId) characterId = ev.actorId;
         if (!skillId && ev.skillId) skillId = ev.skillId;
@@ -1142,15 +1178,22 @@ export class EventDetailRingBuffer {
         if (ev.kind === SIM_EVENT_KIND.CastExit) endMs = ev.worldMs;
       }
     }
-    const hits = entry.damageLedger.filter((d) => d.commandId === commandId);
+    const allHits = entry.damageLedger.filter(
+      (d) =>
+        d.commandId === commandId ||
+        d.parentCommandId === commandId ||
+        (castId !== null && (d.castId === castId || d.parentCastId === castId)),
+    );
+    const hitEventSeqs = new Set<number>();
     let totalPopupDamage = 0;
     let totalDamageRaw = 0;
     let totalStunApplied = 0;
     let totalResonanceGain = 0;
-    for (let i = 0; i < hits.length; i++) {
-      const h = hits[i]!;
+    for (let i = 0; i < allHits.length; i++) {
+      const h = allHits[i]!;
+      hitEventSeqs.add(h.eventSeq);
       if (!characterId) characterId = h.actorId;
-      if (!skillId) skillId = h.skillId;
+      if (!skillId) skillId = h.parentSkillId ?? h.skillId;
       totalPopupDamage += h.breakdown.popupDamage;
       totalDamageRaw += h.breakdown.finalDamageRaw;
       totalStunApplied += h.stunApplied ?? 0;
@@ -1170,18 +1213,60 @@ export class EventDetailRingBuffer {
       }
       activeBuffIdsAtCast = bestSnap.actors[characterId]?.activeBuffIds ?? [];
     }
-    // Filter resource ledger entries during [startMs, endMs] for this skill/actor
-    const winStart = startMs ?? 0;
-    const winEnd = endMs ?? (hits.length > 0 ? hits[hits.length - 1]!.worldMs + 50 : winStart + 500);
-    const resourceEntries = entry.resourceLedger.filter(
+    // Strictly attribute resource entries by command/cast/parent/hitEventSeq in exact event order
+    const allResources = entry.resourceLedger.filter(
       (r) =>
-        r.worldMs >= winStart - 2 &&
-        r.worldMs <= winEnd + 2 &&
-        (r.skillId === skillId || r.actorId === characterId),
+        r.commandId === commandId ||
+        r.parentCommandId === commandId ||
+        (castId !== null && (r.castId === castId || r.parentCastId === castId)) ||
+        (r.hitEventSeq !== undefined && hitEventSeqs.has(r.hitEventSeq)),
     );
+    const resourcesByHitSeq = new Map<number, ResourceLedgerEntry[]>();
+    for (let i = 0; i < allResources.length; i++) {
+      const r = allResources[i]!;
+      if (r.hitEventSeq !== undefined) {
+        const list = resourcesByHitSeq.get(r.hitEventSeq);
+        if (list) list.push(r);
+        else resourcesByHitSeq.set(r.hitEventSeq, [r]);
+      }
+    }
+
+    const totalHitsCount = allHits.length;
+    const useHitPaging = query?.hitPageSize !== undefined && query.hitPageSize > 0;
+    const hitPageSize = useHitPaging
+      ? Math.max(1, Math.trunc(query!.hitPageSize!))
+      : Math.max(1, totalHitsCount);
+    const hitTotalPages = useHitPaging ? Math.max(1, Math.ceil(totalHitsCount / hitPageSize)) : 1;
+    const hitPage = useHitPaging
+      ? Math.max(1, Math.min(hitTotalPages, Math.trunc(query?.hitPage ?? 1)))
+      : 1;
+    const pagedHits = useHitPaging
+      ? allHits.slice((hitPage - 1) * hitPageSize, hitPage * hitPageSize)
+      : allHits;
+    const hitRecords: CommandDetailHitRecord[] = pagedHits.map((h) => ({
+      entry: h,
+      resourceEntries: resourcesByHitSeq.get(h.eventSeq) ?? [],
+    }));
+
+    const totalResourceCount = allResources.length;
+    const useResPaging = query?.resourcePageSize !== undefined && query.resourcePageSize > 0;
+    const resourcePageSize = useResPaging
+      ? Math.max(1, Math.trunc(query!.resourcePageSize!))
+      : Math.max(1, totalResourceCount);
+    const resourceTotalPages = useResPaging
+      ? Math.max(1, Math.ceil(totalResourceCount / resourcePageSize))
+      : 1;
+    const resourcePage = useResPaging
+      ? Math.max(1, Math.min(resourceTotalPages, Math.trunc(query?.resourcePage ?? 1)))
+      : 1;
+    const pagedResources = useResPaging
+      ? allResources.slice((resourcePage - 1) * resourcePageSize, resourcePage * resourcePageSize)
+      : allResources;
+
     return {
       runId,
       commandId,
+      castId,
       characterId,
       skillId,
       outcome,
@@ -1191,10 +1276,19 @@ export class EventDetailRingBuffer {
       totalDamageRaw: Math.round(totalDamageRaw * 100) / 100,
       totalStunApplied: Math.round(totalStunApplied * 100) / 100,
       totalResonanceGain: Math.round(totalResonanceGain * 100) / 100,
-      hits,
+      hits: pagedHits,
+      hitRecords,
+      totalHitsCount,
+      hitPage,
+      hitPageSize,
+      hitTotalPages,
       activeBuffIdsAtCast,
       actorPanel: characterId ? (entry.actorPanels[characterId] ?? null) : null,
-      resourceEntries,
+      resourceEntries: pagedResources,
+      totalResourceCount,
+      resourcePage,
+      resourcePageSize,
+      resourceTotalPages,
       firstEventSeq,
     };
   }
@@ -1450,7 +1544,7 @@ export class LazyShardPackManager {
     charIds: readonly string[],
     enemyIds: readonly string[],
   ): Promise<EnsureShardsResult> {
-    if (!this.urls || !this.loadedPackView) {
+    if (!this.loadedPackView) {
       throw new Error('Combat pack has not been initialized yet');
     }
     const fetchedCharIds: string[] = [];
@@ -1460,6 +1554,7 @@ export class LazyShardPackManager {
     const uniqueChars = Array.from(new Set(charIds));
     for (const cid of uniqueChars) {
       if (this.chars[cid]) continue;
+      if (!this.urls) throw new Error('Combat pack has not been initialized yet');
       const url = this.urls.chars[cid];
       if (!url) throw new Error('Missing chars shard ' + cid);
       let promise = this.inFlightChars.get(cid);
@@ -1485,6 +1580,7 @@ export class LazyShardPackManager {
     const uniqueEnemies = Array.from(new Set(enemyIds));
     for (const eid of uniqueEnemies) {
       if (this.enemies[eid]) continue;
+      if (!this.urls) throw new Error('Combat pack has not been initialized yet');
       const url = this.urls.enemies[eid];
       if (!url) throw new Error('Missing enemies shard ' + eid);
       let promise = this.inFlightEnemies.get(eid);
@@ -1961,9 +2057,11 @@ export interface CandidateEvalBatchStepper {
 export function createCandidateEvalBatchStepper(
   scenarios: readonly CombatScenario[],
   pack: LoadedCombatPack,
+  options?: { readonly skipCycleAudit?: boolean },
 ): CandidateEvalBatchStepper {
   const t0 = performance.now();
   const total = scenarios.length;
+  const skipCycleAudit = Boolean(options?.skipCycleAudit);
   if (total === 0) {
     return {
       total: 0,
@@ -1989,7 +2087,7 @@ export function createCandidateEvalBatchStepper(
       const limit = Math.min(total, cursor + Math.max(1, Math.trunc(maxItems)));
       for (; cursor < limit; cursor++) {
         const sc = scenarios[cursor]!;
-        const needCarry = sc.rotationMode === 'repeatable';
+        const needCarry = !skipCycleAudit && sc.rotationMode === 'repeatable';
         const r = runSimulation(
           sc,
           pack,
@@ -1997,7 +2095,7 @@ export function createCandidateEvalBatchStepper(
             ? { ...sharedOpts, collectCarryOver: needCarry }
             : { collectTrace: false, skipValidation: false, collectCarryOver: needCarry },
         );
-        results[cursor] = extractCandidateEvalMetric(sc, r, pack);
+        results[cursor] = extractCandidateEvalMetric(sc, r, skipCycleAudit ? undefined : pack);
       }
       if (cursor >= total) {
         return {
@@ -2052,7 +2150,7 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
   const yieldSlice =
     deps.scheduleYield ??
     ((fn: () => void) => {
-      setTimeout(fn, 0);
+      void yieldEventLoopSlice().then(fn);
     });
 
   const markCancelled = (jobId: number): void => {
@@ -2170,7 +2268,7 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
     }
 
     if (req.type === 'GET_COMMAND_DETAIL') {
-      const detail = detailRing.getCommandDetail(req.runId, req.commandId);
+      const detail = detailRing.getCommandDetail(req.runId, req.commandId, req.query);
       deps.postMessage({ type: 'COMMAND_DETAIL', reqId: req.reqId, detail });
       return;
     }
@@ -2280,7 +2378,9 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
       }
       try {
         const chunkIndex = req.chunkIndex ?? 0;
-        const stepper = createCandidateEvalBatchStepper(req.scenarios, cachedPack);
+        const stepper = createCandidateEvalBatchStepper(req.scenarios, cachedPack, {
+          skipCycleAudit: req.skipCycleAudit,
+        });
         const sliceSize =
           req.progressStep !== undefined && req.progressStep > 0
             ? Math.trunc(req.progressStep)
@@ -2303,19 +2403,33 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
             postBatch(aborted.results, aborted.elapsedMs, true);
             return;
           }
-          const out = stepper.step(sliceSize);
-          if (out.done && out.results) {
-            postBatch(out.results, out.elapsedMs ?? 0, false);
-            return;
+          const sliceT0 = performance.now();
+          let stepped = 0;
+          let out: CandidateEvalBatchStepOutcome | null = null;
+          while (stepped < sliceSize) {
+            if (cancelledJobs.has(req.jobId)) {
+              const aborted = stepper.abort();
+              postBatch(aborted.results, aborted.elapsedMs, true);
+              return;
+            }
+            out = stepper.step(1);
+            stepped += 1;
+            if (out.done && out.results) {
+              postBatch(out.results, out.elapsedMs ?? 0, false);
+              return;
+            }
+            if (performance.now() - sliceT0 >= 6) break;
           }
-          deps.postMessage({
-            type: 'JOB_PROGRESS',
-            reqId: req.reqId,
-            jobId: req.jobId,
-            chunkIndex,
-            completed: out.completed,
-            total: out.total,
-          });
+          if (out) {
+            deps.postMessage({
+              type: 'JOB_PROGRESS',
+              reqId: req.reqId,
+              jobId: req.jobId,
+              chunkIndex,
+              completed: out.completed,
+              total: out.total,
+            });
+          }
           yieldSlice(runSlice);
         };
         runSlice();
@@ -2333,13 +2447,13 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
       const needed = collectScenarioShardIds(req.scenario);
       packManager
         .ensureShards(needed.charIds, needed.enemyIds)
-        .then(() => {
+        .then(async () => {
           const cachedPack = packManager.getPack();
           if (!cachedPack) {
             throw new Error('Combat pack not available after shard fetch');
           }
           const jobId = req.jobId;
-          const result = compactRotationTimings(req.scenario, cachedPack, {
+          const result = await compactInSlices(req.scenario, cachedPack, {
             ...req.options,
             isCancelled: jobId !== undefined ? () => cancelledJobs.has(jobId) : undefined,
           });
@@ -2459,11 +2573,23 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
               baseRes.status === 'ok'
                 ? buildRotationContributionSummary(req.compareScenario, baseRes, cachedPack)
                 : undefined;
+            const abReport =
+              baseRes.status === 'ok'
+                ? buildAbComparisonReport(
+                    req.compareScenario,
+                    baseRes,
+                    req.scenario,
+                    result,
+                    cachedPack,
+                    { contributionA: baselineContribution },
+                  )
+                : undefined;
             abComparison = {
               label: req.compareLabel ?? 'A/B',
               baselineFingerprint: baseRes.fingerprint,
               baselineMetrics: baseRes.metrics,
               ...(baselineContribution ? { baselineContribution } : {}),
+              ...(abReport ? { report: abReport } : {}),
               deltaPopupDamage: result.metrics.totalPopupDamage - baseRes.metrics.totalPopupDamage,
               deltaDps: result.metrics.dps - baseRes.metrics.dps,
               deltaHitStops: result.metrics.hitStopCount - baseRes.metrics.hitStopCount,
@@ -2576,12 +2702,14 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
       ).filter((e) => e in manifestEnemies);
       Promise.all([packManager.ensureShards(validChars, validEnemies), packManager.ensureForwardChains()])
         .then(async () => {
+          if (cancelledJobs.has(req.jobId)) ac.abort();
           const cachedPack = packManager.getPack();
           if (!cachedPack) throw new Error('Combat pack not available');
           const result = await runMacroRotationSearch(req.scenario, cachedPack, {
             ...req.options,
             signal: ac.signal,
             onProgress: (progress) => {
+              if (ac.signal.aborted || cancelledJobs.has(req.jobId)) return;
               deps.postMessage({
                 type: 'MACRO_SEARCH_PROGRESS',
                 reqId: req.reqId,
@@ -2631,6 +2759,7 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
       ).filter((e) => e in manifestEnemies);
       Promise.all([packManager.ensureShards(ownedCharIds, enemyIds), packManager.ensureForwardChains()])
         .then(async () => {
+          if (cancelledJobs.has(req.jobId)) ac.abort();
           const cachedPack = packManager.getPack();
           if (!cachedPack) throw new Error('Combat pack not available');
           const result = await solveRosterFromBox(
@@ -2638,6 +2767,7 @@ export function createCombatWorkerMessageHandler(deps: CombatWorkerRuntimeDeps):
               ...req.options,
               signal: ac.signal,
               onProgress: (progress) => {
+                if (ac.signal.aborted || cancelledJobs.has(req.jobId)) return;
                 deps.postMessage({
                   type: 'ROSTER_SOLVER_PROGRESS',
                   reqId: req.reqId,

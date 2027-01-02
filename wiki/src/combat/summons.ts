@@ -77,6 +77,8 @@ export interface ActiveSummonEntity {
   spawnBurstDone: boolean;
   /** Internal unboxed [ageSec, nextTickAgeSec] Float64Array to avoid per-frame HeapNumber boxing. */
   readonly _f64?: Float64Array;
+  /** O(1) lifecycle flag avoiding repeated active.indexOf(ent) scans during tick. */
+  _removed?: boolean;
 }
 
 export interface SummonStatsSummary {
@@ -216,6 +218,7 @@ export class SummonPoolManager {
         }
         if (oldestIdx >= 0) {
           const evicted = this.active.splice(oldestIdx, 1)[0]!;
+          evicted._removed = true;
           this.totalReplaced += 1;
           this.totalDespawned += 1;
           params.onReplaced?.(evicted);
@@ -246,6 +249,7 @@ export class SummonPoolManager {
       hitsDone: 0,
       spawnBurstDone: false,
       _f64: f64,
+      _removed: false,
     };
 
     this.active.push(entity);
@@ -256,14 +260,120 @@ export class SummonPoolManager {
     return entity;
   }
 
-  /** Zero-Float64-arg wrapper reading worldDt=stepF64[1]. */
+  /** Zero-Float64-arg fast tick reading worldDt=stepF64[1] directly without float argument boxing. */
   tickFromF64(
     stepF64: Float64Array,
     callbacks: SummonTickCallbacks,
     ownerDtF64?: Float64Array | null,
     actorIdxById?: ReadonlyMap<string, number> | null,
   ): void {
-    this.tick(stepF64[1]!, null, callbacks, ownerDtF64, actorIdxById);
+    const active = this.active;
+    const snapshotLen = active.length;
+    if (snapshotLen === 0) return;
+    const worldDt = stepF64[1]!;
+
+    // Fast path: advance ages directly in-place; only snapshot & dispatch if any summon crosses a due event.
+    let anyEventDue = false;
+    for (let i = 0; i < snapshotLen; i++) {
+      const ent = active[i]!;
+      const def = ent.def;
+      let dt = worldDt;
+      if (def.affectedByOwnerHitStop && ownerDtF64 != null && actorIdxById != null) {
+        const idx = actorIdxById.get(ent.ownerId);
+        if (idx !== undefined) dt = ownerDtF64[idx]!;
+      }
+      const f64 = ent._f64!;
+      let ageSec = f64[0]!;
+      if (dt > 0) {
+        ageSec += dt;
+        f64[0] = ageSec;
+      }
+      const lifeSec = def.lifeTimeSec > 0 ? def.lifeTimeSec : 0;
+      if (ageSec + TIME_EPS >= lifeSec) {
+        anyEventDue = true;
+        continue;
+      }
+      if (!ent.spawnBurstDone && def.onSpawnDamageId !== undefined && def.onSpawnDamageId > 0) {
+        const burstDelay = Math.max(0, def.onSpawnDelaySec ?? def.spawnDelaySec);
+        if (ageSec + TIME_EPS >= burstDelay) {
+          anyEventDue = true;
+          continue;
+        }
+      }
+      const maxHits = def.maxHits > 0 ? def.maxHits : 0;
+      if (ent.hitsDone < maxHits) {
+        const nextTick = f64[1]!;
+        if (ageSec + TIME_EPS >= nextTick && nextTick <= lifeSec + 1e-6) {
+          anyEventDue = true;
+        }
+      }
+    }
+    if (!anyEventDue) return;
+
+    const scratch = this.tickScratch;
+    scratch.length = snapshotLen;
+    for (let i = 0; i < snapshotLen; i++) {
+      scratch[i] = active[i]!;
+    }
+    for (let i = 0; i < snapshotLen; i++) {
+      const ent = scratch[i]!;
+      if (ent._removed) continue;
+      const f64 = ent._f64!;
+      const ageSec = f64[0]!;
+      const def = ent.def;
+
+      if (
+        !ent.spawnBurstDone &&
+        def.onSpawnDamageId !== undefined &&
+        def.onSpawnDamageId > 0
+      ) {
+        const burstDelay = Math.max(0, def.onSpawnDelaySec ?? def.spawnDelaySec);
+        if (ageSec + TIME_EPS >= burstDelay) {
+          ent.spawnBurstDone = true;
+          ent.ageSec = ageSec;
+          this.totalTicks += 1;
+          callbacks.onSpawnBurst?.(ent);
+          if (ent._removed) continue;
+        }
+      }
+
+      const maxHits = def.maxHits > 0 ? def.maxHits : 0;
+      const lifeSec = def.lifeTimeSec > 0 ? def.lifeTimeSec : 0;
+      const intervalSec = def.intervalSec;
+      if (ent.hitsDone < maxHits && !ent._removed) {
+        let nextTick = f64[1]!;
+        while (
+          ent.hitsDone < maxHits &&
+          ageSec + TIME_EPS >= nextTick &&
+          nextTick <= lifeSec + 1e-6
+        ) {
+          ent.hitsDone += 1;
+          this.totalTicks += 1;
+          ent.ageSec = ageSec;
+          ent.nextTickAgeSec = nextTick;
+          callbacks.onTick(ent, ent.hitsDone);
+          if (ent._removed) break;
+          if (intervalSec > 1e-6) {
+            nextTick += intervalSec;
+            f64[1] = nextTick;
+          } else {
+            break;
+          }
+        }
+      }
+
+      if (!ent._removed && ageSec + TIME_EPS >= lifeSec) {
+        const curIdx = active.indexOf(ent);
+        if (curIdx !== -1) {
+          active.splice(curIdx, 1);
+          ent._removed = true;
+          ent.ageSec = ageSec;
+          this.totalDespawned += 1;
+          callbacks.onDespawn(ent, 'expired');
+        }
+      }
+    }
+    scratch.length = 0;
   }
 
   /**
@@ -351,6 +461,7 @@ export class SummonPoolManager {
         const curIdx = this.active.indexOf(ent);
         if (curIdx !== -1) {
           this.active.splice(curIdx, 1);
+          ent._removed = true;
           ent.ageSec = ageSec;
           this.totalDespawned += 1;
           callbacks.onDespawn(ent, 'expired');
@@ -375,6 +486,7 @@ export class SummonPoolManager {
       const ent = this.active[i]!;
       if (ent._f64) ent.ageSec = ent._f64[0]!;
       if (predicate(ent)) {
+        ent._removed = true;
         detonated.push(ent);
       } else {
         this.active[writeIdx++] = ent;

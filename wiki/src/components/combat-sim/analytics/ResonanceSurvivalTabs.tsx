@@ -5,16 +5,12 @@
 import { Fragment } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import type { CombatSimEntityCatalog } from '../../../data/combatSimCatalog';
-import {
-  formatEventKindLabel,
-  formatEventOutcomeHuman,
-  formatTraceDiffHuman,
-  isZhLocale,
-  type FormatterContext,
-} from '../eventFormatters';
+import { isZhLocale } from '../eventFormatters';
 import type { CombatWorkbenchStore } from '../store';
 import { ElementBadge } from '../ui/ElementBadge';
 import { EntityIcon } from '../ui/EntityIcon';
+
+export { AbDiffTab } from './AbDiffTab';
 
 /** Largest-remainder integer percentage rounding so actor shares always sum to 100%. */
 function allocateSharePercentages(
@@ -196,7 +192,6 @@ export function ResonanceTab({ store, catalog, actorLabel }: CommonProps) {
             </thead>
             <tbody>
               {res.resonance.procs.map((p) => {
-                const isZh = isZhLocale(locale);
                 const ownerChar = charById.get(p.ownerId);
                 const shares = allocateSharePercentages(p.sharesByActor);
                 const devourParts: string[] = [];
@@ -327,7 +322,7 @@ export function ResonanceTab({ store, catalog, actorLabel }: CommonProps) {
 
                             <div class="csim-res-detail-grid">
                               <dl class="csim-dl">
-                                <dt>{isZh ? '各角色灌槽量 / 占比' : 'Gauge Contributions'}</dt>
+                                <dt>{s.resGaugeContribLabel}</dt>
                                 <dd class="csim-mono">
                                   {shares.map((sh) => (
                                     <div key={sh.actorId}>
@@ -340,7 +335,7 @@ export function ResonanceTab({ store, catalog, actorLabel }: CommonProps) {
                                 <dd class="csim-mono">
                                   {devourParts.length > 0 ? devourParts.join(' / ') : '—'}
                                 </dd>
-                                <dt>{isZh ? '加权等级' : 'Blended Level'}</dt>
+                                <dt>{s.resBlendedLvLabel}</dt>
                                 <dd class="csim-mono">Lv.{bl.attackerLevel}</dd>
                                 <dt>{s.resColDamage}</dt>
                                 <dd class="csim-mono csim-highlight">
@@ -349,24 +344,24 @@ export function ResonanceTab({ store, catalog, actorLabel }: CommonProps) {
                               </dl>
 
                               <dl class="csim-dl">
-                                <dt>{isZh ? '加权攻击力' : 'Blended ATK'}</dt>
+                                <dt>{s.resBlendedAtkLabel}</dt>
                                 <dd class="csim-mono csim-highlight">{bl.atk.toFixed(4)}</dd>
-                                <dt>{isZh ? '加权伤害加成（第二层）' : 'Blended DMG Bonus (T2)'}</dt>
+                                <dt>{s.resBlendedT2Label}</dt>
                                 <dd class="csim-mono">{fmtSignedPct(bl.dmgAddRatio, 2)}</dd>
-                                <dt>{isZh ? '加权伤害加深（第三层）' : 'Blended Deepen (T3)'}</dt>
+                                <dt>{s.resBlendedT3Label}</dt>
                                 <dd class="csim-mono">{fmtSignedPct(bl.deepenAddRatio, 2)}</dd>
-                                <dt>{isZh ? '加权元素穿透' : 'Blended Elem Pen'}</dt>
+                                <dt>{s.resBlendedElemPenLabel}</dt>
                                 <dd class="csim-mono">{fmtSignedPct(bl.elemPenRatio, 2)}</dd>
-                                <dt>{isZh ? '加权谐振抗性穿透' : 'Blended Res Pen'}</dt>
+                                <dt>{s.resBlendedResPenLabel}</dt>
                                 <dd class="csim-mono">{fmtSignedPct(bl.resPenRatio, 2)}</dd>
-                                <dt>{isZh ? '加权最终伤害（第四层）' : 'Blended Final DMG (T4)'}</dt>
+                                <dt>{s.resBlendedT4Label}</dt>
                                 <dd class="csim-mono">
                                   {fmtSignedPct(bl.finalDmgAddRatio, 2)}
                                   {Math.abs(bl.finalFlatAdd) > 1e-6
                                     ? ` (${bl.finalFlatAdd >= 0 ? '+' : ''}${bl.finalFlatAdd.toFixed(2)})`
                                     : ''}
                                 </dd>
-                                <dt>{isZh ? '加权谐振暴击率 / 倍率' : 'Blended Res Crit Rate / Amp'}</dt>
+                                <dt>{s.resBlendedResCritLabel}</dt>
                                 <dd class="csim-mono">
                                   {(bl.resCritRateBp / 100).toFixed(2)}% / {(bl.resCritAmpBp / 100).toFixed(2)}%
                                 </dd>
@@ -469,133 +464,3 @@ export function SurvivalTab({ store, catalog, actorLabel }: CommonProps) {
   );
 }
 
-interface AbDiffProps {
-  readonly store: CombatWorkbenchStore;
-  readonly fmtCtx: FormatterContext;
-  readonly jumpToEventSeq: (seq: number) => void;
-}
-
-export function AbDiffTab({ store, fmtCtx, jumpToEventSeq }: AbDiffProps) {
-  const s = store.strings.value;
-  const res = store.runResult.value;
-  const locale = store.locale.value;
-  const previewSc = store.previewScenario.value;
-  const isPreviewMode = store.abMode.value === 'preview' && previewSc !== null;
-
-  if (!res?.abComparison) return null;
-
-  return (
-    <div class="csim-stack csim-pad" data-testid="ab-diff-view">
-      {isPreviewMode && previewSc && (
-        <div class="csim-callout csim-preview-banner" data-testid="ab-preview-bar">
-          <span>
-            {s.optPreviewBannerFmt.replace(
-              '{label}',
-              store.previewLabel.value ?? s.optPreviewLabel,
-            )}
-          </span>
-          <div class="csim-row-gap">
-            <button
-              type="button"
-              class="csim-btn csim-btn--xs csim-btn--brass"
-              onClick={() => store.applyOptimizerScenario(previewSc)}
-              data-testid="ab-preview-apply-btn"
-            >
-              {s.optBtnApply}
-            </button>
-            <button
-              type="button"
-              class="csim-btn csim-btn--xs"
-              onClick={() => store.clearOptimizerPreview()}
-              data-testid="ab-preview-exit-btn"
-            >
-              {s.optPreviewExitBtn}
-            </button>
-          </div>
-        </div>
-      )}
-      <h4 class="csim-section-label">
-        {s.abHeading} · {res.abComparison.label}
-      </h4>
-      <div class="csim-mc-metrics">
-        <span>
-          {s.abDeltaDmg}:{' '}
-          <b class="csim-mono">
-            {res.abComparison.deltaPopupDamage >= 0 ? '+' : ''}
-            {res.abComparison.deltaPopupDamage}
-          </b>
-        </span>
-        <span>
-          {s.abDeltaDps}:{' '}
-          <b class="csim-mono">
-            {res.abComparison.deltaDps >= 0 ? '+' : ''}
-            {res.abComparison.deltaDps.toFixed(2)}
-          </b>
-        </span>
-        <span>
-          {s.abDeltaHitStops}:{' '}
-          <b class="csim-mono">
-            {res.abComparison.deltaHitStops >= 0 ? '+' : ''}
-            {res.abComparison.deltaHitStops}
-          </b>
-        </span>
-      </div>
-      {res.abComparison.diff.equal ? (
-        <p class="csim-callout">{s.abIdentical}</p>
-      ) : (() => {
-        const diffFmt = formatTraceDiffHuman(res.abComparison.diff, fmtCtx);
-        const leftEv =
-          diffFmt.displayLeftEvent !== undefined
-            ? diffFmt.displayLeftEvent
-            : res.abComparison.diff.leftEvent;
-        const rightEv =
-          diffFmt.displayRightEvent !== undefined
-            ? diffFmt.displayRightEvent
-            : res.abComparison.diff.rightEvent;
-        return (
-          <div class="csim-callout csim-callout--warn" data-testid="ab-diff-card">
-            {diffFmt.commandIdOnlyNote && (
-              <p class="csim-subtext csim-muted" data-testid="ab-cmdid-note">
-                {diffFmt.commandIdOnlyNote}
-              </p>
-            )}
-            <div class="csim-row-between">
-              <p data-testid="ab-diff-summary">{diffFmt.summaryText}</p>
-              {diffFmt.jumpSeq !== null && (
-                <button
-                  type="button"
-                  class="csim-btn csim-btn--brass csim-btn--xs"
-                  data-testid="ab-jump-event-btn"
-                  onClick={() => jumpToEventSeq(diffFmt.jumpSeq!)}
-                >
-                  {s.abJumpToEventFmt.replace('{idx}', String(diffFmt.jumpSeq))}
-                </button>
-              )}
-            </div>
-            {(leftEv || rightEv) && (
-              <div class="csim-diff-pair">
-                <div>
-                  <strong>
-                    {isZhLocale(locale) ? '基准 A' : 'Baseline A'} ({res.abComparison.baselineFingerprint.slice(0, 8)}):
-                  </strong>{' '}
-                  {leftEv
-                    ? `#${leftEv.seq} F${leftEv.frame} (${leftEv.worldMs.toFixed(1)}ms) ${formatEventKindLabel(leftEv.kind, locale)} · ${formatEventOutcomeHuman(leftEv, fmtCtx)}`
-                    : '—'}
-                </div>
-                <div>
-                  <strong>
-                    {isZhLocale(locale) ? '当前 B' : 'Active B'} ({res.fingerprint.slice(0, 8)}):
-                  </strong>{' '}
-                  {rightEv
-                    ? `#${rightEv.seq} F${rightEv.frame} (${rightEv.worldMs.toFixed(1)}ms) ${formatEventKindLabel(rightEv.kind, locale)} · ${formatEventOutcomeHuman(rightEv, fmtCtx)}`
-                    : '—'}
-                </div>
-              </div>
-            )}
-            <p class="csim-subtext csim-muted">{s.abFingerprintNote}</p>
-          </div>
-        );
-      })()}
-    </div>
-  );
-}

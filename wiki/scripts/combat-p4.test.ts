@@ -566,7 +566,7 @@ test('P4 Dual-Char Coaxial Synergy (1502 Gratia + 1001 Munin): C0 vs C1 Team Shi
         {
           id: 'munin_sc',
           characterId: '1001',
-          skillId: '10016101',
+          skillId: '10016101', preDefuse: true,
           anchor: { type: 'world', timeMs: 0 },
           contactPolicy: CONTACT_POLICY.Whiff,
         },

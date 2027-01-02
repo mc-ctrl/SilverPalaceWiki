@@ -4,6 +4,7 @@
 
 import { DAMAGE_ROUTE, SIM_EVENT_KIND, type DamageBreakdown } from '../../../combat/index.ts';
 import type { CombatSimEntityCatalog } from '../../../data/combatSimCatalog';
+import type { CombatSimStrings } from '../../../data/combatSimStrings';
 import {
   buildRejectionGuidance,
   formatActorDisplayName,
@@ -25,19 +26,18 @@ function fmtSignedPct(ratio: number, digits = 1): string {
 function formatTierSubNote(
   atkRatio: number,
   defSubRatio: number,
-  isZh: boolean,
-  defRedLabelZh: string,
-  defRedLabelEn: string,
+  s: CombatSimStrings,
+  defRedLabel: string,
 ): string | null {
   const parts: string[] = [];
   if (Math.abs(atkRatio) > 1e-6) {
-    parts.push(`${isZh ? '攻方' : 'Atk'} ${fmtSignedPct(atkRatio)}`);
+    parts.push(`${s.detailAtkShort} ${fmtSignedPct(atkRatio)}`);
   }
   if (Math.abs(defSubRatio) > 1e-6) {
     if (defSubRatio < 0) {
-      parts.push(`${isZh ? '目标易伤' : 'Target Vuln'} ${fmtSignedPct(-defSubRatio)}`);
+      parts.push(`${s.detailTargetVulnShort} ${fmtSignedPct(-defSubRatio)}`);
     } else {
-      parts.push(`${isZh ? defRedLabelZh : defRedLabelEn} ${fmtSignedPct(-defSubRatio)}`);
+      parts.push(`${defRedLabel} ${fmtSignedPct(-defSubRatio)}`);
     }
   }
   return parts.length > 0 ? parts.join(' / ') : null;
@@ -56,7 +56,6 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
   const selSeq = store.selectedEventSeq.value;
   const detail = store.eventDetail.value;
   const detailLoading = store.eventDetailLoading.value;
-  const isZh = locale === 'zh';
 
   const applyLegalFrameJump = (commandId: string, nextFrame: number) => {
     store.updateScenario((prev) => ({
@@ -76,7 +75,7 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
       return (
         <dl class="csim-dl">
           <dt>{s.detailRoute}</dt>
-          <dd class="csim-mono">{isZh ? '治疗 (Heal)' : 'Heal'}</dd>
+          <dd class="csim-mono">{s.detailRouteHeal}</dd>
           <dt>{srcAttrTitle}</dt>
           <dd class="csim-mono">{bd.sourceValue.toFixed(4)}</dd>
           <dt>{s.detailSkillMult}</dt>
@@ -113,9 +112,9 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
       bd.route === DAMAGE_ROUTE.Pursuit
         ? bd.baseFlat * bd.pursuitLevelCoeff + bd.extraFlat
         : bd.baseFlat + bd.extraFlat;
-    const tier2Note = formatTierSubNote(bd.tier2AtkAdd, bd.tier2DefSub, isZh, '目标减伤', 'Target Red');
-    const tier3Note = formatTierSubNote(bd.tier3AtkExtra, bd.tier3DefLess, isZh, '目标减免', 'Target Less');
-    const tier4Note = formatTierSubNote(bd.finalAtkRate, bd.finalDefSubRate, isZh, '目标终伤减免', 'Target Final Red');
+    const tier2Note = formatTierSubNote(bd.tier2AtkAdd, bd.tier2DefSub, s, s.detailTargetRedShort);
+    const tier3Note = formatTierSubNote(bd.tier3AtkExtra, bd.tier3DefLess, s, s.detailTargetLessShort);
+    const tier4Note = formatTierSubNote(bd.finalAtkRate, bd.finalDefSubRate, s, s.detailTargetFinalRedShort);
     const hasPartOrBlock =
       Math.abs(bd.partMult - 1) > 1e-6 ||
       Math.abs(bd.blockRemain - 1) > 1e-6 ||
@@ -123,11 +122,11 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
       Math.abs(bd.difficultyMult - 1) > 1e-6;
     const elemResNote =
       Math.abs(bd.elemPen) > 1e-6 || Math.abs(bd.targetElemRes) > 1e-6
-        ? `${isZh ? '穿透' : 'Pen'} ${fmtSignedPct(bd.elemPen)} / ${isZh ? '抗性' : 'Res'} ${(bd.targetElemRes * 100).toFixed(1)}%`
+        ? `${s.detailPenShort} ${fmtSignedPct(bd.elemPen)} / ${s.detailResShort} ${(bd.targetElemRes * 100).toFixed(1)}%`
         : null;
     const resResNote =
       Math.abs(bd.resPen) > 1e-6 || Math.abs(bd.targetResRes) > 1e-6
-        ? `${isZh ? '谐振穿' : 'RPen'} ${fmtSignedPct(bd.resPen)} / ${isZh ? '谐振抗' : 'RRes'} ${(bd.targetResRes * 100).toFixed(1)}%`
+        ? `${s.detailResPenShort} ${fmtSignedPct(bd.resPen)} / ${s.detailResResShort} ${(bd.targetResRes * 100).toFixed(1)}%`
         : null;
 
     return (
@@ -135,15 +134,15 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
         <dt>{s.detailRoute}</dt>
         <dd class="csim-mono">
           {bd.route === DAMAGE_ROUTE.Normal
-            ? isZh ? '常规直伤' : 'Normal Direct'
+            ? s.detailRouteNormal
             : bd.route === DAMAGE_ROUTE.Pursuit
-              ? isZh ? '追击直伤' : 'Pursuit Direct'
+              ? s.detailRoutePursuit
               : bd.route === DAMAGE_ROUTE.ResonanceInstant
-                ? isZh ? '谐振即时伤' : 'Resonance Instant'
+                ? s.detailRouteResInstant
                 : bd.route === DAMAGE_ROUTE.ResonanceDot
-                  ? isZh ? '谐振持续伤' : 'Resonance DoT'
+                  ? s.detailRouteResDot
                   : bd.route === DAMAGE_ROUTE.TrueDamage
-                    ? isZh ? '真实伤害' : 'True Damage'
+                    ? s.detailRouteTrue
                     : bd.route}
         </dd>
         <dt data-testid="detail-source-attr-label">{srcAttrTitle}</dt>
@@ -155,7 +154,7 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
               ×{bd.defZone.toFixed(4)}
               {bd.ignoreDefRatio > 1e-6 && (
                 <div class="csim-subtext csim-muted">
-                  {isZh ? '无视防御' : 'Ignore DEF'} {fmtSignedPct(bd.ignoreDefRatio)}
+                  {s.detailIgnoreDefShort} {fmtSignedPct(bd.ignoreDefRatio)}
                 </div>
               )}
             </dd>
@@ -167,17 +166,17 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
           {Math.abs(flatTotal) > 1e-6 && ` + ${flatTotal.toFixed(2)}`}
           {bd.route === DAMAGE_ROUTE.Pursuit && Math.abs(bd.pursuitLevelCoeff - 1) > 1e-6 && (
             <div class="csim-subtext csim-muted">
-              {isZh ? '追击等级系数' : 'Pursuit Lv Coeff'} ×{bd.pursuitLevelCoeff.toFixed(4)}
+              {s.detailPursuitLvCoeff} ×{bd.pursuitLevelCoeff.toFixed(4)}
             </div>
           )}
           {(isResInstant || isResDot) && Math.abs(bd.resonanceLevelCoeff - 1) > 1e-6 && (
             <div class="csim-subtext csim-muted">
-              {isZh ? '谐振等级系数' : 'Res Lv Coeff'} ×{bd.resonanceLevelCoeff.toFixed(4)}
+              {s.detailResLvCoeff} ×{bd.resonanceLevelCoeff.toFixed(4)}
             </div>
           )}
           {bd.stacks > 1 && (
             <div class="csim-subtext csim-muted">
-              ×{bd.stacks} {isZh ? '层' : 'stacks'}
+              {s.detailStacksUnitFmt.replace('{n}', String(bd.stacks))}
             </div>
           )}
         </dd>
@@ -214,10 +213,10 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
             <dt>{s.detailCritMult}</dt>
             <dd class="csim-mono">
               ×{(bd.critMult + bd.nonBreakBonus).toFixed(4)}{' '}
-              ({bd.critTriggered ? (isZh ? '暴击' : 'CRIT') : (isZh ? '未暴击' : 'Non-Crit')})
+              ({bd.critTriggered ? s.detailCritTag : s.detailNonCritTag})
               {bd.nonBreakBonus > 1e-6 && (
                 <div class="csim-subtext csim-muted">
-                  {isZh ? '暴击' : 'Crit'} ×{bd.critMult.toFixed(4)} + {isZh ? '破势' : 'NonBreak'}{' '}
+                  {s.detailCritShort} ×{bd.critMult.toFixed(4)} + {s.detailNonBreakShort}{' '}
                   {bd.nonBreakBonus.toFixed(4)}
                 </div>
               )}
@@ -235,7 +234,7 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
           {bd.preShieldDamage.toFixed(4)} → {bd.postShieldRemainder.toFixed(4)}
           {bd.shieldAbsorbed > 1e-6 && (
             <div class="csim-subtext csim-muted">
-              {isZh ? '护盾抵扣' : 'Shield'} -{bd.shieldAbsorbed.toFixed(2)}
+              {s.detailShieldAbsorbShort} -{bd.shieldAbsorbed.toFixed(2)}
             </div>
           )}
         </dd>
@@ -278,13 +277,11 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
           {bd.shieldAbsorbed.toFixed(2)} / {bd.actualHpLoss.toFixed(2)}
           {bd.overkillDamage > 1e-6 && (
             <div class="csim-subtext csim-muted">
-              {isZh ? '过量伤害' : 'Overkill'} {bd.overkillDamage.toFixed(2)}
+              {s.detailOverkillShort} {bd.overkillDamage.toFixed(2)}
             </div>
           )}
           {bd.lockedAtOneHp && (
-            <div class="csim-subtext csim-highlight">
-              {isZh ? '触发锁 1 血保护' : 'Locked at 1 HP'}
-            </div>
+            <div class="csim-subtext csim-highlight">{s.detailLockedOneHpNote}</div>
           )}
         </dd>
       </dl>
@@ -328,7 +325,7 @@ export function EventDetailDrawer({ store, catalog, fmtCtx }: Props) {
                     formatAttackSourceLabel(de.source, locale)
                   : formatAttackSourceLabel(de.source, locale),
                 formatTargetDisplayName(de.targetId, catalog, locale, sc),
-                `${isZh ? '技能' : 'Skill'} Lv.${de.skillLevel}`,
+                s.detailSkillLvFmt.replace('{lv}', String(de.skillLevel)),
               ].join(' · ')
             : null;
 

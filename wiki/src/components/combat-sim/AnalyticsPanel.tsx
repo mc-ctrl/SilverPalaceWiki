@@ -21,7 +21,6 @@ import {
   formatSimulationWarningHuman,
   formatTargetDisplayName,
   formatValidationIssueHuman,
-  isZhLocale,
   type FormatterContext,
 } from './eventFormatters';
 import { RotationModeSummaryCard } from './panels/RotationModeSummaryCard';
@@ -272,7 +271,7 @@ export function AnalyticsPanel({ store, catalog }: Props) {
           <div class="csim-row-between">
             <span class="csim-section-label">{s.targetOverviewHeading}</span>
             <span class="csim-mono csim-subtext csim-muted">
-              {res.targetSummaries.length} {isZhLocale(locale) ? '个目标' : 'targets'}
+              {s.targetCountUnitFmt.replace('{n}', String(res.targetSummaries.length))}
             </span>
           </div>
           <div class="csim-target-overview__grid">
@@ -604,7 +603,7 @@ export function AnalyticsPanel({ store, catalog }: Props) {
 
           {activeTab === 'ledger' && (
             <>
-              <div class="csim-filter-bar" role="group" aria-label="Event filters">
+              <div class="csim-filter-bar" role="group" aria-label={s.ariaEventFilters}>
                 {(
                   [
                     ['all', s.filterAll],

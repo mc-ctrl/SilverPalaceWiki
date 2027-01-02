@@ -379,6 +379,10 @@ export class AttributeGraph {
     );
   }
 
+  getMutationVersion(): number {
+    return this.mutationVersion;
+  }
+
   /** Live combat attribute value at scale 10,000 (includes isolated conversion pools). */
   getCombatFixed(attr: string): number {
     this.recomputeConversionsIfNeeded();
@@ -464,9 +468,10 @@ export class AttributeGraph {
     const sKeys = source.poolKeys;
     const sVals = source.poolVals;
     const n = sKeys.length;
-    if (this.poolKeys.length === n) {
-      const dKeys = this.poolKeys;
-      const dVals = this.poolVals;
+    const dKeys = this.poolKeys;
+    const dVals = this.poolVals;
+    const dLen = dKeys.length;
+    if (dLen >= n) {
       let aligned = true;
       for (let i = 0; i < n; i++) {
         if (dKeys[i] !== sKeys[i]) {
@@ -490,6 +495,21 @@ export class AttributeGraph {
           dp.maxFixed = sp.maxFixed;
           dp.locked = sp.locked;
           dp.lockedValueFixed = sp.lockedValueFixed;
+        }
+        for (let i = n; i < dLen; i++) {
+          const dp = dVals[i]!;
+          dp.baseFixed = 0;
+          dp.pctOutBp = 0;
+          dp.pctInBp = 0;
+          dp.pctIsoBp = 0;
+          dp.addOutFixed = 0;
+          dp.addInFixed = 0;
+          dp.addIsoFixed = 0;
+          dp.addDirectFixed = 0;
+          dp.minFixed = FIXED_MIN;
+          dp.maxFixed = FIXED_MAX;
+          dp.locked = false;
+          dp.lockedValueFixed = null;
         }
         this.conversions.length = 0;
         for (let i = 0; i < source.conversions.length; i++) {
@@ -717,16 +737,30 @@ export interface NormalizedAttrModifier {
  * suffixes (e.g. `ATK_CriticalDamage_Add`, `ATK_ThunderDamage_Add_Rate_Add`, `ATK_Multi_Temp`,
  * `ATK_CriticalChance_Add_Temp`, `Liquid_AbsorbRate_Add`).
  */
+const NORM_ATTR_CACHE_IN = new Map<string, NormalizedAttrModifier>();
+const NORM_ATTR_CACHE_OUT = new Map<string, NormalizedAttrModifier>();
+const NORM_ATTR_CACHE_ISO = new Map<string, NormalizedAttrModifier>();
+
 export function normalizeAttributeModifier(
   attr: string,
   defaultPool: 'out' | 'in' | 'iso' = 'in',
 ): NormalizedAttrModifier {
+  const cache =
+    defaultPool === 'in'
+      ? NORM_ATTR_CACHE_IN
+      : defaultPool === 'out'
+        ? NORM_ATTR_CACHE_OUT
+        : NORM_ATTR_CACHE_ISO;
+  const cached = cache.get(attr);
+  if (cached !== undefined) return cached;
+
   let isTemp = false;
   let core = attr;
   if (core.endsWith('_Temp')) {
     isTemp = true;
     core = core.slice(0, -5);
   }
+  let res: NormalizedAttrModifier;
   const flatCore = FLAT_ADD_CORE_MAP[core];
   if (flatCore) {
     const kind =
@@ -735,22 +769,28 @@ export function normalizeAttributeModifier(
         : defaultPool === 'out'
           ? 'addOut'
           : 'addIn';
-    return { baseAttr: flatCore, kind };
+    res = { baseAttr: flatCore, kind };
+  } else {
+    const pctCore = PCT_CORE_MAP[core];
+    if (pctCore) {
+      const kind =
+        isTemp || defaultPool === 'iso'
+          ? 'pctIso'
+          : defaultPool === 'out'
+            ? 'pctOut'
+            : 'pctIn';
+      res = { baseAttr: pctCore, kind };
+    } else {
+      if (core.endsWith('_Add') || core.endsWith('_ADD')) {
+        core = core.slice(0, -4);
+      }
+      res = { baseAttr: core, kind: 'rateBp' };
+    }
   }
-  const pctCore = PCT_CORE_MAP[core];
-  if (pctCore) {
-    const kind =
-      isTemp || defaultPool === 'iso'
-        ? 'pctIso'
-        : defaultPool === 'out'
-          ? 'pctOut'
-          : 'pctIn';
-    return { baseAttr: pctCore, kind };
+  if (cache.size < 1024) {
+    cache.set(attr, res);
   }
-  if (core.endsWith('_Add') || core.endsWith('_ADD')) {
-    core = core.slice(0, -4);
-  }
-  return { baseAttr: core, kind: 'rateBp' };
+  return res;
 }
 
 /**
@@ -935,7 +975,7 @@ function applyEquipmentStatTracked(
 }
 
 function getRefineScale(
-  eqPack: CoreEquipmentPack,
+  eqPack: Pick<CoreEquipmentPack, 'refineTable'>,
   refineId: number,
   refineLevel: number,
 ): number {
@@ -951,6 +991,23 @@ function scaleEquipmentValue(attrType: string, baseValue: number, scaleBp: numbe
     return mulDiv10000Trunc(roundToFixed10000(baseValue), scaleBp) / FIXED_SCALE;
   }
   return mulDiv10000Trunc(Math.trunc(baseValue), scaleBp);
+}
+
+export type SubSlotTables = Pick<CoreEquipmentPack,
+  'subProfileByKey' | 'subProfiles' | 'subMainScale' | 'refineTable'>;
+
+export function resolveSubSlotStats(sub: SubEquipmentSlotLoadout, tables: SubSlotTables) {
+  const index = tables.subProfileByKey[`${sub.suitId}:${sub.slot}:${sub.rarity}`];
+  const profile = index === undefined ? undefined : tables.subProfiles[index];
+  if (!profile) return undefined;
+  const [mainType, base, scaleId, type, value, refineId] = profile;
+  const scale = tables.subMainScale[String(scaleId)]?.[String(sub.rarity)]?.[String(sub.level)] ?? FIXED_SCALE;
+  const subType = sub.subAttrOverride?.type ?? type;
+  const refine = getRefineScale(tables, sub.subAttrOverride?.refineId ?? refineId, sub.refineLevel ?? 0);
+  return {
+    mainType, mainValue: scaleEquipmentValue(mainType, base, scale),
+    subType, subValue: scaleEquipmentValue(subType, sub.subAttrOverride?.baseValue ?? value, refine),
+  };
 }
 
 /**
@@ -1065,25 +1122,12 @@ export function resolveEquipmentLoadout(
       if (sub.suitId > 0) {
         suitPieceCounts.set(sub.suitId, (suitPieceCounts.get(sub.suitId) ?? 0) + 1);
       }
-      const pIdx = eqPack.subProfileByKey[`${sub.suitId}:${sub.slot}:${sub.rarity}`];
-      const profile = pIdx !== undefined ? eqPack.subProfiles[pIdx] : undefined;
-      if (profile && graph) {
-        const [mType, mBase, mScaleId, sType, sBase, sRefId] = profile;
-        const subRef = `${sub.suitId}:${sub.slot}`;
-        const mainScale =
-          eqPack.subMainScale[String(mScaleId)]?.[String(sub.rarity)]?.[String(sub.level)] ??
-          FIXED_SCALE;
-        const mainVal = scaleEquipmentValue(mType, mBase, mainScale);
-        applyEquipmentStatTracked(graph, mType, mainVal, record, 'sub_equip_main', subRef, sub.level);
-
-        const effSubType = sub.subAttrOverride?.type ?? sType;
-        const effSubBase = sub.subAttrOverride?.baseValue ?? sBase;
-        const effSubRefId = sub.subAttrOverride?.refineId ?? sRefId;
-        const refLv = sub.refineLevel ?? 0;
-        const refScale = getRefineScale(eqPack, effSubRefId, refLv);
-        const subVal = scaleEquipmentValue(effSubType, effSubBase, refScale);
-        applyEquipmentStatTracked(graph, effSubType, subVal, record, 'sub_equip_sub', subRef, refLv);
-      }
+      if (!graph) continue;
+      const stats = resolveSubSlotStats(sub, eqPack);
+      if (!stats) continue;
+      const subRef = `${sub.suitId}:${sub.slot}`;
+      applyEquipmentStatTracked(graph, stats.mainType, stats.mainValue, record, 'sub_equip_main', subRef, sub.level);
+      applyEquipmentStatTracked(graph, stats.subType, stats.subValue, record, 'sub_equip_sub', subRef, sub.refineLevel ?? 0);
     }
 
     // Activate Suit bonuses (all 16 suits are 4-piece sets)

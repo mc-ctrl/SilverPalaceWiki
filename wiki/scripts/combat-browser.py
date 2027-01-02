@@ -1,4 +1,5 @@
 import os
+import re
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -746,6 +747,44 @@ with sync_playwright() as pw:
     expect(t("rotation-mode-report")).to_have_count(0)
     print("Phase B4 repeatable / opening_cycle / kill rotation mode UI ok")
 
+    # B5 timing uses a fresh page with the same four-character rotation for both budgets.
+    rank_page = browser.new_page(viewport={"width": 1440, "height": 900})
+    rank_page.add_init_script("Object.defineProperty(navigator, 'hardwareConcurrency', {get: () => 4})")
+    rank_page.on("pageerror", lambda e: errors.append(str(e)))
+    rank_page.goto(url + "?lang=zh", wait_until="networkidle")
+    rank = rank_page.get_by_test_id
+    rank("preset-select").select_option("m3a-full-squad-4char")
+    expect(rank("kpi-popup-damage")).to_have_text("3,740")
+    rank("view-tab-ranking").click()
+    rank("rank-expanded").uncheck()
+    rank("rank-run-btn").click()
+    coverage = rank("rank-coverage")
+    expect(coverage).to_be_visible(timeout=25000)
+    original = coverage.inner_text()
+    print("B5 baseline", original)
+    assert 80 <= int(re.search(r"单项 (\d+)", original)[1]) <= 110
+    assert int(re.search(r"(\d+)ms", original)[1]) < 600
+    rank("rank-expanded").check()
+    rank("rank-run-btn").click()
+    expect(coverage).not_to_have_text(original, timeout=25000)
+    print("B5 expanded", coverage.inner_text())
+    assert int(re.search(r"套装布局 (\d+)", coverage.inner_text())[1]) >= 512
+    checked, unique = map(int, re.search(r"套装布局 (\d+)/\d+（去重后 (\d+)）", coverage.inner_text()).groups())
+    assert 0 < unique < checked
+    expect(rank("rank-combined-best")).to_be_visible()
+    rank("view-tab-warehouse").click()
+    expect(rank("box-profile-select")).to_be_visible()
+    rank("view-tab-ranking").click()
+    source = rank("rank-motive-source")
+    expect(source.locator('option[value^="box:"]').first).to_be_attached()
+    source.select_option(value=source.locator('option[value^="box:"]').first.get_attribute("value"))
+    rank("rank-expanded").uncheck()
+    rank("rank-run-btn").click()
+    expect(coverage).to_contain_text("套装布局 19/", timeout=25000)
+    rank("rank-tab-motive").click()
+    expect(rank("rank-row-motive-0")).to_contain_text("R1")
+    rank_page.close()
+
     # B5: Parallel Loadout Ranking & Team Reactor Catalyst Optimizer in View 3
     t("view-tab-ranking").click()
     expect(t("view-ranking")).to_be_visible(timeout=10000)
@@ -768,7 +807,46 @@ with sync_playwright() as pw:
     t("macro-duration-input").fill("30")
     t("macro-run-btn").click()
     expect(t("macro-results")).to_be_visible(timeout=25000)
-    print("Phase C1/C2 offensive assist, combo macros & whole-rotation macro search UI ok")
+    c2_diag = page.evaluate("() => window.__csimPoolDiag?.latest?.macro_search ?? null")
+    assert c2_diag is not None, "Expected window.__csimPoolDiag.latest.macro_search after C2 run"
+    assert 1 <= c2_diag["maxActiveWorkersObserved"] <= 4, f"C2 exceeded 4-worker cap: {c2_diag}"
+    c2_active_slots = [s for s in c2_diag["slots"] if s["totalCompleted"] > 0]
+    hw_cores = page.evaluate("() => navigator.hardwareConcurrency || 1")
+    if hw_cores >= 4:
+        assert c2_diag["workerCountUsed"] >= 2, f"Expected multi-worker C2 on {hw_cores}-core browser: {c2_diag}"
+        assert len(c2_active_slots) >= 2, f"Expected >=2 worker slots completing C2 candidates: {c2_diag['slots']}"
+    c2_slot_summary = ", ".join(
+        f"W{s['slotId'] - 1}(c:{s['coarseClaimed']}/{s['coarseCompleted']},r:{s['refineClaimed']}/{s['refineCompleted']})"
+        for s in c2_diag["slots"]
+    )
+    print(f"Phase C1/C2 offensive assist, combo macros & macro search ok | workers={c2_diag['workerCountUsed']} | {c2_slot_summary}")
+
+    # Batch 3 Browser Cancel + Immediate Restart on C2 (deep 50s -> Stop mid-flight -> instant restart fast 30s)
+    t("macro-quality-deep").click()
+    t("macro-duration-input").fill("50")
+    t("macro-run-btn").click()
+    expect(t("macro-stop-btn")).to_be_visible(timeout=5000)
+    expect(t("macro-progress")).to_be_visible(timeout=5000)
+    t("macro-stop-btn").click()
+    expect(t("macro-run-btn")).to_be_visible(timeout=1000)
+    t("macro-quality-fast").click()
+    t("macro-duration-input").fill("30")
+    t("macro-run-btn").click()
+    page.wait_for_function(
+        "() => (window.__csimPoolDiag?.history || []).filter(d => d.kind === 'macro_search').length >= 3",
+        timeout=25000,
+    )
+    expect(t("macro-results")).to_be_visible(timeout=25000)
+    expect(t("macro-run-btn")).to_be_visible(timeout=5000)
+    c2_hist = page.evaluate("() => (window.__csimPoolDiag?.history || []).filter(d => d.kind === 'macro_search')")
+    c2_cancelled = [d for d in c2_hist if d.get("cancelled")]
+    assert len(c2_cancelled) >= 1, f"Expected cancelled C2 diagnostics in history: {c2_hist}"
+    c2_c = c2_cancelled[-1]["cancel"]
+    assert c2_c["clickedAtMs"] is not None and c2_c["ackAtMs"] is not None and c2_c["computeStoppedAtMs"] is not None and c2_c["nextTaskStartedAtMs"] is not None, f"Missing cancel timestamps: {c2_c}"
+    assert c2_c["ackLatencyMs"] < 50, f"Browser C2 ackLatencyMs >= 50ms: {c2_c}"
+    assert c2_c["stopLatencyMs"] < 50, f"Browser C2 stopLatencyMs >= 50ms: {c2_c}"
+    assert c2_hist[-1]["cancelled"] is False, "Restarted C2 task must finish cleanly without overwrite"
+    print(f"Batch 3 Browser C2 cancel+restart ok | phase={c2_c['cancelPhase']} | ack={c2_c['ackLatencyMs']}ms | stop={c2_c['stopLatencyMs']}ms | revoked={c2_c['revokedQueuedTasks']}")
 
     # Phase C3: IndexedDB Player Box (Quick + Exact) & Single/Dual-Team Roster Solver
     t("view-tab-warehouse").click()
@@ -784,7 +862,65 @@ with sync_playwright() as pw:
     t("solver-run-btn").click()
     expect(t("solver-results")).to_be_visible(timeout=35000)
     expect(t("solver-single-list")).to_be_visible()
-    print("Phase C3 IndexedDB player box & roster solver UI ok")
+    c3_diag = page.evaluate("() => window.__csimPoolDiag?.latest?.roster_solver ?? null")
+    assert c3_diag is not None, "Expected window.__csimPoolDiag.latest.roster_solver after C3 run"
+    assert 1 <= c3_diag["maxActiveWorkersObserved"] <= 4, f"C3 exceeded 4-worker cap: {c3_diag}"
+    c3_active_slots = [s for s in c3_diag["slots"] if s["totalCompleted"] > 0]
+    if hw_cores >= 4:
+        assert c3_diag["workerCountUsed"] >= 2, f"Expected multi-worker C3 on {hw_cores}-core browser: {c3_diag}"
+        assert len(c3_active_slots) >= 2, f"Expected >=2 worker slots completing C3 candidates: {c3_diag['slots']}"
+    c3_slot_summary = ", ".join(
+        f"W{s['slotId'] - 1}(c:{s['coarseClaimed']}/{s['coarseCompleted']},r:{s['refineClaimed']}/{s['refineCompleted']},p:{s['pairClaimed']}/{s['pairCompleted']})"
+        for s in c3_diag["slots"]
+    )
+    print(f"Phase C3 IndexedDB player box & roster solver ok | workers={c3_diag['workerCountUsed']} | {c3_slot_summary}")
+
+    # Batch 3 Browser Cancel + Immediate Restart on C3 Roster Solver
+    t("solver-run-btn").click()
+    expect(t("solver-stop-btn")).to_be_visible(timeout=5000)
+    page.wait_for_timeout(120)
+    t("solver-stop-btn").click()
+    expect(t("solver-run-btn")).to_be_visible(timeout=1000)
+    t("solver-run-btn").click()
+    page.wait_for_function(
+        "() => (window.__csimPoolDiag?.history || []).filter(d => d.kind === 'roster_solver').length >= 3",
+        timeout=35000,
+    )
+    expect(t("solver-results")).to_be_visible(timeout=35000)
+    expect(t("solver-run-btn")).to_be_visible(timeout=5000)
+    c3_hist = page.evaluate("() => (window.__csimPoolDiag?.history || []).filter(d => d.kind === 'roster_solver')")
+    c3_cancelled = [d for d in c3_hist if d.get("cancelled")]
+    assert len(c3_cancelled) >= 1, f"Expected cancelled C3 diagnostics in history: {c3_hist}"
+    c3_c = c3_cancelled[-1]["cancel"]
+    assert c3_c["clickedAtMs"] is not None and c3_c["ackAtMs"] is not None and c3_c["computeStoppedAtMs"] is not None and c3_c["nextTaskStartedAtMs"] is not None, f"Missing C3 cancel timestamps: {c3_c}"
+    assert c3_c["ackLatencyMs"] < 50, f"Browser C3 ackLatencyMs >= 50ms: {c3_c}"
+    assert c3_c["stopLatencyMs"] < 50, f"Browser C3 stopLatencyMs >= 50ms: {c3_c}"
+    assert c3_hist[-1]["cancelled"] is False, "Restarted C3 task must finish cleanly without overwrite"
+    print(f"Batch 3 Browser C3 cancel+restart ok | phase={c3_c['cancelPhase']} | ack={c3_c['ackLatencyMs']}ms | stop={c3_c['stopLatencyMs']}ms | revoked={c3_c['revokedQueuedTasks']}")
+
+    # C3 inventory policy invalidates old recommendations and in-flight requests.
+    expect(t("solver-policy-badge")).to_have_text("允许空槽")
+    t("solver-full-equipment").check()
+    expect(t("solver-results")).to_have_count(0)
+    t("solver-run-btn").click()
+    expect(t("solver-stop-btn")).to_be_visible()
+    t("solver-full-equipment").uncheck()
+    expect(t("solver-run-btn")).to_be_visible(timeout=2000)
+    expect(t("solver-results")).to_have_count(0)
+    t("solver-full-equipment").check()
+    t("solver-run-btn").click()
+    expect(t("solver-policy-badge")).to_have_text("严格满配", timeout=35000)
+    expect(t("solver-single-list")).to_be_visible()
+    summary = t("solver-summary").inner_text()
+    print("C3 strict", summary)
+    assert "粗排 18 队" in summary and "精排 6 队" in summary
+    assert int(re.search(r"耗时 (\d+) ms", summary)[1]) < 8000
+    expected_damage = t("solver-damage-1").inner_text().strip()
+    t("solver-load-single-1").click()
+    expect(t("kpi-popup-damage")).to_have_text(expected_damage, timeout=10000)
+    print("C3 applied team replay", expected_damage)
+    t("undo-btn").click()
+    t("view-tab-warehouse").click()
 
     # Phase D1: 1200px @2x PNG Build & Rotation Card Exporter Modal
     t("export-card-btn").click()
@@ -1026,6 +1162,167 @@ with sync_playwright() as pw:
     t("view-tab-timeline").click()
     print("Phase V4 canvas icons, export card, secondary views & 4-view dual-theme 0-broken-img gate ok")
 
+    # Batch 5: Presets grouping, B2 per-hit detail & pagination, 3A A/B comparison, layout gates,
+    # Canvas2D asset load/draw diagnostics, 4-category box & 21 selectable chars, and V3 card height.
+    page.set_viewport_size({"width": 1440, "height": 900})
+    t("preset-select").select_option("m3a-full-squad-4char")
+    expect(dmg).to_have_text("3,740")
+    expect(t("preset-optgroup-practical")).to_have_count(1)
+    expect(t("preset-optgroup-mechanics")).to_have_count(1)
+    preset_opt_counts = page.evaluate("""() => {
+      const p = document.querySelector('[data-testid="preset-optgroup-practical"]')?.querySelectorAll('option').length ?? 0;
+      const m = document.querySelector('[data-testid="preset-optgroup-mechanics"]')?.querySelectorAll('option').length ?? 0;
+      return { practical: p, mechanics: m, total: p + m };
+    }""")
+    assert preset_opt_counts["practical"] >= 10 and preset_opt_counts["mechanics"] >= 10 and preset_opt_counts["total"] == 33, f"Bad preset grouping: {preset_opt_counts}"
+
+    # B2: Open ActionDetailModal on >16-hit cast (`m3b-bentham-enforcers` bentham_ult = 84 hits)
+    # AND >16-resource cast (`m4a-morgane-1507` morg_laser = 45 resource entries): verify zero 'raw ' text,
+    # expandable per-hit moment detail (panel, buffs, HP/poise delta), and pagination Next + All.
+    t("preset-select").select_option("m3b-bentham-enforcers")
+    expect(dmg).to_have_text("5,285")
+    t("combat-timeline-canvas").dblclick(position={"x": 210, "y": 65})
+    expect(t("action-detail-modal")).to_be_visible(timeout=8000)
+    modal_txt = t("action-detail-modal").inner_text()
+    assert "raw " not in modal_txt.lower(), f"Batch 5 B2: 'raw ' leaked in ActionDetailModal: {modal_txt[:240]}"
+    expect(t("action-modal-cast-badge")).to_be_visible()
+    exp_btns = t("action-detail-modal").locator('[data-testid^="action-modal-hit-expand-"]')
+    assert exp_btns.count() == 16, f"Expected page 1 to show 16 hits, got {exp_btns.count()}"
+    exp_btns.first.click()
+    expect(t("action-detail-modal").locator('[data-testid^="action-modal-hit-detail-"]').first).to_be_visible()
+    expect(t("action-modal-hits-pagination")).to_be_visible()
+    t("action-modal-hits-next").click()
+    page.wait_for_timeout(200)
+    t("action-modal-hits-pagesize").select_option("0")
+    page.wait_for_timeout(250)
+    assert t("action-detail-modal").locator('[data-testid^="action-modal-hit-row-"]').count() == 84, (
+        "Expected All page size on bentham_ult to display all 84 hits"
+    )
+    t("action-modal-close").click()
+    expect(t("action-detail-modal")).to_have_count(0)
+
+    t("preset-select").select_option("m4a-morgane-1507")
+    expect(dmg).to_have_text("3,632")
+    t("combat-timeline-canvas").dblclick(position={"x": 185, "y": 65})
+    expect(t("action-detail-modal")).to_be_visible(timeout=8000)
+    expect(t("action-modal-resources-pagination")).to_be_visible()
+    assert t("action-modal-resources-list").locator("li").count() == 16, "Expected page 1 to show 16 resource entries"
+    t("action-modal-resources-next").click()
+    page.wait_for_timeout(200)
+    t("action-modal-resources-pagesize").select_option("0")
+    page.wait_for_timeout(250)
+    assert t("action-modal-resources-list").locator("li").count() == 45, (
+        "Expected All page size on morg_laser to display all 45 resource entries"
+    )
+    t("action-modal-close").click()
+    expect(t("action-detail-modal")).to_have_count(0)
+
+    # 3A: Structured A/B comparison UI (window banner, actors, targets, resources, buffs, CSV export) + ContributionTab A/B deltas
+    t("preset-select").select_option("m3c-mixed-resonance-r05")
+    page.wait_for_timeout(250)
+    t("ab-compare-select").select_option("ideal60")
+    page.wait_for_timeout(350)
+    t("tab-contribution").click()
+    expect(t("contrib-actor-table")).to_be_visible()
+    expect(t("contrib-export-ab-csv")).to_be_visible()
+    t("tab-ab-diff").click()
+    expect(t("ab-diff-view")).to_be_visible()
+    expect(t("ab-window-banner")).to_be_visible()
+    expect(t("ab-actors-table")).to_be_visible()
+    t("ab-targets-table").locator("xpath=ancestor::details/summary").click()
+    expect(t("ab-targets-table")).to_be_visible()
+    t("ab-resources-table").locator("xpath=ancestor::details/summary").click()
+    expect(t("ab-resources-table")).to_be_visible()
+    expect(t("ab-resonance-table")).to_be_visible()
+    expect(t("ab-resonance-procs-table")).to_be_visible()
+    expect(t("ab-export-csv-btn")).to_be_visible()
+    assert "ledger[" not in t("ab-diff-view").inner_text()
+    t("ab-compare-select").select_option("off")
+
+    # Resonance table header nowrap check (desktop 1440px & mobile 360px)
+    t("tab-resonance").click()
+    expect(t("resonance-table")).to_be_visible()
+    for vw in (1440, 360):
+        page.set_viewport_size({"width": vw, "height": 900})
+        page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        res_hdr_heights = page.evaluate("""() => Array.from(document.querySelectorAll('[data-testid="resonance-table"] th')).map(th => Math.round(th.getBoundingClientRect().height))""")
+        assert res_hdr_heights and max(res_hdr_heights) < 44, f"Resonance header wrapped at {vw}px: {res_hdr_heights}"
+
+    # Mobile timeline ruler right safe area + Canvas2D asset load & actual draw diagnostics
+    t("preset-select").select_option("m3a-full-squad-4char")
+    expect(dmg).to_have_text("3,740")
+    for vw in (1440, 390, 360):
+        page.set_viewport_size({"width": vw, "height": 900})
+        page.wait_for_timeout(350)
+        tl_diag = page.evaluate("() => window.__csimCanvasDiag?.timeline ?? null")
+        assert tl_diag is not None, f"Missing timeline canvas diagnostics at {vw}px"
+        assert tl_diag["failedUrls"] == [], f"Timeline canvas failed icon URLs at {vw}px: {tl_diag['failedUrls']}"
+        assert len(tl_diag["loadedUrls"]) > 0 and tl_diag["drawnIcons"] > 0, f"Timeline canvas drew 0 icons at {vw}px: {tl_diag}"
+        assert tl_diag["rulerLabelCount"] >= 2, f"Expected >=2 ruler labels at {vw}px: {tl_diag}"
+        assert tl_diag["maxTickRightX"] <= tl_diag["rightSafeEdgeX"] + 0.5, (
+            f"Timeline ruler overflowed right safe edge at {vw}px: maxTickRightX={tl_diag['maxTickRightX']} > rightSafeEdgeX={tl_diag['rightSafeEdgeX']}"
+        )
+
+    # Back-to-top button avoidance (mobile compact sizing + hidden behind modal)
+    page.set_viewport_size({"width": 360, "height": 844})
+    page.evaluate("window.scrollTo(0, 600)")
+    page.wait_for_timeout(150)
+    btt_mobile = page.evaluate("""() => {
+      const el = document.querySelector('.back-to-top');
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height), opacity: parseFloat(cs.opacity), pe: cs.pointerEvents };
+    }""")
+    if btt_mobile is not None:
+        assert btt_mobile["w"] <= 38 and btt_mobile["h"] <= 38, f"Expected compact <=36px back-to-top on mobile: {btt_mobile}"
+    page.set_viewport_size({"width": 1440, "height": 900})
+    t("export-card-btn").click()
+    expect(t("build-export-modal")).to_be_visible(timeout=10000)
+    page.wait_for_timeout(260)
+    btt_modal = page.evaluate("""() => {
+      const el = document.querySelector('.back-to-top');
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      return { opacity: parseFloat(cs.opacity), pe: cs.pointerEvents };
+    }""")
+    if btt_modal is not None:
+        assert btt_modal["pe"] == "none" and btt_modal["opacity"] == 0, f"back-to-top must yield behind open modal: {btt_modal}"
+    page.keyboard.press("Escape")
+    expect(t("build-export-modal")).to_have_count(0)
+
+    # 4-category Player Box & 21 selectable characters check
+    t("view-tab-warehouse").click()
+    expect(t("view-warehouse")).to_be_visible(timeout=10000)
+    if t("wh-tab-box").count() > 0:
+        t("wh-tab-box").click()
+    for btab in ("box-asset-tab-chars", "box-asset-tab-motives", "box-asset-tab-equipment", "box-asset-tab-catalysts"):
+        expect(t(btab)).to_be_visible()
+    t("box-asset-tab-chars").click()
+    expect(t("box-char-grid")).to_be_visible()
+    char_card_count = t("box-char-grid").locator('[data-testid^="box-char-"]').count()
+    assert char_card_count == 21, f"Expected 21 selectable characters in BoxCharacterGrid, got {char_card_count}"
+
+    # V3 single-card height measurement (m3a-full-squad-4char, char 1001, dark theme, 1440x900)
+    t("view-tab-build").click()
+    expect(t("view-build")).to_be_visible(timeout=10000)
+    page.set_viewport_size({"width": 1440, "height": 900})
+    card_heights = {}
+    for tab_key in ("growth", "gear", "stats"):
+        t(f"char-tab-{tab_key}-1001").click()
+        page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        card_heights[tab_key] = page.evaluate("""() => {
+          const card = document.querySelector('[data-testid="char-card-1001"]');
+          const pane = card?.querySelector('[data-testid^="char-pane-"]');
+          return {
+            cardH: card ? Math.round(card.getBoundingClientRect().height) : 0,
+            paneH: pane ? Math.round(pane.getBoundingClientRect().height) : 0,
+          };
+        }""")
+    t("char-tab-growth-1001").click()
+    t("view-tab-timeline").click()
+    print(f"Batch 5 B2/3A/layout/canvas/21-char box ok | V3 char-card-1001 @1440 dark heights={card_heights}")
+
     page.evaluate("localStorage.clear()")
     assert not errors, errors
     for mode in ["wrong-id", "stale", "404"]:
@@ -1104,8 +1401,115 @@ with sync_playwright() as pw:
                 )
                 actual_v = page.evaluate("document.documentElement.scrollWidth")
                 assert actual_v <= width, (lang, vtab, width, actual_v)
-        print(lang, "360/390/768 pass")
+        # Batch 5: Per-locale bare-key check, Canvas2D timeline diag, and 2400px PNG export card audit
+        page.set_viewport_size({"width": 1440, "height": 900})
+        page.wait_for_timeout(250)
+        bare_key_hits = page.evaluate("""() => {
+          const txt = document.querySelector('.csim-shell')?.innerText ?? '';
+          const patterns = [
+            /\\b(?:actionModal|abCol|abSection|presetGroup|notesR0[1-5]|contribDelta|macroEdit|hudCompactHp)[A-Za-z0-9]*\\b/g,
+            /\\{[a-zA-Z0-9_]+\\}/g,
+          ];
+          const hits = [];
+          for (const re of patterns) {
+            const m = txt.match(re);
+            if (m) hits.push(...m.slice(0, 5));
+          }
+          return hits;
+        }""")
+        assert not bare_key_hits, f"Bare i18n keys or unresolved placeholders in {lang}: {bare_key_hits}"
+
+        tl_loc_diag = page.evaluate("() => window.__csimCanvasDiag?.timeline ?? null")
+        assert tl_loc_diag is not None and tl_loc_diag["failedUrls"] == [] and tl_loc_diag["drawnIcons"] > 0, (
+            f"Timeline canvas icon draw check failed in {lang}: {tl_loc_diag}"
+        )
+        assert tl_loc_diag["maxTickRightX"] <= tl_loc_diag["rightSafeEdgeX"] + 0.5, (
+            f"Timeline ruler right safe area failed in {lang}: {tl_loc_diag}"
+        )
+
+        # 2400px PNG export card audit in every single one of the 12 locales
+        t("export-card-btn").click()
+        expect(t("build-export-modal")).to_be_visible(timeout=10000)
+        page.wait_for_timeout(350)
+        exp_diag = page.evaluate("""() => {
+          const d = window.__csimCanvasDiag?.exportCard ?? null;
+          const el = document.querySelector('[data-testid="export-card-canvas"]');
+          const ctx = el ? el.getContext('2d') : null;
+          const px = ctx ? ctx.getImageData(40, 40, 200, 120).data : [];
+          let nonZero = 0;
+          for (let i = 0; i < px.length; i += 4) if (px[i] > 0 || px[i+1] > 0 || px[i+2] > 0) nonZero++;
+          return { diag: d, w: el ? el.width : 0, h: el ? el.height : 0, nonZero };
+        }""")
+        assert exp_diag["w"] == 2400 and exp_diag["nonZero"] > 1000, f"PNG export blank in {lang}: {exp_diag}"
+        assert exp_diag["diag"] is not None, f"Missing exportCard canvas diag in {lang}"
+        assert exp_diag["diag"]["locale"] == lang, f"PNG locale mismatch: {exp_diag['diag']['locale']} vs {lang}"
+        assert exp_diag["diag"]["failedUrls"] == [], f"PNG icon load failed in {lang}: {exp_diag['diag']['failedUrls']}"
+        assert exp_diag["diag"]["drawnIcons"] > 0, f"PNG drew 0 icons in {lang}: {exp_diag['diag']}"
+        assert "Noto Sans Thai" in exp_diag["diag"]["fontSans"] and "Noto Sans SC" in exp_diag["diag"]["fontSans"]
+        critical_slots = {"header.brand", "header.gold", "kpi.0.label", "kpi.1.label", "kpi.2.label", "kpi.3.label", "kpi.0.val", "kpi.1.val", "kpi.2.val", "kpi.3.val", "footer.watermark"}
+        truncated_critical = [
+            tc for tc in exp_diag["diag"]["textChecks"]
+            if tc["slot"] in critical_slots and tc["truncated"]
+        ]
+        assert not truncated_critical, f"PNG critical text truncated in {lang}: {truncated_critical}"
+        if lang in ("zh", "en", "ja", "th"):
+            t("export-theme-light").click()
+            page.wait_for_timeout(250)
+            light_check = page.evaluate("""() => {
+              const d = window.__csimCanvasDiag?.exportCard ?? null;
+              const el = document.querySelector('[data-testid="export-card-canvas"]');
+              const ctx = el ? el.getContext('2d') : null;
+              const px = ctx ? ctx.getImageData(10, 10, 4, 4).data : [0,0,0,0];
+              return { theme: d?.theme, w: el?.width ?? 0, failed: d?.failedUrls ?? [], drawn: d?.drawnIcons ?? 0, bgR: px[0] };
+            }""")
+            assert light_check["theme"] == "light" and light_check["w"] == 2400 and light_check["failed"] == [] and light_check["drawn"] > 0 and light_check["bgR"] > 200, (
+                f"Light PNG export failed in {lang}: {light_check}"
+            )
+        page.keyboard.press("Escape")
+        expect(t("build-export-modal")).to_have_count(0)
+        print(lang, f"360/390/768 + 2400px PNG (drawn={exp_diag['diag']['drawnIcons']}) pass")
         page.evaluate("localStorage.clear()")
     assert not errors, errors
+    # C3b: public controls, distinct copies and an IndexedDB reload in a fresh profile.
+    box_page = browser.new_page()
+    box_page.set_default_timeout(10000)
+    box_page.on("pageerror", lambda e: errors.append(str(e)))
+    box_page.goto(url, wait_until="networkidle")
+    box_test = box_page.get_by_test_id
+    box_test("view-tab-warehouse").click()
+    box_test("box-init-c0s1-btn").click()
+    box_test("box-mode-exact").click()
+    box_test("box-seed-exact-btn").click()
+    box_test("box-asset-tab-equipment").click()
+    grids = box_test("box-exact-equipment").locator(".csim-box-exact-grid")
+    main = grids.first.locator(".csim-box-inst-card").first
+    main.locator("summary").click()
+    main.locator("details label select").first.select_option("5")
+    subs = grids.last.locator(".csim-box-inst-card")
+    first = subs.first
+    first.locator("summary").click()
+    first.locator("details select").last.select_option("ATK_FinalDamage_Add_Rate")
+    first.locator("details input").fill("12.34")
+    first.locator("details input").blur()
+    before = subs.count()
+    first.get_by_role("button", name="+1").click()
+    expect(subs).to_have_count(before + 1)
+    copy = subs.last
+    copy.locator("summary").click()
+    expect(copy.locator("details input")).to_have_value("12.34")
+    copy.locator("details input").fill("9")
+    copy.locator("details input").blur()
+    expect(first.locator("details input")).to_have_value("12.34")
+    box_page.reload(wait_until="networkidle")
+    box_test("view-tab-warehouse").click()
+    expect(box_test("box-exact-section")).to_be_visible()
+    box_test("box-asset-tab-equipment").click()
+    expect(subs).to_have_count(before + 1)
+    expect(first.locator("details input")).to_have_value("12.34")
+    expect(copy.locator("details input")).to_have_value("9")
+    expect(main.locator("details label select").first).to_have_value("5")
+    assert not errors, errors
+    box_page.close()
+    print("C3b independent exact gear edit, copy and reload ok")
     browser.close()
 server.shutdown()

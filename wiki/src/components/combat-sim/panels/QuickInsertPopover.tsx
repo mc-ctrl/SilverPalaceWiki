@@ -77,7 +77,7 @@ export function QuickInsertPopover({
   const formatReason = (opt: ProbedActionOption): string => {
     const parts: string[] = [];
     if (opt.cooldownRemainingSec !== undefined && opt.cooldownRemainingSec > 0) {
-      parts.push(`CD ${opt.cooldownRemainingSec.toFixed(1)}s`);
+      parts.push(s.quickInsertCdFmt.replace('{sec}', opt.cooldownRemainingSec.toFixed(1)));
     }
     if (opt.missingResourceAmount !== undefined && opt.missingResourceAmount > 0) {
       const kindLabel = formatMissingResourceKind(opt.missingResourceKind, locale);

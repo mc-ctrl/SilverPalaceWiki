@@ -25,6 +25,8 @@ import type { CombatWorkbenchStore } from '../store';
 import { EntityIcon } from '../ui/EntityIcon';
 import { EntityPickerModal, type EntityPickerItem } from '../ui/EntityPickerModal';
 
+import { SlotOverride } from './SlotOverride';
+
 interface Props {
   readonly store: CombatWorkbenchStore;
   readonly catalog: CombatSimEntityCatalog;
@@ -117,7 +119,7 @@ export function CharacterEquipmentEditor({ store, catalog, member, rosterIdx }: 
 
   const updateSingleSubSlot = (
     slotNum: 1 | 2 | 3 | 4,
-    patch: Partial<{ suitId: number; level: number; rarity: number; refineLevel: number }> | null,
+    patch: Partial<NonNullable<CharacterEquipmentLoadout['subs']>[number]> | null,
   ) => {
     updateMemberEquipment((prev) => {
       const prevMap = new Map((prev?.subs ?? []).map((sl) => [sl.slot, sl]));
@@ -130,6 +132,7 @@ export function CharacterEquipmentEditor({ store, catalog, member, rosterIdx }: 
           suitId: patch.suitId ?? existing?.suitId ?? eqCatalog.suits[0]?.suitId ?? 1,
           level: patch.level ?? existing?.level ?? 70,
           rarity: patch.rarity ?? existing?.rarity ?? 5,
+          subAttrOverride: 'subAttrOverride' in patch ? patch.subAttrOverride : existing?.subAttrOverride,
           refineLevel: patch.refineLevel ?? existing?.refineLevel ?? 5,
         });
       }
@@ -294,7 +297,7 @@ export function CharacterEquipmentEditor({ store, catalog, member, rosterIdx }: 
               <option value="">{s.equipSuitNone}</option>
               {isMixedSuits && (
                 <option value="__mixed__">
-                  {isZhLike ? '自定义混搭 (展开槽位编辑)' : 'Custom mix (expand slots)'}
+                  {s.equipCustomMixOpt}
                 </option>
               )}
               {eqCatalog.suits.map((su) => (
@@ -369,7 +372,7 @@ export function CharacterEquipmentEditor({ store, catalog, member, rosterIdx }: 
             </div>
             {curSuitInfo && (
               <p class="csim-equip-desc">
-                {locale === 'zh' ? curSuitInfo.descZh : curSuitInfo.descEn}
+                {isZhLike ? curSuitInfo.descZh : curSuitInfo.descEn}
               </p>
             )}
           </>
@@ -480,6 +483,9 @@ export function CharacterEquipmentEditor({ store, catalog, member, rosterIdx }: 
                       </>
                     )}
                   </div>
+                  {sl && <SlotOverride value={sl.subAttrOverride} label={s.equipCustomStatsHeading}
+                    options={eqCatalog.customStats} chinese={isZhLike}
+                    change={subAttrOverride => updateSingleSubSlot(slotNum, { subAttrOverride })} />}
                 </div>
               );
             })}
@@ -603,7 +609,7 @@ export function CharacterEquipmentEditor({ store, catalog, member, rosterIdx }: 
               {curMainVar.mainStat.type && (
                 <div class="csim-equip-stat-row is-main">
                   <span>
-                    {locale === 'zh' ? curMainVar.mainStat.nameZh : curMainVar.mainStat.nameEn}
+                    {isZhLike ? curMainVar.mainStat.nameZh : curMainVar.mainStat.nameEn}
                   </span>
                   <b class="csim-mono">
                     {formatStatValue(curMainVar.mainStat.baseValue, curMainVar.mainStat.isFlat)}
@@ -614,7 +620,7 @@ export function CharacterEquipmentEditor({ store, catalog, member, rosterIdx }: 
                 const rf = curMainRefines[si] ?? 0;
                 const scale = getRefineScaleBp(catalog, sub.refineId, rf);
                 const effVal = scaleEquipPreview(sub.baseValue, sub.isFlat, scale);
-                const sName = locale === 'zh' ? sub.nameZh : sub.nameEn;
+                const sName = isZhLike ? sub.nameZh : sub.nameEn;
                 return (
                   <div key={`${sub.type}-${si}`} class="csim-equip-stat-row">
                     <span class="csim-truncate" title={sName}>
@@ -654,7 +660,7 @@ export function CharacterEquipmentEditor({ store, catalog, member, rosterIdx }: 
             </div>
 
             <p class="csim-equip-desc">
-              {locale === 'zh' ? curMainGrp.descZh : curMainGrp.descEn}
+              {isZhLike ? curMainGrp.descZh : curMainGrp.descEn}
             </p>
 
             {/* Up to 4 Enchant Slots */}
@@ -842,7 +848,7 @@ export function CharacterEquipmentEditor({ store, catalog, member, rosterIdx }: 
                 >
                   {eqCatalog.customStats.map((opt) => (
                     <option key={opt.type} value={opt.type}>
-                      {locale === 'zh' ? opt.labelZh : opt.labelEn}
+                      {isZhLike ? opt.labelZh : opt.labelEn}
                     </option>
                   ))}
                 </select>

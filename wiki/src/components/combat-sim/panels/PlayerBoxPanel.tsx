@@ -148,6 +148,7 @@ export function PlayerBoxPanel({
   const [capSuitStar, setCapSuitStar] = useState<3 | 4 | 5>(5);
   const [capSuitLv, setCapSuitLv] = useState<20 | 40 | 60 | 70>(70);
   const [importError, setImportError] = useState<string | null>(null);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
 
   useEffect(() => {
     setRenaming(false);
@@ -172,10 +173,12 @@ export function PlayerBoxPanel({
   const ownedCatCount = box.ownedCatalystIds.length;
 
   const commitBox = (nextBox: PlayerBoxData) => {
+    setImportNotice(null);
+    const { legacyMissingFields: _drop, ...cleanBox } = nextBox;
     onSaveProfile({
       ...activeProfile,
       updatedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
-      box: nextBox,
+      box: cleanBox,
     });
   };
 
@@ -229,11 +232,17 @@ export function PlayerBoxPanel({
 
   const handleImportFile = async (file: File) => {
     setImportError(null);
+    setImportNotice(null);
     const raw = await file.text();
     const res = parsePlayerBoxProfileJson(raw);
     if (!res.ok || !res.profile) {
-      setImportError(s.boxImportErrorFmt.replace('{err}', res.error ?? 'Unknown error'));
+      setImportError(s.boxImportErrorFmt.replace('{err}', res.error ?? s.boxUnknownError));
       return;
+    }
+    if (res.legacyMissingFields.length > 0) {
+      setImportNotice(
+        s.boxLegacyImportNoticeFmt.replace('{fields}', res.legacyMissingFields.join(', ')),
+      );
     }
     onSaveProfile(res.profile);
     onSelectProfile(res.profile.id);
@@ -382,6 +391,11 @@ export function PlayerBoxPanel({
       {importError && (
         <div class="csim-callout csim-callout--err" role="alert">
           {importError}
+        </div>
+      )}
+      {importNotice && (
+        <div class="csim-callout csim-callout--warn" role="status" data-testid="box-legacy-import-notice">
+          {importNotice}
         </div>
       )}
 

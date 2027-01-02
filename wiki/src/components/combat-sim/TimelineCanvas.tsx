@@ -16,6 +16,7 @@ import type {
   TimelineBuffSpan,
 } from '../../combat/index.ts';
 import type { CombatSimEntityCatalog } from '../../data/combatSimCatalog';
+import { isZhLocale } from '../../data/combatSimStrings';
 import { withBase } from '../../data/paths';
 import { ActionDetailModal } from './panels/ActionDetailModal';
 import { QuickInsertPopover, type QuickInsertRequest } from './panels/QuickInsertPopover';
@@ -228,25 +229,27 @@ export function TimelineCanvas({ store, catalog }: Props) {
     return entry && entry !== 'loading' && entry !== 'error' ? entry : null;
   };
 
-  const plotW = Math.max(120, viewportWidth - LEFT_GUTTER - 12);
+  const rightSafePad = viewportWidth < 520 ? 18 : 14;
+  const plotW = Math.max(120, viewportWidth - LEFT_GUTTER - rightSafePad);
   const msToX = (ms: number): number => LEFT_GUTTER + ((ms - viewStartMs) / viewSpanMs) * plotW;
   const xToMs = (x: number): number =>
     Math.max(0, Math.min(durationMs, viewStartMs + ((x - LEFT_GUTTER) / plotW) * viewSpanMs));
   const dxToMs = (dx: number): number => (dx / plotW) * viewSpanMs;
 
+  const zh = isZhLocale(locale);
   const charName = (cid: string): string =>
     catalog.characters.find((c) => c.characterId === cid)?.names[locale] ?? `#${cid}`;
   const skillShort = (cid: string, skillId: string): string => {
     const entry = catalog.characters.find((c) => c.characterId === cid);
     const opt = entry?.skills.find((sk) => sk.skillId === skillId);
     if (!opt) return skillId;
-    const raw = locale === 'zh' ? opt.labels.zh : opt.labels.en;
+    const raw = zh ? opt.labels.zh : opt.labels.en;
     return raw.replace(/\s*\([^)]+\)$/, '');
   };
   const buffDisplayText = (buffId: number, maxStacks: number): string => {
     const meta = catalog.buffLabels?.[String(buffId)];
     const base = meta
-      ? locale === 'zh'
+      ? zh
         ? meta.zh
         : meta.en
       : `#${buffId} ${s.buffCanvasPendingShort}`;
@@ -312,6 +315,37 @@ export function TimelineCanvas({ store, catalog }: Props) {
     hitBoxesRef.current = out.hitBoxes;
     buffHitBoxesRef.current = out.buffHitBoxes;
     actorLaneRangesRef.current = out.actorLaneRanges;
+
+    if (typeof window !== 'undefined') {
+      const requestedUrls = activeIconUrlsKey ? activeIconUrlsKey.split('|').filter(Boolean) : [];
+      const loadedUrls: string[] = [];
+      const failedUrls: string[] = [];
+      const pendingUrls: string[] = [];
+      for (const rel of requestedUrls) {
+        const st = iconCacheRef.current.get(rel);
+        if (st === 'error') failedUrls.push(rel);
+        else if (st && st !== 'loading') loadedUrls.push(rel);
+        else pendingUrls.push(rel);
+      }
+      const win = window as unknown as { __csimCanvasDiag?: Record<string, unknown> };
+      win.__csimCanvasDiag = {
+        ...(win.__csimCanvasDiag ?? {}),
+        timeline: {
+          requestedUrls,
+          loadedUrls,
+          failedUrls,
+          pendingUrls,
+          drawnIcons: out.drawnIcons,
+          maxTickRightX: Math.round(out.maxTickRightX * 10) / 10,
+          rightSafeEdgeX: out.rightSafeEdgeX,
+          rightSafePad: out.rightSafePad,
+          viewportWidth,
+          rulerLabelCount: out.rulerLabelCount,
+          theme: isLight ? 'light' : 'dark',
+          locale,
+        },
+      };
+    }
   }, [
     viewportWidth,
     totalCanvasH,
@@ -357,7 +391,7 @@ export function TimelineCanvas({ store, catalog }: Props) {
     const rect = canvas.getBoundingClientRect();
     const x = ev.clientX - rect.left;
     const y = ev.clientY - rect.top;
-    canvas.focus();
+    canvas.focus({ preventScroll: true });
     setQuickInsertReq(null);
     canvas.setPointerCapture(ev.pointerId);
 
@@ -714,13 +748,13 @@ export function TimelineCanvas({ store, catalog }: Props) {
             />
             <span>{s.timelineSwitchMarksToggle}</span>
           </label>
-          <div class="csim-btn-group" role="group" aria-label="Frame nudge">
+          <div class="csim-btn-group" role="group" aria-label={s.ariaFrameNudge}>
             <button type="button" class="csim-btn csim-btn--sm" disabled={!selCmdId} onClick={() => store.nudgeSelectedCommand(-10)} data-testid="nudge-minus-10">{s.nudgeMinus10}</button>
             <button type="button" class="csim-btn csim-btn--sm" disabled={!selCmdId} onClick={() => store.nudgeSelectedCommand(-1)} data-testid="nudge-minus-1">{s.nudgeMinus1}</button>
             <button type="button" class="csim-btn csim-btn--sm" disabled={!selCmdId} onClick={() => store.nudgeSelectedCommand(1)} data-testid="nudge-plus-1">{s.nudgePlus1}</button>
             <button type="button" class="csim-btn csim-btn--sm" disabled={!selCmdId} onClick={() => store.nudgeSelectedCommand(10)} data-testid="nudge-plus-10">{s.nudgePlus10}</button>
           </div>
-          <div class="csim-btn-group" role="group" aria-label="Zoom">
+          <div class="csim-btn-group" role="group" aria-label={s.ariaZoomControls}>
             <button type="button" class="csim-btn csim-btn--sm" aria-label={s.zoomOutBtn} title={s.zoomOutBtn} onClick={() => setViewSpanMs((v) => Math.min(Math.max(durationMs * 2, 12000), v * 1.3))}>−</button>
             <button type="button" class="csim-btn csim-btn--sm" onClick={() => { setViewStartMs(0); setViewSpanMs(Math.max(600, durationMs * 1.06)); }}>{s.zoomFitBtn}</button>
             <button type="button" class="csim-btn csim-btn--sm" aria-label={s.zoomInBtn} title={s.zoomInBtn} onClick={() => setViewSpanMs((v) => Math.max(300, v * 0.75))}>+</button>
@@ -843,7 +877,7 @@ export function TimelineCanvas({ store, catalog }: Props) {
         );
       })()}
 
-      <footer class="csim-legend" aria-label="Timeline legend">
+      <footer class="csim-legend" aria-label={s.ariaTimelineLegend}>
         <span class="csim-legend__item"><i class="csim-swatch csim-swatch--brass" />{s.legendCast}</span>
         <span class="csim-legend__item"><i class="csim-swatch csim-swatch--cancel" />{s.legendCancel}</span>
         <span class="csim-legend__item"><i class="csim-swatch csim-swatch--diamond" />{s.legendHit}</span>

@@ -18,6 +18,7 @@ import type {
   SimMainEquipGroupOption,
 } from '../../data/combatSimCatalog.ts';
 import type { Locale } from '../../data/i18n.ts';
+import { getCombatSimStrings, isZhLocale } from '../../data/combatSimStrings.ts';
 
 export function loadoutCatalogFromEntityCatalog(
   catalog: CombatSimEntityCatalog,
@@ -36,6 +37,7 @@ export function loadoutCatalogFromEntityCatalog(
 
   const suits = catalog.equipment.suits.map((su) => ({
     suitId: su.suitId,
+    pieceCounts: su.pieceCounts,
     label: su.names[locale],
   }));
 
@@ -59,7 +61,10 @@ export function loadoutCatalogFromEntityCatalog(
     label: formatEnchantOptionLabel(en, locale),
   }));
 
-  return { motivesByChar, suits, mains, enchants };
+  const { subProfiles, subProfileByKey, refineTable, subMainScale } = catalog.equipment;
+  const slotTables = subProfiles && subProfileByKey && refineTable && subMainScale
+    ? { subProfiles, subProfileByKey, refineTable, subMainScale } : undefined;
+  return { motivesByChar, suits, mains, enchants, slotTables };
 }
 
 export function catalystCatalogFromEntityCatalog(
@@ -133,8 +138,9 @@ export function formatSubSlotStats(
   const sScale = getRefineScaleBp(catalog, sRefId, refineLevel);
   const mVal = scaleEquipPreview(mBase, mFlat, mScale);
   const sVal = scaleEquipPreview(sBase, sFlat, sScale);
-  const mLabel = locale === 'zh' ? (mMeta?.zh ?? mType) : (mMeta?.en ?? mType);
-  const sLabel = locale === 'zh' ? (sMeta?.zh ?? sType) : (sMeta?.en ?? sType);
+  const zh = isZhLocale(locale);
+  const mLabel = zh ? (mMeta?.zh ?? mType) : (mMeta?.en ?? mType);
+  const sLabel = zh ? (sMeta?.zh ?? sType) : (sMeta?.en ?? sType);
   return `${mLabel} ${formatStatValue(mVal, mFlat)} · ${sLabel} ${formatStatValue(sVal, sFlat)}`;
 }
 
@@ -157,21 +163,21 @@ export function formatEnchantEffectAtLevel(
     const lvAdd = Math.floor((sb.baseLevel * factor) / 10_000);
     parts.push(`Lv+${lvAdd}`);
   }
+  const tierLabel = getCombatSimStrings(loc as Locale).tierShortFmt.replace('{n}', String(idx + 1));
   if (parts.length === 0) {
-    return loc === 'zh' ? `${idx + 1}阶` : `T${idx + 1}`;
+    return tierLabel;
   }
   if (en.skillBonuses.length > 0 && en.attrs.length === 0) {
     return parts.join('/');
   }
-  return loc === 'zh'
-    ? `${idx + 1}阶 (${parts.join(' ')})`
-    : `T${idx + 1} (${parts.join(' ')})`;
+  return `${tierLabel} (${parts.join(' ')})`;
 }
 
 export function formatEnchantOptionLabel(en: SimEnchantOption, loc: string): string {
+  const zh = isZhLocale(loc);
   const parts: string[] = [];
   for (const a of en.attrs) {
-    const name = loc === 'zh' ? a.nameZh : a.nameEn;
+    const name = zh ? a.nameZh : a.nameEn;
     const minVal = Math.floor((a.baseValue * (en.factors[0] ?? 10_000)) / 10_000);
     const maxVal = Math.floor(
       (a.baseValue * (en.factors[en.factors.length - 1] ?? 10_000)) / 10_000,
@@ -181,14 +187,14 @@ export function formatEnchantOptionLabel(en: SimEnchantOption, loc: string): str
     parts.push(minVal === maxVal ? `${name} ${fmt(minVal)}` : `${name} ${fmt(minVal)}~${fmt(maxVal)}`);
   }
   for (const sb of en.skillBonuses) {
-    const name = loc === 'zh' ? sb.nameZh : sb.nameEn;
+    const name = zh ? sb.nameZh : sb.nameEn;
     const minLv = Math.floor((sb.baseLevel * (en.factors[0] ?? 10_000)) / 10_000);
     const maxLv = Math.floor(
       (sb.baseLevel * (en.factors[en.factors.length - 1] ?? 10_000)) / 10_000,
     );
     parts.push(minLv === maxLv ? `${name} Lv+${minLv}` : `${name} Lv+${minLv}~+${maxLv}`);
   }
-  return parts.join(' · ') || (loc === 'zh' ? en.labelZh : en.labelEn);
+  return parts.join(' · ') || (zh ? en.labelZh : en.labelEn);
 }
 
 export function computeEquipSkillBonuses(
@@ -206,6 +212,7 @@ export function computeEquipSkillBonuses(
   const sources: string[] = [];
   if (!eq?.main?.enchants?.length) return { ...out, sources };
   const seen = new Set<number>();
+  const zh = isZhLocale(locale);
   for (const slot of eq.main.enchants.slice(0, 4)) {
     if (!slot || slot.enchantId <= 0 || seen.has(slot.enchantId)) continue;
     seen.add(slot.enchantId);
@@ -216,7 +223,7 @@ export function computeEquipSkillBonuses(
     for (const sb of opt.skillBonuses) {
       const add = Math.floor((sb.baseLevel * factor) / 10_000);
       if (add <= 0) continue;
-      const sbName = locale === 'zh' ? sb.nameZh : sb.nameEn;
+      const sbName = zh ? sb.nameZh : sb.nameEn;
       sources.push(`${sbName} +${add}`);
       for (const st of sb.skillTypes) {
         if (st === 1) out.basic += add;

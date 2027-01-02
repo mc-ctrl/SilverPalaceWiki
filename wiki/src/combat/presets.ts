@@ -16,8 +16,16 @@ import { CRIT_POLICY } from './damage.ts';
 import { RESONANCE_OVERFLOW_POLICY } from './resonance.ts';
 import { TARGET_POLICY } from './summons.ts';
 
+export type CombatPresetCategory = 'practical' | 'mechanics';
+
+export const COMBAT_PRESET_CATEGORIES: readonly CombatPresetCategory[] = [
+  'practical',
+  'mechanics',
+] as const;
+
 export interface CombatPresetMeta {
   readonly id: string;
+  readonly category: CombatPresetCategory;
   readonly group: 'm1' | 'm2' | 'm3a' | 'm3b' | 'm3c' | 'm4a' | 'm4b' | 'm4c';
   readonly labelZh: string;
   readonly labelEn: string;
@@ -28,6 +36,7 @@ export interface CombatPresetMeta {
 export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   {
     id: 'munin-na1-na2-f22',
+    category: 'mechanics',
     group: 'm1',
     labelZh: '雾宁 普攻一接二（F22 取消 + 顿帧相对锚点）',
     labelEn: 'Munin NA1 -> NA2 (F22 Cancel & HitStop Relative Anchor)',
@@ -36,6 +45,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'munin-na1-na2-f21-reject',
+    category: 'mechanics',
     group: 'm1',
     labelZh: '雾宁 普攻一接二（F21 拒绝基准）',
     labelEn: 'Munin NA1 -> NA2 (F21 Rejected Baseline)',
@@ -44,6 +54,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'munin-synth-1568',
+    category: 'mechanics',
     group: 'm1',
     labelZh: '雾宁 1568 黄金账单（ATK 1664.3586 → 166）',
     labelEn: 'Munin 1568 Golden Bill (ATK 1664.3586 -> 166)',
@@ -52,6 +63,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'munin-c3-510013',
+    category: 'mechanics',
     group: 'm2',
     labelZh: '雾宁 3 命（510013 标记与 30035 追加）',
     labelEn: 'Munin C3 (510013 Mark & 30035 Bonus Strike)',
@@ -60,6 +72,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'munin-strafe-10014002',
+    category: 'mechanics',
     group: 'm1',
     labelZh: '雾宁 特殊扫射（连射 6 发）',
     labelEn: 'Munin Rapid Strafe (6-Shot Burst)',
@@ -68,6 +81,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'gratia-munin-30001',
+    category: 'practical',
     group: 'm2',
     labelZh: '库拉蒂 C1 + 雾宁 双人合轴抗 30001',
     labelEn: 'Gratia C1 + Munin Coaxial Team Shield vs 30001',
@@ -76,6 +90,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'gratia-c4-parry-30001',
+    category: 'mechanics',
     group: 'm2',
     labelZh: '库拉蒂 C4 招架 3000101（+24% 终伤）',
     labelEn: 'Gratia C4 Parry 3000101 (+24% Final DMG)',
@@ -84,6 +99,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'enemy-30001-counter',
+    category: 'mechanics',
     group: 'm2',
     labelZh: '30001 帮派打手固定敌招与反击槽',
     labelEn: '30001 Bandit Bruiser Cadence & Counter Bar',
@@ -92,6 +108,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3a-full-squad-4char',
+    category: 'practical',
     group: 'm3a',
     labelZh: 'M3a 四人完整配装实战（雾宁 + 库拉蒂 + 劳伦 + 法索）',
     labelEn: 'M3a Full 4-Char Equipped Squad (Munin + Gratia + Lorin + Firtho)',
@@ -100,6 +117,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3a-hugin-strafe',
+    category: 'mechanics',
     group: 'm3a',
     labelZh: '海基 C3 特殊扫射（1002 6连发 1360 + 1302）',
     labelEn: 'Hugin C3 Rapid Strafe (1002 6x 1360 + Bonus 1302)',
@@ -108,6 +126,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3a-firtho-bleed',
+    category: 'mechanics',
     group: 'm3a',
     labelZh: '法索 强化战技自扣血（1003 烧血 → 全队 Buff 10514）',
     labelEn: 'Firtho Enhanced Skill Self-Bleed (1003 -> Team Buff 10514)',
@@ -116,6 +135,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3a-lorin-strafe-dodge',
+    category: 'mechanics',
     group: 'm3a',
     labelZh: '劳伦 方向闪避与扫射闪避（1006 GE + 拳套弹药回复）',
     labelEn: 'Lorin Directional & Strafe Dodge (1006 GE + Depot Refill)',
@@ -124,6 +144,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3a-gucia-depot-transfer',
+    category: 'mechanics',
     group: 'm3a',
     labelZh: '古科 弹药窗口按键转化（1016 Tag 10 → 101→102）',
     labelEn: 'Gucia Depot Transfer Window (1016 Tag 10 -> 101 to 102)',
@@ -132,6 +153,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3a-kaboom-focus',
+    category: 'mechanics',
     group: 'm3a',
     labelZh: '咯噔队长 蓄力与弹药消耗（1009 纯表验证）',
     labelEn: 'Captain Kaboom Focus & Depot Consume (1009 Data-Only)',
@@ -140,6 +162,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3b-alf-shotgun',
+    category: 'mechanics',
     group: 'm3b',
     labelZh: '阿芙 双弹药库 7 弹丸霰弹（1004 隐藏 +40% 增伤）',
     labelEn: 'Alf Dual-Depot 7-Pellet Shotgun (1004 +40% Bonus DMG)',
@@ -148,6 +171,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3b-argos-enhanced-e',
+    category: 'mechanics',
     group: 'm3b',
     labelZh: '尔阁 爆发陷阱与强化战技（1007 召唤阵 528 + 4416）',
     labelEn: 'Argos Ultimate & Enhanced E Traps (1007 Summons 528 + 4416)',
@@ -156,6 +180,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3b-bentham-enforcers',
+    category: 'mechanics',
     group: 'm3b',
     labelZh: '边沁 爆发 3 执法者与冰冻控制',
     labelEn: 'Bentham Ult 3 Enforcers & Freeze Control',
@@ -164,6 +189,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3b-skink-darts',
+    category: 'mechanics',
     group: 'm3b',
     labelZh: '蓝舌 飞镖齐射召唤物引擎（1010 纯表多段投射物）',
     labelEn: 'Skink Dart Barrage via Summon Engine (1010 Data-Only)',
@@ -172,6 +198,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3b-susan-traction',
+    category: 'mechanics',
     group: 'm3b',
     labelZh: '梭闪 牵引召唤物增伤（1013）',
     labelEn: 'Susan Traction Summon Buff (1013)',
@@ -180,6 +207,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3b-rex-hounds',
+    category: 'mechanics',
     group: 'm3b',
     labelZh: '雷可司 双警犬协同爆发（1503 11 段协同打击）',
     labelEn: 'Rex Dual Police Hounds Ultimate (1503 11-Hit Coordinated Burst)',
@@ -188,6 +216,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3b-multitarget-aoe',
+    category: 'practical',
     group: 'm3b',
     labelZh: 'M3b 三目标多槽位 AoE / 顺劈对比（梭闪 + 边沁）',
     labelEn: 'M3b 3-Target Slot AoE vs Cleave Showcase (Susan + Bentham)',
@@ -196,6 +225,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3c-mixed-resonance-r05',
+    category: 'practical',
     group: 'm3c',
     labelZh: 'M3c 多人混合谐振与 R05 溢出归属（雾宁 + 海基 暗星）',
     labelEn: 'M3c Mixed Multiplayer Resonance & R05 Overflow (Munin + Hugin Gravity)',
@@ -204,6 +234,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3c-boss-rex-clash',
+    category: 'practical',
     group: 'm3c',
     labelZh: 'M3c Boss 雷可司·督察（71001 多段连招与弹反回敬）',
     labelEn: 'M3c Boss Rex Superintendent (71001 Multi-State Clash & Parry)',
@@ -212,6 +243,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3c-boss-scorpion-poise',
+    category: 'mechanics',
     group: 'm3c',
     labelZh: 'M3c 精英“蝎尾”动态韧性破绽窗（31006 招式 3100606）',
     labelEn: 'M3c Elite Scorpion Tail Dynamic Poise Window (31006 Move 3100606)',
@@ -220,6 +252,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm3c-reactor-synergy',
+    category: 'practical',
     group: 'm3c',
     labelZh: 'M3c 液银反应炉催化剂插件（创伤 + 黑索金 + 雷鸣协同）',
     labelEn: 'M3c Liquid Silver Reactor Plugin (Trauma + Hexogen + Thundercall)',
@@ -228,6 +261,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm4a-grimm-1005',
+    category: 'practical',
     group: 'm4a',
     labelZh: 'M4a 格林 C2 + 雾宁（相机电量、持续追踪与后台协作报道）',
     labelEn: 'M4a Grimm C2 + Munin (Battery, Tracking Debuff & Backstage Assist)',
@@ -236,6 +270,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm4a-cordelia-1011',
+    category: 'practical',
     group: 'm4a',
     labelZh: 'M4a 考狄莱 C1 电锯转速分段（额外多段判定 + 锯片终结）',
     labelEn: 'M4a Cordelia C1 Chainsaw RPM Tiers (Extra Hits & Saw Finisher)',
@@ -244,6 +279,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm4a-morgane-1507',
+    category: 'practical',
     group: 'm4a',
     labelZh: 'M4a 摩戈 C3 激光叠苦痛、重击引爆持续伤与大招树终爆',
     labelEn: 'M4a Morgane C3 Laser Torment DoT & Ult Tree Detonation',
@@ -252,6 +288,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm4a-tinsley-1509',
+    category: 'practical',
     group: 'm4a',
     labelZh: 'M4a 汀思黎 C5 枪形态三连/重射与大招 0.1s 逐枚引爆钉子',
     labelEn: 'M4a Tinsley C5 Gun Mode & Sequential Nail Detonation',
@@ -260,6 +297,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm4b-feys-1014',
+    category: 'practical',
     group: 'm4b',
     labelZh: 'M4b 菲斯 C3 持续倾泻（1039 连射 → 满小憩团队盾/HoT + 释放压力 1066）',
     labelEn: 'M4b Feys C3 Rapid Barrage (1039 -> Nap Shield/HoT + Release Pressure 1066)',
@@ -268,6 +306,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm4b-redrose-1504',
+    category: 'practical',
     group: 'm4b',
     labelZh: 'M4b 红蔷薇 C5 花瓣节律（6 朵蔷薇花 + 爆发 8 花火伤引爆）',
     labelEn: 'M4b Red Rose C5 Petals & Flowers (6 Flowers + Ult 8-Flower Fire Detonation)',
@@ -276,6 +315,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm4c-ashley-1501',
+    category: 'practical',
     group: 'm4c',
     labelZh: 'M4c 厄什栗 C6 淬火循环（10027/10028/20021 变身 + C1 淬火战技/C3 共燃于烬）',
     labelEn: 'M4c Ashley C6 Quenched Loop (10027/10028/20021 Transform + C1 FlareSkill / C3 Ultimate2)',
@@ -284,6 +324,7 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
   },
   {
     id: 'm4c-cynthia-1505',
+    category: 'practical',
     group: 'm4c',
     labelZh: 'M4c 馨西亚二世 C6 猫咪协奏（920/928/929 猫攻击 + 糖果瓶甜度过量 + C2 8s 月亮与 916/918 追伤）',
     labelEn: 'M4c Cynthia II C6 Cat Ensemble (920/928/929 Cat Field + Bottle Debuff + C2 8s Moon & 916/918 Procs)',
@@ -291,6 +332,12 @@ export const COMBAT_PRESET_LIST: readonly CombatPresetMeta[] = [
     summaryEn: 'Cynthia II throws Bottle 15051101 (954/955 -> C1 debuff 1505201), deploys Cats 920/928/929/952 on NA1-3, triggers C6 918 (NA4) & Passive 4403 916 (NA5), lands Skill QTE 5150 (+150506/1505501), and summons C2 8s MoonFlyer 959/960.',
   },
 ] as const;
+
+export function getCombatPresetsByCategory(
+  category: CombatPresetCategory,
+): readonly CombatPresetMeta[] {
+  return COMBAT_PRESET_LIST.filter((p) => p.category === category);
+}
 
 export interface PresetPackMeta {
   readonly schemaVersion: string;

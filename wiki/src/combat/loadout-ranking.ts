@@ -7,12 +7,13 @@
  *   character while keeping the rest of the 4-member squad & rotation fixed.
  * - Preserves selected `rotationMode` (`single` | `repeatable` | `opening_cycle` | `kill`)
  *   and flags candidates that break `repeatable` sustainability (e.g. losing ER%).
- * - Constructs & verifies a combined optimal loadout applying the #1 legal candidate
- *   from each category, and supports Top-3 Monte Carlo confidence verification.
+ * - Re-evaluates cross-category combinations and supports Top-3 Monte Carlo verification.
  */
 
 import {
   clampBreakLevelForLevel,
+  resolveSubSlotStats,
+  type SubSlotTables,
   type MainEquipmentLoadout,
   type SubEquipmentSlotLoadout,
 } from './attributes.ts';
@@ -26,6 +27,8 @@ import { CRIT_POLICY, type CritPolicy } from './damage.ts';
 import type { CandidateBatchEvaluator, CandidateEvalMetric } from './optimizer.ts';
 import { executeCandidateEvalBatch } from './worker-protocol.ts';
 
+import { buildAvailableBoxInventory, type PlayerBoxData } from './player-box.ts';
+
 export type LoadoutRankCategory = 'motive' | 'suit' | 'main' | 'enchant';
 
 export interface LoadoutRankMotiveInfo {
@@ -38,6 +41,7 @@ export interface LoadoutRankMotiveInfo {
 
 export interface LoadoutRankSuitInfo {
   readonly suitId: number;
+  readonly pieceCounts?: readonly number[];
   readonly label?: string;
 }
 
@@ -57,6 +61,7 @@ export interface LoadoutRankEnchantInfo {
 }
 
 export interface LoadoutRankingCatalog {
+  readonly slotTables?: SubSlotTables;
   readonly motivesByChar: Readonly<Record<string, readonly LoadoutRankMotiveInfo[]>>;
   readonly suits: readonly LoadoutRankSuitInfo[];
   readonly mains: readonly LoadoutRankMainInfo[];
@@ -97,11 +102,15 @@ export interface LoadoutRankEntry {
 export interface LoadoutRankOptions {
   /** Which categories to rank (defaults to all 4). */
   readonly categories?: readonly LoadoutRankCategory[];
+  /** Use the selected profile's compatible motive instances, independent of catalog gear comparisons. */
+  readonly motiveBox?: PlayerBoxData;
+  /** Maximum additional slot layouts beyond all four-piece sets. */
+  readonly mixedBudget?: number;
   /** Override motive refine tier (1..5, clamped per motive.maxRefineLevel). Undefined = keep current refine (default 1). */
   readonly motiveRefineOverride?: number;
   /** Override motive level (default: current motive level or member level). */
   readonly motiveLevelOverride?: number;
-  /** Include top 2+2 mixed-suit candidates alongside 4pc suits (default true). */
+  /** Include 2+2 and loose-piece candidates alongside 4pc suits (default true). */
   readonly includeMixedSuits?: boolean;
   /** Override epiphany rarity (default: current main rarity or 5). */
   readonly mainRarityOverride?: number;
@@ -123,6 +132,10 @@ export interface LoadoutRankingResult {
   readonly baselinePersonalDamage: number;
   readonly baselineCycleSustainable: boolean | null;
   readonly totalCandidates: number;
+  readonly suitLayouts: number;
+  readonly layoutsChecked: number;
+  readonly combinationCount: number;
+  readonly combinationsEvaluated: number;
   readonly elapsedMs: number;
   readonly byCategory: Readonly<Record<LoadoutRankCategory, readonly LoadoutRankEntry[]>>;
   readonly combinedBest: {
@@ -162,7 +175,7 @@ export function buildLoadoutCatalogFromPack(pack: LoadedCombatPack): LoadoutRank
   const eq = pack.core.equipment;
   const suits: LoadoutRankSuitInfo[] = eq
     ? Object.values(eq.suits)
-        .map((s) => ({ suitId: s.id, label: `Suit #${s.id}` }))
+        .map((s) => ({ suitId: s.id, pieceCounts: s.pieceCounts, label: `Suit #${s.id}` }))
         .sort((a, b) => a.suitId - b.suitId)
     : [];
 
@@ -192,7 +205,7 @@ export function buildLoadoutCatalogFromPack(pack: LoadedCombatPack): LoadoutRank
         .sort((a, b) => b.rarity - a.rarity || a.enchantId - b.enchantId)
     : [];
 
-  return { motivesByChar, suits, mains, enchants };
+  return { motivesByChar, suits, mains, enchants, slotTables: eq };
 }
 
 function replaceRosterMember(
@@ -249,6 +262,8 @@ export function buildLoadoutRankCandidates(
   characterId: string,
   options?: LoadoutRankOptions,
 ): {
+  readonly suitLayouts: number;
+  readonly layoutsChecked: number;
   readonly baselineScenario: CombatScenario;
   readonly evalCritPolicy: CritPolicy;
   readonly candidates: readonly LoadoutRankCandidateDescriptor[];
@@ -263,7 +278,7 @@ export function buildLoadoutRankCandidates(
       : CRIT_POLICY.ExpectedValue);
   const baselineScenario = normalizeEvalScenario(scenario, evalCritPolicy);
   if (!member) {
-    return { baselineScenario, evalCritPolicy, candidates: [] };
+    return { baselineScenario, evalCritPolicy, suitLayouts: 0, layoutsChecked: 0, candidates: [] };
   }
 
   const wantedCats = new Set<LoadoutRankCategory>(
@@ -279,122 +294,107 @@ export function buildLoadoutRankCandidates(
       1,
       Math.min(80, Math.trunc(options?.motiveLevelOverride ?? curMotive?.level ?? member.level ?? 80)),
     );
-    const desiredRefine = options?.motiveRefineOverride ?? curMotive?.refineLevel ?? 1;
-
-    for (const mInfo of motives) {
-      const effRefine = Math.max(1, Math.min(mInfo.maxRefineLevel, Math.trunc(desiredRefine)));
-      const effBreak = clampBreakLevelForLevel(
-        targetLv,
-        curMotive?.breakLevel ?? mInfo.maxBreakLevel,
-        'motive',
-        mInfo.maxBreakLevel,
-      );
-      const isCurrent =
-        curMotive?.motiveId === mInfo.motiveId &&
-        curMotive.refineLevel === effRefine &&
-        curMotive.level === targetLv;
-      const candSc = replaceRosterMember(baselineScenario, characterId, (rm) => ({
-        ...rm,
-        motive: {
-          motiveId: mInfo.motiveId,
-          level: targetLv,
-          breakLevel: effBreak,
-          refineLevel: effRefine,
-        },
-      }));
-      candidates.push({
-        id: `motive:${mInfo.motiveId}:r${effRefine}`,
-        category: 'motive',
-        itemId: String(mInfo.motiveId),
-        label: mInfo.label ?? `Motive #${mInfo.motiveId}`,
-        isCurrent,
-        scenario: candSc,
-      });
+    const owned = options?.motiveBox && buildAvailableBoxInventory(options.motiveBox, catalog).motives;
+    const seen = new Set<string>();
+    for (const info of motives) {
+      const variants = owned?.filter(m => m.motiveId === info.motiveId) ?? [curMotive];
+      for (const variant of variants) {
+        const level = owned && variant && options?.motiveLevelOverride == null ? variant.level : targetLv;
+        const refineLevel = Math.max(1, Math.min(info.maxRefineLevel,
+          Math.trunc(options?.motiveRefineOverride ?? variant?.refineLevel ?? 1)));
+        const breakLevel = clampBreakLevelForLevel(level, variant?.breakLevel ?? info.maxBreakLevel,
+          'motive', info.maxBreakLevel);
+        const motiveId = info.motiveId;
+        const id = `motive:${motiveId}:r${refineLevel}:lv${level}:b${breakLevel}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        candidates.push({
+          id, category: 'motive', itemId: String(motiveId),
+          label: `${info.label ?? '#' + motiveId} R${refineLevel} Lv.${level} B${breakLevel}`,
+          isCurrent: curMotive?.motiveId === motiveId && curMotive.refineLevel === refineLevel &&
+            curMotive.level === level && curMotive.breakLevel === breakLevel,
+          scenario: replaceRosterMember(baselineScenario, characterId, rm => ({
+            ...rm, motive: { motiveId, level, breakLevel, refineLevel },
+          })),
+        });
+      }
     }
   }
 
-  // 2. Suits (all 4pc + representative 2+2 mixes)
-  if (wantedCats.has('suit') && catalog.suits.length > 0) {
-    const curSubs = member.equipment?.subs ?? [];
-    const templateSub = curSubs[0];
-    const subLv = templateSub?.level ?? 70;
-    const subRare = templateSub?.rarity ?? 5;
-    const subRef = templateSub?.refineLevel ?? 5;
-
-    const cur4pcId =
-      curSubs.length === 4 && curSubs.every((s) => s.suitId === curSubs[0]!.suitId)
-        ? curSubs[0]!.suitId
-        : null;
-
-    for (const suit of catalog.suits) {
-      const nextSubs: SubEquipmentSlotLoadout[] = ([1, 2, 3, 4] as const).map((slot) => {
-        const existing = curSubs.find((s) => s.slot === slot);
-        return {
-          slot,
-          suitId: suit.suitId,
-          level: existing?.level ?? subLv,
-          rarity: existing?.rarity ?? subRare,
-          refineLevel: existing?.refineLevel ?? subRef,
-          ...(existing?.subAttrOverride ? { subAttrOverride: existing.subAttrOverride } : {}),
-        };
-      });
-      const candSc = replaceRosterMember(baselineScenario, characterId, (rm) => ({
-        ...rm,
-        equipment: {
-          ...(rm.equipment ?? {}),
-          subs: nextSubs,
-        },
+  // Slot order matters because profiles and overrides can differ between slots.
+  let suitLayouts = 0;
+  let layoutsChecked = 0;
+  if (wantedCats.has('suit') && catalog.suits.length) {
+    const suits = [...new Map(catalog.suits.map(s => [s.suitId, s])).values()];
+    const n = suits.length;
+    const mixed = options?.includeMixedSuits !== false;
+    suitLayouts = mixed ? n ** 4 : n;
+    const budget = options?.mixedBudget ?? 512;
+    const limit = Math.min(suitLayouts, n + (Number.isFinite(budget) ? Math.max(0, Math.trunc(budget)) : 512));
+    const cur = member.equipment?.subs ?? [];
+    const seen = new Set<string>();
+    const statKeys = new Set<string>();
+    const add = (indices: number[]) => {
+      const layout = indices.map(i => suits[i]!);
+      const ids = layout.map(s => s.suitId);
+      const key = ids.join('/');
+      if (seen.has(key) || seen.size >= limit) return;
+      seen.add(key);
+      const unique = [...new Set(ids)];
+      const pair = unique.length === 2 && ids.filter(id => id === ids[0]).length === 2;
+      const subs = ([1,2,3,4] as const).map((slot): SubEquipmentSlotLoadout => ({
+        level: cur[0]?.level ?? 70, rarity: cur[0]?.rarity ?? 5, refineLevel: cur[0]?.refineLevel ?? 5,
+        ...cur.find(s => s.slot === slot), slot, suitId: ids[slot - 1]!,
       }));
-      candidates.push({
-        id: `suit:4pc:${suit.suitId}`,
-        category: 'suit',
-        itemId: String(suit.suitId),
-        label: suit.label ?? `Suit #${suit.suitId}`,
-        isCurrent: cur4pcId === suit.suitId,
-        isMixedSuit: false,
-        scenario: candSc,
-      });
-    }
-
-    // Representative 2+2 mixed-stat candidates pairing current/first suit with high-value alternate suits
-    if (options?.includeMixedSuits !== false && catalog.suits.length >= 2) {
-      const anchorSuit =
-        catalog.suits.find((s) => s.suitId === cur4pcId) ?? catalog.suits[0]!;
-      const altSuits = catalog.suits
-        .filter((s) => s.suitId !== anchorSuit.suitId)
-        .slice(0, 3);
-      for (const alt of altSuits) {
-        const mixSubs: SubEquipmentSlotLoadout[] = ([1, 2, 3, 4] as const).map((slot) => {
-          const existing = curSubs.find((s) => s.slot === slot);
-          return {
-            slot,
-            suitId: slot <= 2 ? anchorSuit.suitId : alt.suitId,
-            level: existing?.level ?? subLv,
-            rarity: existing?.rarity ?? subRare,
-            refineLevel: existing?.refineLevel ?? subRef,
-          };
-        });
-        const isCurrentMix =
-          curSubs.length === 4 &&
-          curSubs.filter((s) => s.suitId === anchorSuit.suitId).length === 2 &&
-          curSubs.filter((s) => s.suitId === alt.suitId).length === 2;
-        const candSc = replaceRosterMember(baselineScenario, characterId, (rm) => ({
-          ...rm,
-          equipment: {
-            ...(rm.equipment ?? {}),
-            subs: mixSubs,
-          },
-        }));
-        candidates.push({
-          id: `suit:2+2:${anchorSuit.suitId}+${alt.suitId}`,
-          category: 'suit',
-          itemId: `${anchorSuit.suitId}+${alt.suitId}`,
-          label: `2+2 (${anchorSuit.label ?? `#${anchorSuit.suitId}`} + ${alt.label ?? `#${alt.suitId}`})`,
-          isCurrent: isCurrentMix,
-          isMixedSuit: true,
-          scenario: candSc,
-        });
+      layoutsChecked++;
+      if (catalog.slotTables && layout.every(s => s.pieceCounts)) {
+        const stats = subs.map(sub => resolveSubSlotStats(sub, catalog.slotTables!));
+        const bonuses = unique.map(id => {
+          const count = ids.filter(x => x === id).length;
+          const tiers = layout.find(s => s.suitId === id)!.pieceCounts!.filter(t => t <= count);
+          return tiers.length ? [id, ...tiers] : null;
+        }).filter(Boolean);
+        const signature = JSON.stringify([stats, bonuses]);
+        if (stats.every(Boolean) && statKeys.has(signature)) return;
+        statKeys.add(signature);
       }
+      const names = layout.map(s => s.label ?? '#' + s.suitId);
+      candidates.push({
+        id: unique.length === 1 ? `suit:4pc:${ids[0]}` : `suit:slots:${key}`,
+        category: 'suit', itemId: unique.join('+'),
+        label: unique.length === 1 ? names[0]! : names.join(' / '),
+        isCurrent: subs.every(s => cur.some(c => c.slot === s.slot && c.suitId === s.suitId)),
+        isMixedSuit: pair,
+        scenario: replaceRosterMember(baselineScenario, characterId, rm => ({
+          ...rm, equipment: { ...rm.equipment, subs },
+        })),
+      });
+    };
+    for (let i = 0; i < n; i++) add([i,i,i,i]);
+    // Spread the budget across pairs before revisiting a pair with different slots.
+    const pairBudget = Math.ceil((limit - n) * 0.75);
+    pairs: for (const mask of [3,5,9,6,10,12]) {
+      for (let gap = 1; gap <= Math.floor(n / 2); gap++) {
+        for (let i = 0; i < n; i++) {
+          if (seen.size >= n + pairBudget) break pairs;
+          const j = (i + gap) % n;
+          if (i > j && gap * 2 === n) continue;
+          add([1,2,4,8].map(bit => mask & bit ? i : j));
+        }
+      }
+    }
+    // A stride coprime to n visits every base-n layout once, without allocating n^4 entries.
+    let code = 0;
+    const stride = Math.floor(n ** 3 * 0.618) * n + 1;
+    for (let k = 0; seen.size < limit && k < suitLayouts; k++) {
+      code = (code + stride) % suitLayouts;
+      let digits = code;
+      const indices = [];
+      for (let i = 0; i < 4; i++) {
+        indices.push(digits % n);
+        digits = Math.floor(digits / n);
+      }
+      add(indices);
     }
   }
 
@@ -487,24 +487,11 @@ export function buildLoadoutRankCandidates(
           );
         }
 
-        // Guard against skillLevel + enchant bonus > 20 validation error
-        const candSc = replaceRosterMember(baselineScenario, characterId, (rm) => {
-          const safeSkillLevels: Record<string, number> = { ...rm.skillLevels };
-          for (const k of Object.keys(safeSkillLevels)) {
-            if ((safeSkillLevels[k] ?? 1) > 18) safeSkillLevels[k] = 18;
-          }
-          return {
-            ...rm,
-            skillLevels: safeSkillLevels,
-            equipment: {
-              ...(rm.equipment ?? {}),
-              main: {
-                ...baseMain,
-                enchants: nextEnchants,
-              },
-            },
-          };
-        });
+        // Keep trained skills fixed. The evaluator rejects an overflowing enchant.
+        const candSc = replaceRosterMember(baselineScenario, characterId, rm => ({
+          ...rm,
+          equipment: { ...rm.equipment, main: { ...baseMain, enchants: nextEnchants } },
+        }));
 
         candidates.push({
           id: `enchant:${ench.enchantId}`,
@@ -518,7 +505,7 @@ export function buildLoadoutRankCandidates(
     }
   }
 
-  return { baselineScenario, evalCritPolicy, candidates };
+  return { baselineScenario, evalCritPolicy, suitLayouts, layoutsChecked, candidates };
 }
 
 /**
@@ -538,7 +525,7 @@ export async function rankCharacterLoadouts(
       ? packOrEvaluator
       : async (batch) => executeCandidateEvalBatch(batch, packOrEvaluator);
 
-  const { baselineScenario, evalCritPolicy, candidates } = buildLoadoutRankCandidates(
+  const { baselineScenario, evalCritPolicy, suitLayouts, layoutsChecked, candidates } = buildLoadoutRankCandidates(
     scenario,
     catalog,
     characterId,
@@ -610,88 +597,66 @@ export async function rankCharacterLoadouts(
     });
   }
 
-  // Construct & verify Combined Best across all ranked categories
+  // Re-evaluate interactions. Exhaust small products even when an individual change
+  // breaks the cycle, since a second change may restore it.
   let combinedBest: LoadoutRankingResult['combinedBest'] = null;
-  if (!options?.signal?.aborted) {
-    const appliedItems: Partial<Record<LoadoutRankCategory, string>> = {};
-    let combined = baselineScenario;
-    const bestMotive = grouped.motive.find((e) => e.isLegal && e.cycleSustainable !== false);
-    const bestSuit = grouped.suit.find((e) => e.isLegal && e.cycleSustainable !== false);
-    const bestMain = grouped.main.find((e) => e.isLegal && e.cycleSustainable !== false);
-    const bestEnchant = grouped.enchant.find((e) => e.isLegal && e.cycleSustainable !== false);
-
-    if (bestMotive) {
-      const bm = bestMotive.scenario.roster.find((r) => r.characterId === characterId)?.motive;
-      if (bm) {
-        combined = replaceRosterMember(combined, characterId, (rm) => ({ ...rm, motive: bm }));
-        appliedItems.motive = bestMotive.label;
+  const axes = Object.values(grouped).filter(entries => entries.length);
+  const combinationCount = axes.length ? axes.reduce((n, axis) => n * axis.length, 1) : 0;
+  let combinationsEvaluated = 0;
+  if (combinationCount && !options?.signal?.aborted) {
+    const member = baselineScenario.roster.find(r => r.characterId === characterId)!;
+    const exhaustive = axes.length === 1 || combinationCount <= 512;
+    const width = exhaustive ? Infinity : Math.floor(64 ** (1 / axes.length));
+    const selections = axes.reduce<LoadoutRankEntry[][]>((rows, axis) =>
+      rows.flatMap(row => axis.slice(0, width).map(entry => [...row, entry])), [[]]);
+    const trials = selections.map(entries => {
+      let next = member;
+      const appliedItems: Partial<Record<LoadoutRankCategory, string>> = {};
+      for (const entry of entries) {
+        const source = entry.scenario.roster.find(r => r.characterId === characterId)!;
+        appliedItems[entry.category] = entry.label;
+        switch (entry.category) {
+          case 'motive': next = { ...next, motive: source.motive }; break;
+          case 'suit': next = { ...next, equipment: { ...next.equipment, subs: source.equipment!.subs } }; break;
+          case 'main': next = { ...next, equipment: { ...next.equipment, main: source.equipment!.main } }; break;
+          case 'enchant': {
+            const carrier = source.equipment!.main!;
+            next = { ...next, equipment: { ...next.equipment,
+              main: { ...(next.equipment?.main ?? carrier), enchants: carrier.enchants } } };
+            break;
+          }
+        }
       }
-    }
-    if (bestSuit) {
-      const bs = bestSuit.scenario.roster.find((r) => r.characterId === characterId)?.equipment?.subs;
-      if (bs) {
-        combined = replaceRosterMember(combined, characterId, (rm) => ({
-          ...rm,
-          equipment: { ...(rm.equipment ?? {}), subs: bs },
-        }));
-        appliedItems.suit = bestSuit.label;
-      }
-    }
-    if (bestMain) {
-      const bmEq = bestMain.scenario.roster.find((r) => r.characterId === characterId)?.equipment?.main;
-      if (bmEq) {
-        combined = replaceRosterMember(combined, characterId, (rm) => ({
-          ...rm,
-          equipment: { ...(rm.equipment ?? {}), main: bmEq },
-        }));
-        appliedItems.main = bestMain.label;
-      }
-    }
-    if (bestEnchant) {
-      const beEnch = bestEnchant.scenario.roster.find((r) => r.characterId === characterId)?.equipment?.main?.enchants;
-      if (beEnch) {
-        combined = replaceRosterMember(combined, characterId, (rm) => {
-          const curM = rm.equipment?.main;
-          if (!curM) return rm;
-          return {
-            ...rm,
-            equipment: {
-              ...(rm.equipment ?? {}),
-              main: { ...curM, enchants: beEnch },
-            },
-          };
-        });
-        appliedItems.enchant = bestEnchant.label;
-      }
-    }
-
-    if (Object.keys(appliedItems).length > 0) {
-      const [combMetric] = await evaluator([combined]);
-      if (combMetric) {
-        const cDps = metricEffectiveDps(combined, combMetric);
-        const cPers = combMetric.damageByActor?.[characterId] ?? 0;
-        combinedBest = {
-          scenario: {
-            ...scenario,
-            roster: combined.roster,
-          },
-          teamDps: Math.round(cDps * 100) / 100,
-          teamDamage: combMetric.totalPopupDamage,
-          teamDeltaPct:
-            baselineTeamDps > 1e-6
-              ? Math.round(((cDps - baselineTeamDps) / baselineTeamDps) * 10000) / 100
-              : 0,
-          personalDamage: cPers,
-          personalDeltaPct:
-            baselinePersonalDamage > 1e-6
-              ? Math.round(((cPers - baselinePersonalDamage) / baselinePersonalDamage) * 10000) / 100
-              : 0,
-          isLegal: combMetric.isLegal !== false && combMetric.rejectedCommands === 0,
-          cycleSustainable:
-            combMetric.cycleSustainable !== undefined ? combMetric.cycleSustainable : null,
-          appliedItems,
-        };
-      }
+      return { appliedItems, combined: replaceRosterMember(baselineScenario, characterId, () => next) };
+    });
+    const byId = new Map(candidates.map((c, i) => [c.id, allMetrics[i + 1]]));
+    const metrics = axes.length === 1
+      ? selections.map(([entry]) => byId.get(entry!.id))
+      : await evaluator(trials.map(t => t.combined));
+    let bestScore = -Infinity;
+    for (const [i, metric] of metrics.entries()) {
+      if (!metric) continue;
+      combinationsEvaluated++;
+      if (metric.isLegal === false || metric.rejectedCommands || metric.cycleSustainable === false) continue;
+      const { combined, appliedItems } = trials[i]!;
+      const dps = metricEffectiveDps(combined, metric);
+      const score = combined.rotationMode === 'kill' && metric.killed && metric.killCombatMs != null
+        ? 1e9 - metric.killCombatMs : dps;
+      if (score <= bestScore) continue;
+      bestScore = score;
+      const personalDamage = metric.damageByActor?.[characterId] ?? 0;
+      combinedBest = {
+        scenario: { ...scenario, roster: combined.roster },
+        teamDps: Math.round(dps * 100) / 100,
+        teamDamage: metric.totalPopupDamage,
+        teamDeltaPct: baselineTeamDps > 1e-6 ? Math.round((dps / baselineTeamDps - 1) * 10000) / 100 : 0,
+        personalDamage,
+        personalDeltaPct: baselinePersonalDamage > 1e-6
+          ? Math.round((personalDamage / baselinePersonalDamage - 1) * 10000) / 100 : 0,
+        isLegal: true,
+        cycleSustainable: metric.cycleSustainable ?? null,
+        appliedItems,
+      };
     }
   }
 
@@ -703,6 +668,7 @@ export async function rankCharacterLoadouts(
     baselinePersonalDamage,
     baselineCycleSustainable,
     totalCandidates: candidates.length,
+    suitLayouts, layoutsChecked, combinationCount, combinationsEvaluated,
     elapsedMs: Math.round((performance.now() - t0) * 10) / 10,
     byCategory: grouped,
     combinedBest,

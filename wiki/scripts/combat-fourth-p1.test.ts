@@ -594,7 +594,11 @@ test('B05: Bentham 752/754 corrupt BloodDamageElement diagnostic warning & 5-cas
 
   // 2. Live Bentham 10086101 (attack 752, requires initialTag 302) emits ATTACK_ELEMENT_DATA_ANOMALY warning, keeps normal damage, gauge stays 0
   const benthamSc = makeBaseSolo('1008', '10086101', { initialTags: [302] }, { durationMs: 2000 });
-  const benthamRes = runSimulation(benthamSc, PACK, { collectTrace: true });
+  assert.equal(runSimulation(benthamSc, PACK).commandOutcomes[benthamSc.commands[0]!.id]?.reasonCode,
+    'REJ_6_POSTURE_OR_DEFUSE_GATE');
+  const benthamRes = runSimulation({ ...benthamSc,
+    commands: benthamSc.commands.map(cmd => ({ ...cmd, preDefuse: true })),
+  }, PACK, { collectTrace: true });
   assert.equal(benthamRes.status, 'ok');
   assert.equal(benthamRes.events.some((e) => e.kind === SIM_EVENT_KIND.GuardTriggered), false);
   assert.ok(benthamRes.metrics.totalPopupDamage > 0, 'Normal damage on 752 must remain intact');

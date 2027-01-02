@@ -272,6 +272,11 @@ export interface DrawTimelineOutput {
   readonly hitBoxes: HitBox[];
   readonly buffHitBoxes: BuffHitBox[];
   readonly actorLaneRanges: ActorLaneRange[];
+  readonly drawnIcons: number;
+  readonly maxTickRightX: number;
+  readonly rightSafeEdgeX: number;
+  readonly rightSafePad: number;
+  readonly rulerLabelCount: number;
 }
 
 export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
@@ -308,6 +313,11 @@ export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
 
   const msToX = (ms: number): number => LEFT_GUTTER + ((ms - viewStartMs) / viewSpanMs) * plotW;
   const pal = getPalette(isLight);
+  const rightSafePad = viewportWidth < 520 ? 18 : 14;
+  const rightSafeEdgeX = viewportWidth - rightSafePad;
+  let drawnIcons = 0;
+  let maxTickRightX = LEFT_GUTTER;
+  let rulerLabelCount = 0;
 
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, viewportWidth, totalCanvasH);
@@ -334,7 +344,7 @@ export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(LEFT_GUTTER, 0, plotW + 12, totalCanvasH);
+  ctx.rect(LEFT_GUTTER, 0, Math.max(0, viewportWidth - LEFT_GUTTER), totalCanvasH);
   ctx.clip();
 
   // B3: Full-track purple translucent Time-Stop overlay spans
@@ -350,9 +360,11 @@ export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
   }
 
   const firstMinor = Math.floor(viewStartMs / minorStepMs) * minorStepMs;
+  let lastRulerLabelRightX = LEFT_GUTTER + 2;
   for (let t = firstMinor; t <= viewStartMs + viewSpanMs + minorStepMs; t += minorStepMs) {
     if (t < 0) continue;
     const x = Math.round(msToX(t)) + 0.5;
+    if (x < LEFT_GUTTER - 1 || x > viewportWidth + 1) continue;
     const isMajor =
       Math.abs(t % majorStepMs) < 0.01 || Math.abs((t % majorStepMs) - majorStepMs) < 0.01;
     ctx.strokeStyle = isMajor ? pal.lineStrong : pal.lineSubtle;
@@ -367,15 +379,43 @@ export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
       const wStr = `${(t / 1000).toFixed(t % 1000 === 0 ? 1 : 2)}s`;
       const cMs = interpolateCombatMsAtWorldMs(clockSamples, t, fallbackClockRatio);
       const hasDrift = Math.abs(t - cMs) > 8;
-      ctx.fillStyle = pal.inkSecondary;
+      const line2 = hasDrift ? `C${(cMs / 1000).toFixed(2)}s` : `F${frameNum}`;
+      const line3 = hasDrift ? `F${frameNum}` : '';
       ctx.font = '500 10px "IBM Plex Mono", ui-monospace, monospace';
-      ctx.fillText(wStr, x + 4, 12);
-      ctx.fillStyle = hasDrift ? pal.purple : pal.inkMuted;
+      const w1 = ctx.measureText(wStr).width;
       ctx.font = '400 9px "IBM Plex Mono", ui-monospace, monospace';
-      ctx.fillText(hasDrift ? `C${(cMs / 1000).toFixed(2)}s` : `F${frameNum}`, x + 4, 24);
-      if (hasDrift) {
-        ctx.fillStyle = pal.inkMuted;
-        ctx.fillText(`F${frameNum}`, x + 4, 34);
+      const w2 = ctx.measureText(line2).width;
+      const w3 = line3 ? ctx.measureText(line3).width : 0;
+      const maxLabelW = Math.max(w1, w2, w3);
+
+      let drawX = x + 4;
+      let align: CanvasTextAlign = 'left';
+      let labelLeftX = drawX;
+      let labelRightX = drawX + maxLabelW;
+
+      if (labelRightX > rightSafeEdgeX) {
+        align = 'right';
+        drawX = Math.min(x - 4, rightSafeEdgeX);
+        labelRightX = drawX;
+        labelLeftX = drawX - maxLabelW;
+      }
+
+      if (labelLeftX >= lastRulerLabelRightX + 2 && labelRightX <= rightSafeEdgeX + 0.5) {
+        ctx.textAlign = align;
+        ctx.fillStyle = pal.inkSecondary;
+        ctx.font = '500 10px "IBM Plex Mono", ui-monospace, monospace';
+        ctx.fillText(wStr, drawX, 12);
+        ctx.fillStyle = hasDrift ? pal.purple : pal.inkMuted;
+        ctx.font = '400 9px "IBM Plex Mono", ui-monospace, monospace';
+        ctx.fillText(line2, drawX, 24);
+        if (hasDrift) {
+          ctx.fillStyle = pal.inkMuted;
+          ctx.fillText(line3, drawX, 34);
+        }
+        ctx.textAlign = 'left';
+        lastRulerLabelRightX = labelRightX;
+        maxTickRightX = Math.max(maxTickRightX, labelRightX);
+        rulerLabelCount += 1;
       }
     }
   }
@@ -437,6 +477,7 @@ export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
         ctx.clip();
         if (opts?.iconImg) {
           ctx.drawImage(opts.iconImg, ix, iy, iconSize, iconSize);
+          drawnIcons += 1;
         } else {
           ctx.fillStyle = opts?.accentColor ? hexToRgba(opts.accentColor, 0.2) : pal.bg;
           ctx.fillRect(ix, iy, iconSize, iconSize);
@@ -563,12 +604,21 @@ export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
   const hitBoxes: HitBox[] = [];
   const buffHitBoxes: BuffHitBox[] = [];
   if (!res) {
-    return { hitBoxes, buffHitBoxes, actorLaneRanges };
+    return {
+      hitBoxes,
+      buffHitBoxes,
+      actorLaneRanges,
+      drawnIcons,
+      maxTickRightX,
+      rightSafeEdgeX,
+      rightSafePad,
+      rulerLabelCount,
+    };
   }
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(LEFT_GUTTER + 1, RULER_H, plotW + 10, totalCanvasH - RULER_H);
+  ctx.rect(LEFT_GUTTER + 1, RULER_H, Math.max(0, viewportWidth - LEFT_GUTTER - 1), totalCanvasH - RULER_H);
   ctx.clip();
 
   const timeline = res.timeline;
@@ -714,6 +764,7 @@ export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
       ctx.fillStyle = 'rgba(14, 12, 10, 0.76)';
       ctx.fill();
       ctx.drawImage(skIconImg, ix + 1, iy + 1, 14, 14);
+      drawnIcons += 1;
       ctx.restore();
       labelLeft = ix + 19;
     }
@@ -870,7 +921,15 @@ export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
     ctx.stroke();
     ctx.fillStyle = elColor;
     ctx.font = '700 9px "Inter Variable", "IBM Plex Mono", system-ui, sans-serif';
-    ctx.fillText(formatElementShortBadge(rm.element, locale), rx + 6, ry + 3);
+    const badgeStr = formatElementShortBadge(rm.element, locale);
+    const badgeW = ctx.measureText(badgeStr).width;
+    if (rx + 6 + badgeW <= rightSafeEdgeX) {
+      ctx.fillText(badgeStr, rx + 6, ry + 3);
+    } else if (rx - 6 - badgeW >= LEFT_GUTTER + 4) {
+      ctx.textAlign = 'right';
+      ctx.fillText(badgeStr, rx - 6, ry + 3);
+      ctx.textAlign = 'left';
+    }
   }
 
   // 4. Buff Spans
@@ -991,11 +1050,15 @@ export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
       ctx.setLineDash([]);
       ctx.fillStyle = pal.teal;
       ctx.font = '600 9.5px "IBM Plex Mono", ui-monospace, monospace';
-      ctx.fillText(
-        s.cycleSplitLabelFmt.replace('{sec}', (cycleSplitMs / 1000).toFixed(2)),
-        sx + 5,
-        RULER_H + 12,
-      );
+      const splitStr = s.cycleSplitLabelFmt.replace('{sec}', (cycleSplitMs / 1000).toFixed(2));
+      const splitW = ctx.measureText(splitStr).width;
+      if (sx + 5 + splitW <= rightSafeEdgeX) {
+        ctx.fillText(splitStr, sx + 5, RULER_H + 12);
+      } else {
+        ctx.textAlign = 'right';
+        ctx.fillText(splitStr, Math.min(sx - 5, rightSafeEdgeX), RULER_H + 12);
+        ctx.textAlign = 'left';
+      }
     }
   }
 
@@ -1031,5 +1094,14 @@ export function drawTimelineCanvas(p: DrawTimelineParams): DrawTimelineOutput {
   }
 
   ctx.restore();
-  return { hitBoxes, buffHitBoxes, actorLaneRanges };
+  return {
+    hitBoxes,
+    buffHitBoxes,
+    actorLaneRanges,
+    drawnIcons,
+    maxTickRightX,
+    rightSafeEdgeX,
+    rightSafePad,
+    rulerLabelCount,
+  };
 }

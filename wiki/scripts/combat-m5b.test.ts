@@ -66,8 +66,9 @@ const WIKI_DIR = path.resolve(SCRIPT_DIR, '..');
 const PROJECT_ROOT = path.resolve(WIKI_DIR, '..');
 const COMBAT_DIR = path.join(PROJECT_ROOT, 'WikiOutput', 'combat');
 
+// Rules 1.3.2 transition evidence and first divergence: Docs/CombatSimulatorFixBatch2.md
 const EXPECTED_COMBAT_PACK_HASH =
-  'b31dc15659cd51f71ce922e6632bc857b7e63c55b2b344b5fe5fd16bf0e791b3';
+  'f8a01a1e74407ea77eac3208039af516c108671083cd0c82aeda9c398510e505';
 
 
 function loadJson<T>(filePath: string): T {

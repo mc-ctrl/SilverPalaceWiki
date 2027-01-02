@@ -36,6 +36,10 @@ export function isZhLocale(locale: Locale): boolean {
   return locale === 'zh' || locale === 'zhtw';
 }
 
+export function pickBilingual(locale: Locale, zh: string, en: string): string {
+  return isZhLocale(locale) ? zh : en;
+}
+
 export function formatActorDisplayName(
   actorId: string,
   catalog: CombatSimEntityCatalog,
@@ -864,7 +868,7 @@ export function formatValidationIssueHuman(
         ctx.scenario,
       )
     : '';
-  const prefix = memberName ? `${memberName}：` : '';
+  const prefix = memberName ? (zh ? `${memberName}：` : `${memberName}: `) : '';
 
   switch (issue.code) {
     case 'MOTIVE_BREAK_EXCEEDS_MAX':
@@ -1426,6 +1430,8 @@ export function formatShortRejectionReason(
     SWITCH_COOLDOWN_ACTIVE: '切人冷却',
     GATE_ULTIMATE_LIQUID_INSUFFICIENT: '绝技不足',
     GATE_REACTOR_ENERGY_INSUFFICIENT: '反应釜不足',
+    REJ_6_POSTURE_OR_DEFUSE_GATE: '需在预化解窗口内施放',
+    REJ_7_EXTRA_STATE_MISMATCH: '缺少派生状态或技能入口',
     GATE_DERIVED_STATE_REQUIRED: '需派生态',
     GATE_OFF_FIELD_NOT_FRONT: '后台不可放',
     PARENT_COMMAND_FAILED: '前序未过',
@@ -1446,6 +1452,8 @@ export function formatShortRejectionReason(
     SWITCH_COOLDOWN_ACTIVE: 'Switch CD',
     GATE_ULTIMATE_LIQUID_INSUFFICIENT: 'Low Ult',
     GATE_REACTOR_ENERGY_INSUFFICIENT: 'Low Reactor',
+    REJ_6_POSTURE_OR_DEFUSE_GATE: 'Requires pre-defuse window',
+    REJ_7_EXTRA_STATE_MISMATCH: 'Missing form or skill entry',
     GATE_DERIVED_STATE_REQUIRED: 'Need Form',
     GATE_OFF_FIELD_NOT_FRONT: 'Off-Field',
     PARENT_COMMAND_FAILED: 'Parent Skip',

@@ -8,6 +8,7 @@
  * - `draft_protect`: Safe draft backup mirror
  */
 
+import { parsePlayerBoxProfileJson } from '../../../combat/player-box.ts';
 import type { CombatScenario, PlayerBoxProfile } from '../../../combat/index.ts';
 
 const DB_NAME = 'sp-combat-sim-db';
@@ -135,20 +136,43 @@ async function idbDelete(storeName: string, key: string): Promise<boolean> {
 
 // ── Player Box Profiles API ──────────────────────────────────────────────────
 
+function readBoxRows(): PlayerBoxProfile[] {
+  if (typeof localStorage === 'undefined') return [];
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(FALLBACK_BOXES_KEY);
+    if (raw === null) return [];
+    const rows: unknown = JSON.parse(raw);
+    if (Array.isArray(rows)) return rows;
+  } catch {
+    if (raw === null) return [];
+  }
+  // Persist the exact source text before any fallback save can replace a malformed collection.
+  localStorage.setItem(`${FALLBACK_BOXES_KEY}:backup:raw`, raw);
+  return [];
+}
+
 export async function listPlayerBoxProfiles(): Promise<PlayerBoxProfile[]> {
   const rows = await idbGetAll<PlayerBoxProfile>(STORE_BOXES);
-  if (rows !== null) {
-    return [...rows].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const records = rows ?? readBoxRows();
+  const valid: PlayerBoxProfile[] = [];
+  if (!Array.isArray(records)) return valid;
+  for (const record of records) {
+    const result = parsePlayerBoxProfileJson(JSON.stringify(record));
+    if (result.ok && result.profile) valid.push(result.profile);
+    else {
+      // Never rewrite the source row during migration. Keep a recovery copy for subsequent saves.
+      writeLocalJson(`${FALLBACK_BOXES_KEY}:backup:${record?.id ?? 'unknown'}`, record);
+    }
   }
-  const fallback = readLocalJson<PlayerBoxProfile[]>(FALLBACK_BOXES_KEY, []);
-  return Array.isArray(fallback) ? fallback : [];
+  return valid.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function savePlayerBoxProfile(profile: PlayerBoxProfile): Promise<void> {
   const ok = await idbPut(STORE_BOXES, profile);
   if (!ok) {
-    const prev = readLocalJson<PlayerBoxProfile[]>(FALLBACK_BOXES_KEY, []);
-    const next = [profile, ...prev.filter((p) => p.id !== profile.id)].slice(0, 20);
+    const prev = readBoxRows();
+    const next = [profile, ...prev.filter((p) => p?.id !== profile.id)].slice(0, 20);
     writeLocalJson(FALLBACK_BOXES_KEY, next);
   }
 }
@@ -156,10 +180,10 @@ export async function savePlayerBoxProfile(profile: PlayerBoxProfile): Promise<v
 export async function deletePlayerBoxProfile(profileId: string): Promise<void> {
   const ok = await idbDelete(STORE_BOXES, profileId);
   if (!ok) {
-    const prev = readLocalJson<PlayerBoxProfile[]>(FALLBACK_BOXES_KEY, []);
+    const prev = readBoxRows();
     writeLocalJson(
       FALLBACK_BOXES_KEY,
-      prev.filter((p) => p.id !== profileId),
+      prev.filter((p) => p?.id !== profileId),
     );
   }
 }

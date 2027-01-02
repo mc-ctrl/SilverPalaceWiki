@@ -451,6 +451,10 @@ export function scenarioToDsl(
           opts.push('policy=single');
         }
       }
+      if (cmd.distanceCm !== undefined) opts.push(`distance=${cmd.distanceCm}`);
+      if (cmd.horizontalDistanceCm !== undefined) opts.push(`horizontal=${cmd.horizontalDistanceCm}`);
+      if (cmd.preDefuse !== undefined) opts.push(`predefuse=${Number(cmd.preDefuse)}`);
+      if (cmd.moveSector) opts.push(`sector=${cmd.moveSector.mode}:${cmd.moveSector.index}`);
       if (cmd.critHits) opts.push(`crit=${cmd.critHits}`);
       if (cmd.holdDurationMs !== undefined) {
         opts.push(`hold=${cmd.holdDurationMs}ms`);
@@ -743,6 +747,8 @@ export function parseDslToScenario(
     let targetId: string | undefined;
     let targetPolicy: TargetPolicy | undefined;
     let cleaveCount: number | undefined;
+    const branch: { distanceCm?: number; horizontalDistanceCm?: number; preDefuse?: boolean;
+      moveSector?: ScenarioCommand['moveSector'] } = {};
     let critHits: string | undefined;
     let holdDurationMs: number | undefined;
 
@@ -844,6 +850,13 @@ export function parseDslToScenario(
             message: `Invalid cleave count "${val}"`,
           });
         }
+      } else if (['distance', 'horizontal', 'predefuse', 'sector'].includes(key)) {
+        if (key === 'predefuse' && /^[01]$/.test(val)) branch.preDefuse = val === '1';
+        else if (key === 'sector' && /^(Camera|Character):[0-3]$/.test(val))
+          branch.moveSector = { mode: val.startsWith('Camera') ? 'Camera' : 'Character', index: Number(val.slice(-1)) };
+        else if ((key === 'distance' || key === 'horizontal') && val && Number.isFinite(Number(val)) && Number(val) >= 0)
+          branch[key === 'distance' ? 'distanceCm' : 'horizontalDistanceCm'] = Number(val);
+        else diagnostics.push({ line: lineNum, severity: 'error', code: 'DSL_INVALID_OPTION', message: `Invalid ${key}` });
       } else if (key === 'crit') {
         if (/^[01-]{1,4096}$/.test(val)) critHits = val;
         else diagnostics.push({ line: lineNum, severity: 'error', code: 'DSL_INVALID_OPTION', message: 'Expected crit=101- (1, 0, -)' });
@@ -893,6 +906,7 @@ export function parseDslToScenario(
       anchor,
       contactPolicy,
       ...(contactFrame !== undefined ? { contactFrame } : {}),
+      ...branch,
       ...(critHits ? { critHits } : {}),
       ...(holdDurationMs !== undefined ? { holdDurationMs } : {}),
       ...(targetId !== undefined ? { targetId } : {}),

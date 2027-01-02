@@ -385,7 +385,7 @@ test('M4b 1014 Feys: BeHit Stance 1014002 Stamina Cost, C4/C5 Team Buffs & C6 Ul
         {
           id: 'step_cnt',
           characterId: '1014',
-          skillId: '1014600102', // StepCounter enables preSkill for CounterAttack 1014200201
+          skillId: '1014600102', preDefuse: true, // StepCounter enables preSkill for CounterAttack 1014200201
           anchor: { type: 'world', timeMs: 6400 },
           contactPolicy: CONTACT_POLICY.FirstValidFrame,
         },

@@ -74,14 +74,14 @@ export function ResourceLedgerTab({ store, catalog, actorLabel }: Props) {
         </select>
         <span class="csim-muted csim-mono csim-subtext">
           {filtered.length}
-          {filtered.length > 500 ? ' (top 500)' : ''}
+          {filtered.length > 500 ? ` ${s.resLedgerTopCapFmt.replace('{n}', '500')}` : ''}
         </span>
       </div>
       {visibleEntries.length === 0 ? (
         <p class="csim-empty">{s.resLedgerEmpty}</p>
       ) : (
         <div class="csim-table-wrap csim-res-table-wrap">
-          <table class="csim-table" data-testid="resource-ledger-table">
+          <table class="csim-table csim-res-table" data-testid="resource-ledger-table">
             <thead>
               <tr>
                 <th>{s.resLedgerColTime}</th>

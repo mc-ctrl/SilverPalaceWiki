@@ -8,14 +8,19 @@
  *   Idle Slot Replacement comparison table, and one-click "Load into Workbench".
  */
 
-import { useState } from 'preact/hooks';
-import type {
-  CombatScenario,
-  MacroSearchStrategy,
-  PlayerBoxData,
-  RosterSolverMode,
+import { useEffect, useState } from 'preact/hooks';
+import {
+  ROTATION_MODE,
+  applyStagePresetToScenario,
+  getStageSourceProvenance,
+  missingLoadoutSlots,
+  type LoadoutSlotCode,
+  type MacroSearchStrategy,
+  type PlayerBoxData,
+  type RosterSolverMode,
+  type SolvedTeamEntry,
 } from '../../../combat/index.ts';
-import type { CombatSimEntityCatalog, SimStagePresetOption } from '../../../data/combatSimCatalog';
+import type { CombatSimEntityCatalog } from '../../../data/combatSimCatalog';
 import {
   formatCharRoleLabel,
   formatSearchStageLabel,
@@ -29,37 +34,6 @@ interface Props {
   readonly store: CombatWorkbenchStore;
   readonly catalog: CombatSimEntityCatalog;
   readonly box: PlayerBoxData;
-}
-
-function applyStageToBaseScenario(
-  base: CombatScenario,
-  stage: SimStagePresetOption | undefined,
-): CombatScenario {
-  if (!stage) return base;
-  return {
-    ...base,
-    enemy: {
-      ...base.enemy,
-      enemyId: stage.primaryEnemyId,
-      level: stage.level,
-      maxHp: stage.maxHp,
-      atkOverride: stage.atk,
-      defenseOverride: stage.defense,
-      maxStunOverride: stage.maxStun,
-      stunTimeMsOverride: stage.stunTimeMs,
-      staticWeakenDurationMsOverride: stage.staticWeakenDurationMs,
-      abnormalThreshold: stage.abnormalThreshold,
-      elementResOverride: stage.elementRes,
-      resonanceResOverride: stage.resonanceRes,
-      lockOneHp: true,
-    },
-    environment: {
-      stagePresetId: stage.id,
-      ...(stage.envTeamAtkPctBp ? { envTeamAtkPctBp: stage.envTeamAtkPctBp } : {}),
-      ...(stage.initialFullUlt ? { initialFullUlt: true } : {}),
-      ...(stage.roomAffixId ? { roomAffixId: stage.roomAffixId } : {}),
-    },
-  };
 }
 
 export function RosterSolverPanel({ store, catalog, box }: Props) {
@@ -79,6 +53,16 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
   const [optimizeCats, setOptimizeCats] = useState<boolean>(false);
   const [requiredIds, setRequiredIds] = useState<readonly string[]>([]);
   const [bannedIds, setBannedIds] = useState<readonly string[]>([]);
+
+  const [requireFullEquipment, setFull] = useState(false);
+  const [lockOneHp, setLockOneHp] = useState(true);
+  const isKillMode = sc?.rotationMode === ROTATION_MODE.Kill;
+  const effectiveLockOneHp = isKillMode ? false : lockOneHp;
+
+  useEffect(() => {
+    store.cancelRosterSolver();
+    store.rosterSolverResult.value = null;
+  }, [box, mode, strategy, requireFullEquipment, effectiveLockOneHp, stageAId, stageBId, requiredIds, bannedIds, requireSustain, optimizeCats]);
 
   if (!sc) return null;
 
@@ -125,11 +109,15 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
     setBannedIds((prev) => (prev.includes(cid) ? prev.filter((x) => x !== cid) : [...prev, cid]));
   };
 
+  const stageAObj = stages.find((st) => st.id === stageAId);
+  const stageBObj = stages.find((st) => st.id === stageBId);
+  const stageAProv = stageAObj ? getStageSourceProvenance(stageAObj) : null;
+  const stageBProv = mode === 'abyss_dual_team' && stageBObj ? getStageSourceProvenance(stageBObj) : null;
+
   const handleRun = () => {
-    const stageAObj = stages.find((st) => st.id === stageAId);
-    const stageBObj = stages.find((st) => st.id === stageBId);
-    const stageA = applyStageToBaseScenario(sc, stageAObj);
-    const stageB = applyStageToBaseScenario(sc, stageBObj);
+    const stageOpts = { lockOneHp: effectiveLockOneHp, durationMs: 36_000 };
+    const stageA = stageAObj ? applyStagePresetToScenario(sc, stageAObj, stageOpts) : sc;
+    const stageB = stageBObj ? applyStagePresetToScenario(sc, stageBObj, stageOpts) : sc;
     void store.runRosterSolver(catalog, {
       mode,
       box,
@@ -140,6 +128,7 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
         requiredCharIds: requiredIds,
         bannedCharIds: bannedIds,
         requireSustain,
+        requireFullEquipment,
       },
       optimizeCatalysts: optimizeCats,
       coarseTeamLimit: mode === 'abyss_dual_team' ? 12 : 18,
@@ -148,10 +137,28 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
     });
   };
 
-  const handleLoadTeam = (teamScenario: CombatScenario) => {
-    store.applyOptimizerScenario(teamScenario);
-    store.setActiveView('timeline');
+  const gaps = (team: SolvedTeamEntry) =>
+    team.scenario.roster.map((member) => {
+      const slots = team.missingSlotsByChar[member.characterId] ?? missingLoadoutSlots(member);
+      return slots.length ? (
+        <small key={member.characterId} class="csim-muted">
+          {charName(member.characterId)} · {s.solverGaps} {slots.join(', ')}
+        </small>
+      ) : null;
+    });
+
+  const handleLoadTeam = (team: SolvedTeamEntry) => {
+    const applied = store.applySolvedTeamScenario(team, box, catalog, requireFullEquipment);
+    if (applied) {
+      store.setActiveView('timeline');
+    }
   };
+
+  const formatShortfall = (bySlot: Readonly<Record<LoadoutSlotCode, number>>): string =>
+    (['M', 'E', 'S1', 'S2', 'S3', 'S4'] as const)
+      .filter((k) => bySlot[k] > 0)
+      .map((k) => `${k} ≥ ${bySlot[k]}`)
+      .join(', ');
 
   return (
     <div class="csim-stack" data-testid="roster-solver-panel">
@@ -253,14 +260,45 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
             <span>{s.solverRequireSustain}</span>
           </label>
           <label class="csim-check-row">
+            <input type="checkbox" data-testid="solver-full-equipment" checked={requireFullEquipment}
+              onChange={e => setFull(e.currentTarget.checked)} />
+            <span>{s.solverFull}</span>
+          </label>
+          <label class="csim-check-row">
             <input
               type="checkbox"
+              data-testid="solver-lock-one-hp"
+              checked={effectiveLockOneHp}
+              disabled={isKillMode}
+              onChange={(e) => setLockOneHp(e.currentTarget.checked)}
+            />
+            <span>{isKillMode ? s.solverKillRejectsLockHint : s.solverLockOneHp}</span>
+          </label>
+          <label class="csim-check-row">
+            <input
+              type="checkbox"
+              data-testid="solver-catalysts"
               checked={optimizeCats}
               onChange={(e) => setOptimizeCats((e.target as HTMLInputElement).checked)}
             />
             <span>{s.solverOptimizeCats}</span>
           </label>
         </div>
+
+        {(stageAProv?.usesDummyMoveShell || stageBProv?.usesDummyMoveShell) && (
+          <div class="csim-muted csim-subtext" data-testid="solver-stage-provenance">
+            {stageAProv?.usesDummyMoveShell && (
+              <div>
+                A: {s.stageSourceArchetypeFmt.replace('{id}', stageAProv.sourceArchetypeId)}
+              </div>
+            )}
+            {stageBProv?.usesDummyMoveShell && (
+              <div>
+                B: {s.stageSourceArchetypeFmt.replace('{id}', stageBProv.sourceArchetypeId)}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Required / Banned Character Quick Chips (all owned characters, zero silent truncation) */}
         <div class="csim-stack csim-stack--tight">
@@ -318,7 +356,7 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
 
       {res && (
         <div class="csim-stack" data-testid="solver-results">
-          <p class="csim-mono csim-muted csim-subtext">
+          <p data-testid="solver-summary" class="csim-mono csim-muted csim-subtext">
             {s.solverSummaryFmt
               .replace('{coarse}', String(res.coarseCandidateCount))
               .replace('{refined}', String(res.refinedCount))
@@ -326,6 +364,24 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
               .replace('{ms}', String(Math.round(res.elapsedMs)))}
           </p>
 
+          <span class="csim-badge" data-testid="solver-policy-badge">
+            {res.equipmentPolicy === 'require_full' ? s.solverFull : s.solverPartial}
+          </span>
+          {(res.mode === 'single_team' ? res.singleTeams : res.dualTeams).length === 0 && (
+            <div class="csim-callout csim-callout--warn csim-stack csim-stack--tight" role="status" data-testid="solver-infeasible-box">
+              <p>{s.solverEmpty}</p>
+              {res.equipmentPolicy === 'require_full' && res.equipmentShortfall.totalShortfall > 0 && (
+                <p class="csim-mono csim-subtext">
+                  {s.solverShortfallFmt.replace('{items}', formatShortfall(res.equipmentShortfall.shortfallBySlot))}
+                </p>
+              )}
+              {res.failureReasons.length > 0 && (
+                <p class="csim-mono csim-subtext">
+                  {s.solverFailurePrefix}: {res.failureReasons.map((r) => `${r.code} (${r.detail})`).join(' · ')}
+                </p>
+              )}
+            </div>
+          )}
           {/* Single-Team Leaderboard */}
           {res.mode === 'single_team' && res.singleTeams.length > 0 && (
             <div class="csim-stack csim-stack--tight" data-testid="solver-single-list">
@@ -336,10 +392,15 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
                       <strong>#{team.rank}</strong>
                       {renderRosterAvatarChips(team.rosterIds)}
                       <span class="csim-badge csim-badge--brass">
-                        DPS {Math.round(team.repeatableDps).toLocaleString()}
+                        {team.killed && team.killCombatMs != null
+                          ? s.rotModeTtkShortFmt.replace('{sec}', (team.killCombatMs / 1000).toFixed(2))
+                          : `DPS ${Math.round(team.repeatableDps).toLocaleString()}`}
                       </span>
                     </div>
                     <span class="csim-muted csim-subtext">
+                      {s.kpiPopupDamage} <span data-testid={`solver-damage-${team.rank}`}>
+                        {team.totalPopupDamage.toLocaleString()}
+                      </span> · {gaps(team)}
                       {team.roleSummary.map((r) => formatCharRoleLabel(r, locale)).join(' · ')}
                     </span>
                   </div>
@@ -347,7 +408,7 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
                     type="button"
                     class="csim-btn csim-btn--xs csim-btn--brass"
                     data-testid={`solver-load-single-${team.rank}`}
-                    onClick={() => handleLoadTeam(team.scenario)}
+                    onClick={() => handleLoadTeam(team)}
                   >
                     {s.solverLoadTeamBtn}
                   </button>
@@ -377,6 +438,7 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
                       <span class="csim-row-gap csim-wrap csim-subtext">
                         <strong class="csim-mono">A:</strong>
                         {renderRosterAvatarChips(pair.teamA.rosterIds)}
+                        {gaps(pair.teamA)}
                         <span class="csim-mono csim-muted">
                           ({Math.round(pair.teamA.dps).toLocaleString()})
                         </span>
@@ -384,7 +446,7 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
                       <button
                         type="button"
                         class="csim-btn csim-btn--xs"
-                        onClick={() => handleLoadTeam(pair.teamA.scenario)}
+                        onClick={() => handleLoadTeam(pair.teamA)}
                       >
                         {s.solverLoadTeamABtn}
                       </button>
@@ -393,6 +455,7 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
                       <span class="csim-row-gap csim-wrap csim-subtext">
                         <strong class="csim-mono">B:</strong>
                         {renderRosterAvatarChips(pair.teamB.rosterIds)}
+                        {gaps(pair.teamB)}
                         <span class="csim-mono csim-muted">
                           ({Math.round(pair.teamB.dps).toLocaleString()})
                         </span>
@@ -400,7 +463,7 @@ export function RosterSolverPanel({ store, catalog, box }: Props) {
                       <button
                         type="button"
                         class="csim-btn csim-btn--xs"
-                        onClick={() => handleLoadTeam(pair.teamB.scenario)}
+                        onClick={() => handleLoadTeam(pair.teamB)}
                       >
                         {s.solverLoadTeamBBtn}
                       </button>

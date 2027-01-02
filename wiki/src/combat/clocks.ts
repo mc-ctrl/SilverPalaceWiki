@@ -167,10 +167,19 @@ const NO_DILATION_RESULT: {
  * - First active non-expired enum wins (non-multiplicative).
  * - Curves sample normalized progress (worldSec - start) / (end - start) per sub_9C22528.
  */
+interface MutableLocalDilationSlot {
+  active: boolean;
+  type: TimeDilationTypeValue;
+  startWorldSec: number;
+  endWorldSec: number;
+  constantFactor: number;
+  curve: readonly FloatCurveKey[] | null;
+}
+
 export class LocalTimeDilationTracker {
-  private readonly slots: (TimeDilationEntry | undefined)[] = new Array<TimeDilationEntry | undefined>(
-    TIME_DILATION_TYPE.Max,
-  );
+  private readonly slots: (MutableLocalDilationSlot | undefined)[] = new Array<
+    MutableLocalDilationSlot | undefined
+  >(TIME_DILATION_TYPE.Max);
   private activeCount: number = 0;
   private readonly evalOut: { rate: number; winningType: TimeDilationTypeValue } = {
     rate: 1.0,
@@ -191,22 +200,36 @@ export class LocalTimeDilationTracker {
   ): boolean {
     if (!isLocalTimeDilationAllowed(type)) return false;
     if (!Number.isFinite(durationSec) || durationSec <= 0) return false;
-    if (this.slots[type] === undefined) {
+    let slot = this.slots[type];
+    const isNum = typeof factorOrCurve === 'number';
+    if (slot === undefined) {
+      slot = {
+        active: true,
+        type,
+        startWorldSec: worldSec,
+        endWorldSec: worldSec + durationSec,
+        constantFactor: isNum ? clamp01(factorOrCurve) : 1.0,
+        curve: isNum ? null : factorOrCurve,
+      };
+      this.slots[type] = slot;
       this.activeCount += 1;
+    } else {
+      if (!slot.active) {
+        slot.active = true;
+        this.activeCount += 1;
+      }
+      slot.startWorldSec = worldSec;
+      slot.endWorldSec = worldSec + durationSec;
+      slot.constantFactor = isNum ? clamp01(factorOrCurve) : 1.0;
+      slot.curve = isNum ? null : factorOrCurve;
     }
-    this.slots[type] = {
-      type,
-      startWorldSec: worldSec,
-      endWorldSec: worldSec + durationSec,
-      constantFactor: typeof factorOrCurve === 'number' ? clamp01(factorOrCurve) : 1.0,
-      curve: typeof factorOrCurve === 'number' ? null : factorOrCurve,
-    };
     return true;
   }
 
   remove(type: TimeDilationTypeValue): void {
-    if (this.slots[type] !== undefined) {
-      this.slots[type] = undefined;
+    const slot = this.slots[type];
+    if (slot !== undefined && slot.active) {
+      slot.active = false;
       this.activeCount -= 1;
     }
   }
@@ -215,8 +238,8 @@ export class LocalTimeDilationTracker {
     if (this.activeCount === 0) return;
     for (let t = 0; t < TIME_DILATION_TYPE.Max; t++) {
       const ent = this.slots[t];
-      if (ent !== undefined && worldSec >= ent.endWorldSec - 1e-9) {
-        this.slots[t] = undefined;
+      if (ent !== undefined && ent.active && worldSec >= ent.endWorldSec - 1e-9) {
+        ent.active = false;
         this.activeCount -= 1;
       }
     }
@@ -248,7 +271,7 @@ export class LocalTimeDilationTracker {
     }
     for (let t = 0; t < TIME_DILATION_TYPE.Max; t++) {
       const ent = this.slots[t];
-      if (ent === undefined) continue;
+      if (ent === undefined || !ent.active) continue;
       if (worldSec < ent.startWorldSec - 1e-9 || worldSec >= ent.endWorldSec - 1e-9) continue;
       this.evalRateF64[0] = clamp01(evalEntryRate(ent, worldSec));
       this.evalWinningType = ent.type;
@@ -258,10 +281,15 @@ export class LocalTimeDilationTracker {
     this.evalWinningType = TIME_DILATION_TYPE.None;
   }
 
+  evaluateFastFromF64(buf: Float64Array, index: number): void {
+    this.evaluateFast(buf[index]!);
+  }
+
   clear(): void {
     if (this.activeCount === 0) return;
     for (let t = 0; t < TIME_DILATION_TYPE.Max; t++) {
-      this.slots[t] = undefined;
+      const ent = this.slots[t];
+      if (ent !== undefined) ent.active = false;
     }
     this.activeCount = 0;
   }

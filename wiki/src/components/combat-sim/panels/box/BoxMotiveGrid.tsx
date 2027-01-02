@@ -86,7 +86,9 @@ export function BoxMotiveGrid({
         return {
           id: String(m.motiveId),
           name: m.names[locale],
-          subtitle: idDef ? `${idDef.names[locale]} · ATK ${m.baseAtk}` : `ATK ${m.baseAtk}`,
+          subtitle: idDef
+            ? `${idDef.names[locale]} · ${s.exportStatAtkShort} ${m.baseAtk}`
+            : `${s.exportStatAtkShort} ${m.baseAtk}`,
           icon: m.icon,
           rarity: m.rarity,
           fit: 'contain',
@@ -265,7 +267,7 @@ export function BoxMotiveGrid({
                     </div>
                     <div class="csim-row-gap csim-gap-xs csim-wrap">
                       <label class="csim-mini-field">
-                        <span>Lv</span>
+                        <span>{s.boxStatLvShort}</span>
                         <input
                           type="number"
                           min={1}
@@ -280,7 +282,7 @@ export function BoxMotiveGrid({
                         />
                       </label>
                       <label class="csim-mini-field">
-                        <span>R</span>
+                        <span>{s.boxStatRefineShort}</span>
                         <select
                           class="csim-select csim-select--xs"
                           value={inst.refineLevel}
@@ -444,7 +446,7 @@ export function BoxMotiveGrid({
               {owned && (
                 <div class="csim-box-char-inputs">
                   <label class="csim-mini-field">
-                    <span>R</span>
+                    <span>{s.boxStatRefineShort}</span>
                     <select
                       class="csim-select csim-select--xs"
                       value={entry?.refineLevel ?? 1}

@@ -704,7 +704,7 @@ test('A02-3: Strict training vs free_sandbox, per-resource coaxial free scoping,
     ],
     switchCommands: [{ timeMs: 180, toCharacterId: '1502' }],
     commands: [
-      { id: 'm_sc', characterId: '1001', skillId: '10016101', anchor: { type: 'world', timeMs: 0 }, contactPolicy: CONTACT_POLICY.Whiff },
+      { id: 'm_sc', characterId: '1001', skillId: '10016101', preDefuse: true, anchor: { type: 'world', timeMs: 0 }, contactPolicy: CONTACT_POLICY.Whiff },
       { id: 'g_ult', characterId: '1502', skillId: '15023001', anchor: { type: 'world', timeMs: 200 }, contactPolicy: CONTACT_POLICY.Whiff },
     ],
   };

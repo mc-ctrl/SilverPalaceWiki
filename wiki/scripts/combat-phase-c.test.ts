@@ -16,6 +16,8 @@
  *       Upgrade Hints & Idle Slot Replacements, plus UI component line-count (<= 1,200) & 12-locale hygiene.
  */
 
+import { withStage } from '../src/components/combat-sim/stage.ts';
+import { runSimulation } from '../src/combat/runtime.ts';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -40,6 +42,12 @@ import {
   classifyCharacterRoles,
   compareManualVsOffensiveAssist,
   computeHarmonicMeanDps,
+  isCatalystAllocationValid,
+  runRotationWithMode,
+  energyEquipmentTrials,
+  SIM_EVENT_KIND,
+  type SimEvent,
+  validateTeamsAgainstBoxInventory,
   createAllC0S1QuickBox,
   createCombatWorkerMessageHandler,
   decodeScenarioFromShareHash,
@@ -60,6 +68,7 @@ import {
   type WorkerRequest,
   type WorkerResponse,
 } from '../src/combat/index.ts';
+import { findBuffGaps, omitCommands, planRotationTrials } from '../src/combat/rotation-tactics.ts';
 import { loadCombatPackFromDisk } from './combat-cli.ts';
 import { COMBAT_SIM_STRINGS } from '../src/data/combatSimStrings.ts';
 import { LOCALES } from '../src/data/i18n.ts';
@@ -343,7 +352,7 @@ test('Phase C1: All 21 characters combo macros run with 0 strict-mode rejections
 
 // ── C2: Macro Whole-Rotation Search + Micro Compaction + 4-Worker & Cancel ────
 
-test('Phase C2: Whole-rotation macro search across Direct / Resonance / Break / Assist squads (<4s fast, <12s deep, <50ms abort)', async () => {
+test('Phase C2: Whole-rotation macro search across Direct / Resonance / Break / Assist squads (<4s fast, <12s deep)', async () => {
   const pool = createNodeEvalBatchPool(4);
   try {
     const cases = [
@@ -372,6 +381,17 @@ test('Phase C2: Whole-rotation macro search across Direct / Resonance / Break / 
       assert.equal(res.best.isLegal, true, `${c.name} best rotation must be 100% legal`);
       assert.equal(res.best.rejectedCommands, 0);
       assert.equal(res.best.cycleSustainable, true, `${c.name} best rotation must pass repeatable loop check`);
+      for (const cand of res.candidates) {
+        const { result, modeReport } = runRotationWithMode(cand.scenario, PACK);
+        assert.equal(cand.scenario.fps, 60);
+        assert.equal(result.metrics.totalPopupDamage, cand.totalPopupDamage);
+        assert.equal(modeReport.cycle?.sustainable, true);
+        assert.equal(modeReport.cycle?.repeatableDps, cand.repeatableDps);
+        assert.equal(result.fingerprint, cand.fingerprint);
+        assert.ok(cand.scenario.roster.every(m => !m.initialTags?.length));
+      }
+      const replay = runSimulation(res.best.scenario, PACK, { collectTrace: true });
+      assert.equal(res.best.coaxialSwitchCount, replay.events.filter(e => e.kind === 'COAXIAL_TRIGGERED').length);
       assert.ok(res.best.acceptedSwitches >= 1, `${c.name} must include legal cross-character switching`);
       if (c.strategy === 'offensive_assist') {
         assert.equal(res.best.scenario.offensiveAssist, true);
@@ -409,23 +429,45 @@ test('Phase C2: Whole-rotation macro search across Direct / Resonance / Break / 
     );
     assert.ok(killRes.best && killRes.best.killed, 'Kill mode macro search must kill low-HP target');
     assert.ok((killRes.best.killCombatMs ?? 0) > 0);
-
-    // Cooperative < 50ms AbortSignal check
-    const ac = new AbortController();
-    const tAbort0 = performance.now();
-    ac.abort();
-    const abortedRes = await runMacroRotationSearch(
-      make4CharScenario(['1001', '1002', '1004', '1014']),
-      PACK,
-      { strategy: 'standard_cycle', quality: 'deep', signal: ac.signal },
-    );
-    const abortElapsed = performance.now() - tAbort0;
-    assert.equal(abortedRes.cancelled, true);
-    assert.ok(abortElapsed < 50, `Expected < 50ms abort latency, got ${abortElapsed.toFixed(1)}ms`);
+    const killReplay = runRotationWithMode(killRes.best.scenario, PACK);
+    assert.equal(killReplay.modeReport.kill?.killCombatMs, killRes.best.killCombatMs);
+    assert.equal(killReplay.result.metrics.totalPopupDamage, killRes.best.totalPopupDamage);
   } finally {
     await pool.close();
   }
 });
+
+for (const timing of ['before search', 'during analyzing callback'] as const) {
+  test(`Phase C2: abort ${timing} skips roster analysis and returns in <50ms`, async () => {
+    const scenario = make4CharScenario(['1001', '1002', '1004', '1014']);
+    Object.defineProperty(scenario, 'roster', {
+      get() { assert.fail('Cancelled search must not read the roster'); },
+    });
+    const ac = new AbortController();
+    const stages: string[] = [];
+    if (timing === 'before search') ac.abort();
+
+    const start = performance.now();
+    const result = await runMacroRotationSearch(scenario, PACK, {
+      strategy: 'standard_cycle',
+      quality: 'deep',
+      signal: ac.signal,
+      onProgress: ({ stage }) => {
+        stages.push(stage);
+        if (timing === 'during analyzing callback' && stage === 'analyzing') ac.abort();
+      },
+    });
+    const elapsed = performance.now() - start;
+
+    assert.deepEqual(stages, timing === 'before search' ? [] : ['analyzing']);
+    assert.equal(result.cancelled, true);
+    assert.equal(result.totalEvaluations, 0);
+    assert.equal(result.best, null);
+    assert.deepEqual(result.candidates, []);
+    assert.deepEqual(result.failureReasons.map(({ code }) => code), ['CANCELLED']);
+    assert.ok(elapsed < 50, `Expected < 50ms abort latency, got ${elapsed.toFixed(1)}ms`);
+  });
+}
 
 // ── C3: Local Player Box (Quick + Exact) & Single/Dual-Team Solver ───────────
 
@@ -497,6 +539,18 @@ test('Phase C3: Player Box JSON roundtrip & 4-core Single-Team (<8s) + Exact Dua
     assert.ok(singleRes.upgradeHints.length >= 1, 'Must produce cost-effective upgrade hints');
     assert.ok(singleRes.idleReplacements.length >= 1, 'Must produce idle slot replacement comparisons');
 
+    for (const hint of singleRes.upgradeHints) {
+      assert.ok(hint.deltaDps > 0 && hint.upgradedDps > hint.baselineDps);
+      assert.ok(singleRes.singleTeams[0]!.rosterIds.includes(hint.characterId));
+    }
+    for (const rep of singleRes.idleReplacements) {
+      assert.notEqual(rep.replacedCharId, '1001');
+      assert.notEqual(rep.candidateCharId, '1009');
+      const ids = singleRes.singleTeams[0]!.rosterIds.map(id =>
+        id === rep.replacedCharId ? rep.candidateCharId : id);
+      assert.ok(ids.some(id => classifyCharacterRoles(id, PACK).isSustain));
+    }
+
     // Abyss Dual-Team in Exact Mode (strict 0 overlap across 8 chars + motives + mains + subs + catalysts)
     const dualRes = await solveRosterFromBox(
       {
@@ -506,7 +560,7 @@ test('Phase C3: Player Box JSON roundtrip & 4-core Single-Team (<8s) + Exact Dua
         stageB: stageA,
         coarseTeamLimit: 12,
         refineTeamLimit: 4,
-        constraints: { requireSustain: true },
+        constraints: { requireSustain: true, requiredCharIdsB: ['1001'] },
         targetDurationMs: 30_000,
         optimizeCatalysts: true,
         loadoutCatalog: lCat,
@@ -516,7 +570,24 @@ test('Phase C3: Player Box JSON roundtrip & 4-core Single-Team (<8s) + Exact Dua
       (batch) => pool.evaluate(batch),
     );
     assert.ok(dualRes.dualTeams.length >= 1, 'Dual-team solver must find >=1 valid disjoint 8-char pair');
+    let improved = 0;
     for (const pair of dualRes.dualTeams) {
+      assert.ok(pair.teamB.rosterIds.includes('1001'));
+      assert.ok(validateTeamsAgainstBoxInventory([pair.teamA, pair.teamB], exactBox, PACK).ok);
+      for (const team of [pair.teamA, pair.teamB]) {
+        const cats = team.scenario.reactor?.equippedByCharacter ?? {};
+        assert.ok(isCatalystAllocationValid(cats, team.rosterIds, cCat, exactBox.reactorMaxTeamPower));
+        assert.deepEqual(Object.values(cats).flat(), team.assignedInstances.catalystIds);
+        const replay = runRotationWithMode(team.scenario, PACK);
+        assert.equal(replay.result.metrics.totalPopupDamage, team.totalPopupDamage);
+        assert.equal(replay.modeReport.cycle?.sustainable, true);
+        assert.equal(replay.modeReport.cycle?.repeatableDps, team.repeatableDps);
+        if (team.assignedInstances.catalystIds.length) {
+          const empty = runRotationWithMode({ ...team.scenario, reactor: undefined }, PACK);
+          assert.ok(team.repeatableDps >= empty.modeReport.cycle!.repeatableDps);
+          if (team.repeatableDps > empty.modeReport.cycle!.repeatableDps) improved++;
+        }
+      }
       const expectedHm = computeHarmonicMeanDps(pair.teamA.dps, pair.teamB.dps);
       assert.equal(pair.harmonicMeanDps, expectedHm);
       const audit = verifyDualTeamExclusivity(pair.teamA, pair.teamB);
@@ -524,6 +595,7 @@ test('Phase C3: Player Box JSON roundtrip & 4-core Single-Team (<8s) + Exact Dua
       assert.equal(pair.teamA.rosterIds.length, 4);
       assert.equal(pair.teamB.rosterIds.length, 4);
     }
+    assert.ok(improved > 0, 'Expected a measured catalyst gain on at least one half');
   } finally {
     await pool.close();
   }
@@ -627,4 +699,91 @@ test('Phase C Worker RPCs (GET_CHAR_MACROS, COMPARE_OFFENSIVE_ASSIST, RUN_MACRO_
       }
     }
   }
+});
+test('C3: empty quick inventory never invents equipment or exact instances', async () => {
+  const l = buildLoadoutCatalogFromPack(PACK);
+  const c = buildCatalystCatalogFromPack(PACK);
+  const original = createAllC0S1QuickBox(PACK, l, c);
+  const box = { ...original, quickEquip: { ...original.quickEquip, ownedSuitIds: [], ownedMainEquipIds: [] } };
+  const exact = seedExactInstancesFromQuickBox(box, l);
+  assert.equal(exact.exactMainGears.length + exact.exactSubGears.length, 0);
+  const opts = { mode: 'single_team' as const, box, stageA: make4CharScenario([]), coarseTeamLimit: 3, refineTeamLimit: 1, targetDurationMs: 32000 };
+  const strict = await solveRosterFromBox({ ...opts, constraints: { requireFullEquipment: true } }, PACK);
+  assert.equal(strict.singleTeams.length, 0);
+  const normal = await solveRosterFromBox(opts, PACK);
+  assert.ok(normal.singleTeams.length);
+  for (const member of normal.singleTeams[0].scenario.roster) {
+    assert.equal(member.equipment?.main, undefined);
+    assert.equal(member.equipment?.subs?.length ?? 0, 0);
+  }
+});
+
+test('A2/C3: rebuild all stage targets and clear stale lock and overrides', () => {
+  const { stages } = JSON.parse(readFileSync(path.resolve(WIKI_DIR, '../WikiOutput/combat/stages.json'), 'utf8'));
+  let base = make4CharScenario([]);
+  for (const stage of stages) {
+    const workbench = withStage(base, stage);
+    const solver = withStage(base, stage, true);
+    assert.equal((solver.extraTargets?.length ?? 0) + 1, stage.targetCount);
+    assert.equal(workbench.enemy.lockOneHp, false);
+    assert.equal(solver.enemy.lockOneHp, true);
+    assert.equal(withStage({ ...base, rotationMode: ROTATION_MODE.Kill }, stage, true).enemy.lockOneHp, false);
+    assert.deepEqual(workbench.environment, solver.environment);
+    base = solver;
+  }
+});
+
+
+test('C2 tactics: refresh and overlapping instances postpone the actual coverage gap', () => {
+  const event = (worldMs: number, instanceId: number, kind: SimEvent['kind'], stacks = 1): SimEvent => ({
+    seq: worldMs, worldMs, combatMs: worldMs / 2, frame: 0, subStep: 0, actorLocalFrame: null,
+    actorId: '1006', kind, buffChange: { instanceId, buffId: 7, sourceId: '1005', durationSec: 1, stacks },
+  });
+  const { BuffAcquired: start, BuffExpired: end, BuffRemoved: removed } = SIM_EVENT_KIND;
+  const gaps = findBuffGaps([
+    event(0,1,start), event(500,1,start), event(1000,2,start,2), event(2500,1,end,0),
+    event(3000,2,end,1), event(3500,2,removed,0), event(5200,3,start),
+  ], 7000);
+  assert.deepEqual(gaps, [{ sourceId: '1005', targetId: '1006', buffId: 7, appliedMs: 1000,
+    startMs: 3500, endMs: 5200 }]);
+});
+
+test('C2 tactics: real traces generate both break timings, swap backs, support and ultimate edits', async () => {
+  const base = make4CharScenario(['1006','1007','1005','1502']);
+  const sc = { ...base, enemy: { ...base.enemy, maxStunOverride: 400 } };
+  const prepared = await runMacroRotationSearch(sc, PACK, { prepareOnly: true, quality: 'deep' });
+  const ults = new Map(sc.roster.map(m => [m.characterId, classifyCharacterRoles(m.characterId, PACK).ultSkillId!]));
+  const kinds = new Set<string>();
+  for (const { scenario60 } of prepared.preparedSkeletons!) {
+    const sim = runSimulation(scenario60, PACK);
+    const edits = planRotationTrials(scenario60, sim, ults, prepared.preparedExecHints!, true, true);
+    for (const edit of edits) {
+      kinds.add(edit.kind);
+      assert.equal(edit.scenario.roster, scenario60.roster);
+      const ids = new Set(edit.scenario.commands.map(c => c.id));
+      for (const c of edit.scenario.commands) if (c.anchor.type === 'relative') assert.ok(ids.has(c.anchor.afterCmdId));
+    }
+    assert.ok(!planRotationTrials(scenario60, sim, ults, [], false, false).some(t => t.kind === 'return'));
+    assert.equal(omitCommands(scenario60, scenario60.commands.filter(c => c.anchor.type === 'world')
+      .map(c => c.id)).commands.length, 0);
+  }
+  assert.deepEqual([...kinds].sort(), ['executeEarly','executeLate','moveUlt','refresh','return','trimUlt']);
+});
+
+test('C2 tactics: energy trials use the liquid stat, preserve reactor groups and do not mutate the baseline', () => {
+  const sc = make4CharScenario(['1001','1006']);
+  const cat = buildLoadoutCatalogFromPack(PACK);
+  const main = cat.mains[0]!;
+  const source: CombatScenario = { ...sc, roster: sc.roster.map(m => ({ ...m, equipment: {
+    main: { equipId: main.equipId, refineLevels: Array(main.subCount).fill(1) },
+  } })), reactor: { enabled: true, equippedByCharacter: { '1001': [], '1006': [21501025, 21501026] } } };
+  const before = JSON.stringify(source);
+  const trials = energyEquipmentTrials(source, PACK, '1001', { ...cat, enchants: cat.enchants.map(e => ({
+    ...e, label: 'Ultimate Damage',
+  })) });
+  assert.equal(trials.length, 2);
+  const slot = trials[0]!.roster[0]!.equipment!.main!.enchants![0]!;
+  assert.equal(PACK.core.equipment!.enchants[String(slot.enchantId)]!.attrs[0]![0], 'Liquid_AbsorbRate');
+  assert.deepEqual(trials[1]!.reactor!.equippedByCharacter, { '1001': [21501025,21501026], '1006': [] });
+  assert.equal(JSON.stringify(source), before);
 });

@@ -85,6 +85,8 @@ export interface CombatSimStrings {
   staleValidResultBannerFmt: string;
   optPartialBadgeFmt: string;
   presetCustomLabel: string;
+  presetGroupPractical: string;
+  presetGroupMechanics: string;
   presetModifiedBadge: string;
   presetModifiedLabelFmt: string;
   exportRawBackupBtn: string;
@@ -291,6 +293,7 @@ export interface CombatSimStrings {
   stageEnvRoomAffixLabel: string;
   stageEnvRoomAffixNone: string;
   stageDummyMoveShellHint: string;
+  stageSourceArchetypeFmt: string;
 
   // Panel Provenance Modal (Phase A3)
   panelInspectBtnHint: string;
@@ -331,6 +334,11 @@ export interface CombatSimStrings {
   contribActionModeShare: string;
   contribActionModeRate: string;
   contribExportCsvBtn: string;
+  contribExportAbCsvBtn: string;
+  contribDirectShort: string;
+  contribResShort: string;
+  contribTotalStunShort: string;
+  contribTotalGaugeShort: string;
   contribColCharacter: string;
   contribColFieldSec: string;
   contribColDamage: string;
@@ -490,6 +498,41 @@ export interface CombatSimStrings {
   abFirstCombatDivFmt: string;
   abJumpToEventFmt: string;
   abFingerprintNote: string;
+  abBaselineLabel: string;
+  abActiveLabel: string;
+  abComparePinnedLabel: string;
+  abExportCsvBtn: string;
+  abWindowSameFmt: string;
+  abWindowCommonFmt: string;
+  abPresenceOnlyA: string;
+  abPresenceOnlyB: string;
+  abAbsentShort: string;
+  abSectionActors: string;
+  abSectionActions: string;
+  abSectionTargets: string;
+  abSectionResources: string;
+  abSectionBuffs: string;
+  abSectionResonance: string;
+  abSectionResonanceProcs: string;
+  abColEntity: string;
+  abColA: string;
+  abColB: string;
+  abColDelta: string;
+  abColShare: string;
+  abColHits: string;
+  abColTimeCov: string;
+  abColHitCov: string;
+  abColDmgCov: string;
+  abColGainSpend: string;
+  abColEndBalance: string;
+  abColProcsStrikes: string;
+  abColRound: string;
+  abColOwner: string;
+  abColBlendedAtk: string;
+  abDeltaStun: string;
+  abDeltaResonance: string;
+  abDeltaResProcs: string;
+  abNoRows: string;
   abDeltaDmg: string;
   abDeltaDps: string;
   abDeltaHitStops: string;
@@ -592,6 +635,35 @@ export interface CombatSimStrings {
   actionModalHitsHeading: string;
   actionModalBuffsHeading: string;
   actionModalResourcesHeading: string;
+  actionModalRawDmgFmt: string;
+  actionModalCastIdFmt: string;
+  actionModalColHit: string;
+  actionModalColTime: string;
+  actionModalColTarget: string;
+  actionModalColSource: string;
+  actionModalColBase: string;
+  actionModalColDefRes: string;
+  actionModalColTiers: string;
+  actionModalColCrit: string;
+  actionModalColPopup: string;
+  actionModalColDetail: string;
+  actionModalExpandHitBtn: string;
+  actionModalCollapseHitBtn: string;
+  actionModalHitPanelHeading: string;
+  actionModalHitBuffsHeading: string;
+  actionModalHitTargetBuffsHeading: string;
+  actionModalHitNoBuffs: string;
+  actionModalHitVitalsHeading: string;
+  actionModalHitResourcesHeading: string;
+  actionModalHitParentFmt: string;
+  actionModalHitHpDeltaFmt: string;
+  actionModalHitShieldDeltaFmt: string;
+  actionModalHitPoiseDeltaFmt: string;
+  actionModalJumpEventBtn: string;
+  actionModalPageInfoFmt: string;
+  actionModalPrevPageBtn: string;
+  actionModalNextPageBtn: string;
+  actionModalPageSizeAll: string;
   actionModalQuickEditHeading: string;
   actionModalJumpLedgerBtn: string;
   actionModalDeleteBtn: string;
@@ -636,6 +708,8 @@ export interface CombatSimStrings {
   rankHeading: string;
   rankTargetCharLabel: string;
   rankMotiveRefineLabel: string;
+  rankExpanded: string;
+  rankCoverageFmt: string;
   rankKeepCurrentRefine: string;
   rankMainRarityLabel: string;
   rankRunBtn: string;
@@ -722,6 +796,7 @@ export interface CombatSimStrings {
   macroColCompact: string;
   macroErNoteFmt: string;
   macroEmptyHint: string;
+  macroNoEligibleFmt: string;
 
   // Phase C3: Local Player Warehouse (IndexedDB) & Single / Abyss Dual-Team Solver
   whTabBox: string;
@@ -776,6 +851,16 @@ export interface CombatSimStrings {
   solverModeDual: string;
   solverStageALabel: string;
   solverStageBLabel: string;
+  solverFull: string;
+  solverPartial: string;
+  solverGaps: string;
+  solverEmpty: string;
+  solverLockOneHp: string;
+  solverKillRejectsLockHint: string;
+  solverShortfallFmt: string;
+  solverPreApplyBlocked: string;
+  solverFailurePrefix: string;
+  boxLegacyImportNoticeFmt: string;
   solverRequireSustain: string;
   solverOptimizeCats: string;
   solverRequiredChars: string;
@@ -1014,6 +1099,145 @@ export interface CombatSimStrings {
   critPolicyExpected: string;
   critPolicyRng: string;
 
+  // Batch 5: Centralized 12-Locale UI Chrome (Eliminating Inline Bilingual & Hardcoded Strings)
+  ariaQuickSummary: string;
+  ariaWorkbenchViews: string;
+  ariaGlobalControls: string;
+  ariaFrameNudge: string;
+  ariaZoomControls: string;
+  ariaTimelineLegend: string;
+  ariaEventFilters: string;
+  ariaMacroStrategy: string;
+  ariaTimelineControls: string;
+  buildTagFmt: string;
+  targetCountUnitFmt: string;
+  resLedgerTopCapFmt: string;
+  optBeamTopFmt: string;
+  optIncompleteFallback: string;
+  rankMcRunningShort: string;
+  rankOkBadge: string;
+  boxUnknownError: string;
+  listSeparator: string;
+  tierShortFmt: string;
+  toolbarFpsSummaryFmt: string;
+  exportGoldUnitFmt: string;
+  exportFpsUnitFmt: string;
+  detailAtkShort: string;
+  detailTargetVulnShort: string;
+  detailTargetRedShort: string;
+  detailTargetLessShort: string;
+  detailTargetFinalRedShort: string;
+  detailPenShort: string;
+  detailResShort: string;
+  detailResPenShort: string;
+  detailResResShort: string;
+  detailRouteHeal: string;
+  detailRouteNormal: string;
+  detailRoutePursuit: string;
+  detailRouteResInstant: string;
+  detailRouteResDot: string;
+  detailRouteTrue: string;
+  detailIgnoreDefShort: string;
+  detailPursuitLvCoeff: string;
+  detailResLvCoeff: string;
+  detailStacksUnitFmt: string;
+  detailCritTag: string;
+  detailNonCritTag: string;
+  detailCritShort: string;
+  detailNonBreakShort: string;
+  detailShieldAbsorbShort: string;
+  detailOverkillShort: string;
+  detailLockedOneHpNote: string;
+  detailSkillLvFmt: string;
+  resGaugeContribLabel: string;
+  resBlendedLvLabel: string;
+  resBlendedAtkLabel: string;
+  resBlendedT2Label: string;
+  resBlendedT3Label: string;
+  resBlendedElemPenLabel: string;
+  resBlendedResPenLabel: string;
+  resBlendedT4Label: string;
+  resBlendedResCritLabel: string;
+  statAllDmg: string;
+  statElemDmgFmt: string;
+  statDeepen: string;
+  statFinalDmg: string;
+  statIgnoreDef: string;
+  statNonBreak: string;
+  statBreakCoeff: string;
+  statBreakExploit: string;
+  statResPen: string;
+  statUltDmg: string;
+  statResCritRate: string;
+  statResCritPair: string;
+  statResEff: string;
+  statLiquidAbsorb: string;
+  statHealOut: string;
+  panelOverridesAdvSummary: string;
+  statUnitPts: string;
+  presetPctModLabel: string;
+  presetFlatModLabel: string;
+  presetRateModLabel: string;
+  overrideCountFmt: string;
+  extraModCountFmt: string;
+  initialTagCountFmt: string;
+  equipMixCountFmt: string;
+  manualOverrideBadge: string;
+  equipCustomMixOpt: string;
+  motiveSameEffectSuffix: string;
+  motiveRefineLabelFmt: string;
+  motiveMetaLineFmt: string;
+  cmdParamInvalidBadge: string;
+  cmdDistanceCmLabel: string;
+  cmdHorizDistanceCmLabel: string;
+  cmdPreDefuseLabel: string;
+  enemyTypeDummy: string;
+  enemyTypeBoss: string;
+  enemyTypeElite: string;
+  enemyTypeNormal: string;
+  enemyShortResRes: string;
+  enemyShortResThr: string;
+  enemyShortMaxStun: string;
+  enemyDataShort: string;
+  enemyAutoPlaceholder: string;
+  enemyTargetSlotDefaultFmt: string;
+  enemyMoveClashTag: string;
+  enemyMovePoiseTag: string;
+  enemyPickerSubFmt: string;
+  macroEditBuffRefresh: string;
+  macroEditSwapBack: string;
+  macroEditPreBreakSwap: string;
+  macroEditPostBreakExec: string;
+  macroEditRetimedUlt: string;
+  macroEditTrimmedUlt: string;
+  macroTryEnergyGearLabel: string;
+  macroGearChangedBadge: string;
+  macroRejectedDraftsHeading: string;
+  notesR01Title: string;
+  notesR01Desc: string;
+  notesR02Title: string;
+  notesR02Desc: string;
+  notesR03Title: string;
+  notesR03Desc: string;
+  notesR04Title: string;
+  notesR04Desc: string;
+  notesR05Title: string;
+  notesR05Desc: string;
+  reactorEquippedBadge: string;
+  reactorOnSummaryFmt: string;
+  reactorPowerShortFmt: string;
+  rotModeTeamActor: string;
+  rotModeTeamStamina: string;
+  rotModeDmgFmt: string;
+  rotModeDpsFmt: string;
+  rotModeTtkShortFmt: string;
+  hudCompactHpFmt: string;
+  boxStatLvShort: string;
+  boxStatConstShort: string;
+  boxStatSkillShort: string;
+  boxStatRefineShort: string;
+  quickInsertCdFmt: string;
+
   // Rejection Reason Human Labels (sanitized)
   reasons: Readonly<Record<string, string>>;
 }
@@ -1093,6 +1317,8 @@ const ZH_STRINGS: CombatSimStrings = {
   staleValidResultBannerFmt: '保留上一次有效结果（版本 v{validRev} · 当前草稿 v{curRev} 无效）',
   optPartialBadgeFmt: '部分合法解（已完成 {plies}/{totalPlies} 步：{reason}）',
   presetCustomLabel: '自定义 / 分享链接排轴',
+  presetGroupPractical: '实战模板（配队与循环）',
+  presetGroupMechanics: '机制预设（门控与核验）',
   presetModifiedBadge: '已修改',
   presetModifiedLabelFmt: '{name}（已修改）',
   exportRawBackupBtn: '导出原始备份',
@@ -1294,6 +1520,7 @@ const ZH_STRINGS: CombatSimStrings = {
   stageEnvRoomAffixLabel: '房间专属词缀',
   stageEnvRoomAffixNone: '无房间词缀',
   stageDummyMoveShellHint: '该关卡敌人使用标准木桩出招壳，生命 / 防御 / 抗性 / 失衡与谐振阈值已按对应关卡精确载入。',
+  stageSourceArchetypeFmt: '来源原型 #{id}（缺招式分片，已保留同属性木桩出招壳）',
 
   panelInspectBtnHint: '点击查看该面板属性的逐项来源拆解',
   panelModalTitleFmt: '{actor} · {attr} 面板来源拆解',
@@ -1331,6 +1558,11 @@ const ZH_STRINGS: CombatSimStrings = {
   contribActionModeShare: '按占比 (%)',
   contribActionModeRate: '按效率 (/s)',
   contribExportCsvBtn: '导出 CSV',
+  contribExportAbCsvBtn: '导出 A/B 对比 CSV',
+  contribDirectShort: '直伤',
+  contribResShort: '谐振',
+  contribTotalStunShort: '总削韧',
+  contribTotalGaugeShort: '总积蓄',
   contribColCharacter: '角色',
   contribColFieldSec: '站场时长',
   contribColDamage: '伤害（直伤 / 谐振）',
@@ -1486,6 +1718,41 @@ const ZH_STRINGS: CombatSimStrings = {
   abFirstCombatDivFmt: '首个实际战斗分歧位于事件 #{idx}：{reason}',
   abJumpToEventFmt: '定位事件 #{idx}',
   abFingerprintNote: '注：短指纹仅反映事件时序，具体数值与暴击差异以账单对比为准。',
+  abBaselineLabel: '基准 A',
+  abActiveLabel: '当前 B',
+  abComparePinnedLabel: '基准 A 对比当前 B',
+  abExportCsvBtn: '导出 A/B CSV',
+  abWindowSameFmt: '统计区间已对齐：{sec}s（虚弱期 A {stunA}s / B {stunB}s）',
+  abWindowCommonFmt: '总时长不同（A {durA}s / B {durB}s），共同区间 0–{common}s：总伤 A {dmgA} → B {dmgB}（{deltaDmg}），DPS {dpsA} → {dpsB}（{deltaDps}）',
+  abPresenceOnlyA: '仅基准 A',
+  abPresenceOnlyB: '仅当前 B',
+  abAbsentShort: '缺席',
+  abSectionActors: '角色与伤害占比对比',
+  abSectionActions: '逐动作对齐对比',
+  abSectionTargets: '逐目标对比',
+  abSectionResources: '资源池对比（永液 / 反应釜）',
+  abSectionBuffs: 'Buff 覆盖对比',
+  abSectionResonance: '谐振按元素对比',
+  abSectionResonanceProcs: '谐振逐轮次对比',
+  abColEntity: '项目',
+  abColA: '基准 A',
+  abColB: '当前 B',
+  abColDelta: '差值 (B−A)',
+  abColShare: '占比 (A / B / 差)',
+  abColHits: '命中 (A / B / 差)',
+  abColTimeCov: '时长覆盖 (A / B / 差)',
+  abColHitCov: '命中覆盖 (A / B / 差)',
+  abColDmgCov: '伤害覆盖 (A / B / 差)',
+  abColGainSpend: '获得 / 消耗 (A → B)',
+  abColEndBalance: '结束余额 (A / B / 差)',
+  abColProcsStrikes: '触发 / 跳数 (A / B / 差)',
+  abColRound: '目标 · 元素 · 轮次',
+  abColOwner: '归属 (A → B)',
+  abColBlendedAtk: '加权攻击 (A / B / 差)',
+  abDeltaStun: '总削韧差',
+  abDeltaResonance: '谐振总伤差',
+  abDeltaResProcs: '谐振轮次差',
+  abNoRows: '双方均无此类记录。',
   abDeltaDmg: '总跳字差',
   abDeltaDps: 'DPS 差',
   abDeltaHitStops: '顿帧次数差',
@@ -1587,6 +1854,35 @@ const ZH_STRINGS: CombatSimStrings = {
   actionModalHitsHeading: '逐段命中与四层乘区拆解',
   actionModalBuffsHeading: '起手生效状态',
   actionModalResourcesHeading: '期间资源与能量变动',
+  actionModalRawDmgFmt: '原值 {val}',
+  actionModalCastIdFmt: '施放 #{castId}',
+  actionModalColHit: '击次',
+  actionModalColTime: '时刻',
+  actionModalColTarget: '目标',
+  actionModalColSource: '来源',
+  actionModalColBase: '倍率×面板',
+  actionModalColDefRes: '防/抗',
+  actionModalColTiers: '增/深/终',
+  actionModalColCrit: '暴击',
+  actionModalColPopup: '跳字',
+  actionModalColDetail: '当刻',
+  actionModalExpandHitBtn: '展开',
+  actionModalCollapseHitBtn: '收起',
+  actionModalHitPanelHeading: '当刻攻防面板',
+  actionModalHitBuffsHeading: '攻方生效状态',
+  actionModalHitTargetBuffsHeading: '目标生效状态',
+  actionModalHitNoBuffs: '无生效状态',
+  actionModalHitVitalsHeading: '目标血盾与韧性变化',
+  actionModalHitResourcesHeading: '当击资源变化',
+  actionModalHitParentFmt: '父来源：{source}',
+  actionModalHitHpDeltaFmt: '生命 {before} → {after}',
+  actionModalHitShieldDeltaFmt: '护盾 {before} → {after}',
+  actionModalHitPoiseDeltaFmt: '韧性 {before} → {after} / {max}',
+  actionModalJumpEventBtn: '定位事件 #{seq}',
+  actionModalPageInfoFmt: '第 {page} / {totalPages} 页 · 共 {total} 条',
+  actionModalPrevPageBtn: '上一页',
+  actionModalNextPageBtn: '下一页',
+  actionModalPageSizeAll: '全部',
   actionModalQuickEditHeading: '快速精修参数',
   actionModalJumpLedgerBtn: '跳至事件账本',
   actionModalDeleteBtn: '删除此指令',
@@ -1631,6 +1927,8 @@ const ZH_STRINGS: CombatSimStrings = {
   rankHeading: '单角色配装排行实验室（多核并行）',
   rankTargetCharLabel: '评测角色',
   rankMotiveRefineLabel: '动机共感档位',
+  rankExpanded: '扩展混搭搜索',
+  rankCoverageFmt: '套装布局 {layouts}/{possible}（去重后 {unique}）· 单项 {total} · 候选组合复评 {tested}/{count}',
   rankKeepCurrentRefine: '沿用当前共感',
   rankMainRarityLabel: '启示星级',
   rankRunBtn: '开始全量配装排行',
@@ -1651,8 +1949,8 @@ const ZH_STRINGS: CombatSimStrings = {
   rankRejectBadgeFmt: '{n} 拒绝',
   rankApplyBtn: '应用',
   rankPreviewBtn: 'A/B',
-  rankApplyCombinedBtn: '一键应用综合最优组合',
-  rankCombinedSummaryFmt: '综合最优全队 DPS {dps}（{delta}）· 已选：{items}',
+  rankApplyCombinedBtn: '应用推荐组合',
+  rankCombinedSummaryFmt: '推荐组合全队 DPS {dps}（{delta}）· 已选：{items}',
   rankMcVerifyBtn: 'Top-3 MC 复核',
   rankMcBadgeFmt: 'MC 均值 {mean} (P5–P95: {p5}–{p95})',
   rankEmptyHint: '固定当前队伍与排轴，一键并行评测该角色全部动机、套装、启示与 22 条附记的实战期望收益。',
@@ -1717,6 +2015,7 @@ const ZH_STRINGS: CombatSimStrings = {
   macroColCompact: '压榨帧数',
   macroErNoteFmt: '{char}: 当前 {cur}% -> 需 ≥{req}%',
   macroEmptyHint: '点击「生成整轮智能排轴」，引擎将组合全队连招宏、合轴切人与破韧处决分支，并自动压榨至 60 FPS 合法帧。',
+  macroNoEligibleFmt: '未找到达标排轴（已过滤 {n} 份未达标草案）：{reasons}',
 
   // Phase C3
   whTabBox: '玩家仓库',
@@ -1771,6 +2070,16 @@ const ZH_STRINGS: CombatSimStrings = {
   solverModeDual: '深渊双队互斥（调和平均 DPS）',
   solverStageALabel: '上半 / 单队关卡',
   solverStageBLabel: '下半关卡（双队）',
+  solverFull: '严格满配',
+  solverPartial: '允许空槽',
+  solverGaps: '缺件（M 动机、E 启示、S 行装）',
+  solverEmpty: '未找到符合条件的队伍，请检查持有量和筛选条件。',
+  solverLockOneHp: '非击杀模式锁血（1 HP）',
+  solverKillRejectsLockHint: '击杀模式下已自动关闭锁血',
+  solverShortfallFmt: '槽位缺口：{items}',
+  solverPreApplyBlocked: '当前仓库库存或配装模式已不再满足该配队，已阻止应用，请重新求解。',
+  solverFailurePrefix: '无解原因',
+  boxLegacyImportNoticeFmt: '已迁移旧档（原档缺少字段：{fields}，均已保持为空，未自动虚构物品）。',
   solverRequireSustain: '强制每队至少 1 名生存位',
   solverOptimizeCats: '联动反应釜催化剂择优',
   solverRequiredChars: '必带角色',
@@ -2006,6 +2315,144 @@ const ZH_STRINGS: CombatSimStrings = {
   critPolicyExpected: '期望暴击',
   critPolicyRng: '随机抽样',
 
+  ariaQuickSummary: '快速摘要',
+  ariaWorkbenchViews: '工作台视图',
+  ariaGlobalControls: '全局工作台控制',
+  ariaFrameNudge: '帧微调',
+  ariaZoomControls: '缩放控制',
+  ariaTimelineLegend: '时间轴图例',
+  ariaEventFilters: '事件筛选',
+  ariaMacroStrategy: '排轴策略',
+  ariaTimelineControls: '时间轴模拟控制',
+  buildTagFmt: '版本 {build}',
+  targetCountUnitFmt: '{n} 个目标',
+  resLedgerTopCapFmt: '（仅显示前 {n} 条）',
+  optBeamTopFmt: '前 {n}',
+  optIncompleteFallback: '未完成',
+  rankMcRunningShort: '蒙特卡洛计算中…',
+  rankOkBadge: '通过',
+  boxUnknownError: '未知错误',
+  listSeparator: '、',
+  tierShortFmt: '{n}阶',
+  toolbarFpsSummaryFmt: '{clock} · {fps} 帧/秒',
+  exportGoldUnitFmt: '{n}金',
+  exportFpsUnitFmt: '{fps} 帧/秒',
+  detailAtkShort: '攻方',
+  detailTargetVulnShort: '目标易伤',
+  detailTargetRedShort: '目标减伤',
+  detailTargetLessShort: '目标减免',
+  detailTargetFinalRedShort: '目标终伤减免',
+  detailPenShort: '穿透',
+  detailResShort: '抗性',
+  detailResPenShort: '谐振穿',
+  detailResResShort: '谐振抗',
+  detailRouteHeal: '治疗',
+  detailRouteNormal: '常规直伤',
+  detailRoutePursuit: '追击直伤',
+  detailRouteResInstant: '谐振即时伤',
+  detailRouteResDot: '谐振持续伤',
+  detailRouteTrue: '真实伤害',
+  detailIgnoreDefShort: '无视防御',
+  detailPursuitLvCoeff: '追击等级系数',
+  detailResLvCoeff: '谐振等级系数',
+  detailStacksUnitFmt: '×{n} 层',
+  detailCritTag: '暴击',
+  detailNonCritTag: '未暴击',
+  detailCritShort: '暴击',
+  detailNonBreakShort: '破势',
+  detailShieldAbsorbShort: '护盾抵扣',
+  detailOverkillShort: '过量伤害',
+  detailLockedOneHpNote: '触发锁 1 血保护',
+  detailSkillLvFmt: '技能 Lv.{lv}',
+  resGaugeContribLabel: '各角色灌槽量 / 占比',
+  resBlendedLvLabel: '加权等级',
+  resBlendedAtkLabel: '加权攻击力',
+  resBlendedT2Label: '加权伤害加成（第二层）',
+  resBlendedT3Label: '加权伤害加深（第三层）',
+  resBlendedElemPenLabel: '加权元素穿透',
+  resBlendedResPenLabel: '加权谐振抗性穿透',
+  resBlendedT4Label: '加权最终伤害（第四层）',
+  resBlendedResCritLabel: '加权谐振暴击率 / 倍率',
+  statAllDmg: '全伤',
+  statElemDmgFmt: '{elem}伤',
+  statDeepen: '加深',
+  statFinalDmg: '终伤',
+  statIgnoreDef: '无视防御',
+  statNonBreak: '破势',
+  statBreakCoeff: '破韧系数',
+  statBreakExploit: '击破增势',
+  statResPen: '谐振穿透',
+  statUltDmg: '绝技增伤',
+  statResCritRate: '谐振暴击',
+  statResCritPair: '谐振暴击/暴伤',
+  statResEff: '谐振效率',
+  statLiquidAbsorb: '永液吸收',
+  statHealOut: '治疗加成',
+  panelOverridesAdvSummary: '进阶乘区覆盖',
+  statUnitPts: '(点)',
+  presetPctModLabel: '样例百分比修正',
+  presetFlatModLabel: '样例固定值修正',
+  presetRateModLabel: '样例乘区修正',
+  overrideCountFmt: '覆盖 {n} 项',
+  extraModCountFmt: '额外增益 {n} 项',
+  initialTagCountFmt: '初始标签 {n} 项',
+  equipMixCountFmt: '混搭 ({n}/4)',
+  manualOverrideBadge: '手填覆盖',
+  equipCustomMixOpt: '自定义混搭（展开槽位编辑）',
+  motiveSameEffectSuffix: '（同效款）',
+  motiveRefineLabelFmt: '{name}（R{r}）：',
+  motiveMetaLineFmt: '编号 #{id} · 突破 0–{maxBreak} · 精炼 1–{maxRefine}',
+  cmdParamInvalidBadge: '参数有误',
+  cmdDistanceCmLabel: '直线距离 (cm)',
+  cmdHorizDistanceCmLabel: '水平距离 (cm)',
+  cmdPreDefuseLabel: '输入时处于预化解',
+  enemyTypeDummy: '木桩',
+  enemyTypeBoss: '首领',
+  enemyTypeElite: '精英',
+  enemyTypeNormal: '常规',
+  enemyShortResRes: '谐振抗',
+  enemyShortResThr: '谐振阈值',
+  enemyShortMaxStun: '破韧上限',
+  enemyDataShort: '资料',
+  enemyAutoPlaceholder: '自动',
+  enemyTargetSlotDefaultFmt: '副目标 {n}',
+  enemyMoveClashTag: ' [拼刀]',
+  enemyMovePoiseTag: ' [破绽]',
+  enemyPickerSubFmt: 'Lv.{lv} · 韧性 {stun} · 阈值 {thr}',
+  macroEditBuffRefresh: '补增益',
+  macroEditSwapBack: '脱手回切',
+  macroEditPreBreakSwap: '破韧前切入',
+  macroEditPostBreakExec: '破韧后处决',
+  macroEditRetimedUlt: '绝技挪位',
+  macroEditTrimmedUlt: '删减绝技',
+  macroTryEnergyGearLabel: '缺能时尝试更换附记或互换催化剂',
+  macroGearChangedBadge: '已调整配装',
+  macroRejectedDraftsHeading: '未达标草稿与原因',
+  notesR01Title: '30 / 60 / 120 FPS 逐帧偏差',
+  notesR01Desc: '引擎步进模式已严格复现子步与截断，但各高帧率下的实机取消窗口边缘仍需录屏校验。',
+  notesR02Title: '攻速属性对技能动作缩放',
+  notesR02Desc: '默认关闭（0% 攻速缩放）；可在顶部工具栏主动开启并设置额外攻速百分比以预览缩放效果。',
+  notesR03Title: '跳字取整与实扣血边界',
+  notesR03Desc: '当前跳字按静态公式向上取整、实扣血保留高精度小数，跨整数临界点待实机大样本核对。',
+  notesR04Title: '卡肉顿帧期间 Buff 与冷却分离',
+  notesR04Desc: '当前严格执行双时钟分离（Buff 走 Clock 1，动作走 Clock 2），极限连招顿帧待实机录像复核。',
+  notesR05Title: '多人混合谐振溢出归属',
+  notesR05Desc: '当前默认“触发者归属”，支持在高级开关切换为“最大贡献者归属”以对比结转面板差异。',
+  reactorEquippedBadge: '已装备',
+  reactorOnSummaryFmt: '已启用 · {count} 枚 · {power}/{cap} 功耗',
+  reactorPowerShortFmt: '功耗 {power}',
+  rotModeTeamActor: '全队',
+  rotModeTeamStamina: '团队耐力',
+  rotModeDmgFmt: '总伤 {dmg}',
+  rotModeDpsFmt: '{dps} 秒伤',
+  rotModeTtkShortFmt: '击杀 {sec}s',
+  hudCompactHpFmt: '生命 {pct}% · {actor}',
+  boxStatLvShort: '等级',
+  boxStatConstShort: '本性',
+  boxStatSkillShort: '技能',
+  boxStatRefineShort: '共感',
+  quickInsertCdFmt: '冷却 {sec}s',
+
   reasons: {
     OK: '受理通过',
     GATE_CANCEL_DENIED: '当前帧处于取消禁令窗（未到达合法取消帧）',
@@ -2022,6 +2469,8 @@ const ZH_STRINGS: CombatSimStrings = {
     SWITCH_COOLDOWN_ACTIVE: '全队切人冷却中（普通切人共享 400 ms）',
     GATE_ULTIMATE_LIQUID_INSUFFICIENT: '绝技准备进度不足，无法施放绝技',
     GATE_REACTOR_ENERGY_INSUFFICIENT: '反应釜能量不足，无法施放奇袭技',
+    REJ_6_POSTURE_OR_DEFUSE_GATE: '需在预化解窗口内施放',
+    REJ_7_EXTRA_STATE_MISMATCH: '缺少派生状态或技能入口',
     GATE_DERIVED_STATE_REQUIRED: '需处于对应变身/派生状态后方可施放',
     GATE_OFF_FIELD_NOT_FRONT: '目标角色当前位于后台（非前台角色），未切人前无法新开招式',
     PARENT_COMMAND_FAILED: '前序相对锚点指令未通过，后续连段跳过',
@@ -2104,6 +2553,8 @@ const EN_STRINGS: CombatSimStrings = {
   staleValidResultBannerFmt: 'Retained last valid result (rev v{validRev} · current draft v{curRev} invalid)',
   optPartialBadgeFmt: 'Partial legal solution ({plies}/{totalPlies} plies: {reason})',
   presetCustomLabel: 'Custom / Shared Rotation',
+  presetGroupPractical: 'Practical Templates (Squads & Loops)',
+  presetGroupMechanics: 'Mechanics Presets (Gates & Audits)',
   presetModifiedBadge: 'Modified',
   presetModifiedLabelFmt: '{name} (Modified)',
   exportRawBackupBtn: 'Export Raw Backup',
@@ -2305,6 +2756,7 @@ const EN_STRINGS: CombatSimStrings = {
   stageEnvRoomAffixLabel: 'Stage Room Affix',
   stageEnvRoomAffixNone: 'No Room Affix',
   stageDummyMoveShellHint: 'This stage uses the standard target move shell while loading exact stage HP, DEF, RES, Stun, and Resonance thresholds.',
+  stageSourceArchetypeFmt: 'Source archetype #{id} (move shard unavailable; using stat-matched dummy move shell)',
 
   panelInspectBtnHint: 'Click to inspect exact per-source stat breakdown',
   panelModalTitleFmt: '{actor} · {attr} Stat Provenance',
@@ -2342,6 +2794,11 @@ const EN_STRINGS: CombatSimStrings = {
   contribActionModeShare: 'Share (%)',
   contribActionModeRate: 'Rate (/s)',
   contribExportCsvBtn: 'Export CSV',
+  contribExportAbCsvBtn: 'Export A/B CSV',
+  contribDirectShort: 'Direct',
+  contribResShort: 'Res.',
+  contribTotalStunShort: 'Stun',
+  contribTotalGaugeShort: 'Gauge',
   contribColCharacter: 'Character',
   contribColFieldSec: 'Field Time',
   contribColDamage: 'Damage (Direct / Res.)',
@@ -2497,6 +2954,41 @@ const EN_STRINGS: CombatSimStrings = {
   abFirstCombatDivFmt: 'First actual combat divergence at event #{idx}: {reason}',
   abJumpToEventFmt: 'Jump to Event #{idx}',
   abFingerprintNote: 'Note: short trace fingerprints reflect event timing only; numerical/crit differences are checked directly against the ledger.',
+  abBaselineLabel: 'Baseline A',
+  abActiveLabel: 'Active B',
+  abComparePinnedLabel: 'Baseline A vs B',
+  abExportCsvBtn: 'Export A/B CSV',
+  abWindowSameFmt: 'Aligned Window: {sec}s (Weak window A {stunA}s / B {stunB}s)',
+  abWindowCommonFmt: 'Different durations (A {durA}s / B {durB}s), Common 0–{common}s: DMG A {dmgA} → B {dmgB} ({deltaDmg}), DPS {dpsA} → {dpsB} ({deltaDps})',
+  abPresenceOnlyA: 'Only in A',
+  abPresenceOnlyB: 'Only in B',
+  abAbsentShort: 'Absent',
+  abSectionActors: 'Character & Damage Share Comparison',
+  abSectionActions: 'Per-Action Aligned Comparison',
+  abSectionTargets: 'Per-Target Comparison',
+  abSectionResources: 'Resource Pool Comparison (Ult Liquid / Reactor)',
+  abSectionBuffs: 'Buff Coverage Comparison',
+  abSectionResonance: 'Resonance by Element',
+  abSectionResonanceProcs: 'Resonance Round-by-Round',
+  abColEntity: 'Item',
+  abColA: 'Baseline A',
+  abColB: 'Active B',
+  abColDelta: 'Delta (B−A)',
+  abColShare: 'Share (A / B / Δ)',
+  abColHits: 'Hits (A / B / Δ)',
+  abColTimeCov: 'Time Cov (A / B / Δ)',
+  abColHitCov: 'Hit Cov (A / B / Δ)',
+  abColDmgCov: 'DMG Cov (A / B / Δ)',
+  abColGainSpend: 'Gain / Spend (A → B)',
+  abColEndBalance: 'End Balance (A / B / Δ)',
+  abColProcsStrikes: 'Procs / Strikes (A / B / Δ)',
+  abColRound: 'Target · Element · Round',
+  abColOwner: 'Owner (A → B)',
+  abColBlendedAtk: 'Blended ATK (A / B / Δ)',
+  abDeltaStun: 'Delta Stun',
+  abDeltaResonance: 'Delta Resonance DMG',
+  abDeltaResProcs: 'Delta Resonance Procs',
+  abNoRows: 'No entries in either run.',
   abDeltaDmg: 'Delta Popup DMG',
   abDeltaDps: 'Delta DPS',
   abDeltaHitStops: 'Delta HitStops',
@@ -2598,6 +3090,35 @@ const EN_STRINGS: CombatSimStrings = {
   actionModalHitsHeading: 'Per-Hit 4-Tier Multiplier Breakdown',
   actionModalBuffsHeading: 'Active Buffs at Cast',
   actionModalResourcesHeading: 'Resource & Energy Ledger Entries',
+  actionModalRawDmgFmt: 'Unrounded {val}',
+  actionModalCastIdFmt: 'Cast #{castId}',
+  actionModalColHit: 'Hit',
+  actionModalColTime: 'Time',
+  actionModalColTarget: 'Target',
+  actionModalColSource: 'Source',
+  actionModalColBase: 'Base',
+  actionModalColDefRes: 'DEF/RES',
+  actionModalColTiers: 'T2/T3/T4',
+  actionModalColCrit: 'Crit',
+  actionModalColPopup: 'Popup',
+  actionModalColDetail: 'Moment',
+  actionModalExpandHitBtn: 'Details',
+  actionModalCollapseHitBtn: 'Hide',
+  actionModalHitPanelHeading: 'Moment Stats Snapshot',
+  actionModalHitBuffsHeading: 'Attacker Active Buffs',
+  actionModalHitTargetBuffsHeading: 'Target Active Buffs',
+  actionModalHitNoBuffs: 'No active buffs',
+  actionModalHitVitalsHeading: 'Target HP / Shield / Poise Delta',
+  actionModalHitResourcesHeading: 'Per-Hit Resource Changes',
+  actionModalHitParentFmt: 'Parent: {source}',
+  actionModalHitHpDeltaFmt: 'HP {before} → {after}',
+  actionModalHitShieldDeltaFmt: 'Shield {before} → {after}',
+  actionModalHitPoiseDeltaFmt: 'Poise {before} → {after} / {max}',
+  actionModalJumpEventBtn: 'Event #{seq}',
+  actionModalPageInfoFmt: 'Page {page} / {totalPages} · {total} total',
+  actionModalPrevPageBtn: 'Prev',
+  actionModalNextPageBtn: 'Next',
+  actionModalPageSizeAll: 'All',
   actionModalQuickEditHeading: 'Quick Parameter Edits',
   actionModalJumpLedgerBtn: 'Jump to Ledger',
   actionModalDeleteBtn: 'Delete Command',
@@ -2642,6 +3163,8 @@ const EN_STRINGS: CombatSimStrings = {
   rankHeading: 'Single-Character Loadout Ranking Lab (Multi-Core)',
   rankTargetCharLabel: 'Character',
   rankMotiveRefineLabel: 'Motive Refine',
+  rankExpanded: 'Extended mixed sets',
+  rankCoverageFmt: 'Layouts {layouts}/{possible} ({unique} unique) · Items {total} · Combinations tested {tested}/{count}',
   rankKeepCurrentRefine: 'Keep Current',
   rankMainRarityLabel: 'Epiphany Rarity',
   rankRunBtn: 'Run Full Loadout Ranking',
@@ -2662,8 +3185,8 @@ const EN_STRINGS: CombatSimStrings = {
   rankRejectBadgeFmt: '{n} Rej',
   rankApplyBtn: 'Apply',
   rankPreviewBtn: 'A/B',
-  rankApplyCombinedBtn: 'Apply Combined Optimal Loadout',
-  rankCombinedSummaryFmt: 'Combined Best DPS {dps} ({delta}) · {items}',
+  rankApplyCombinedBtn: 'Apply Recommended Loadout',
+  rankCombinedSummaryFmt: 'Recommended DPS {dps} ({delta}) · {items}',
   rankMcVerifyBtn: 'Verify Top-3 (MC)',
   rankMcBadgeFmt: 'MC Mean {mean} (P5–P95: {p5}–{p95})',
   rankEmptyHint: 'Evaluates all compatible motives, suits, epiphanies, and 22 enchants for one character in parallel under the active squad and rotation.',
@@ -2728,6 +3251,7 @@ const EN_STRINGS: CombatSimStrings = {
   macroColCompact: 'Compacted',
   macroErNoteFmt: '{char}: {cur}% -> need ≥{req}%',
   macroEmptyHint: 'Run whole-rotation search to compose legal multi-character macros, coaxial swaps, break execute branches, and 60 FPS frame compaction.',
+  macroNoEligibleFmt: 'No eligible rotation found ({n} draft(s) rejected): {reasons}',
 
   // Phase C3
   whTabBox: 'Player Box',
@@ -2782,6 +3306,16 @@ const EN_STRINGS: CombatSimStrings = {
   solverModeDual: 'Abyss Dual Team (Harmonic Mean DPS)',
   solverStageALabel: 'Stage A / Single Stage',
   solverStageBLabel: 'Stage B (Second Half)',
+  solverFull: 'Require full equipment',
+  solverPartial: 'Allow empty slots',
+  solverGaps: 'Missing (M motive, E epiphany, S gear)',
+  solverEmpty: 'No eligible team found. Check inventory and filters.',
+  solverLockOneHp: 'Lock enemy at 1 HP (non-Kill)',
+  solverKillRejectsLockHint: 'Lock 1 HP is disabled in Kill mode',
+  solverShortfallFmt: 'Equipment shortfall: {items}',
+  solverPreApplyBlocked: 'Current box inventory or equipment policy no longer covers this team. Re-run the solver.',
+  solverFailurePrefix: 'Infeasible reason',
+  boxLegacyImportNoticeFmt: 'Imported legacy save (missing fields kept empty without fabricating items: {fields}).',
   solverRequireSustain: 'Require ≥1 Sustain per Team',
   solverOptimizeCats: 'Optimize Reactor Catalysts',
   solverRequiredChars: 'Required',
@@ -3017,6 +3551,144 @@ const EN_STRINGS: CombatSimStrings = {
   critPolicyExpected: 'Expected Crit',
   critPolicyRng: 'Seeded RNG',
 
+  ariaQuickSummary: 'Quick summary',
+  ariaWorkbenchViews: 'Workbench views',
+  ariaGlobalControls: 'Global workbench controls',
+  ariaFrameNudge: 'Frame nudge',
+  ariaZoomControls: 'Zoom controls',
+  ariaTimelineLegend: 'Timeline legend',
+  ariaEventFilters: 'Event filters',
+  ariaMacroStrategy: 'Rotation strategy',
+  ariaTimelineControls: 'Timeline simulation controls',
+  buildTagFmt: 'Build {build}',
+  targetCountUnitFmt: '{n} targets',
+  resLedgerTopCapFmt: ' (top {n})',
+  optBeamTopFmt: 'Top {n}',
+  optIncompleteFallback: 'incomplete',
+  rankMcRunningShort: 'MC…',
+  rankOkBadge: 'OK',
+  boxUnknownError: 'Unknown error',
+  listSeparator: ', ',
+  tierShortFmt: 'T{n}',
+  toolbarFpsSummaryFmt: '{clock} · {fps} FPS',
+  exportGoldUnitFmt: '{n}G',
+  exportFpsUnitFmt: '{fps} FPS',
+  detailAtkShort: 'Atk',
+  detailTargetVulnShort: 'Target Vuln',
+  detailTargetRedShort: 'Target Red',
+  detailTargetLessShort: 'Target Less',
+  detailTargetFinalRedShort: 'Target Final Red',
+  detailPenShort: 'Pen',
+  detailResShort: 'Res',
+  detailResPenShort: 'RPen',
+  detailResResShort: 'RRes',
+  detailRouteHeal: 'Heal',
+  detailRouteNormal: 'Normal Direct',
+  detailRoutePursuit: 'Pursuit Direct',
+  detailRouteResInstant: 'Resonance Instant',
+  detailRouteResDot: 'Resonance DoT',
+  detailRouteTrue: 'True Damage',
+  detailIgnoreDefShort: 'Ignore DEF',
+  detailPursuitLvCoeff: 'Pursuit Lv Coeff',
+  detailResLvCoeff: 'Res Lv Coeff',
+  detailStacksUnitFmt: '×{n} stacks',
+  detailCritTag: 'CRIT',
+  detailNonCritTag: 'Non-Crit',
+  detailCritShort: 'Crit',
+  detailNonBreakShort: 'NonBreak',
+  detailShieldAbsorbShort: 'Shield',
+  detailOverkillShort: 'Overkill',
+  detailLockedOneHpNote: 'Locked at 1 HP',
+  detailSkillLvFmt: 'Skill Lv.{lv}',
+  resGaugeContribLabel: 'Gauge Contributions',
+  resBlendedLvLabel: 'Blended Level',
+  resBlendedAtkLabel: 'Blended ATK',
+  resBlendedT2Label: 'Blended DMG Bonus (T2)',
+  resBlendedT3Label: 'Blended Deepen (T3)',
+  resBlendedElemPenLabel: 'Blended Elem Pen',
+  resBlendedResPenLabel: 'Blended Res Pen',
+  resBlendedT4Label: 'Blended Final DMG (T4)',
+  resBlendedResCritLabel: 'Blended Res Crit Rate / Amp',
+  statAllDmg: 'All DMG',
+  statElemDmgFmt: '{elem} DMG',
+  statDeepen: 'Deepen',
+  statFinalDmg: 'Final',
+  statIgnoreDef: 'Ign DEF',
+  statNonBreak: 'NonBreak',
+  statBreakCoeff: 'Break Coeff',
+  statBreakExploit: 'Break Exploit',
+  statResPen: 'Res PEN',
+  statUltDmg: 'Ult DMG',
+  statResCritRate: 'Res Crit Rate',
+  statResCritPair: 'Res Crit',
+  statResEff: 'Res Eff',
+  statLiquidAbsorb: 'Liquid',
+  statHealOut: 'Heal Out',
+  panelOverridesAdvSummary: 'Advanced panel overrides',
+  statUnitPts: '(pts)',
+  presetPctModLabel: 'Preset % Mod',
+  presetFlatModLabel: 'Preset Flat Mod',
+  presetRateModLabel: 'Preset Rate Mod',
+  overrideCountFmt: '{n} override(s)',
+  extraModCountFmt: '{n} extra mod(s)',
+  initialTagCountFmt: '{n} initial tag(s)',
+  equipMixCountFmt: 'Mix ({n}/4)',
+  manualOverrideBadge: 'Manual Override',
+  equipCustomMixOpt: 'Custom mix (expand slots)',
+  motiveSameEffectSuffix: ' (Same Effect)',
+  motiveRefineLabelFmt: '{name} (R{r}): ',
+  motiveMetaLineFmt: 'ID #{id} · Asc 0–{maxBreak} · Refine 1–{maxRefine}',
+  cmdParamInvalidBadge: 'Invalid',
+  cmdDistanceCmLabel: 'Distance (cm)',
+  cmdHorizDistanceCmLabel: 'Horizontal distance (cm)',
+  cmdPreDefuseLabel: 'Pre-defuse at input',
+  enemyTypeDummy: 'Dummy',
+  enemyTypeBoss: 'Boss',
+  enemyTypeElite: 'Elite',
+  enemyTypeNormal: 'Normal',
+  enemyShortResRes: 'Res RES',
+  enemyShortResThr: 'Res Thr',
+  enemyShortMaxStun: 'MaxStun',
+  enemyDataShort: 'Data',
+  enemyAutoPlaceholder: 'auto',
+  enemyTargetSlotDefaultFmt: 'Target {n}',
+  enemyMoveClashTag: ' [Clash]',
+  enemyMovePoiseTag: ' [Poise]',
+  enemyPickerSubFmt: 'Lv.{lv} · Stun {stun} · Thr {thr}',
+  macroEditBuffRefresh: 'Buff refresh',
+  macroEditSwapBack: 'Swap back',
+  macroEditPreBreakSwap: 'Pre-break swap',
+  macroEditPostBreakExec: 'Post-break execute',
+  macroEditRetimedUlt: 'Retimed ultimate',
+  macroEditTrimmedUlt: 'Trimmed ultimate',
+  macroTryEnergyGearLabel: 'Try enchant or catalyst changes for energy shortages',
+  macroGearChangedBadge: 'Gear changed',
+  macroRejectedDraftsHeading: 'Rejected drafts and reasons',
+  notesR01Title: '30 / 60 / 120 FPS Frame Deltas',
+  notesR01Desc: 'Engine-tick sub-stepping is reproduced deterministically; edge cancel frames across high FPS settings remain to be confirmed against live captures.',
+  notesR02Title: 'Attack Speed Action Scaling',
+  notesR02Desc: 'Defaults OFF (0% speed scaling); can be explicitly toggled in the top toolbar with custom extra speed% to preview scaling.',
+  notesR03Title: 'Popup Rounding vs Actual HP Loss',
+  notesR03Desc: 'Popup damage uses static ceiling rounding while actual HP tracks full precision; integer boundary edge cases await live sample checks.',
+  notesR04Title: 'Buff & Cooldown Separation during HitStop',
+  notesR04Desc: 'Strict dual-clock separation is enforced (Buffs on Clock 1, Actions on Clock 2); extreme multi-hit HitStop drift awaits live capture verification.',
+  notesR05Title: 'Multiplayer Resonance Overflow Ownership',
+  notesR05Desc: 'Defaults to Trigger Owner, with an advanced toggle to switch to Top Contributor for carryover comparison.',
+  reactorEquippedBadge: 'Equipped',
+  reactorOnSummaryFmt: 'ON · {count} · {power}/{cap} PWR',
+  reactorPowerShortFmt: 'P={power}',
+  rotModeTeamActor: 'Team',
+  rotModeTeamStamina: 'Team Stamina',
+  rotModeDmgFmt: 'DMG {dmg}',
+  rotModeDpsFmt: '{dps} DPS',
+  rotModeTtkShortFmt: 'TTK {sec}s',
+  hudCompactHpFmt: 'HP {pct}% · {actor}',
+  boxStatLvShort: 'Lv',
+  boxStatConstShort: 'C',
+  boxStatSkillShort: 'Sk',
+  boxStatRefineShort: 'R',
+  quickInsertCdFmt: 'CD {sec}s',
+
   reasons: {
     OK: 'Accepted',
     GATE_CANCEL_DENIED: 'Blocked by active cancel gate (not yet inside legal cancel window)',
@@ -3033,6 +3705,8 @@ const EN_STRINGS: CombatSimStrings = {
     SWITCH_COOLDOWN_ACTIVE: 'Team character-switch cooldown active (400 ms shared)',
     GATE_ULTIMATE_LIQUID_INSUFFICIENT: 'Insufficient ultimate charge to cast Ultimate',
     GATE_REACTOR_ENERGY_INSUFFICIENT: 'Insufficient reactor energy to cast Chain Skill',
+    REJ_6_POSTURE_OR_DEFUSE_GATE: 'Requires pre-defuse window',
+    REJ_7_EXTRA_STATE_MISMATCH: 'Missing form or skill entry',
     GATE_DERIVED_STATE_REQUIRED: 'Requires active transformation / derived state',
     GATE_OFF_FIELD_NOT_FRONT: 'Character is off-field (not front actor) and cannot start a new command without switching',
     PARENT_COMMAND_FAILED: 'Skipped because parent relative-anchor command did not execute',
@@ -3040,8 +3714,12 @@ const EN_STRINGS: CombatSimStrings = {
   },
 };
 
+export function isZhLocale(locale: string | null | undefined): boolean {
+  return locale === 'zh' || locale === 'zhtw';
+}
+
 export const COMBAT_SIM_STRINGS: Readonly<Record<Locale, CombatSimStrings>> = Object.fromEntries(
-  LOCALES.map((loc) => [loc, loc === 'zh' ? ZH_STRINGS : EN_STRINGS]),
+  LOCALES.map((loc) => [loc, isZhLocale(loc) ? ZH_STRINGS : EN_STRINGS]),
 ) as Record<Locale, CombatSimStrings>;
 
 export function getCombatSimStrings(locale: string | null | undefined): CombatSimStrings {

@@ -5,7 +5,10 @@
 
 import { shouldTickCooldown } from './clocks.ts';
 import type {
+  CharacterActionDef,
   CharacterActionState,
+  ScenarioCommand,
+  StateTransitionDef,
   CharacterCommandDef,
   FrameRange,
 } from './contracts.ts';
@@ -34,7 +37,7 @@ export const GATE_REJECTION = {
   SwitchCooldownActive: 'SWITCH_COOLDOWN_ACTIVE',
   UltimateLiquidInsufficient: 'GATE_ULTIMATE_LIQUID_INSUFFICIENT',
   ReactorEnergyInsufficient: 'GATE_REACTOR_ENERGY_INSUFFICIENT',
-  DerivedStateRequired: 'GATE_DERIVED_STATE_REQUIRED',
+  DerivedStateRequired: 'REJ_7_EXTRA_STATE_MISMATCH',
 } as const;
 
 export const TEAM_SWITCH_COOLDOWN_MS = 400;
@@ -213,7 +216,7 @@ export function isWithinProtectWindow(state: ProtectWindowState): boolean {
 }
 
 export interface SkillCooldownEntry {
-  readonly skillId: string;
+  skillId: string;
   totalSec: number;
   remainingSec: number;
   startFrame: number;
@@ -250,14 +253,112 @@ function normalizeCooldownSkillKey(raw: string): string {
   }
 }
 
+export interface ScsCooldownState {
+  attackSkillCdSec: number;
+  remainingSec: number;
+  hasAttackSkills: boolean;
+  hasReducedCdOnce: boolean;
+  startFrame: number;
+}
+
 export class SkillCooldownManager {
   private readonly entries: Map<string, SkillCooldownEntry> = new Map();
   private readonly activeList: SkillCooldownEntry[] = [];
   private readonly flatMods: Map<string, number> = new Map();
   private readonly rateMods: Map<string, number> = new Map();
+  private scs: ScsCooldownState | null = null;
+  /** Unboxed [pendingDt, minRemainingSec] for O(1) lazy cooldown ticking between expirations. */
+  readonly lazyF64: Float64Array = new Float64Array([0, Number.POSITIVE_INFINITY]);
+  sameFrameGuardFrame: number = -1;
+  activeListCount: number = 0;
+  hasActiveScs: boolean = false;
+  private readonly entryPool: SkillCooldownEntry[] = [];
+
+  private releaseEntry(ent: SkillCooldownEntry): void {
+    if (this.entryPool.length < 32) {
+      this.entryPool.push(ent);
+    }
+  }
+
+  private recomputeMinRemaining(): void {
+    let minRem = Number.POSITIVE_INFINITY;
+    const list = this.activeList;
+    for (let i = 0; i < list.length; i++) {
+      const rem = list[i]!._f64[0]!;
+      if (rem < minRem) minRem = rem;
+    }
+    this.lazyF64[1] = minRem;
+    this.activeListCount = list.length;
+  }
+
+  flushPending(): void {
+    const dt = this.lazyF64[0]!;
+    if (dt <= 0) return;
+    this.lazyF64[0] = 0;
+    const list = this.activeList;
+    let writeIdx = 0;
+    let minRem = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < list.length; i++) {
+      const ent = list[i]!;
+      const nextRem = ent._f64[0]! - dt;
+      ent._f64[0] = nextRem;
+      if (nextRem <= 1e-7) {
+        ent.remainingSec = nextRem;
+        this.entries.delete(ent.skillId);
+        this.releaseEntry(ent);
+      } else {
+        list[writeIdx++] = ent;
+        if (nextRem < minRem) minRem = nextRem;
+      }
+    }
+    list.length = writeIdx;
+    this.activeListCount = writeIdx;
+    this.lazyF64[1] = minRem;
+  }
 
   /**
-   * Opcode 30018 (ModifySkillCooldownConfig):
+   * Configures Silver Creature AI (SPSSCSAIComponent) attack cooldown state
+   * targeted by opcodes 30014 (SCConditionalReduceSkillCD) and 30015 (SCOnceReduceSkillCD).
+   */
+  configureScsCooldown(attackSkillCdSec: number, hasAttackSkills: boolean = true): void {
+    this.scs = {
+      attackSkillCdSec: Number.isFinite(attackSkillCdSec) && attackSkillCdSec > 0 ? attackSkillCdSec : 0,
+      remainingSec: 0,
+      hasAttackSkills,
+      hasReducedCdOnce: false,
+      startFrame: -1,
+    };
+  }
+
+  startScsCooldown(currentFrameCounter: number): void {
+    if (!this.scs || !(this.scs.attackSkillCdSec > 0)) return;
+    this.scs.remainingSec = this.scs.attackSkillCdSec;
+    this.scs.startFrame = currentFrameCounter;
+    this.hasActiveScs = true;
+  }
+
+  /**
+   * Binary-verified SPSSCSAIComponent cooldown modifier (sub_9CD0CD8):
+   * - Guarded by hasAttackSkills (+0x318 != 0) and (!onceOnly || !hasReducedCdOnce [+0x160]).
+   * - Sets hasReducedCdOnce = true on every applied call.
+   * - isMultiply=false (arg1=0): AttackSkillCD = max(0, AttackSkillCD + value) in seconds.
+   * - isMultiply=true  (arg1=1): AttackSkillCD = |AttackSkillCD * value| ratio.
+   */
+  modifyScsAttackCooldown(isMultiply: boolean, onceOnly: boolean, value: number): boolean {
+    if (!this.scs || !this.scs.hasAttackSkills || !Number.isFinite(value)) return false;
+    if (onceOnly && this.scs.hasReducedCdOnce) return false;
+    const cur = this.scs.attackSkillCdSec;
+    this.scs.hasReducedCdOnce = true;
+    this.scs.attackSkillCdSec = isMultiply ? Math.abs(cur * value) : Math.max(0, cur + value);
+    return true;
+  }
+
+  getScsCooldownState(): Readonly<ScsCooldownState> | null {
+    return this.scs;
+  }
+
+  /**
+   * Opcode 30018 (ModifySkillMaxCD, sub_9BCA63C -> sub_9CE1258):
    * - mode === 0: flat seconds delta (e.g. -1.0s)
    * - mode === 1: fractional rate delta (e.g. -0.1 => 10% CD reduction)
    */
@@ -269,6 +370,54 @@ export class SkillCooldownManager {
     } else {
       this.rateMods.set(key, (this.rateMods.get(key) ?? 0) + delta);
     }
+  }
+
+  /** Reverts a previously applied Opcode 30018 modifier (sub_A134280 passes -delta). */
+  removeCooldownModifier(skillOrType: string, mode: number, delta: number): void {
+    this.addCooldownModifier(skillOrType, mode, -delta);
+  }
+
+  /**
+   * Clamps currently active cooldowns matching skillOrType to their updated max CD (sub_9CE1258).
+   */
+  applyMaxCooldownClamp(
+    skillOrType: string,
+    actions: readonly CharacterActionDef[],
+    baseCdBySkillId?: ReadonlyMap<string, number>,
+  ): void {
+    this.flushPending();
+    if (!skillOrType || this.activeList.length === 0) return;
+    const normTarget = normalizeCooldownSkillKey(skillOrType);
+    const matched = new Map<string, string>();
+    for (const action of actions) {
+      const normPrimary = normalizeCooldownSkillKey(action.primarySkillType);
+      const typeMatch =
+        normPrimary === normTarget ||
+        action.skillTypes.some((st) => normalizeCooldownSkillKey(st) === normTarget);
+      for (const sid of action.skillIds) {
+        if (typeMatch || sid === skillOrType) {
+          matched.set(sid, action.primarySkillType);
+        }
+      }
+    }
+    if (this.entries.has(skillOrType) && !matched.has(skillOrType)) {
+      matched.set(skillOrType, skillOrType);
+    }
+    for (const [sid, skType] of matched.entries()) {
+      const ent = this.entries.get(sid);
+      if (!ent) continue;
+      const baseCd = baseCdBySkillId?.get(sid) ?? ent.totalSec;
+      const effMax = this.resolveEffectiveCooldown(sid, skType, baseCd);
+      if (ent._f64[0]! > effMax) {
+        ent.remainingSec = ent._f64[0] = Math.max(0, effMax);
+        if (ent.remainingSec <= 1e-7) {
+          this.entries.delete(sid);
+          const idx = this.activeList.indexOf(ent);
+          if (idx >= 0) this.activeList.splice(idx, 1);
+        }
+      }
+    }
+    this.recomputeMinRemaining();
   }
 
   hasCooldownModifier(skillId: string, skillType: string): boolean {
@@ -288,7 +437,7 @@ export class SkillCooldownManager {
       rate += this.rateMods.get(normType) ?? 0;
     }
     if (safeBase <= 0 && flat <= 0) return 0;
-    return Math.max(0, safeBase * Math.max(0, 1 + rate) + flat);
+    return Math.max(0, safeBase * (1 + rate) + flat);
   }
 
   getCooldownModifiers(): {
@@ -304,56 +453,108 @@ export class SkillCooldownManager {
 
   start(skillId: string, durationSec: number, currentFrameCounter: number): void {
     if (!Number.isFinite(durationSec) || durationSec <= 0) return;
+    this.flushPending();
+    if (currentFrameCounter > this.sameFrameGuardFrame) {
+      this.sameFrameGuardFrame = currentFrameCounter;
+    }
     const existing = this.entries.get(skillId);
     if (existing) {
       existing.totalSec = durationSec;
       existing.remainingSec = durationSec;
       existing._f64[0] = durationSec;
       existing.startFrame = currentFrameCounter;
+      this.recomputeMinRemaining();
       return;
     }
-    const f64 = new Float64Array(1);
-    f64[0] = durationSec;
-    const ent: SkillCooldownEntry = {
-      skillId,
-      totalSec: durationSec,
-      remainingSec: durationSec,
-      startFrame: currentFrameCounter,
-      _f64: f64,
-    };
+    const pooled = this.entryPool.pop();
+    let ent: SkillCooldownEntry;
+    if (pooled !== undefined) {
+      pooled.skillId = skillId;
+      pooled.totalSec = durationSec;
+      pooled.remainingSec = durationSec;
+      pooled.startFrame = currentFrameCounter;
+      pooled._f64[0] = durationSec;
+      ent = pooled;
+    } else {
+      const f64 = new Float64Array(1);
+      f64[0] = durationSec;
+      ent = {
+        skillId,
+        totalSec: durationSec,
+        remainingSec: durationSec,
+        startFrame: currentFrameCounter,
+        _f64: f64,
+      };
+    }
     this.entries.set(skillId, ent);
     this.activeList.push(ent);
+    this.activeListCount = this.activeList.length;
+    if (durationSec < this.lazyF64[1]!) {
+      this.lazyF64[1] = durationSec;
+    }
   }
 
   isOnCooldown(skillId: string): boolean {
     const ent = this.entries.get(skillId);
-    return ent !== undefined && ent._f64[0]! > 1e-7;
+    if (ent === undefined) return false;
+    return ent._f64[0]! - this.lazyF64[0]! > 1e-7;
   }
 
   hasActive(): boolean {
-    return this.activeList.length > 0;
+    return this.activeListCount > 0 || this.hasActiveScs;
   }
 
   reset(): void {
+    for (let i = 0; i < this.activeList.length; i++) {
+      this.releaseEntry(this.activeList[i]!);
+    }
     this.entries.clear();
     this.activeList.length = 0;
+    this.activeListCount = 0;
     this.flatMods.clear();
     this.rateMods.clear();
+    this.scs = null;
+    this.hasActiveScs = false;
+    this.lazyF64[0] = 0;
+    this.lazyF64[1] = Number.POSITIVE_INFINITY;
+    this.sameFrameGuardFrame = -1;
+  }
+
+  reduceSelected(selector: string, seconds: number, actions: readonly CharacterActionDef[]): void {
+    if (!selector || selector === '0' || selector === '1' || !(seconds > 0) || !Number.isFinite(seconds)) return;
+    if (this.isOnCooldown(selector)) return this.reduce(selector, seconds);
+    const normSelector = normalizeCooldownSkillKey(selector);
+    const ids = new Set<string>();
+    for (const action of actions) {
+      if (
+        action.primarySkillType === selector ||
+        normalizeCooldownSkillKey(action.primarySkillType) === normSelector ||
+        action.skillTypes.some((st) => st === selector || normalizeCooldownSkillKey(st) === normSelector)
+      ) {
+        for (const id of action.skillIds) ids.add(id);
+      }
+    }
+    for (const id of ids) this.reduce(id, seconds);
   }
 
   reduce(skillId: string, seconds: number): void {
+    this.flushPending();
     const entry = this.entries.get(skillId);
     if (!entry || !(seconds > 0)) return;
     entry.remainingSec = entry._f64[0] = Math.max(0, entry._f64[0]! - seconds);
     if (entry.remainingSec <= 1e-7) {
       this.entries.delete(skillId);
       this.activeList.splice(this.activeList.indexOf(entry), 1);
+      this.releaseEntry(entry);
     }
+    this.recomputeMinRemaining();
   }
 
   remaining(skillId: string): number {
     const ent = this.entries.get(skillId);
-    return ent !== undefined ? ent._f64[0]! : 0;
+    if (ent === undefined) return 0;
+    const rem = ent._f64[0]! - this.lazyF64[0]!;
+    return rem > 1e-7 ? rem : 0;
   }
 
   private readonly scratchDtF64: Float64Array = new Float64Array(1);
@@ -369,14 +570,37 @@ export class SkillCooldownManager {
 
   /** Zero-Float64-arg variant reading actorDt directly from a Float64Array slot. */
   tickFromF64(dtBuf: Float64Array, dtIndex: number, currentFrameCounter: number): void {
-    const list = this.activeList;
     const actorDt = dtBuf[dtIndex]!;
-    if (actorDt <= 0 || list.length === 0) return;
+    if (actorDt <= 0) return;
+    if (this.scs !== null && this.scs.remainingSec > 1e-7 && shouldTickCooldown(this.scs.startFrame, currentFrameCounter)) {
+      const nextScs = this.scs.remainingSec - actorDt;
+      if (nextScs <= 1e-7) {
+        this.scs.remainingSec = 0;
+        this.hasActiveScs = false;
+      } else {
+        this.scs.remainingSec = nextScs;
+      }
+    }
+    const list = this.activeList;
+    if (list.length === 0) return;
+    // O(1) lazy fast path when no cooldown was started on this exact frame
+    if (currentFrameCounter !== this.sameFrameGuardFrame) {
+      const nextPending = this.lazyF64[0]! + actorDt;
+      this.lazyF64[0] = nextPending;
+      if (nextPending >= this.lazyF64[1]! - 1e-7) {
+        this.flushPending();
+      }
+      return;
+    }
+    this.flushPending();
     let writeIdx = 0;
+    let minRem = Number.POSITIVE_INFINITY;
     for (let i = 0; i < list.length; i++) {
       const ent = list[i]!;
       if (!shouldTickCooldown(ent.startFrame, currentFrameCounter)) {
         list[writeIdx++] = ent;
+        const r = ent._f64[0]!;
+        if (r < minRem) minRem = r;
         continue;
       }
       const nextRem = ent._f64[0]! - actorDt;
@@ -384,14 +608,19 @@ export class SkillCooldownManager {
       if (nextRem <= 1e-7) {
         ent.remainingSec = nextRem;
         this.entries.delete(ent.skillId);
+        this.releaseEntry(ent);
       } else {
         list[writeIdx++] = ent;
+        if (nextRem < minRem) minRem = nextRem;
       }
     }
     list.length = writeIdx;
+    this.activeListCount = writeIdx;
+    this.lazyF64[1] = minRem;
   }
 
   snapshot(): Readonly<Record<string, number>> {
+    this.flushPending();
     const out: Record<string, number> = {};
     for (const [sid, ent] of this.entries.entries()) {
       const rem = ent._f64[0]!;
@@ -409,6 +638,7 @@ export interface ActiveSkillGateContext {
 }
 
 export interface SkillAdmissionInput {
+  readonly preDefuse?: boolean;
   readonly command: CharacterCommandDef;
   readonly actorSpace: string;
   readonly actorTags: ReadonlySet<number>;
@@ -485,6 +715,90 @@ const EMPTY_CANCEL_GATES: NonNullable<CharacterActionState['cancelGates']> = Obj
 /**
  * Evaluates full admission + cancel window gates for a candidate skill command.
  */
+export interface BranchRuntimeState {
+  readonly incomingFieldHit?: boolean;
+  readonly incomingHitType?: string;
+  readonly incomingFromSummon?: boolean;
+  readonly outgoingFieldHitNames?: ReadonlySet<string>;
+}
+
+// Undefined means a required observation is missing. Unknown operands never pass by negation.
+export function evaluateBranch(
+  t: StateTransitionDef, cmd: ScenarioCommand, hitState: boolean | BranchRuntimeState,
+  resources: Readonly<Record<string, number>>, tags: ReadonlySet<number>,
+  input?: { key: string; trigger: string },
+): boolean | undefined {
+  const op = t.operands;
+  if (!op || t.conditional) return undefined;
+  const incomingHit = typeof hitState === 'boolean' ? hitState : Boolean(hitState.incomingFieldHit);
+  const incomingHitType = typeof hitState === 'boolean' ? undefined : hitState.incomingHitType;
+  const incomingFromSummon = typeof hitState === 'boolean' ? undefined : hitState.incomingFromSummon;
+  const outgoingHitNames = typeof hitState === 'boolean' ? undefined : hitState.outgoingFieldHitNames;
+
+  if (t.taskType === 'AttackEventCheck') {
+    // SPSTask_AttackEventCheck::Start (0xa0f6e54) subscribes to SPSDefenseComponent:
+    // incoming_field (+256) checks incoming enemy hit; incoming_presim (+280) checks PreSimulation.
+    if (op.source !== 'incoming_field' && op.source !== 'field') return undefined;
+    if (op.causerFilter === 'SummonedOnly') {
+      if (incomingFromSummon === undefined) return undefined;
+      if (!incomingFromSummon) return false;
+    } else if (op.causerFilter === 'NonSummonedOnly') {
+      if (incomingFromSummon === undefined) return undefined;
+      if (incomingFromSummon) return false;
+    }
+    if (op.hitTypes?.length) {
+      if (!incomingHitType) return undefined;
+      if (!op.hitTypes.includes(incomingHitType)) return false;
+    }
+    return incomingHit;
+  }
+  if (t.taskType === 'RangeCheck' && op.rangeCm !== undefined) {
+    // SPSTask_RangeCheck::Tick (0xa0febcc) + ANConfigRangeCheck ctor default tolerance=1.0f (0x94df660).
+    const d = op.horizontal ? cmd.horizontalDistanceCm : cmd.distanceCm;
+    if (d === undefined || !Number.isFinite(d) || d < 0) return undefined;
+    const tol = op.toleranceCm ?? 1;
+    switch (op.comparison) {
+      case 'Equal': return Math.abs(d - op.rangeCm) <= tol;
+      case 'NotEqual': return Math.abs(d - op.rangeCm) > tol;
+      case 'LessThan': return d < op.rangeCm + tol;
+      case 'GreaterThan': return d > op.rangeCm - tol;
+      default: return undefined;
+    }
+  }
+  if (t.taskType !== 'ComplexConditionCheck' || !op.nodes || op.root === undefined) return undefined;
+  const values: (boolean | undefined)[] = [];
+  for (const n of op.nodes) {
+    let value: boolean | undefined;
+    switch (n[0]) {
+      case 'And': {
+        const a = values[n[1]], b = values[n[2]];
+        value = a === false || b === false ? false : a && b;
+        break;
+      }
+      case 'Or': {
+        const a = values[n[1]], b = values[n[2]];
+        value = a || b ? true : a === false && b === false ? false : undefined;
+        break;
+      }
+      case 'sector':
+        if (cmd.moveSector?.mode === n[1]) value = n[2] === -1 ? true : cmd.moveSector.index === n[2];
+        break;
+      case 'input':
+        if (input) value = input.key === n[1] && input.trigger === n[2];
+        break;
+      case 'preTag': value = tags.has(n[1]) !== n[2]; break;
+      case 'resource':
+        if (Number.isFinite(resources[n[1]])) value = resources[n[1]]! >= n[2];
+        break;
+      case 'namedField':
+        if (n[1] && outgoingHitNames !== undefined) value = outgoingHitNames.has(n[1]);
+        break;
+    }
+    values.push(value);
+  }
+  return values[op.root];
+}
+
 export function evaluateSkillAdmissionGate(input: SkillAdmissionInput): GateCheckResult {
   const { command, actorSpace, actorTags, teamResources, cooldowns, protectState, active, skipDetail } = input;
 
@@ -506,6 +820,12 @@ export function evaluateSkillAdmissionGate(input: SkillAdmissionInput): GateChec
       code: GATE_REJECTION.SpaceMismatch,
       detail: `requires space=${command.space}, actor is ${actorSpace}`,
     };
+  }
+
+  if (command.requiresPreDefuse && input.preDefuse !== true && !active?.activeState.poise?.preDefuse?.some(w =>
+    active.localFrame >= (w.start_frame ?? 0) &&
+    active.localFrame < (w.end_frame ?? active.activeState.horizon))) {
+    return { passed: false, code: GATE_REJECTION.PostureDefuseGate, detail: 'Requires PreDefuse window' };
   }
 
   // 2. NeedTag gate (code 4)

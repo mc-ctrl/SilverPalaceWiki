@@ -51,8 +51,6 @@ export function CharacterPanelStatsSection({
   setPanelOverrideField,
 }: Props) {
   const s = store.strings.value;
-  const locale = store.locale.value;
-  const isZhLike = locale === 'zh' || locale === 'zhtw';
   const attrLabels = catalog?.equipment.attrLabels ?? {};
 
   const renderAttrIcon = (attrKey: string) => {
@@ -141,10 +139,10 @@ export function CharacterPanelStatsSection({
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() => openBd('ATK_Damage_Add_Rate', isZhLike ? '全伤' : 'All DMG')}
+                  onClick={() => openBd('ATK_Damage_Add_Rate', s.statAllDmg)}
                 >
                   {renderAttrIcon('ATK_Damage_Add_Rate')}
-                  <span>{isZhLike ? '全伤' : 'All DMG'}</span>{' '}
+                  <span>{s.statAllDmg}</span>{' '}
                   <b>{((panel.allDmgBp ?? 0) / 100).toFixed(1)}%</b>
                 </button>
                 {panel.elemName && elemAttrKey && (
@@ -155,14 +153,13 @@ export function CharacterPanelStatsSection({
                     onClick={() =>
                       openBd(
                         elemAttrKey,
-                        `${elemNameLabel(panel.elemName!)}${isZhLike ? '伤' : ' DMG'}`,
+                        s.statElemDmgFmt.replace('{elem}', elemNameLabel(panel.elemName!)),
                       )
                     }
                   >
                     {renderAttrIcon(elemAttrKey)}
                     <span>
-                      {elemNameLabel(panel.elemName)}
-                      {isZhLike ? '伤' : ' DMG'}
+                      {s.statElemDmgFmt.replace('{elem}', elemNameLabel(panel.elemName))}
                     </span>{' '}
                     <b>{((panel.elemDmgBp ?? 0) / 100).toFixed(1)}%</b>
                   </button>
@@ -171,94 +168,84 @@ export function CharacterPanelStatsSection({
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() => openBd('ATK_Damage_Extra_Rate', isZhLike ? '加深' : 'Deepen')}
+                  onClick={() => openBd('ATK_Damage_Extra_Rate', s.statDeepen)}
                 >
                   {renderAttrIcon('ATK_Damage_Extra_Rate')}
-                  <span>{isZhLike ? '加深' : 'Deepen'}</span>{' '}
+                  <span>{s.statDeepen}</span>{' '}
                   <b>{((panel.deepenBp ?? 0) / 100).toFixed(1)}%</b>
                 </button>
                 <button
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() => openBd('ATK_FinalDamage_Add_Rate', isZhLike ? '终伤' : 'Final')}
+                  onClick={() => openBd('ATK_FinalDamage_Add_Rate', s.statFinalDmg)}
                 >
                   {renderAttrIcon('ATK_FinalDamage_Add_Rate')}
-                  <span>{isZhLike ? '终伤' : 'Final'}</span>{' '}
+                  <span>{s.statFinalDmg}</span>{' '}
                   <b>{((panel.finalDmgBp ?? 0) / 100).toFixed(1)}%</b>
                 </button>
                 <button
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() =>
-                    openBd('ATK_IgnoreTargetDefence', isZhLike ? '无视防御' : 'Ign DEF')
-                  }
+                  onClick={() => openBd('ATK_IgnoreTargetDefence', s.statIgnoreDef)}
                 >
                   {renderAttrIcon('ATK_IgnoreTargetDefence')}
-                  <span>{isZhLike ? '无视防御' : 'Ign DEF'}</span>{' '}
+                  <span>{s.statIgnoreDef}</span>{' '}
                   <b>{((panel.ignoreDefBp ?? 0) / 100).toFixed(1)}%</b>
                 </button>
                 <button
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() => openBd('ATK_NonBreakDamage', isZhLike ? '破势' : 'NonBreak')}
+                  onClick={() => openBd('ATK_NonBreakDamage', s.statNonBreak)}
                 >
                   {renderAttrIcon('ATK_NonBreakDamage')}
-                  <span>{isZhLike ? '破势' : 'NonBreak'}</span>{' '}
+                  <span>{s.statNonBreak}</span>{' '}
                   <b>{((panel.nonBreakBp ?? 0) / 100).toFixed(1)}%</b>
                 </button>
                 <span class="csim-panel-stat-btn is-static">
-                  <span>{isZhLike ? '破韧系数' : 'Break Coeff'}</span>{' '}
+                  <span>{s.statBreakCoeff}</span>{' '}
                   <b>{((panel.breakCoeffBp ?? 0) / 100).toFixed(1)}%</b>
                 </span>
                 <button
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() =>
-                    openBd('ATK_Pursue_BreakDEF', isZhLike ? '击破增势' : 'Break Exploit')
-                  }
+                  onClick={() => openBd('ATK_Pursue_BreakDEF', s.statBreakExploit)}
                 >
                   {renderAttrIcon('ATK_Pursue_BreakDEF')}
-                  <span>{isZhLike ? '击破增势' : 'Break Exploit'}</span>{' '}
+                  <span>{s.statBreakExploit}</span>{' '}
                   <b>{Math.trunc(panel.pursueBreakDef ?? 100)}</b>
                 </button>
                 <button
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() =>
-                    openBd('ATK_ElementDamage_Spec', isZhLike ? '谐振穿透' : 'Res PEN')
-                  }
+                  onClick={() => openBd('ATK_ElementDamage_Spec', s.statResPen)}
                 >
                   {renderAttrIcon('ATK_ElementDamage_Spec')}
-                  <span>{isZhLike ? '谐振穿透' : 'Res PEN'}</span>{' '}
+                  <span>{s.statResPen}</span>{' '}
                   <b>{((panel.resPenBp ?? 0) / 100).toFixed(1)}%</b>
                 </button>
                 <button
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() =>
-                    openBd('ATK_UltimateDamage_Add_Rate', isZhLike ? '绝技增伤' : 'Ult DMG')
-                  }
+                  onClick={() => openBd('ATK_UltimateDamage_Add_Rate', s.statUltDmg)}
                 >
                   {renderAttrIcon('ATK_UltimateDamage_Add_Rate')}
-                  <span>{isZhLike ? '绝技增伤' : 'Ult DMG'}</span>{' '}
+                  <span>{s.statUltDmg}</span>{' '}
                   <b>{((panel.ultDmgBp ?? 0) / 100).toFixed(1)}%</b>
                 </button>
                 <button
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() =>
-                    openBd('ATK_Abn_CriticalChance', isZhLike ? '谐振暴击' : 'Res Crit Rate')
-                  }
+                  onClick={() => openBd('ATK_Abn_CriticalChance', s.statResCritRate)}
                 >
                   {renderAttrIcon('ATK_Abn_CriticalChance')}
-                  <span>{isZhLike ? '谐振暴击/暴伤' : 'Res Crit'}</span>{' '}
+                  <span>{s.statResCritPair}</span>{' '}
                   <b>
                     {((panel.resCritRateBp ?? 0) / 100).toFixed(1)}%/
                     {((panel.resCritAmpBp ?? 0) / 100).toFixed(1)}%
@@ -268,32 +255,30 @@ export function CharacterPanelStatsSection({
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() =>
-                    openBd('ATK_AbnElemAccumEfficiency', isZhLike ? '谐振效率' : 'Res Eff')
-                  }
+                  onClick={() => openBd('ATK_AbnElemAccumEfficiency', s.statResEff)}
                 >
                   {renderAttrIcon('ATK_AbnElemAccumEfficiency')}
-                  <span>{isZhLike ? '谐振效率' : 'Res Eff'}</span>{' '}
+                  <span>{s.statResEff}</span>{' '}
                   <b>{((panel.resEffBp ?? 0) / 100).toFixed(1)}%</b>
                 </button>
                 <button
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() => openBd('Liquid_AbsorbRate', isZhLike ? '永液吸收' : 'Liquid')}
+                  onClick={() => openBd('Liquid_AbsorbRate', s.statLiquidAbsorb)}
                 >
                   {renderAttrIcon('Liquid_AbsorbRate')}
-                  <span>{isZhLike ? '永液吸收' : 'Liquid'}</span>{' '}
+                  <span>{s.statLiquidAbsorb}</span>{' '}
                   <b>{((panel.liquidAbsorbBp ?? 0) / 100).toFixed(1)}%</b>
                 </button>
                 <button
                   type="button"
                   class="csim-panel-stat-btn"
                   title={s.panelInspectBtnHint}
-                  onClick={() => openBd('ATK_Heal_Add_Rate', isZhLike ? '治疗加成' : 'Heal Out')}
+                  onClick={() => openBd('ATK_Heal_Add_Rate', s.statHealOut)}
                 >
                   {renderAttrIcon('ATK_Heal_Add_Rate')}
-                  <span>{isZhLike ? '治疗加成' : 'Heal Out'}</span>{' '}
+                  <span>{s.statHealOut}</span>{' '}
                   <b>{((panel.healOutBp ?? 0) / 100).toFixed(1)}%</b>
                 </button>
               </div>
@@ -441,6 +426,29 @@ export function CharacterPanelStatsSection({
             />
           </label>
         </div>
+        <details>
+          <summary>{s.panelOverridesAdvSummary}</summary>
+          <div class="csim-field-grid csim-field-grid--2">
+            {['ATK_Damage_Add_Rate', ...(panel?.elemName ? [`ATK_${panel.elemName}Damage_Add_Rate`,
+                `ATK_${panel.elemName}Damage_Extra_Rate`] : []),
+              'ATK_NonBreakDamage', 'ATK_Damage_Extra_Rate','ATK_FinalDamage_Add_Rate','ATK_IgnoreTargetDefence',
+              'ATK_Pursue_BreakDEF','ATK_Abn_CriticalChance','ATK_Abn_CriticalDamage'].map(key => {
+              const current = member.panelOverrides?.[key];
+              const scale = key === 'ATK_Pursue_BreakDEF' ? 1 : 100;
+              return <label key={key} class="csim-field">
+                <span>{formatAttrDisplayName(key)} {scale === 100 ? '(%)' : s.statUnitPts}</span>
+                <input type="number" step={1 / scale} value={current === undefined ? '' : current / scale}
+                  onChange={e => {
+                    const raw = e.currentTarget.value.trim();
+                    if (raw === '') setPanelOverrideField(key, '');
+                    else if (Number.isFinite(e.currentTarget.valueAsNumber)) {
+                      setPanelOverrideField(key, String(Math.round(e.currentTarget.valueAsNumber * scale)));
+                    }
+                  }} />
+              </label>;
+            })}
+          </div>
+        </details>
         <div class="csim-field-grid csim-field-grid--2">
           <label class="csim-field">
             <span>

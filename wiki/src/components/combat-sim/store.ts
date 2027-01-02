@@ -13,8 +13,10 @@ import {
   CONTACT_POLICY,
   CRIT_POLICY,
   RNG_MODE,
-  buildPresetScenario,
+  ROTATION_MODE,
   applyDeepLinkToScenario,
+  applyStagePresetToScenario,
+  buildPresetScenario,
   decodeScenarioFromShareCode,
   decodeScenarioFromShareHash,
   encodeScenarioToShareHash,
@@ -23,6 +25,7 @@ import {
   parseScenarioJson,
   rankCharacterLoadouts,
   sanitizeScenarioForPublicShare,
+  validateTeamsAgainstBoxInventory,
   type ActionProbeResult,
   type BeamSearchObjective,
   type BeamSearchProgress,
@@ -36,6 +39,7 @@ import {
   type ComboMacroDef,
   type ComboMacroPreviewMetrics,
   type CommandDetailPayload,
+  type CommandDetailQueryOptions,
   type CompactionMode,
   type EventDetailPayload,
   type LoadoutRankEntry,
@@ -48,12 +52,14 @@ import {
   type OffensiveAssistAuditReport,
   type OffensiveAssistComparison,
   type OptimizerSkillMetadata,
+  type PlayerBoxData,
   type ProbedActionOption,
   type RosterSolverOptions,
   type RosterSolverProgress,
   type RosterSolverResult,
   type RotationCompactionResult,
   type ScenarioCommand,
+  type SolvedTeamEntry,
   type ValidationIssue,
   type WorkerRunPayload,
 } from '../../combat/index.ts';
@@ -68,6 +74,8 @@ import {
   CombatWorkerPoolClient,
   type PackReadyMeta,
   type PoolProgressEvent,
+  type PoolSearchDiagnostics,
+  type PoolSearchKind,
   type PoolStatusSnapshot,
 } from './worker-client.ts';
 
@@ -215,6 +223,7 @@ export interface CombatWorkbenchStore {
   setMcIterations(n: McPrecisionLevel): void;
   cancelMonteCarlo(): void;
   runOneClickCompaction(modeOverride?: CompactionMode): Promise<RotationCompactionResult | null>;
+  cancelCompaction(): void;
   dismissCompactionResult(): void;
   refreshOptimizerPalette(): Promise<readonly OptimizerSkillMetadata[]>;
   runBeamSearch(request: BeamSearchUiRequest): Promise<BeamSearchResult | null>;
@@ -223,6 +232,12 @@ export interface CombatWorkbenchStore {
   previewOptimizerCandidate(candidateScenario: CombatScenario, label?: string): void;
   clearOptimizerPreview(): void;
   applyOptimizerScenario(candidateScenario: CombatScenario): void;
+  applySolvedTeamScenario(
+    team: SolvedTeamEntry,
+    box: PlayerBoxData,
+    catalog: CombatSimEntityCatalog,
+    requireFullEquipment?: boolean,
+  ): boolean;
   selectEvent(seq: number | null): Promise<void>;
   copyShareLink(): Promise<void>;
   exportScenarioJson(): string;
@@ -243,7 +258,7 @@ export interface CombatWorkbenchStore {
   setActiveView(view: WorkbenchViewId): void;
   reorderRoster(fromIdx: number, toIdx: number): void;
   probeLegalActions(worldMs: number, characterId: string): Promise<ActionProbeResult | null>;
-  openCommandDetail(commandId: string | null): Promise<void>;
+  openCommandDetail(commandId: string | null, query?: CommandDetailQueryOptions): Promise<void>;
   insertProbedAction(
     probe: ActionProbeResult,
     option: ProbedActionOption,
@@ -280,6 +295,7 @@ export interface CombatWorkbenchStore {
     >,
   ): Promise<RosterSolverResult | null>;
   cancelRosterSolver(): void;
+  getSearchDiagnostics(kind?: PoolSearchKind): PoolSearchDiagnostics | null;
   dispose(): void;
 }
 
@@ -405,15 +421,36 @@ export function createCombatWorkbenchStore(
   const canRedo = computed(() => future.value.length > 0);
 
   let client: CombatWorkerPoolClient | null = null;
+  let compactionAbortController: AbortController | null = null;
   let optimizerAbortController: AbortController | null = null;
   let rankingAbortController: AbortController | null = null;
   let macroSearchAbortController: AbortController | null = null;
   let rosterSolverAbortController: AbortController | null = null;
+  let compactionTaskSeq = 0;
+  let activeCompactionTaskId = 0;
+  let macroSearchTaskSeq = 0;
+  let activeMacroSearchTaskId = 0;
+  let rosterSolverTaskSeq = 0;
+  let activeRosterSolverTaskId = 0;
   let toastTimer: number | null = null;
   let langListener: ((ev: Event) => void) | null = null;
   let hashListener: (() => void) | null = null;
   let themeObserver: MutationObserver | null = null;
   let packMismatchFromShare = false;
+
+  const syncPoolDiagGlobal = () => {
+    if (typeof window === 'undefined' || !client) return;
+    if (typeof client.getLastSearchDiagnostics !== 'function') return;
+    (globalThis as Record<string, unknown>).__csimPoolDiag = {
+      status: client.getPoolStatus(),
+      latest: {
+        macro_search: client.getLastSearchDiagnostics('macro_search'),
+        roster_solver: client.getLastSearchDiagnostics('roster_solver'),
+        compaction: client.getLastSearchDiagnostics('compaction'),
+      },
+      history: client.getSearchDiagnosticsHistory(),
+    };
+  };
 
   const buildSafeShareSearch = (): string => {
     if (typeof window === 'undefined' || !window.location.search) return '';
@@ -631,7 +668,7 @@ export function createCombatWorkbenchStore(
       compareLabel = strings.value.abVsIdeal60;
     } else if (abMode.value === 'pinned' && pinnedBaseline.value) {
       compareScenario = pinnedBaseline.value;
-      compareLabel = 'Baseline A vs B';
+      compareLabel = strings.value.abComparePinnedLabel;
     }
 
     const wantMc =
@@ -844,6 +881,21 @@ export function createCombatWorkbenchStore(
     mcProgress.value = null;
   };
 
+  const cancelCompaction = () => {
+    const ac = compactionAbortController;
+    const taskId = activeCompactionTaskId;
+    if (ac || compacting.value) {
+      const clickedAtMs = performance.now();
+      client?.recordCancelClicked?.('compaction', taskId, clickedAtMs);
+      activeCompactionTaskId += 1;
+      compactionAbortController = null;
+      compacting.value = false;
+      ac?.abort();
+      showToast('info', strings.value.optCancelledToast);
+      syncPoolDiagGlobal();
+    }
+  };
+
   const runOneClickCompaction = async (
     modeOverride?: CompactionMode,
   ): Promise<RotationCompactionResult | null> => {
@@ -860,13 +912,33 @@ export function createCombatWorkbenchStore(
     const mode = modeOverride ?? compactionMode.value;
     compactionMode.value = mode;
     const revision = scenarioRevision.value;
+    const startedAtMs = performance.now();
+    const myTaskId = ++compactionTaskSeq;
+    activeCompactionTaskId = myTaskId;
+    const ac = new AbortController();
+    compactionAbortController = ac;
     compacting.value = true;
+    client.recordNextTaskStarted?.('compaction', startedAtMs);
+    syncPoolDiagGlobal();
     try {
       const res = await client.runCompaction(sc, {
         mode,
         compactIdleSwitches: compactIdleSwitches.value,
+        signal: ac.signal,
+        taskId: myTaskId,
       });
-      if (revision !== scenarioRevision.value) return null;
+      syncPoolDiagGlobal();
+      if (
+        myTaskId !== activeCompactionTaskId ||
+        ac.signal.aborted ||
+        res.cancelled ||
+        revision !== scenarioRevision.value
+      ) {
+        if (myTaskId !== activeCompactionTaskId && !res.cancelled) {
+          client.recordLateDrop?.('compaction', myTaskId);
+        }
+        return null;
+      }
       compactionResult.value = res;
       if (res.totalFramesSaved > 0 || res.switchesCompacted > 0) {
         showToast(
@@ -882,10 +954,16 @@ export function createCombatWorkbenchStore(
       }
       return res;
     } catch (err) {
+      syncPoolDiagGlobal();
+      if (myTaskId !== activeCompactionTaskId || ac.signal.aborted) return null;
       showToast('error', err instanceof Error ? err.message : String(err));
       return null;
     } finally {
-      compacting.value = false;
+      syncPoolDiagGlobal();
+      if (myTaskId === activeCompactionTaskId) {
+        compacting.value = false;
+        if (compactionAbortController === ac) compactionAbortController = null;
+      }
     }
   };
 
@@ -921,20 +999,47 @@ export function createCombatWorkbenchStore(
 
   function invalidateAxis(): void {
     scenarioRevision.value += 1;
+    cancelCompaction();
     cancelOptimizer();
+    cancelMacroSearch();
     compactionResult.value = null;
     optimizerResult.value = null;
     optimizerBaseScenario.value = null;
     optimizerMcEntries.value = [];
     optimizerProgress.value = null;
     optimizerMcProgress.value = null;
+    macroSearchResult.value = null;
+    loadoutRankResult.value = null;
+    catalystOptResult.value = null;
+    offensiveAssistComparison.value = null;
     previewScenario.value = null;
     previewLabel.value = null;
     if (abMode.value === 'preview') abMode.value = 'off';
   }
 
   function isCurrentCandidate(candidate: CombatScenario): boolean {
+    if (macroSearchResult.value?.drafts?.some(d => d.candidate.scenario === candidate)) return false;
     if (candidate === compactionResult.value?.scenario) return true;
+    if (macroSearchResult.value?.candidates.some((c) => c.scenario === candidate)) return true;
+    if (rosterSolverResult.value?.singleTeams.some((t) => t.scenario === candidate)) return true;
+    if (
+      rosterSolverResult.value?.dualTeams.some(
+        (p) => p.teamA.scenario === candidate || p.teamB.scenario === candidate,
+      )
+    ) {
+      return true;
+    }
+    if (loadoutRankResult.value) {
+      if (loadoutRankResult.value.combinedBest?.scenario === candidate) return true;
+      for (const list of Object.values(loadoutRankResult.value.byCategory)) {
+        if (list.some((e) => e.scenario === candidate)) return true;
+      }
+    }
+    if (catalystOptResult.value) {
+      if (catalystOptResult.value.best.scenario === candidate) return true;
+      if (catalystOptResult.value.topK.some((c) => c.scenario === candidate)) return true;
+    }
+    if (offensiveAssistComparison.value?.assistScenario === candidate) return true;
     if (!optimizerResult.value || optimizerBaseScenario.value !== scenario.value) return false;
     return optimizerResult.value.topK.some(c =>
       JSON.stringify(c.commands) === JSON.stringify(candidate.commands) &&
@@ -1063,7 +1168,8 @@ export function createCombatWorkbenchStore(
     label?: string,
   ) => {
     const cur = scenario.value;
-    if (!cur || !isCurrentCandidate(candidateScenario)) return;
+    const draft = macroSearchResult.value?.drafts?.some(d => d.candidate.scenario === candidateScenario);
+    if (!cur || (!draft && !isCurrentCandidate(candidateScenario))) return;
     // Strictly non-destructive: `scenario.value`, `past`, `future`, and local draft are untouched!
     previewScenario.value = candidateScenario;
     previewLabel.value = label ?? strings.value.optPreviewLabel;
@@ -1083,9 +1189,28 @@ export function createCombatWorkbenchStore(
   const applyOptimizerScenario = (candidateScenario: CombatScenario) => {
     const prev = scenario.value;
     if (!prev || !isCurrentCandidate(candidateScenario)) return;
-    // Atomic single-step Undo snapshot replacing commands & switchCommands onto main axis
+    // Atomic single-step Undo snapshot applying full candidate state (roster, gear, stage, rotation)
     const next: CombatScenario = {
       ...prev,
+      ...candidateScenario,
+      roster: candidateScenario.roster.map((m) => ({ ...m })),
+      enemy: { ...candidateScenario.enemy },
+      ...(candidateScenario.extraTargets
+        ? { extraTargets: candidateScenario.extraTargets.map((et) => ({ ...et })) }
+        : { extraTargets: undefined }),
+      ...(candidateScenario.environment
+        ? { environment: { ...candidateScenario.environment } }
+        : { environment: undefined }),
+      ...(candidateScenario.reactor
+        ? {
+            reactor: {
+              ...candidateScenario.reactor,
+              equippedByCharacter: Object.fromEntries(
+                Object.entries(candidateScenario.reactor.equippedByCharacter).map(([k, v]) => [k, [...v]]),
+              ),
+            },
+          }
+        : { reactor: undefined }),
       commands: candidateScenario.commands.map((c) => ({ ...c })),
       switchCommands:
         candidateScenario.switchCommands && candidateScenario.switchCommands.length > 0
@@ -1108,6 +1233,42 @@ export function createCombatWorkbenchStore(
     persistDraft(next);
     showToast('info', strings.value.optAppliedToast);
     void runActiveScenario(next);
+  };
+
+  const applySolvedTeamScenario = (
+    team: SolvedTeamEntry,
+    box: PlayerBoxData,
+    catalog: CombatSimEntityCatalog,
+    requireFullEquipment = false,
+  ): boolean => {
+    if (!scenario.value || !isCurrentCandidate(team.scenario)) return false;
+    const isKill = team.scenario.rotationMode === ROTATION_MODE.Kill;
+    const result = rosterSolverResult.value;
+    if (!result || requireFullEquipment !== (result.equipmentPolicy === 'require_full') ||
+        !team.isLegal || (isKill ? !team.killed : !team.cycleSustainable)) {
+      showToast('error', strings.value.solverPreApplyBlocked);
+      return false;
+    }
+    const lCat = loadoutCatalogFromEntityCatalog(catalog, locale.value);
+    const cCat = catalystCatalogFromEntityCatalog(catalog, locale.value);
+    const compatibleMotivesByChar: Record<string, readonly number[]> = {};
+    for (const ch of catalog.characters) {
+      compatibleMotivesByChar[ch.characterId] = ch.motives.map((m) => m.motiveId);
+    }
+    const pair = result.dualTeams.find(p => p.teamA === team || p.teamB === team);
+    if (result.mode === 'abyss_dual_team' && !pair) return false;
+    const val = validateTeamsAgainstBoxInventory(
+      pair ? [pair.teamA, pair.teamB] : [team],
+      box,
+      { loadoutCatalog: lCat, catalystCatalog: cCat, compatibleMotivesByChar },
+      { requireFullEquipment },
+    );
+    if (!val.ok) {
+      showToast('error', strings.value.solverPreApplyBlocked);
+      return false;
+    }
+    applyOptimizerScenario(team.scenario);
+    return true;
   };
 
   const copyShareLink = async () => {
@@ -1446,11 +1607,16 @@ export function createCombatWorkbenchStore(
       if (!client) {
         const onStatusChange = (st: PoolStatusSnapshot) => {
           poolStatus.value = st;
+          syncPoolDiagGlobal();
         };
         client = storeOptions?.poolClientFactory
           ? storeOptions.poolClientFactory(onStatusChange)
-          : new CombatWorkerPoolClient({ onStatusChange });
+          : new CombatWorkerPoolClient({
+              onStatusChange,
+              onDiagnosticsChange: () => syncPoolDiagGlobal(),
+            });
         poolStatus.value = client.getPoolStatus();
+        syncPoolDiagGlobal();
       }
       const meta = await client.initPack(urls, catalog.packHash);
       packReady.value = meta;
@@ -1554,57 +1720,7 @@ export function createCombatWorkbenchStore(
   };
 
   const applyStagePreset = (stage: SimStagePresetOption) => {
-    updateScenario((prev) => {
-      const nextEnemy = {
-        ...prev.enemy,
-        enemyId: stage.primaryEnemyId,
-        statMode: 'dummy' as const,
-        level: stage.level,
-        maxHp: stage.maxHp,
-        atkOverride: stage.atk,
-        defenseOverride: stage.defense,
-        elementResOverride: stage.elementRes,
-        resonanceResOverride: stage.resonanceRes,
-        abnormalThreshold: stage.abnormalThreshold,
-        maxStunOverride: stage.maxStun,
-        stunTimeMsOverride: stage.stunTimeMs,
-        staticWeakenDurationMsOverride: stage.staticWeakenDurationMs,
-        lockOneHp: false,
-      };
-      const nextExtraTargets =
-        stage.targetCount > 1
-          ? Array.from({ length: stage.targetCount - 1 }, (_, i) => ({
-              targetId: `target_${i + 2}`,
-              label: `Target ${i + 2}`,
-              maxHp: stage.maxHp,
-              defense: stage.defense,
-              elementRes: stage.elementRes,
-              resonanceRes: stage.resonanceRes,
-              abnormalThreshold: stage.abnormalThreshold,
-              maxStun: stage.maxStun,
-              stunTimeMs: stage.stunTimeMs,
-              staticWeakenDurationMs: stage.staticWeakenDurationMs,
-              lockOneHp: false,
-            }))
-          : undefined;
-      const nextRoster = prev.roster.map((m) => {
-        if (m.initialPermanentLiquid === undefined) return m;
-        const { initialPermanentLiquid: _drop, ...rest } = m;
-        return rest;
-      });
-      return {
-        ...prev,
-        roster: nextRoster,
-        enemy: nextEnemy,
-        ...(nextExtraTargets ? { extraTargets: nextExtraTargets } : { extraTargets: undefined }),
-        environment: {
-          stagePresetId: stage.id,
-          envTeamAtkPctBp: stage.envTeamAtkPctBp,
-          initialFullUlt: stage.initialFullUlt,
-          ...(stage.roomAffixId ? { roomAffixId: stage.roomAffixId } : {}),
-        },
-      };
-    }, true);
+    updateScenario((prev) => applyStagePresetToScenario(prev, stage, { lockOneHp: false }), true);
   };
 
   const setActiveView = (view: WorkbenchViewId) => {
@@ -1640,18 +1756,27 @@ export function createCombatWorkbenchStore(
     }
   };
 
-  const openCommandDetail = async (commandId: string | null): Promise<void> => {
+  const openCommandDetail = async (
+    commandId: string | null,
+    query?: CommandDetailQueryOptions,
+  ): Promise<void> => {
     if (!commandId || !client || !runResult.value) {
       commandDetail.value = null;
       return;
     }
     const targetRunId = runResult.value.runId;
+    const effectiveQuery: CommandDetailQueryOptions = query ?? {
+      hitPage: 1,
+      hitPageSize: 16,
+      resourcePage: 1,
+      resourcePageSize: 16,
+    };
     commandDetailLoading.value = true;
     try {
-      let det = await client.getCommandDetail(targetRunId, commandId);
+      let det = await client.getCommandDetail(targetRunId, commandId, effectiveQuery);
       const latestRunId = runResult.value?.runId;
       if (latestRunId !== undefined && latestRunId !== targetRunId) {
-        det = await client.getCommandDetail(latestRunId, commandId);
+        det = await client.getCommandDetail(latestRunId, commandId, effectiveQuery);
       }
       commandDetail.value = det;
     } catch {
@@ -1958,11 +2083,19 @@ export function createCombatWorkbenchStore(
   };
 
   const cancelMacroSearch = () => {
-    if (macroSearchAbortController) {
-      macroSearchAbortController.abort();
+    const ac = macroSearchAbortController;
+    const taskId = activeMacroSearchTaskId;
+    if (ac || macroSearchRunning.value) {
+      const clickedAtMs = performance.now();
+      client?.recordCancelClicked?.('macro_search', taskId, clickedAtMs);
+      activeMacroSearchTaskId += 1;
       macroSearchAbortController = null;
+      macroSearchRunning.value = false;
+      macroSearchProgress.value = null;
+      ac?.abort();
+      showToast('info', strings.value.optCancelledToast);
+      syncPoolDiagGlobal();
     }
-    client?.cancelActiveJobs();
   };
 
   const runMacroSearch = async (
@@ -1975,43 +2108,70 @@ export function createCombatWorkbenchStore(
       showToast('error', strings.value.invalidScenarioOptDisabled);
       return null;
     }
-    cancelMacroSearch();
+    const startedAtMs = performance.now();
+    const myTaskId = ++macroSearchTaskSeq;
+    activeMacroSearchTaskId = myTaskId;
     const ac = new AbortController();
     macroSearchAbortController = ac;
+    if (macroSearchResult.value) clearOptimizerPreview();
+    macroSearchResult.value = null;
     macroSearchRunning.value = true;
     macroSearchProgress.value = null;
+    client.recordNextTaskStarted?.('macro_search', startedAtMs);
+    syncPoolDiagGlobal();
     try {
       const rankCat = loadoutCatalogFromEntityCatalog(catalog, locale.value);
       const res = await client.runMacroSearch(sc, {
         ...opts,
         loadoutCatalog: rankCat,
         signal: ac.signal,
+        taskId: myTaskId,
         onProgress: (prog) => {
+          if (myTaskId !== activeMacroSearchTaskId || ac.signal.aborted) {
+            client?.recordLateDrop?.('macro_search', myTaskId);
+            return;
+          }
           macroSearchProgress.value = prog;
         },
       });
-      if (!ac.signal.aborted) {
-        macroSearchResult.value = res;
-      } else {
-        showToast('info', strings.value.optCancelledToast);
+      syncPoolDiagGlobal();
+      if (myTaskId !== activeMacroSearchTaskId || ac.signal.aborted || res.cancelled) {
+        if (myTaskId !== activeMacroSearchTaskId && !res.cancelled) {
+          client.recordLateDrop?.('macro_search', myTaskId);
+        }
+        return res;
       }
+      macroSearchResult.value = res;
       return res;
     } catch (err) {
+      syncPoolDiagGlobal();
+      if (myTaskId !== activeMacroSearchTaskId || ac.signal.aborted) return null;
       showToast('error', err instanceof Error ? err.message : String(err));
       return null;
     } finally {
-      macroSearchRunning.value = false;
-      macroSearchProgress.value = null;
-      if (macroSearchAbortController === ac) macroSearchAbortController = null;
+      syncPoolDiagGlobal();
+      if (myTaskId === activeMacroSearchTaskId) {
+        macroSearchRunning.value = false;
+        macroSearchProgress.value = null;
+        if (macroSearchAbortController === ac) macroSearchAbortController = null;
+      }
     }
   };
 
   const cancelRosterSolver = () => {
-    if (rosterSolverAbortController) {
-      rosterSolverAbortController.abort();
+    const ac = rosterSolverAbortController;
+    const taskId = activeRosterSolverTaskId;
+    if (ac || rosterSolverRunning.value) {
+      const clickedAtMs = performance.now();
+      client?.recordCancelClicked?.('roster_solver', taskId, clickedAtMs);
+      activeRosterSolverTaskId += 1;
       rosterSolverAbortController = null;
+      rosterSolverRunning.value = false;
+      rosterSolverProgress.value = null;
+      ac?.abort();
+      showToast('info', strings.value.optCancelledToast);
+      syncPoolDiagGlobal();
     }
-    client?.cancelActiveJobs();
   };
 
   const runRosterSolver = async (
@@ -2022,11 +2182,16 @@ export function createCombatWorkbenchStore(
     >,
   ): Promise<RosterSolverResult | null> => {
     if (!client || !packReady.value || rosterSolverRunning.value) return null;
-    cancelRosterSolver();
+    const startedAtMs = performance.now();
+    const myTaskId = ++rosterSolverTaskSeq;
+    activeRosterSolverTaskId = myTaskId;
     const ac = new AbortController();
     rosterSolverAbortController = ac;
     rosterSolverRunning.value = true;
+    rosterSolverResult.value = null;
     rosterSolverProgress.value = null;
+    client.recordNextTaskStarted?.('roster_solver', startedAtMs);
+    syncPoolDiagGlobal();
     try {
       const lCat = loadoutCatalogFromEntityCatalog(catalog, locale.value);
       const cCat = catalystCatalogFromEntityCatalog(catalog, locale.value);
@@ -2035,27 +2200,46 @@ export function createCombatWorkbenchStore(
         loadoutCatalog: lCat,
         catalystCatalog: cCat,
         signal: ac.signal,
+        taskId: myTaskId,
         onProgress: (prog) => {
+          if (myTaskId !== activeRosterSolverTaskId || ac.signal.aborted) {
+            client?.recordLateDrop?.('roster_solver', myTaskId);
+            return;
+          }
           rosterSolverProgress.value = prog;
         },
       });
-      if (!ac.signal.aborted) {
-        rosterSolverResult.value = res;
-      } else {
-        showToast('info', strings.value.optCancelledToast);
+      syncPoolDiagGlobal();
+      if (myTaskId !== activeRosterSolverTaskId || ac.signal.aborted || res.cancelled) {
+        if (myTaskId !== activeRosterSolverTaskId && !res.cancelled) {
+          client.recordLateDrop?.('roster_solver', myTaskId);
+        }
+        return res;
       }
+      rosterSolverResult.value = res;
       return res;
     } catch (err) {
+      syncPoolDiagGlobal();
+      if (myTaskId !== activeRosterSolverTaskId || ac.signal.aborted) return null;
       showToast('error', err instanceof Error ? err.message : String(err));
       return null;
     } finally {
-      rosterSolverRunning.value = false;
-      rosterSolverProgress.value = null;
-      if (rosterSolverAbortController === ac) rosterSolverAbortController = null;
+      syncPoolDiagGlobal();
+      if (myTaskId === activeRosterSolverTaskId) {
+        rosterSolverRunning.value = false;
+        rosterSolverProgress.value = null;
+        if (rosterSolverAbortController === ac) rosterSolverAbortController = null;
+      }
     }
   };
 
+  const getSearchDiagnostics = (kind?: PoolSearchKind): PoolSearchDiagnostics | null =>
+    typeof client?.getLastSearchDiagnostics === 'function'
+      ? client.getLastSearchDiagnostics(kind)
+      : null;
+
   const dispose = () => {
+    cancelCompaction();
     cancelRankingOrCatalyst();
     cancelMacroSearch();
     cancelRosterSolver();
@@ -2171,6 +2355,7 @@ export function createCombatWorkbenchStore(
     setMcIterations,
     cancelMonteCarlo,
     runOneClickCompaction,
+    cancelCompaction,
     dismissCompactionResult,
     refreshOptimizerPalette,
     runBeamSearch,
@@ -2179,6 +2364,7 @@ export function createCombatWorkbenchStore(
     previewOptimizerCandidate,
     clearOptimizerPreview,
     applyOptimizerScenario,
+    applySolvedTeamScenario,
     selectEvent,
     copyShareLink,
     exportScenarioJson,
@@ -2213,6 +2399,7 @@ export function createCombatWorkbenchStore(
     cancelMacroSearch,
     runRosterSolver,
     cancelRosterSolver,
+    getSearchDiagnostics,
     dispose,
   };
 }
