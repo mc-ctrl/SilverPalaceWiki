@@ -3,6 +3,16 @@
   "repoUrl": "https://github.com/mc-ctrl/SilverPalaceWiki",
   "versions": [
     {
+      "version": "1.0.0.47",
+      "anchor": "v-1-0-0-47",
+      "dateFrom": "2027-01-02",
+      "dateTo": "2027-01-02",
+      "headline": {
+        "zh": "同步公测 1.0.0.47，新增一项三步探索任务，调整三处巡逻怪群的战场与掉落组。",
+        "en": "Release 1.0.0.47 adds a three-step exploration task and changes the encounters and loot pools for three enemy patrols."
+      }
+    },
+    {
       "version": "1.0.0.46",
       "anchor": "v-1-0-0-46",
       "dateFrom": "2026-12-31",
@@ -84,6 +94,41 @@
     }
   ],
   "entries": [
+    {
+      "id": "2027-01-02-e35efde",
+      "gameVersion": "1.0.0.47",
+      "date": "2027-01-02",
+      "type": "data",
+      "modules": [
+        "city-affairs",
+        "enemies"
+      ],
+      "title": {
+        "zh": "1.0.0.47 探索任务与巡逻战场调整",
+        "en": "Exploration and patrol updates in 1.0.0.47"
+      },
+      "summary": {
+        "zh": "本次更新新增一项大世界探索任务。第三步失败时，任务会回到第一步。",
+        "en": "The new open-world exploration task has three steps. If you fail the last step, you return to the first."
+      },
+      "highlights": [
+        {
+          "zh": "三处巡逻怪群改用其他战场，关联的掉落组也随之调整。其中两处现在共用同一套战场和掉落配置。",
+          "en": "Three enemy patrols now use different encounters and loot pools. Two of them now share the same encounter and loot pool."
+        },
+        {
+          "zh": "本次更新未改动角色技能倍率、装备属性或历练奖励。",
+          "en": "Character skill multipliers, equipment stats and dungeon rewards are unchanged."
+        }
+      ],
+      "commits": [
+        {
+          "hash": "e35efdef7211704de910c6f153e93a5c2af837f6",
+          "short": "e35efde",
+          "committedAt": "2027-01-02T23:01:19+08:00"
+        }
+      ]
+    },
     {
       "id": "2027-01-02-84d032d",
       "gameVersion": "1.0.0.46",
@@ -2612,6 +2657,11 @@
     }
   ],
   "ignoredCommits": [
+    {
+      "hash": "c289cb002194329d4273c081b72d6429d84d1632",
+      "short": "c289cb0",
+      "reason": "Changelog maintenance only"
+    },
     {
       "hash": "49d14ff40a69fe4d934da7a639aea72d32422c08",
       "short": "49d14ff",
